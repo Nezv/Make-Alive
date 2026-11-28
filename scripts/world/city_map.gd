@@ -66,6 +66,7 @@ var area_id := ""                    ## the mission area this map is (CityData.A
 var area := PackedVector2Array()     ## (x, z) the area's edge: nothing walks past it (empty: the whole town)
 var edge_blocks: Array = []          ## [{ at, yaw, width }]: where a street leaves the area, shut a little inside
 var edge_props: Array = []           ## the barricades across them, as map data `props` (placed with the data)
+var set_props: Array = []            ## library elements the POI sets stand about (map data `props`, placed with the data)
 var street_triangles := 0
 var grid := PackedByteArray()        ## one cell type per cell, row by row from the north-west
 var gw := 0
@@ -157,8 +158,7 @@ func _init(full := true, detail := PackedVector2Array(), area_id_ := "") -> void
 		houses = HouseStreamer.new(self, shells.material_override)
 		root.add_child(houses)
 	root.add_child(_red.instance(MeshKit.emissive(Color("ff2a1a"), 3.0), false))
-	if area_id != "":
-		use_data({}) # the barricades, before any mission's data replaces it with its own
+	use_data({}) # the sets' elements and an area's barricades, until a mission's data comes with them
 
 
 ## One merged mesh into the map: whole for the town, cut into tiles in an area (culling works).
@@ -223,16 +223,38 @@ func _has_poi(id: String) -> bool:
 	return area_id == "" or (CityData.AREAS[area_id].pois as Array).has(id)
 
 
-## An area's data always carries its edge (`bounds`) and the barricades across its streets.
+## Whatever data the map reads, the elements its sets stand about come with it (`set_props`), and
+## an area's data carries its edge (`bounds`) and the barricades across its streets.
 func use_data(dict: Dictionary) -> void:
-	if area_id != "":
-		dict = dict.duplicate()
-		if not dict.has("bounds"):
-			dict.bounds = Array(area)
-		var props: Array = (dict.get("props", []) as Array).duplicate()
-		props.append_array(edge_props)
+	dict = dict.duplicate()
+	if area_id != "" and not dict.has("bounds"):
+		dict.bounds = Array(area)
+	var props: Array = (dict.get("props", []) as Array).duplicate()
+	props.append_array(set_props)
+	props.append_array(edge_props)
+	if not props.is_empty():
 		dict.props = props
 	super.use_data(dict)
+
+
+## The way up to a zone high above the streets: the hospital's fire stair to its helipad, the
+## Mirante's tower stairs to the deck. Empty for zones on the ground.
+func route_to(zone_id: String) -> Array:
+	if not zones.has(zone_id):
+		return []
+	var c := data.zone_center(zone_id)
+	if hospital.has("pad") and c.distance_to(hospital.pad) < HospitalSet.PAD_HALF * 2.0:
+		var out: Array = (hospital.climb as Array).duplicate()
+		out.append(hospital.pad + Vector3(0, 0.1, 0))
+		return out
+	if mirante.has("tower") and Vector2(c.x - mirante.tower.x, c.z - mirante.tower.z).length() < 12.0 and c.y > ground_y(c) + 3.0:
+		return tower_climb()
+	return []
+
+
+## A library element a POI's set stands about, placed with the map's data (PropPlacer).
+func _place(elem: String, t: Transform3D, state := "") -> void:
+	set_props.append({ "name": elem, "at": t.origin, "yaw": t.basis.get_euler().y, "state": state })
 
 
 ## Where every street leaves the area: a barricade across it AREA_EDGE_IN inside the edge (its
@@ -840,7 +862,9 @@ func _hospital(c: Vector3) -> void:
 	_put_free(HospitalSet.fire_stair(_b, stair), stair)
 	hospital.stair = stair
 	hospital.climb = HospitalSet.stair_points().map(func(p: Vector3) -> Vector3: return stair * p)
-	hospital.pad = lot * HospitalSet.PAD_AT
+	var deck := HospitalSet.PAD_AT + Vector3(0, HospitalSet.PAD_UP, 0)
+	hospital.pad = lot * deck
+	_place("helipad", lot * Transform3D(Basis(Vector3.UP, HospitalSet.PAD_YAW), deck))
 	hospital.door = lot * Vector3((HospitalSet.B.x + HospitalSet.B.y) * 0.5, 0, HospitalSet.TOWER_FRONT - HospitalSet.B_OUT - 1.0)
 	hospital.yard = lot * Vector3(-31, 0, 34)
 	var face := rad_to_deg(-PI * 0.5) + 180.0
@@ -872,8 +896,10 @@ func _hospital(c: Vector3) -> void:
 	# The yard: the oxygen tank, the generator, bins by the back doors, staff cars.
 	var tank := lot * Transform3D(Basis.IDENTITY, Vector3(-53, 0, 36))
 	_put(HospitalSet.oxygen_tank(_b, tank), tank)
-	var gen := lot * Transform3D(Basis(Vector3.UP, 0.1), Vector3(-4, 0, 34))
-	_put_free(HospitalSet.generator(_b, gen), gen)
+	_place("genset", lot * Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.1), Vector3(-4, 0, 34)), "abandoned")
+	_place("fuel_tank", lot * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-1.2, 0, 31.5)), "abandoned")
+	for k in 4: # spare oxygen by the tank's fence, one fallen over
+		_place("oxygen_cylinder", lot * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(-50.0 + k * 0.42, 0, 33.3)), "abandoned")
 	for x in [-13.0, -11.6, -36.0]:
 		var t := lot * Transform3D(Basis(Vector3.UP, rng.randf() * 0.6), Vector3(x, 0, 26.0))
 		_put_free(RoadProps.bin(_b, t, true, rng), t)
@@ -888,16 +914,16 @@ func _hospital(c: Vector3) -> void:
 		_put_free(Props.ambulance(_b, t), t)
 	var bus := lot * Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.3), Vector3(-30, 0, -30))
 	_put_free(RoadProps.minibus(_b, bus), bus)
-	for k in 5:
-		var t := lot * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(-48.0 + k * 1.4, 0, -4.5))
-		_put_free(Props.cot(_b, t, k % 2 == 0), t)
+	for k in 5: # the triage line: gurneys side by side, drip stands between them
+		_place("gurney", lot * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(-48.0 + k * 1.4, 0, -4.5)),
+			"damaged" if k % 2 == 0 else "abandoned")
 		if k % 2 == 1:
-			HospitalSet.drip_stand(_b, lot * Transform3D(Basis.IDENTITY, Vector3(-48.0 + k * 1.4 + 0.6, 0, -5.8)))
+			_place("iv_stand", lot * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(-48.0 + k * 1.4 + 0.7, 0, -5.9)), "abandoned")
 	for k in 4:
-		var t := lot * Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.15, 0.15)), Vector3(-20.0 + k * 0.1, 0, -6.0 + k * 0.8))
-		_put_free(Props.bodybag(_b, t), t)
-	for w: Array in [[-27.0, -3.0, 0.4, false], [-24.5, -2.2, 2.2, true], [-10.0, -14.0, 1.0, true]]:
-		HospitalSet.wheelchair(_b, lot * Transform3D(Basis(Vector3.UP, w[2]), Vector3(w[0], 0, w[1])), w[3])
+		_place("body_bag", lot * Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.15, 0.15)), Vector3(-20.0 + k * 0.1, 0, -6.0 + k * 0.9)))
+	for w: Array in [[-27.0, -3.0, 0.4], [-24.5, -2.2, 2.2], [-10.0, -14.0, 1.0]]:
+		_place("wheelchair", lot * Transform3D(Basis(Vector3.UP, w[2]), Vector3(w[0], 0, w[1])), "abandoned")
+	_place("sharps_bin", lot * Transform3D(Basis(Vector3.UP, 0.3), Vector3(-41.6, 0, -4.1)), "damaged")
 	RoadProps.litter(_b, lot * Transform3D(Basis.IDENTITY, Vector3(-34.0, 0.0, -2.0)), 6, rng, _glow)
 	RoadProps.litter(_b, lot * Transform3D(Basis.IDENTITY, Vector3(-40.0, 0.0, 30.0)), 4, rng, _glow)
 	var ground_at := func(_p: Vector3) -> float: return c.y

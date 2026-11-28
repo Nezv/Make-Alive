@@ -142,6 +142,12 @@ func nav_target(_from: Vector3, to: Vector3, _lane := 0.0) -> Vector3:
 	return to
 
 
+## The points to walk, in order, to reach zone `zone_id` when walking on the ground's navigation
+## will not (a stair up to a roof); empty when it will.
+func route_to(_zone_id: String) -> Array:
+	return []
+
+
 ## A closed door a zombie at `here` must break to reach `target`, if it is right in front of it.
 func door_in_the_way(_here: Vector3, _target: Vector3) -> Door:
 	return null

@@ -165,3 +165,15 @@ func test_a_siren_sounds_at_each_wave_start_on_every_peer() -> void:
 	assert_eq(Sfx.last.count("siren"), 2, "wave 2")
 	assert_eq(Sfx.stats.played, played + 4)
 	Sfx.reset()
+
+
+## A wave's zombies are sent to the zone being held, however far their closet is (the hospital's
+## are 200 m off, past ZOMBIE_AGGRO_RANGE: told nothing they stood there for good).
+func test_a_waves_zombies_are_sent_to_the_zone_held() -> void:
+	var g := await new_game()
+	var toward := Vector3(0, 0, 20)
+	g.director.spawn_wave(2, {}, ["open_end"], toward)
+	assert_eq(g.zombies.size(), 2)
+	for z: Zombie in g.zombies.values():
+		assert_false(z.route.is_empty(), "told a way")
+		assert_true((z.route[-1] as Vector3).is_equal_approx(toward), "ending at the zone held")

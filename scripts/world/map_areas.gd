@@ -216,7 +216,7 @@ static func hospital(map: CityMap) -> Dictionary:
 			{ "id": "roof", "kind": "extraction", "box": [pad + Vector3(0, 1.5, 0), Vector3(HospitalSet.PAD_HALF * 2.0, 3.0, HospitalSet.PAD_HALF * 2.0)] },
 		],
 		# Settling onto the helipad, nose to the street.
-		"heli": { "at": pad + Vector3(0, 0.82, 0), "yaw": -PI * 0.5, "floor": pad.y + 0.12 },
+		"heli": { "at": pad + Vector3(0, 0.72, 0), "yaw": -PI * 0.5, "floor": pad.y + 0.02 },
 		"objectives": [
 			{ "id": "yard", "kind": "reach", "zone": "yard", "text": "Get round the tower to the yard behind" },
 			{ "id": "hold", "kind": "survive", "zone": "yard", "text": "Hold the yard until the helicopter is on the roof", "heli": 60.0,

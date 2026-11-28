@@ -293,13 +293,20 @@ func _step_stream(delta: float) -> void:
 ## A defended wave: `count` zombies of `types` ({ "walker": weight, ... }, empty = the usual mix),
 ## spread round-robin over the closets `closet_ids` of the map's data (empty = wherever the map
 ## says). Returns how many spawned.
-func spawn_wave(count: int, types: Dictionary, closet_ids: Array) -> int:
+## `toward` (the zone being held): every zombie of the wave is told the way there, its closet's
+## route and then the zone, so a closet far past ZOMBIE_AGGRO_RANGE still sends them.
+func spawn_wave(count: int, types: Dictionary, closet_ids: Array, toward := Vector3.INF) -> int:
 	wave += 1
 	var spawned := 0
 	for i in count:
-		var at := _spawn_point() if closet_ids.is_empty() else _closet_point(closet_ids[i % closet_ids.size()])
-		if game.spawn_zombie(_pick_from(types), at) != null:
+		var closet: String = "" if closet_ids.is_empty() else closet_ids[i % closet_ids.size()]
+		var at := _spawn_point() if closet == "" else _closet_point(closet)
+		var z := game.spawn_zombie(_pick_from(types), at)
+		if z != null:
 			spawned += 1
+			if toward != Vector3.INF:
+				z.route = (game.map.data.route_from(closet).duplicate() if closet != "" else [])
+				z.route.append(toward)
 	game.hooks.on_horde_incoming(wave, spawned)
 	return spawned
 

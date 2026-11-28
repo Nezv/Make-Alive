@@ -90,3 +90,21 @@ func test_reach_the_yard_hold_it_then_board_on_the_roof() -> void:
 	for i in 20:
 		g.rules.step(0.5)
 	assert_eq(g.rules.status, S.WON, "on the helipad: extracted")
+
+
+func test_the_hospitals_things_are_library_elements() -> void:
+	var g: Game = await _mission()
+	var m: CityMap = g.map
+	var placed := {}
+	for p: Dictionary in m.data.props:
+		placed[p.name] = int(placed.get(p.name, 0)) + 1
+	for e: String in ["helipad", "gurney", "iv_stand", "wheelchair", "body_bag", "genset", "fuel_tank", "oxygen_cylinder"]:
+		assert_gt(placed.get(e, 0), 0, "the hospital has its %s placed" % e)
+	assert_true(m.props != null and m.props.is_inside_tree(), "placed in the map")
+	await frames(2)
+	var pad: Vector3 = m.hospital.pad
+	var space := m.root.get_world_3d().direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pad + Vector3(0, 3.0, 0), pad - Vector3(0, 3.0, 0)))
+	assert_false(hit.is_empty(), "the helipad's deck is solid")
+	if not hit.is_empty():
+		assert_near(hit.position.y, pad.y, 0.15, "the deck is where the mission's pad is, up on its legs")

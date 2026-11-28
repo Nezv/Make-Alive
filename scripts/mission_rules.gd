@@ -146,7 +146,7 @@ func _defend(o: Dictionary, delta: float) -> void:
 		var want := wave_size(last.size)
 		if _topup <= 0.0 and game.zombies.size() < want:
 			_topup = Config.LAST_WAVE_TOPUP
-			game.director.spawn_wave(want - game.zombies.size(), last.types, _closets_for(last, wave))
+			game.director.spawn_wave(want - game.zombies.size(), last.types, _closets_for(last, wave), _held(o))
 		return
 	if calm_left >= 0.0:
 		calm_left -= delta
@@ -170,7 +170,7 @@ func _send_wave(o: Dictionary) -> void:
 	var waves: Array = o.waves
 	wave += 1
 	var w: Dictionary = waves[wave - 1]
-	game.director.spawn_wave(wave_size(w.size), w.types, _closets_for(w, wave))
+	game.director.spawn_wave(wave_size(w.size), w.types, _closets_for(w, wave), _held(o))
 	var heli: float = o.get("heli", 0.0)
 	if wave == waves.size() and heli > 0.0:
 		heli_left = heli
@@ -183,6 +183,15 @@ func _send_wave(o: Dictionary) -> void:
 			var lz := game.map.data.zone_center(zone) if zone != "" and game.map.data.zones.has(zone) else game.map.player_spawn()
 			game.call_heli(Vector3(lz.x, game.map.ground_y(lz), lz.z), heli)
 	_changed()
+
+
+## Where a survive objective's waves are sent: its zone on the ground (INF when it has none).
+func _held(o: Dictionary) -> Vector3:
+	var zone: String = o.get("zone", "")
+	if zone == "" or not game.map.data.zones.has(zone):
+		return Vector3.INF
+	var c := game.map.data.zone_center(zone)
+	return Vector3(c.x, game.map.ground_y(c), c.z)
 
 
 ## A wave's size for the players still in the fight: bigger with every one beyond the first.

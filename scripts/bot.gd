@@ -5,7 +5,10 @@ extends RefCounted
 ## there along the map's navigation, opens doors in its way, and stands its ground (or backs off)
 ## while zombies are close. It plays through the same entry points a person does.
 ##
-## A scenario is data: { name, map, mission, seed, goal_zone, hordes, spawn, aim, time_limit, expect }.
+## A scenario is data: { name, map, mission, seed, goal_zone, hordes, spawn, aim, time_limit, expect, difficulty, follow }.
+##   follow      true: play the mission itself, walking to each objective's zone in turn (up a map's
+##               `route_to` when the zone is up high: the hospital's fire stair); expect "extracted"
+##   difficulty  Difficulty level (default normal)
 ##   spawn       zombies already on their way when it starts
 ##   aim         where it shoots: chest, head, legs or arms
 ##   goal_zone   a zone id from the map's data: the bot walks into it
@@ -28,6 +31,8 @@ var stuck_for := 0.0         ## seconds spent trying to move without getting any
 var _door_wait := 0.0
 var _progress_from := Vector3.ZERO
 var _progress_t := 0.0
+var follow_mission := false  ## walk to the current objective's zone, whatever it is
+var route: Array = []        ## the points still to walk, in order, before the goal (a stair)
 
 
 func _init(owner_game: Game) -> void:
@@ -42,9 +47,21 @@ func go_to_zone(id: String) -> void:
 	arrived = false
 
 
+## Keep the goal on the mission's current objective (follow_mission).
+func _follow() -> void:
+	var o: Dictionary = game.rules.current()
+	var zone: String = o.get("zone", "")
+	if zone == "" or zone == goal_zone:
+		return
+	go_to_zone(zone)
+	route = game.map.route_to(zone).duplicate()
+
+
 func step(delta: float) -> void:
 	var lp := game.local_player
 	var me := lp.global_position
+	if follow_mission:
+		_follow()
 	var threat := _aim(me)
 	lp.bot_move = Vector3.ZERO
 	lp.bot_sprint = false
@@ -53,6 +70,9 @@ func step(delta: float) -> void:
 	if (goal_zone != "" and game.map.data.zone_contains(goal_zone, me + Vector3(0, 0.5, 0))) \
 			or (goal_zone == "" and me.distance_to(goal) < Config.BOT_ARRIVE_DIST):
 		arrived = true
+		return
+	if not route.is_empty():
+		_walk_route(me, threat, delta)
 		return
 	_door_wait -= delta
 	var way := game.map.nav_target(me, goal) - me
@@ -74,6 +94,24 @@ func step(delta: float) -> void:
 		lp.bot_move = way.normalized()
 		lp.bot_sprint = threat == INF
 	# Between the two distances it stands and shoots.
+	_watch_progress(delta, me, lp.bot_move != Vector3.ZERO and threat == INF)
+
+
+## Up a route (a stair): the first point by the navigation, then point to point straight, on to the goal.
+func _walk_route(me: Vector3, threat: float, delta: float) -> void:
+	var lp := game.local_player
+	var next: Vector3 = route[0]
+	var flat := Vector2(next.x - me.x, next.z - me.z)
+	if flat.length() < Config.BOT_ARRIVE_DIST and absf(next.y - me.y) < 1.5:
+		route.pop_front()
+		if route.is_empty():
+			goal = game.map.data.zone_center(goal_zone)
+		return
+	var level := absf(next.y - me.y) < 1.0 and next.y - game.map.ground_y(next) < 1.0 # on the ground: round things
+	var way := (game.map.nav_target(me, next) if level else next) - me
+	way.y = 0.0
+	if threat > Config.BOT_RETREAT_DIST and way.length() > 0.05:
+		lp.bot_move = way.normalized()
 	_watch_progress(delta, me, lp.bot_move != Vector3.ZERO and threat == INF)
 
 
@@ -124,6 +162,7 @@ static func run(host: Node, scenario: Dictionary) -> Dictionary:
 	g.map_name = scenario.map
 	g.mission = scenario.mission
 	g.bot_aim = scenario.get("aim", "chest")
+	g.difficulty = scenario.get("difficulty", "normal")
 	host.add_child(g)
 	g.start_host("Bot")
 	g.rng.seed = scenario.seed
@@ -131,12 +170,18 @@ static func run(host: Node, scenario: Dictionary) -> Dictionary:
 	if scenario.get("spawn", 0) > 0:
 		g.director.spawn_horde(scenario.spawn)
 	var died := [false]
+	var ended := [""]
 	g.hooks.fired.connect(func(hook: StringName, _args: Array) -> void:
 		if hook == &"on_player_died":
-			died[0] = true)
+			died[0] = true
+		elif hook == &"on_extracted":
+			ended[0] = "extracted"
+		elif hook == &"on_mission_failed":
+			ended[0] = "failed")
 	var zone: String = scenario.goal_zone
 	if zone != "":
 		g.brain.go_to_zone(zone)
+	g.brain.follow_mission = scenario.get("follow", false)
 	var tree := host.get_tree()
 	var before := Engine.time_scale
 	var steps_before := Engine.max_physics_steps_per_frame
@@ -151,7 +196,10 @@ static func run(host: Node, scenario: Dictionary) -> Dictionary:
 		if died[0]:
 			outcome = "died"
 			break
-		if g.brain.arrived:
+		if ended[0] != "":
+			outcome = ended[0]
+			break
+		if g.brain.arrived and not g.brain.follow_mission:
 			outcome = "reached"
 			break
 		if g.brain.stuck_for > Config.BOT_STUCK_SECONDS:
@@ -163,8 +211,8 @@ static func run(host: Node, scenario: Dictionary) -> Dictionary:
 	Engine.max_physics_steps_per_frame = steps_before
 	var at := g.local_player.global_position
 	var result := { "outcome": outcome, "seconds": t, "kills": g.players[1].kills, "at": at,
-		"note": "%s after %.1f s at (%.1f, %.1f, %.1f), %d kills, %d zombies alive, %d HP" % [outcome, t, at.x, at.y, at.z,
-			g.players[1].kills, g.zombies.size(), (g.players[1].health as Health).hp] }
+		"note": "%s after %.1f s at (%.1f, %.1f, %.1f), %d kills, %d zombies alive, %d HP, objective '%s' wave %d" % [outcome, t, at.x, at.y, at.z,
+			g.players[1].kills, g.zombies.size(), (g.players[1].health as Health).hp, g.rules.current().get("id", ""), g.rules.wave] }
 	g.free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	return result

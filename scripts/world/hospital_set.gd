@@ -39,8 +39,10 @@ const B_OUT := 2.0                      ## the sign body steps forward
 const STAIR_X := -24.0                  ## the fire stair, against the back wall of body C
 const STAIR_RUN := 4.2                  ## a flight's run; it rises half a floor
 const STAIR_W := 1.2
-const PAD_AT := Vector3(-19.0, ROOF_Y, 14.0)
-const PAD_HALF := 7.0
+const PAD_AT := Vector3(-17.5, ROOF_Y, 14.0)  ## under the middle of the helipad (the element `helipad`), on the roof
+const PAD_HALF := 8.0                          ## half its 16 m deck
+const PAD_UP := 1.62                           ## its deck stands this high on its legs
+const PAD_YAW := PI * 0.5                      ## turned so its stair comes down toward the fire stair's side (-X)
 const SIGN_AT := Vector3((-42.0 - 30.0) * 0.5, ROOF_Y - 1.6, TOWER_FRONT - B_OUT - 0.32)
 const WASH_AT := Vector3(-31.0, 1.0, -6.0)
 const BAY := Rect2(-52.0, -10.0, 42.0, 14.0)  ## the ambulance bay canopy (x, z, w, d)
@@ -173,7 +175,7 @@ static func bay_columns() -> Array:
 
 
 ## The roof: parapets all round (a gap where the fire stair comes up), lift motor rooms, tanks,
-## an antenna, and the helipad: a green square with its white H, the edge lights and a windsock.
+## an antenna; the helipad over it is an element (`helipad`, placed by CityMap).
 static func _roof(b: MeshKit.Builder, glow: MeshKit.Builder, t: Transform3D) -> void:
 	var y := ROOF_Y
 	var x0 := B.x
@@ -187,31 +189,14 @@ static func _roof(b: MeshKit.Builder, glow: MeshKit.Builder, t: Transform3D) -> 
 	rb(b, t, Vector3(0.25, 1.1, TOWER_BACK - TOWER_FRONT), Vector3(x1 - 0.12, y + 0.55, (TOWER_FRONT + TOWER_BACK) * 0.5), WHITE_SHADE, 0.04)
 	# Lift motor rooms on B, a water tank and condensers on C, an antenna on A.
 	bx(b, t, Vector3(8.0, 3.0, 6.0), Vector3((B.x + B.y) * 0.5, y + 1.8 + 1.5, 16.0), WHITE)
-	b.lathe(PackedVector2Array([Vector2(0, 0), Vector2(1.4, 0), Vector2(1.4, 2.4), Vector2(1.2, 2.7), Vector2(0, 2.8)]), Vector3(-11.5, y, 20.0), WHITE_SHADE, 16, Basis.IDENTITY, t)
+	b.lathe(PackedVector2Array([Vector2(0, 0), Vector2(1.4, 0), Vector2(1.4, 2.4), Vector2(1.2, 2.7), Vector2(0, 2.8)]), Vector3(-36.0, y, 8.0), WHITE_SHADE, 16, Basis.IDENTITY, t)
 	for k in 3:
 		var p := Vector3(-28.0, y + 0.5, 6.5 + k * 1.6)
 		rb(b, t, Vector3(1.2, 1.0, 1.0), p, PrefeituraSet.FRAME_DARK.lightened(0.5), 0.05)
 		b.rcyl(0.38, 0.05, p + Vector3(0, 0.51, 0), Props.DARK, 14, 0.01, Basis.IDENTITY, t)
 	b.taper(0.12, 0.04, 8.0, Vector3(-48.0, ROOF_Y + FLOOR_H + 0.5, 14.0), STEEL, 6, Basis.IDENTITY, t)
 	glow.rcyl(0.12, 0.2, Vector3(-48.0, ROOF_Y + FLOOR_H + 8.6, 14.0), Color.WHITE, 8, 0.03, Basis.IDENTITY, t)
-	# The helipad.
-	var pad := PAD_AT
-	rb(b, t, Vector3(PAD_HALF * 2.0, 0.12, PAD_HALF * 2.0), pad + Vector3(0, 0.06, 0), PAD_GREEN, 0.04)
-	rb(b, t, Vector3(PAD_HALF * 2.0 - 0.5, 0.02, 0.25), pad + Vector3(0, 0.13, -PAD_HALF + 0.4), MiranteSet.PAINT_WHITE, 0.005)
-	rb(b, t, Vector3(PAD_HALF * 2.0 - 0.5, 0.02, 0.25), pad + Vector3(0, 0.13, PAD_HALF - 0.4), MiranteSet.PAINT_WHITE, 0.005)
-	for sx in [-1.0, 1.0]:
-		rb(b, t, Vector3(0.25, 0.02, PAD_HALF * 2.0 - 0.5), pad + Vector3(sx * (PAD_HALF - 0.4), 0.13, 0), MiranteSet.PAINT_WHITE, 0.005)
-		rb(b, t, Vector3(0.8, 0.02, 4.4), pad + Vector3(sx * 1.4, 0.13, 0), MiranteSet.PAINT_WHITE, 0.005)
-	rb(b, t, Vector3(2.0, 0.02, 0.8), pad + Vector3(0, 0.13, 0), MiranteSet.PAINT_WHITE, 0.005)
-	for k in 12:
-		var a := TAU * k / 12.0
-		var p := pad + Vector3(clampf(cos(a) * 1.5, -1.0, 1.0) * PAD_HALF, 0.12, clampf(sin(a) * 1.5, -1.0, 1.0) * PAD_HALF)
-		b.lathe(PackedVector2Array([Vector2(0, 0), Vector2(0.09, 0), Vector2(0.07, 0.12), Vector2(0, 0.14)]), p, STEEL, 8, Basis.IDENTITY, t)
-		glow.lathe(PackedVector2Array([Vector2(0, 0.1), Vector2(0.05, 0.1), Vector2(0.04, 0.16), Vector2(0, 0.17)]), p, Color.WHITE, 8, Basis.IDENTITY, t)
-	var sock := pad + Vector3(PAD_HALF + 1.5, 0, PAD_HALF - 1.0)
-	b.rcyl(0.05, 4.5, sock + Vector3(0, 2.25, 0), STEEL, 8, 0.01, Basis.IDENTITY, t)
-	var bend := Basis(Vector3.FORWARD, -1.25) * Basis(Vector3.UP, 0.4)
-	b.lathe(PackedVector2Array([Vector2(0.3, 0), Vector2(0.22, 0.6), Vector2(0.16, 1.2), Vector2(0.12, 1.6)]), sock + Vector3(0, 4.4, 0), MeshKit.surf(Color("e0602a"), MeshKit.PAINT), 10, bend, t)
+	# The helipad is the library's element (`helipad`), raised on its legs over PAD_AT: CityMap places it.
 
 
 ## The roof's parapets as colliders (with the gap over the stair).
@@ -223,7 +208,6 @@ static func roof_colliders() -> Array:
 		[Vector3((C.y + STAIR_X - 1.8) * 0.5, y, TOWER_BACK - 0.12), Vector3(C.y - (STAIR_X - 1.8), 1.1, 0.25)],
 		[Vector3(C.y - 0.12, y, (TOWER_FRONT + TOWER_BACK) * 0.5), Vector3(0.25, 1.1, TOWER_BACK - TOWER_FRONT)],
 		[Vector3((B.x + B.y) * 0.5, ROOF_Y + 1.8 + 1.5, 16.0), Vector3(8.0, 3.0, 6.0)],
-		[PAD_AT + Vector3(0, 0.06, 0), Vector3(PAD_HALF * 2.0, 0.12, PAD_HALF * 2.0)],
 	]
 
 
