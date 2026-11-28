@@ -361,6 +361,11 @@ back here or into chat.
   - make: tools\godot.ps1 -- --host --mission=hospital
   - src: scripts/world/city_map.gd, scripts/world/city_data.gd
 
+- [ ] **hospital_plan** · The hospital map's plan (S323) — does it read like a zombies map you want to play: the sections and the order you open them, two ways on from the start, loops to run zombies round (lobby, court's planter, the ring A-B-D-E-C), stairs, where zombies come in, door prices?
+  - see: references/shots/hospital_plan.png
+  - make: python tools/map_plan.py hospital
+  - src: scripts/world/plans/hospital.json
+
 ## Sounds
 
 - [ ] **world_sounds** · World sounds (S084) — listen to each: doors, barricade, lootbox, pickups, glass, vehicles, UI, generators; each sounds like what it says (the line under each), loops join without a click; they were only checked on the spectrogram sheet, never by ear. Then once in the corridor (doors, lootbox).

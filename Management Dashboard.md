@@ -1042,15 +1042,16 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is the hospital built outside and in, with its climb?
 > tags: #map #art
 
-### [ ] 1.9.1 · Hospital: the map plan
+### [~] 1.9.1 · Hospital: the map plan
 > id: S323 | needs: none | size: M | tags: #map #gameplay #tool | test: `tests/test_hospital_plan.gd` | see: `references/shots/hospital_plan.png`
 
 - The plan of the hospital map as data before anything is built: what a Black Ops zombies map does (sections, bought doors, loops, chokepoints, floors), at a player's scale.
-- [ ] 1.9.1.1 · Sections as data: each a set of rooms (rect, floor, kind: ward, corridor, lobby, stair, yard, roof...), its spawn windows, what it holds (a gun on the wall, ammo, a medkit)
-- [ ] 1.9.1.2 · Doors between sections with a price in points (S324), the start section free, the order not fixed (two ways on from the start)
-- [ ] 1.9.1.3 · Scale rules checked: corridors 2.4 to 3 m, rooms 4 to 8 m, doors 1.2 m, stairs 1.2 m a flight, ceilings 3 m; every room reached; at least one loop per section group to run zombies round
-- [ ] 1.9.1.4 · Spawns: zombies come in by windows and vents of opened sections only, never in sight of a player who just opened the door
-- [ ] 1.9.1.5 · The picture: every floor drawn with sections coloured, doors and prices, loops, spawns (`hospital_plan.png`) to judge before building
+- [x] 1.9.1.1 · Sections as data: each a set of rooms (rect, floor, kind: ward, corridor, lobby, stair, yard, roof...), its spawn windows, what it holds (a gun on the wall, ammo, a medkit) ✅
+- [x] 1.9.1.2 · Doors between sections with a price in points (S324), the start section free, the order not fixed (two ways on from the start) ✅
+- [x] 1.9.1.3 · Scale rules checked: corridors 2.4 to 3 m, rooms 4 to 8 m, doors 1.2 m, stairs 1.2 m a flight, ceilings 3 m; every room reached; at least one loop per section group to run zombies round ✅
+- [x] 1.9.1.4 · Spawns: zombies come in by windows and vents of opened sections only, never in sight of a player who just opened the door ✅
+- [x] 1.9.1.5 · The picture: every floor drawn with sections coloured, doors and prices, loops, spawns (`hospital_plan.png`) to judge before building ✅
+- Done (28 Nov 2026): `scripts/world/plans/hospital.json` (read by `MapPlan`, `scripts/world/map_plan.gd`; the format at its top) is a 48 x 20 m block on three levels: A Urgences (start: bay, lobby, triage), B Radiologie, C the court (outdoors, a planter to run round, the fire stair), D pharmacy and morgue (stair B to the roof), E the wards upstairs (three ways in), F the roof with the helipad. Doors 750 to 1500. `tests/test_hospital_plan.gd` holds the rules (sections, scale, loops: the big one through five sections, spawns 8 m or more from the doors into their section); `python tools/map_plan.py hospital` draws `references/shots/hospital_plan.png`. Waits for the user's look at the picture before S325.
 
 ### [ ] 1.9.2 · Hospital: built in grey from the plan
 > id: S325 | needs: S323, S324 | size: L | tags: #map | test: `tests/test_hospital_map.gd` | see: `--host --mission=hospital`
