@@ -9,11 +9,13 @@ The master plan. Everything the game will have, from a gun's scope glint to snow
 
 Every node carries tags (`#perf`, `#sound`, ...): pick a tag and work through it across the whole plan. `python tools/dashboard.py` checks this file and draws the dashboard (`references/dashboard.html`, also published as an artifact).
 
-**Direction (26 Nov 2026): five maps, not a city.** Building and running the whole town is not feasible, so each mission is its own map: its POI and the streets round it (S051), dressed with the element library that already exists (S247, S249). The rest of the town is backdrop. The town in detail everywhere waits in 3.5 until the five maps ship. The sets built on the old real-Joinville look (the Mirante, the Prefeitura and the Hospital, PRs 2 to 7) are the starting point of each area's first playable item (S250 to S254), not thrown away.
+**Direction (28 Nov 2026): five compact, hand-designed maps, split into sections.** Cutting each mission out of the town (S051) gave half-built blocks round a POI nobody can enter, at the town's scale instead of a player's. Each mission map is now designed like a Black Ops zombies map (principles only, no layout copied): the POI's inside plus a little outside, a chain of sections (a ward, a stairwell, a yard, a roof) shut off by doors and barricades the team buys open with points earned on kills (S324), human-scale rooms and corridors, loops to run zombies round and chokepoints to hold, new spawns waking with each section opened. The town is only backdrop, seen through windows and from the roof. Every map is planned on paper first (sections, doors, loops, spawns, sizes: S323 for the hospital, the model for the others), then built at true size in grey (S325), then dressed from the element library, placed freely like Lego. The hospital goes first.
+
+**Before (26 Nov 2026): five maps, not a city.** Building and running the whole town is not feasible, so each mission is its own map: its POI and the streets round it (S051), dressed with the element library that already exists (S247, S249). The rest of the town is backdrop. The town in detail everywhere waits in 3.5 until the five maps ship. The sets built on the old real-Joinville look (the Mirante, the Prefeitura and the Hospital, PRs 2 to 7) are the starting point of each area's first playable item (S250 to S254), not thrown away.
 
 ## How to use this file
 
-- **Pick:** an item that is `[ ]` or `[~]` and whose `needs` are all done (`python tools/dashboard.py --next`, or `--next --tag=#perf` for one tag). One item per session. S247, S248 and S051 go first, then the five areas' first playable items (S250 to S254), then S255 and S258.
+- **Pick:** an item that is `[ ]` or `[~]` and whose `needs` are all done (`python tools/dashboard.py --next`, or `--next --tag=#perf` for one tag). One item per session. The hospital goes first: S323 (its plan), S324 (points and bought doors), S325 (built in grey), then its dressing; the other four maps follow the same way.
 - **Do:** follow `CLAUDE.md` (failing test first, numbers in `Config`, gameplay reactions in `hooks.gd`, host decides, gore is local, everything is code).
 - **Prove:** the item's `test` passes in the whole suite and the `see` command's screenshots were read. An item with `rounds` has every round written on its element's card.
 - **Close:** tick each detail when done, tick the item when all are (`[~]` while some are), run `python tools/dashboard.py --renumber` if items moved, commit. Update `CLAUDE.md` and `TODO.md` when an item changes them.
@@ -1040,135 +1042,153 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is the hospital built outside and in, with its climb?
 > tags: #map #art
 
-### [ ] 1.9.1 · Hospital: the old Hôtel-Dieu
+### [ ] 1.9.1 · Hospital: the map plan
+> id: S323 | needs: none | size: M | tags: #map #gameplay #tool | test: `tests/test_hospital_plan.gd` | see: `references/shots/hospital_plan.png`
+
+- The plan of the hospital map as data before anything is built: what a Black Ops zombies map does (sections, bought doors, loops, chokepoints, floors), at a player's scale.
+- [ ] 1.9.1.1 · Sections as data: each a set of rooms (rect, floor, kind: ward, corridor, lobby, stair, yard, roof...), its spawn windows, what it holds (a gun on the wall, ammo, a medkit)
+- [ ] 1.9.1.2 · Doors between sections with a price in points (S324), the start section free, the order not fixed (two ways on from the start)
+- [ ] 1.9.1.3 · Scale rules checked: corridors 2.4 to 3 m, rooms 4 to 8 m, doors 1.2 m, stairs 1.2 m a flight, ceilings 3 m; every room reached; at least one loop per section group to run zombies round
+- [ ] 1.9.1.4 · Spawns: zombies come in by windows and vents of opened sections only, never in sight of a player who just opened the door
+- [ ] 1.9.1.5 · The picture: every floor drawn with sections coloured, doors and prices, loops, spawns (`hospital_plan.png`) to judge before building
+
+### [ ] 1.9.2 · Hospital: built in grey from the plan
+> id: S325 | needs: S323, S324 | size: L | tags: #map | test: `tests/test_hospital_map.gd` | see: `--host --mission=hospital`
+
+- [ ] 1.9.2.1 · A map of its own (`HospitalMap`, a GameMap) built from the plan: walls, floors, ceilings, stairs at true size, collision and navigation per floor
+- [ ] 1.9.2.2 · The bought doors work: shut sections closed to players and zombies, opened by the host for points
+- [ ] 1.9.2.3 · The town only as backdrop past the windows and from the roof; the helipad on the roof
+- [ ] 1.9.2.4 · The mission on it: hold, then up to the roof to extract
+
+### [ ] 1.9.3 · Hospital: the old Hôtel-Dieu
 > id: S204 | needs: S141, S157 | size: L | asset: complex | rounds: 4 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_old`
 
 - The town's hospital grew over centuries: the old Hôtel-Dieu, a post-war wing and a new tower. `hospital1.jpg` and `hospital2.png` give only the arrangement (three volumes along one street, the tower tallest) and the scale.
-- [ ] 1.9.1.1 · Card: photos of the old French hospitals of the 1600s and 1700s (Hôtel-Dieu, hospices): long stone wings round an arcaded court, a chapel with a dome, a gate pavilion on the street
-- [ ] 1.9.1.2 · Round 1 · form: the wings' proportions round the court, the arcade, the chapel's dome, the gate pavilion
-- [ ] 1.9.1.3 · Round 2 · structure: the arcade's piers and arches, tall windows (S157), string courses and cornice, the dome's lantern, the gate's pediment and leaves, a glass porch added later
-- [ ] 1.9.1.4 · Round 3 · surface: limestone dark with soot, HÔTEL-DIEU carved over the gate, the court's worn flags, grime at street level
-- [ ] 1.9.1.5 · Round 4 · night and decay: dark windows with a few lit, smoke stains from a burnt floor (the blocked floors of S059) #vfx
-- [ ] 1.9.1.6 · Review: from the street and the court at 10 m and 50 m beside the references
+- [ ] 1.9.3.1 · Card: photos of the old French hospitals of the 1600s and 1700s (Hôtel-Dieu, hospices): long stone wings round an arcaded court, a chapel with a dome, a gate pavilion on the street
+- [ ] 1.9.3.2 · Round 1 · form: the wings' proportions round the court, the arcade, the chapel's dome, the gate pavilion
+- [ ] 1.9.3.3 · Round 2 · structure: the arcade's piers and arches, tall windows (S157), string courses and cornice, the dome's lantern, the gate's pediment and leaves, a glass porch added later
+- [ ] 1.9.3.4 · Round 3 · surface: limestone dark with soot, HÔTEL-DIEU carved over the gate, the court's worn flags, grime at street level
+- [ ] 1.9.3.5 · Round 4 · night and decay: dark windows with a few lit, smoke stains from a burnt floor (the blocked floors of S059) #vfx
+- [ ] 1.9.3.6 · Review: from the street and the court at 10 m and 50 m beside the references
 
-### [ ] 1.9.2 · Hospital: the post-war wing
+### [ ] 1.9.4 · Hospital: the post-war wing
 > id: S205 | needs: S141, S157 | size: M | asset: complex | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_middle`
 
-- [ ] 1.9.2.1 · Card: photos of French hospital wings of the 1960s and 70s: four or five floors, ribbon windows between coloured spandrel bands, a flat roof; an old house left standing beside it
-- [ ] 1.9.2.2 · Round 1 · form: the wing and how it meets the Hôtel-Dieu, the house
-- [ ] 1.9.2.3 · Round 2 · structure: the spandrels, the window bands (S157), the link bridge to the old wing, the house's windows, cornice and shopfront
-- [ ] 1.9.2.4 · Round 3 · surface: faded spandrel colour, stains, the house's peeling plaster
-- [ ] 1.9.2.5 · Review: at 10 m beside the references
+- [ ] 1.9.4.1 · Card: photos of French hospital wings of the 1960s and 70s: four or five floors, ribbon windows between coloured spandrel bands, a flat roof; an old house left standing beside it
+- [ ] 1.9.4.2 · Round 1 · form: the wing and how it meets the Hôtel-Dieu, the house
+- [ ] 1.9.4.3 · Round 2 · structure: the spandrels, the window bands (S157), the link bridge to the old wing, the house's windows, cornice and shopfront
+- [ ] 1.9.4.4 · Round 3 · surface: faded spandrel colour, stains, the house's peeling plaster
+- [ ] 1.9.4.5 · Review: at 10 m beside the references
 
-### [ ] 1.9.3 · Hospital: the new tower
+### [ ] 1.9.5 · Hospital: the new tower
 > id: S206 | needs: S141, S157 | size: L | asset: complex | rounds: 4 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_tower`
 
-- [ ] 1.9.3.1 · Card: photos of new French hospital buildings: about eight floors of white panels and glass, a taller core carrying the lit sign, plant on the roof, a red aircraft light
-- [ ] 1.9.3.2 · Round 1 · form: the volumes' heights and widths, the core
-- [ ] 1.9.3.3 · Round 2 · structure: the frames and mullions of the glazing, sunshade fins, the sign's letters, the roof's plant, the canopy at the foot
-- [ ] 1.9.3.4 · Round 3 · surface: white panels with joints, glass reflecting, stains
-- [ ] 1.9.3.5 · Round 4 · night: a floodlight from below, the sign glowing, most windows dark and a few flickering #vfx
-- [ ] 1.9.3.6 · Review: at night from the street and from the roof's height, over the old roofs
+- [ ] 1.9.5.1 · Card: photos of new French hospital buildings: about eight floors of white panels and glass, a taller core carrying the lit sign, plant on the roof, a red aircraft light
+- [ ] 1.9.5.2 · Round 1 · form: the volumes' heights and widths, the core
+- [ ] 1.9.5.3 · Round 2 · structure: the frames and mullions of the glazing, sunshade fins, the sign's letters, the roof's plant, the canopy at the foot
+- [ ] 1.9.5.4 · Round 3 · surface: white panels with joints, glass reflecting, stains
+- [ ] 1.9.5.5 · Round 4 · night: a floodlight from below, the sign glowing, most windows dark and a few flickering #vfx
+- [ ] 1.9.5.6 · Review: at night from the street and from the roof's height, over the old roofs
 
-### [ ] 1.9.4 · Hospital: the street front
+### [ ] 1.9.6 · Hospital: the street front
 > id: S207 | needs: S141, S166 | size: M | asset: simple | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_front`
 
-- [ ] 1.9.4.1 · Card: photos of French hospital entrances: the drop-off canopy, the ramp, the ambulance bay, the low wall and the lamps
-- [ ] 1.9.4.2 · Round 1 · form: the canopy's length and height, the ramp's slope, the bay
-- [ ] 1.9.4.3 · Round 2 · structure: the canopy's posts, glass and gutters, railings, bollards, signs (URGENCES, RÉSERVÉ AMBULANCES)
-- [ ] 1.9.4.4 · Round 3 · surface: grime, blood trails into the entrance, triage leftovers #vfx
-- [ ] 1.9.4.5 · Review: from the street at eye height and from the tower's roof
+- [ ] 1.9.6.1 · Card: photos of French hospital entrances: the drop-off canopy, the ramp, the ambulance bay, the low wall and the lamps
+- [ ] 1.9.6.2 · Round 1 · form: the canopy's length and height, the ramp's slope, the bay
+- [ ] 1.9.6.3 · Round 2 · structure: the canopy's posts, glass and gutters, railings, bollards, signs (URGENCES, RÉSERVÉ AMBULANCES)
+- [ ] 1.9.6.4 · Round 3 · surface: grime, blood trails into the entrance, triage leftovers #vfx
+- [ ] 1.9.6.5 · Review: from the street at eye height and from the tower's roof
 
-### [ ] 1.9.5 · Hospital: rooftop helipad
+### [ ] 1.9.7 · Hospital: rooftop helipad
 > id: S208 | needs: S141 | size: M | asset: simple | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=helipad`
 
-- [ ] 1.9.5.1 · Card: photos of rooftop helipads: the deck, the H in its circle, edge lights, safety netting, the windsock, the access stair
-- [ ] 1.9.5.2 · Round 1 · form: the deck's size for the helicopter of S154, its height above the roof
-- [ ] 1.9.5.3 · Round 2 · structure: the netting and its frame, edge lights, the windsock's mast, the stair and its gate, the fire hose box #vfx
-- [ ] 1.9.5.4 · Round 3 · surface: worn paint, skid marks, rust on the frame
-- [ ] 1.9.5.5 · Night: the edge lights (S108), the windsock's flood
-- [ ] 1.9.5.6 · Review: from the stair and from the helicopter's approach
+- [ ] 1.9.7.1 · Card: photos of rooftop helipads: the deck, the H in its circle, edge lights, safety netting, the windsock, the access stair
+- [ ] 1.9.7.2 · Round 1 · form: the deck's size for the helicopter of S154, its height above the roof
+- [ ] 1.9.7.3 · Round 2 · structure: the netting and its frame, edge lights, the windsock's mast, the stair and its gate, the fire hose box #vfx
+- [ ] 1.9.7.4 · Round 3 · surface: worn paint, skid marks, rust on the frame
+- [ ] 1.9.7.5 · Night: the edge lights (S108), the windsock's flood
+- [ ] 1.9.7.6 · Review: from the stair and from the helicopter's approach
 - Under way: `helipad` (family `tools/models/props/helipad.py`: the 16 m deck on its frame, H and touchdown ring painted, edge lights, netting, windsock, stair, hose box) has round 1, built (no photos yet). Left: photos, the stair's gate, the windsock's flood, rounds 2 and 3.
 
-### [ ] 1.9.6 · Hospital: lobby and emergency room
+### [ ] 1.9.8 · Hospital: lobby and emergency room
 > id: S209 | needs: S193, S194 | size: L | asset: complex | rounds: 3 | tags: #map #art #ui | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_er`
 
-- [ ] 1.9.6.1 · Card: photos of a French hospital's reception and urgences: the desk, waiting chairs, triage, curtained bays
-- [ ] 1.9.6.2 · Round 1 · form: the reception desk, the waiting rows, a curtained bay with its bed
-- [ ] 1.9.6.3 · Round 2 · structure: curtain rails and curtains, ER beds with rails, monitors on arms, a crash cart, wall gas outlets, signs
-- [ ] 1.9.6.4 · Round 3 · surface: blood, overturned chairs, scattered paperwork, a flickering monitor #vfx
-- [ ] 1.9.6.5 · Review: the lobby and a bay at eye height
+- [ ] 1.9.8.1 · Card: photos of a French hospital's reception and urgences: the desk, waiting chairs, triage, curtained bays
+- [ ] 1.9.8.2 · Round 1 · form: the reception desk, the waiting rows, a curtained bay with its bed
+- [ ] 1.9.8.3 · Round 2 · structure: curtain rails and curtains, ER beds with rails, monitors on arms, a crash cart, wall gas outlets, signs
+- [ ] 1.9.8.4 · Round 3 · surface: blood, overturned chairs, scattered paperwork, a flickering monitor #vfx
+- [ ] 1.9.8.5 · Review: the lobby and a bay at eye height
 
-### [ ] 1.9.7 · Hospital: ward and corridor kit
+### [ ] 1.9.9 · Hospital: ward and corridor kit
 > id: S210 | needs: S193, S194 | size: L | asset: complex | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_ward`
 
-- [ ] 1.9.7.1 · Card: ward rooms and corridors of a French hospital, and the long vaulted wards of the old Hôtel-Dieu
-- [ ] 1.9.7.2 · Round 1 · form: the ward bed, bedside cabinet, over-bed table, the room's window and door, the nurses' station, the old ward's vault
-- [ ] 1.9.7.3 · Round 2 · structure: bed rails and controls, curtain tracks, the bed-head panel with gas outlets and the nurse call, corridor handrails and bumper rails, vision panels in the doors
-- [ ] 1.9.7.4 · Round 3 · surface: stained sheets, a ward barricaded from outside, handprints on the glass
-- [ ] 1.9.7.5 · Review: a corridor and a ward at eye height
+- [ ] 1.9.9.1 · Card: ward rooms and corridors of a French hospital, and the long vaulted wards of the old Hôtel-Dieu
+- [ ] 1.9.9.2 · Round 1 · form: the ward bed, bedside cabinet, over-bed table, the room's window and door, the nurses' station, the old ward's vault
+- [ ] 1.9.9.3 · Round 2 · structure: bed rails and controls, curtain tracks, the bed-head panel with gas outlets and the nurse call, corridor handrails and bumper rails, vision panels in the doors
+- [ ] 1.9.9.4 · Round 3 · surface: stained sheets, a ward barricaded from outside, handprints on the glass
+- [ ] 1.9.9.5 · Review: a corridor and a ward at eye height
 
-### [ ] 1.9.8 · Hospital: medical props
+### [ ] 1.9.10 · Hospital: medical props
 > id: S211 | needs: S141 | size: M | asset: simple | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_props`
 
-- [ ] 1.9.8.1 · Card: IV stands, wheelchairs, gurneys, oxygen cylinders, medicine cabinets, sharps bins, monitors on poles #ui
-- [ ] 1.9.8.2 · Round 1 · form: real sizes
-- [ ] 1.9.8.3 · Round 2 · structure: castors and brakes, the gurney's frame and mattress, the cylinder's valve and trolley
-- [ ] 1.9.8.4 · Round 3 · surface: chrome and plastic wear, blood, labels #vfx
-- [ ] 1.9.8.5 · States: gurneys and wheelchairs piled up as a barricade #ui
-- [ ] 1.9.8.6 · Review: everything at 1 m
+- [ ] 1.9.10.1 · Card: IV stands, wheelchairs, gurneys, oxygen cylinders, medicine cabinets, sharps bins, monitors on poles #ui
+- [ ] 1.9.10.2 · Round 1 · form: real sizes
+- [ ] 1.9.10.3 · Round 2 · structure: castors and brakes, the gurney's frame and mattress, the cylinder's valve and trolley
+- [ ] 1.9.10.4 · Round 3 · surface: chrome and plastic wear, blood, labels #vfx
+- [ ] 1.9.10.5 · States: gurneys and wheelchairs piled up as a barricade #ui
+- [ ] 1.9.10.6 · Review: everything at 1 m
 - Under way: family `tools/models/props/hospital.py`: `wheelchair` (folding chair, spoked wheels, push rims), `gurney` (trolley with raised head and side rails), `iv_stand` (five legs, hooks, a bag and line) and `oxygen_cylinder` (on its trolley, valve and gauge) have round 1, built (references for the wheelchair and the drip stands; the gurney and the cylinder want photos). `medicine_cabinet` (glazed doors as parts) and `sharps_bin` have round 1 too. Left: monitors on poles, photos, rounds 2 and 3.
 
-### [ ] 1.9.9 · Hospital: generator room
+### [ ] 1.9.11 · Hospital: generator room
 > id: S212 | needs: S141 | size: M | asset: simple | rounds: 3 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=generator`
 
-- [ ] 1.9.9.1 · Card: an emergency diesel generator set with its fuel tank and switchgear
-- [ ] 1.9.9.2 · Round 1 · form: the set, the tank, the panels
-- [ ] 1.9.9.3 · Round 2 · structure: the radiator grille, the exhaust pipe, cable trays, breakers and gauges, the start switch the players use
-- [ ] 1.9.9.4 · Round 3 · surface: oil, warning signs, rust
-- [ ] 1.9.9.5 · States: dead, and running (shaking, exhaust smoke, the lights coming on) #vfx
-- [ ] 1.9.9.6 · Review: the room at eye height before and after the restart
+- [ ] 1.9.11.1 · Card: an emergency diesel generator set with its fuel tank and switchgear
+- [ ] 1.9.11.2 · Round 1 · form: the set, the tank, the panels
+- [ ] 1.9.11.3 · Round 2 · structure: the radiator grille, the exhaust pipe, cable trays, breakers and gauges, the start switch the players use
+- [ ] 1.9.11.4 · Round 3 · surface: oil, warning signs, rust
+- [ ] 1.9.11.5 · States: dead, and running (shaking, exhaust smoke, the lights coming on) #vfx
+- [ ] 1.9.11.6 · Review: the room at eye height before and after the restart
 - Under way: family `tools/models/props/generator.py`: `genset` (skid, engine, radiator and guard, alternator, exhaust with bellows and silencer, control box), `fuel_tank` (GAZOLE, gauge, feed and valve) and `switchgear` (three cabinets, meters and lamps, the start lever as a part) have round 1, built (no photos yet). Left: photos, the running state (shaking, smoke, lamps), rounds 2 and 3.
 
-### [ ] 1.9.10 · The hospital, outside
+### [ ] 1.9.12 · The hospital, outside
 > id: S058 | needs: S053, S251, S249, S182, S228, S204, S205, S206, S207, S208 | size: L | rounds: 3 | tags: #map #art | test: `tests/test_poi_hospital.gd` | see: `--mission=hospital --shot-at=2`
 
 - Built on the old look (PR 7): `scripts/world/hospital_set.gd` (tower in three bodies, bay, old wing, annex, fire stair to the roof pad) and its mission. S251 brings it into its area; this step takes it to the bar with the hospital's elements.
 - Assembly along the hospital's street of the finished wings and street front; nothing modelled here.
-- [ ] 1.9.10.1 · The Hôtel-Dieu round its court (S204), the post-war wing and the house (S205), the new tower (S206), the street front (S207) and the helipad on the tower's roof (S208), where the plan puts them
-- [ ] 1.9.10.2 · Night look: the tower lit from below, the sign glowing, most windows dark, a few flickering #vfx
-- [ ] 1.9.10.3 · Street scene: abandoned ambulances (S182), triage tents in the old court (S228), a queue of cars that never got in (S048)
-- [ ] 1.9.10.4 · Round 1 · layout: the three volumes' places and heights, the tower rising over the old town's roofs
-- [ ] 1.9.10.5 · Round 2 · style match: fixed `--shot-cam` views (night from above, the street, the court) beside the card's references
-- [ ] 1.9.10.6 · Round 3 · story: the street reads as a hospital overrun
-- [ ] 1.9.10.7 · Review: the style match sheets
+- [ ] 1.9.12.1 · The Hôtel-Dieu round its court (S204), the post-war wing and the house (S205), the new tower (S206), the street front (S207) and the helipad on the tower's roof (S208), where the plan puts them
+- [ ] 1.9.12.2 · Night look: the tower lit from below, the sign glowing, most windows dark, a few flickering #vfx
+- [ ] 1.9.12.3 · Street scene: abandoned ambulances (S182), triage tents in the old court (S228), a queue of cars that never got in (S048)
+- [ ] 1.9.12.4 · Round 1 · layout: the three volumes' places and heights, the tower rising over the old town's roofs
+- [ ] 1.9.12.5 · Round 2 · style match: fixed `--shot-cam` views (night from above, the street, the court) beside the card's references
+- [ ] 1.9.12.6 · Round 3 · story: the street reads as a hospital overrun
+- [ ] 1.9.12.7 · Review: the style match sheets
 
-### [ ] 1.9.11 · Hospital, inside
+### [ ] 1.9.13 · Hospital, inside
 > id: S059 | needs: S058, S054, S195, S209, S210, S211, S212 | size: L | rounds: 2 | tags: #map #art | test: `tests/test_poi_hospital_interior.gd` | see: `--mission=hospital --floor=3`
 
-- [ ] 1.9.11.1 · Ground floor: the lobby and the emergency room (S209) #ui
-- [ ] 1.9.11.2 · Ward floors: a long corridor, rooms both sides (S210), a nurses' station, a store room with loot #loot
-- [ ] 1.9.11.3 · Not every floor is open: two are blocked by fire or collapse and are passed by the stairs #vfx
-- [ ] 1.9.11.4 · Two stairwells (S192) and the elevator shaft (S195); the route forces a switch between them
-- [ ] 1.9.11.5 · Power out: emergency lighting only
+- [ ] 1.9.13.1 · Ground floor: the lobby and the emergency room (S209) #ui
+- [ ] 1.9.13.2 · Ward floors: a long corridor, rooms both sides (S210), a nurses' station, a store room with loot #loot
+- [ ] 1.9.13.3 · Not every floor is open: two are blocked by fire or collapse and are passed by the stairs #vfx
+- [ ] 1.9.13.4 · Two stairwells (S192) and the elevator shaft (S195); the route forces a switch between them
+- [ ] 1.9.13.5 · Power out: emergency lighting only
   - [ ] Red rotating beacons sweeping the corridors
   - [ ] Green exit signs (S194)
   - [ ] The generator room (S212): restart it to light a floor and call the elevator car
-- [ ] 1.9.11.6 · Details: IV stands and gurneys used as barricades (S211), blood handprints on glass, a ward locked from the outside #vfx
-- [ ] 1.9.11.7 · Nurse and doctor outfits weighted high here
-- [ ] 1.9.11.8 · Round 1 · route: walked floor by floor, every room believable #anim
-- [ ] 1.9.11.9 · Round 2 · light: emergency lighting only, readable but dark
-- [ ] 1.9.11.10 · Review: one shot per floor
+- [ ] 1.9.13.6 · Details: IV stands and gurneys used as barricades (S211), blood handprints on glass, a ward locked from the outside #vfx
+- [ ] 1.9.13.7 · Nurse and doctor outfits weighted high here
+- [ ] 1.9.13.8 · Round 1 · route: walked floor by floor, every room believable #anim
+- [ ] 1.9.13.9 · Round 2 · light: emergency lighting only, readable but dark
+- [ ] 1.9.13.10 · Review: one shot per floor
 
-### [ ] 1.9.12 · Mission: the hospital climb
+### [ ] 1.9.14 · Mission: the hospital climb
 > id: S060 | needs: S059, S022, S024 | size: M | tags: #map #art | test: `tests/test_mission_hospital.gd` | see: `--mission=hospital --bot`
 
-- [ ] 1.9.12.1 · Start in the street, in through the emergency entrance
-- [ ] 1.9.12.2 · Objectives: find the keycard, restart the generator, reach the roof, hold the helipad until the helicopter lands
-- [ ] 1.9.12.3 · Zombies come up the stairwells behind the players and out of wards ahead
-- [ ] 1.9.12.4 · Checkpoint at the mid floor
-- [ ] 1.9.12.5 · Roof finale: wind, the city spread out below, the helicopter's light finding the pad
-- [ ] 1.9.12.6 · Bot scenario finishes it on easy
+- [ ] 1.9.14.1 · Start in the street, in through the emergency entrance
+- [ ] 1.9.14.2 · Objectives: find the keycard, restart the generator, reach the roof, hold the helipad until the helicopter lands
+- [ ] 1.9.14.3 · Zombies come up the stairwells behind the players and out of wards ahead
+- [ ] 1.9.14.4 · Checkpoint at the mid floor
+- [ ] 1.9.14.5 · Roof finale: wind, the city spread out below, the helicopter's light finding the pad
+- [ ] 1.9.14.6 · Bot scenario finishes it on easy
 
 ## 1.10 · Town hall
 ? Is the town hall built outside and in, with its defence?
@@ -1601,6 +1621,15 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 - [x] 1.13.10.4 · Director heat: noise fills a meter, a full meter brings the next horde sooner
 - [x] 1.13.10.5 · `on_noise` hook
 - [x] 1.13.10.6 · `--noise` debug flag draws expanding rings where noise happened #perf
+
+### [ ] 1.13.11 · Points and bought doors
+> id: S324 | needs: none | size: M | tags: #gameplay #net #ui | test: `tests/test_points.gd`
+
+- The economy that opens a sectioned map: kills and hits earn points, doors and barricades cost them (Black Ops zombies' idea). Host decides.
+- [ ] 1.13.11.1 · Points per player on the host: a hit, a kill, a headshot kill, a limb, a revive, each its number in `Config`; sent to the player's HUD
+- [ ] 1.13.11.2 · A bought door: an Interactable with a price; a right-click buys it if the player has the points (refused with a sound if not), it opens for everyone and stays open
+- [ ] 1.13.11.3 · Opening a door wakes the section behind it (its spawns join the director's closets), hook `on_door_bought`
+- [ ] 1.13.11.4 · The HUD shows the points and, at a door, its price
 
 ## 1.14 · Missions and game modes
 ? Do objectives, extraction, defence, checkpoints, scoring and difficulty work, and the three game modes?
