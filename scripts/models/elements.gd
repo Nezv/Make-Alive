@@ -232,7 +232,7 @@ const ALL := {
 	"kiosk": {
 		"family": "kiosk",
 		"tris": [2700, 1300, 900],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [30.0, 90.0, 300.0],
 		"parts": ["shutter"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -264,7 +264,7 @@ const ALL := {
 	"porte_cochere": {
 		"family": "boundaries",
 		"tris": [950, 400, 200],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [30.0, 90.0, 300.0],
 		"parts": ["leaf_l", "leaf_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -288,7 +288,7 @@ const ALL := {
 	"railing_gate": {
 		"family": "boundaries",
 		"tris": [1050, 950, 500],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [20.0, 60.0, 200.0],
 		"parts": ["leaf_l", "leaf_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -328,7 +328,7 @@ const ALL := {
 	"lootbox": {
 		"family": "containers",
 		"tris": [500, 350, 40],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 40.0, 120.0],
 		"parts": ["lid"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -336,7 +336,7 @@ const ALL := {
 	"ammo_crate": {
 		"family": "containers",
 		"tris": [1150, 380, 120],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 40.0, 120.0],
 		"parts": ["lid"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -496,7 +496,7 @@ const ALL := {
 	"park_gate": {
 		"family": "park",
 		"tris": [6820, 1220, 380],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [40.0, 120.0, 400.0],
 		"parts": ["leaf_l", "leaf_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -504,7 +504,7 @@ const ALL := {
 	"tomb_gothic": {
 		"family": "cemetery",
 		"tris": [1130, 700, 240],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [30.0, 90.0, 300.0],
 		"parts": ["door"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -512,7 +512,7 @@ const ALL := {
 	"cemetery_gate": {
 		"family": "cemetery",
 		"tris": [2800, 1240, 390],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [30.0, 90.0, 300.0],
 		"parts": ["leaf_l", "leaf_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -536,7 +536,7 @@ const ALL := {
 	"desk": {
 		"family": "office",
 		"tris": [550, 380, 220],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [12.0, 36.0, 110.0],
 		"parts": ["drawer"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -552,7 +552,7 @@ const ALL := {
 	"filing_cabinet": {
 		"family": "office",
 		"tris": [720, 400, 100],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [12.0, 36.0, 110.0],
 		"parts": ["drawer"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -600,7 +600,7 @@ const ALL := {
 	"door_wood": {
 		"family": "doors",
 		"tris": [890, 490, 170],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 45.0, 150.0],
 		"parts": ["leaf"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -608,7 +608,7 @@ const ALL := {
 	"door_glass": {
 		"family": "doors",
 		"tris": [710, 320, 190],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 45.0, 150.0],
 		"parts": ["leaf"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -616,7 +616,7 @@ const ALL := {
 	"door_fire": {
 		"family": "doors",
 		"tris": [740, 470, 210],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 45.0, 150.0],
 		"parts": ["leaf"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -624,7 +624,7 @@ const ALL := {
 	"door_plank": {
 		"family": "doors",
 		"tris": [1600, 500, 130],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [15.0, 45.0, 150.0],
 		"parts": ["leaf"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -648,7 +648,7 @@ const ALL := {
 	"switchgear": {
 		"family": "generator",
 		"tris": [1450, 860, 140],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [20.0, 60.0, 200.0],
 		"parts": ["lever"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -832,7 +832,7 @@ const ALL := {
 	"door_double": {
 		"family": "doors",
 		"tris": [820, 720, 390],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [15.0, 45.0, 150.0],
 		"parts": ["leaf_l", "leaf_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -888,7 +888,7 @@ const ALL := {
 	"riding_hall": {
 		"family": "riding_hall",
 		"tris": [5330, 3090, 810],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [80.0, 250.0, 1000.0],
 		"parts": ["door_l", "door_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -1208,7 +1208,7 @@ const ALL := {
 	"tomb_chapel": {
 		"family": "cemetery",
 		"tris": [400, 320, 170],
-		"draws": 1,
+		"draws": 2,
 		"lod_ends": [30.0, 90.0, 250.0],
 		"parts": ["door"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
@@ -1360,7 +1360,7 @@ const ALL := {
 	"medicine_cabinet": {
 		"family": "hospital",
 		"tris": [760, 250, 200],
-		"draws": 1,
+		"draws": 3,
 		"lod_ends": [15.0, 40.0, 120.0],
 		"parts": ["door_l", "door_r"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],

@@ -77,7 +77,12 @@ var open_houses: Array = [] ## indices into `houses` of the ones you can walk in
 var triangles := 0
 var built_ilots := 0     ## îlots with a collision shape
 
-var _map: CityMap
+# The map owns this (CityMap.blocks): held weakly, or the two RefCounteds keep each other alive
+# and every city built leaks (~2.6 GB each; the test run ran out of memory).
+var _map_ref: WeakRef
+var _map: CityMap:
+	get:
+		return _map_ref.get_ref() as CityMap
 var _labels := PackedInt32Array()  # îlot of each BLOCK cell, -1 elsewhere
 var _skind := PackedByteArray()    # CityMap's street kind per cell (0 none, 1 rue, 2 principale)
 var _river := PackedVector2Array()
@@ -89,7 +94,7 @@ var _row_floors := -1              # the row being built: its houses keep within
 
 
 func _init(map: CityMap) -> void:
-	_map = map
+	_map_ref = weakref(map)
 	_skind = map.street_kind
 	for p: Vector2 in CityData.RIVER:
 		_river.append(CityData.to_plan(p))

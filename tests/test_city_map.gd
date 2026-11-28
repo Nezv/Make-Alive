@@ -217,6 +217,11 @@ func test_game_passes_the_mission_to_the_map() -> void:
 	var g := await new_game("city", "mirante")
 	assert_eq(g.map.mission, "mirante")
 	assert_lt(g.local_player.global_position.distance_to(g.map.player_spawn()), 4.0, "player starts at the Mirante mission's start")
+	# a city is gigabytes: once its game is gone nothing may keep it alive (CityBlocks held it in a cycle)
+	var ref: WeakRef = weakref(g.map)
+	cleanup()
+	await frames(2)
+	assert_true(ref.get_ref() == null, "the city map is freed with its game")
 
 
 func test_it_stays_cheap_to_draw() -> void:

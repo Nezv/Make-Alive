@@ -1017,6 +1017,9 @@ func _put_turned(colliders: Array, t: Transform3D) -> void:
 ## masts round the clearing. Each piece stands on the slope where it is (MiranteSet).
 func _mirante(c: Vector3) -> void:
 	var tower := _stand_at(c + Vector3(14, 0, -12))
+	# the summit slopes ~4 m across the tower: its foot and the way in to the stairs (tower_climb)
+	# lie level, or the stairs start inside the hill
+	_level_square(Vector2(tower.origin.x, tower.origin.z), MiranteSet.TOWER_HALF + 3.5, 6.0, tower.origin.y)
 	_put_free(MiranteSet.tower(_b, tower), tower)
 	_mark_built(Vector2(tower.origin.x, tower.origin.z), Vector2(MiranteSet.CORE_HALF, MiranteSet.CORE_HALF))
 	mirante.tower = tower.origin
@@ -1052,6 +1055,20 @@ func tower_climb() -> Array:
 		out.append(t + Vector3(k.x, rise * i, k.y))
 	out.append(t + Vector3(MiranteSet.TOWER_HALF - 1.2, MiranteSet.TOWER_DECK_Y, MiranteSet.TOWER_HALF - 1.2))
 	return out
+
+
+## The ground within `half` metres of `at` (a square) set to `y`, eased back into the hill over
+## `blend` metres. Only before _hill_ground builds the ground's mesh and collider from `heights`.
+func _level_square(at: Vector2, half: float, blend: float, y: float) -> void:
+	var span := ceili((half + blend) / cell) + 1
+	var c0 := roundi((at.x - lo.x) / cell)
+	var r0 := roundi((at.y - lo.y) / cell)
+	for r in range(maxi(0, r0 - span), mini(gh, r0 + span) + 1):
+		for c in range(maxi(0, c0 - span), mini(gw, c0 + span) + 1):
+			var p := lo + Vector2(c, r) * cell
+			var d := maxf(absf(p.x - at.x), absf(p.y - at.y))
+			var k := r * (gw + 1) + c
+			heights[k] = lerpf(y, heights[k], smoothstep(half, half + blend, d))
 
 
 ## A transform standing on the ground at `p` (x, z), turned `yaw_deg`.
