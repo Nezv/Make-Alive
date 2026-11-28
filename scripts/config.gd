@@ -347,6 +347,16 @@ const CITY_SPAWN_FAR := 70.0
 const CITY_SPAWN_TRIES := 40
 const CITY_HILL_FADE := 100.0  # metres over which Morro da Boa Vista rises from the flat city at the forest's edge
 
+# --- Placed elements (S247: map data `props` / `scatter`, scripts/world/prop_placer.gd, prop_part.gd) ---
+const PROP_MULTIMESH_FROM := 3      # this many copies of one element and state (all at rest) share MultiMeshes
+const PROP_CHUNK := 32.0            # metres: many copies are cut into squares this size, so each LOD band and culling works locally
+const PROP_COLLIDE_MIN := 0.2       # an element lower than this (papers, shards, a manhole) has no collision: walked over
+const PROP_BLOCK_LOW := 0.35        # geometry between these heights closes nav cells (below: stepped over, above: walked under)
+const PROP_BLOCK_HIGH := 1.7
+const PROP_FOOTPRINT_CELL := 0.25   # metres: the grid an element's footprint is read on, once per element
+const PROP_PART_TIME := 0.6         # seconds a part a player opens (a door's leaf, a drawer) takes to swing all the way
+const PROP_SCATTER_TRIES := 30      # an area scatter tries this many spots per copy before giving up on the gap
+
 # --- City blocks (S043, scripts/world/city_blocks.gd; the classes' numbers are CityBlocks.CLASSES) ---
 const CITY_BLOCK_SIMPLIFY := 3.0   # metres an îlot's outline may stray from the 4 m grid's staircase
 const CITY_BAY := Vector2(2.3, 2.8) # metres: a window bay, the unit a house's width is counted in
@@ -401,6 +411,7 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 # --- Performance budget (scripts/budget.gd, tests/test_budget.gd). Raise one only on purpose. ---
 const BUDGET := {
 	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
+	"place_rack": { "meshes": 210, "surfaces": 210, "lights": 0, "shadow_lights": 0, "shapes": 130, "worst_view": 70 }, # PlaceRack.sample(): 45 families + 4 scatter rows; measured 199 / 199 / 119 shapes / 64 in view
 	"city": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame

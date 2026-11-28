@@ -15,6 +15,7 @@ var w: int
 var h: int
 var solid := PackedByteArray()
 var astar := AStarGrid2D.new()
+var _finished := false
 
 
 func _init(min_corner: Vector2, max_corner: Vector2, cell_size := 0.5) -> void:
@@ -43,7 +44,14 @@ func block_rect(center: Vector2, half: Vector2, yaw := 0.0, margin := Config.ZOM
 			var dx := lo.x + (ix + 0.5) * cell - center.x
 			var dz := lo.y + (iz + 0.5) * cell - center.y
 			if absf(dx * c - dz * s) <= hx and absf(dx * s + dz * c) <= hz:
-				solid[iz * w + ix] = 1
+				set_solid(Vector2i(ix, iz))
+
+
+## Close one cell; after `finish` the path finder is told too (a prop placed with the map's data).
+func set_solid(c: Vector2i) -> void:
+	solid[c.y * w + c.x] = 1
+	if _finished:
+		astar.set_point_solid(c, true)
 
 
 ## Call once after the last block_rect.
@@ -52,6 +60,7 @@ func finish() -> void:
 	astar.cell_size = Vector2(cell, cell)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.update()
+	_finished = true
 	for i in solid.size():
 		if solid[i] == 1:
 			astar.set_point_solid(Vector2i(i % w, i / w), true)

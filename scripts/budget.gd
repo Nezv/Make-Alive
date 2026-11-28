@@ -48,8 +48,12 @@ static func surfaces_in_view(root: Node, view: Transform3D) -> int:
 	for d: Array in drawn:
 		var box: AABB = d[0]
 		var reach: float = d[2]
-		if reach > 0.0 and box.get_center().distance_to(view.origin) > reach + box.get_longest_axis_size():
+		var begin: float = d[3]
+		var dist := box.get_center().distance_to(view.origin)
+		if reach > 0.0 and dist > reach + box.get_longest_axis_size():
 			continue # past its visibility range
+		if begin > 0.0 and dist < begin - box.get_longest_axis_size():
+			continue # nearer than its band starts: a closer LOD is drawn instead
 		if _in_frustum(box, planes):
 			n += d[1]
 	return n
@@ -90,7 +94,7 @@ static func _walk(n: Node, out: Dictionary, drawn: Array) -> void:
 			out.surfaces += surfaces
 			var g := n as GeometryInstance3D
 			drawn.append([g.global_transform * g.get_aabb() if g.is_inside_tree() else g.transform * g.get_aabb(),
-				surfaces, g.visibility_range_end])
+				surfaces, g.visibility_range_end, g.visibility_range_begin])
 	elif n is Light3D:
 		out.lights += 1
 		if (n as Light3D).shadow_enabled:

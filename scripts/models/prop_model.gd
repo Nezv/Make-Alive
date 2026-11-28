@@ -17,6 +17,8 @@ var info := {}             ## the .json beside the model
 ## lods[i] = Array of {"name": part, "mesh": ArrayMesh, "at": Transform3D of the part's node at rest}
 var lods: Array = []
 var _materials := {}       ## state -> StandardMaterial3D
+var _footprint: Array = [] ## [[centre, size], ...] once worked out (`footprint`)
+var _footprint_done := false
 
 
 static func load_model(elem: String) -> PropModel:
@@ -113,6 +115,104 @@ func material(state := "") -> StandardMaterial3D:
 	return _materials[state]
 
 
+## The faces of a piece (or of all of LOD `lod`) in the element's own space, at rest: what it collides with.
+func faces(lod: int, part_name := "") -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for piece: Dictionary in lods[lod]:
+		if part_name != "" and piece.name != part_name:
+			continue
+		var at: Transform3D = piece.at
+		for v: Vector3 in (piece.mesh as Mesh).get_faces():
+			out.append(at * v)
+	return out
+
+
+## Where the fixed body stands in the way of walkers, as boxes in the element's own space
+## ([[centre, size], ...]): every cell of a `PROP_FOOTPRINT_CELL` grid that a face of the body
+## crosses between `PROP_BLOCK_LOW` and `PROP_BLOCK_HIGH`, the cells merged into rectangles. A
+## door frame closes its jambs, not its opening; papers on the ground close nothing.
+func footprint() -> Array:
+	if _footprint_done:
+		return _footprint
+	_footprint_done = true
+	var lo_y := Config.PROP_BLOCK_LOW
+	var hi_y := Config.PROP_BLOCK_HIGH
+	var k := Config.PROP_FOOTPRINT_CELL
+	var tris := faces(0, "body")
+	var box := AABB()
+	for i in tris.size():
+		box = AABB(tris[i], Vector3.ZERO) if i == 0 else box.expand(tris[i])
+	var x0 := box.position.x
+	var z0 := box.position.z
+	var nx := maxi(1, ceili(box.size.x / k))
+	var nz := maxi(1, ceili(box.size.z / k))
+	var cells := PackedByteArray()
+	cells.resize(nx * nz)
+	for i in range(0, tris.size(), 3):
+		var a := tris[i]
+		var b := tris[i + 1]
+		var c := tris[i + 2]
+		if minf(a.y, minf(b.y, c.y)) > hi_y or maxf(a.y, maxf(b.y, c.y)) < lo_y:
+			continue
+		var t2 := [Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z)]
+		var mn: Vector2 = (t2[0] as Vector2).min(t2[1]).min(t2[2])
+		var mx: Vector2 = (t2[0] as Vector2).max(t2[1]).max(t2[2])
+		for iz in range(clampi(floori((mn.y - z0) / k), 0, nz - 1), clampi(floori((mx.y - z0) / k), 0, nz - 1) + 1):
+			for ix in range(clampi(floori((mn.x - x0) / k), 0, nx - 1), clampi(floori((mx.x - x0) / k), 0, nx - 1) + 1):
+				if cells[iz * nx + ix] == 0 and _tri_meets_cell(t2, Vector2(x0 + ix * k, z0 + iz * k), k):
+					cells[iz * nx + ix] = 1
+	# Rows into runs, runs stacked into rectangles while the next row has the same run.
+	var open_runs := {} # Vector2i(first, last) -> first row
+	var y := (lo_y + hi_y) * 0.5
+	var flush := func(run: Vector2i, r0: int, r1: int) -> void:
+		var centre := Vector3(x0 + (run.x + run.y + 1) * k * 0.5, y, z0 + (r0 + r1 + 1) * k * 0.5)
+		_footprint.append([centre, Vector3((run.y - run.x + 1) * k, hi_y - lo_y, (r1 - r0 + 1) * k)])
+	for iz in nz + 1:
+		var runs := {}
+		if iz < nz:
+			var ix := 0
+			while ix < nx:
+				if cells[iz * nx + ix] == 1:
+					var s := ix
+					while ix + 1 < nx and cells[iz * nx + ix + 1] == 1:
+						ix += 1
+					runs[Vector2i(s, ix)] = true
+				ix += 1
+		for run: Vector2i in open_runs.keys():
+			if not runs.has(run):
+				flush.call(run, open_runs[run], iz - 1)
+				open_runs.erase(run)
+		for run: Vector2i in runs:
+			if not open_runs.has(run):
+				open_runs[run] = iz
+	return _footprint
+
+
+## Does the triangle `t` (three Vector2) touch the square of side `k` at `corner`? Separating axes:
+## the square's two and the triangle's three edge normals (a vertical wall's flat triangle too).
+static func _tri_meets_cell(t: Array, corner: Vector2, k: float) -> bool:
+	var sq := [corner, corner + Vector2(k, 0), corner + Vector2(k, k), corner + Vector2(0, k)]
+	var axes := [Vector2.RIGHT, Vector2.UP]
+	for i in 3:
+		var e: Vector2 = (t[(i + 1) % 3] as Vector2) - (t[i] as Vector2)
+		if e.length_squared() > 1e-12:
+			axes.append(Vector2(-e.y, e.x))
+	for axis: Vector2 in axes:
+		var a0 := INF
+		var a1 := -INF
+		for p: Vector2 in t:
+			a0 = minf(a0, p.dot(axis))
+			a1 = maxf(a1, p.dot(axis))
+		var b0 := INF
+		var b1 := -INF
+		for p: Vector2 in sq:
+			b0 = minf(b0, p.dot(axis))
+			b1 = maxf(b1, p.dot(axis))
+		if a1 < b0 or b1 < a0:
+			return false
+	return true
+
+
 ## Where each LOD stops being drawn (metres from the camera), from the registry.
 func lod_ends() -> Array:
 	return Elements.ALL[name].lod_ends if Elements.ALL.has(name) else [20.0, 60.0, 200.0]
@@ -129,6 +229,7 @@ func _lod_range(gi: GeometryInstance3D, lod: int) -> void:
 func instance(state := "") -> Node3D:
 	var root := Node3D.new()
 	root.name = name
+	root.set_meta(&"element", name) # the name may change when a sibling has it already
 	var mat := material(state)
 	for i in lods.size():
 		var holder := Node3D.new()
@@ -154,7 +255,7 @@ static func part(node: Node3D, part_name: String) -> Node3D:
 ## Move a part between rest (0) and fully open (1) as the model's data says.
 static func set_open(node: Node3D, part_name: String, t: float) -> void:
 	var p := part(node, part_name)
-	var model := load_model(String(node.name))
+	var model := load_model(String(node.get_meta(&"element", node.name)))
 	if p == null or model == null:
 		return
 	var motion: Dictionary = model.info.parts.get(part_name, {})

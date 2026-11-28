@@ -26,6 +26,8 @@ var data := MapData.new()    ## this area as data (map_areas.gd): spawns, closet
 var zones := {}              ## data.zones: id -> { id, kind, box | polygon, y }
 var spawns: Array = []       ## data.spawns: [{ at, yaw }], one per player slot
 var objective_defs: Array = [] ## data.objectives, in order
+var props: Node3D = null     ## the elements the data places (PropPlacer), under root; null when it places none
+var _prop_interactables: Array = []
 
 
 static func create(map_name: String) -> GameMap:
@@ -50,6 +52,31 @@ func use_data(dict: Dictionary) -> void:
 	zones = data.zones
 	spawns = data.spawns
 	objective_defs = data.objectives
+	_place_props()
+
+
+## Build the data's `props` and `scatter` (PropPlacer), in place of what the last data placed.
+func _place_props() -> void:
+	if props != null:
+		for it: Interactable in _prop_interactables:
+			interactables.erase(it)
+		_prop_interactables = []
+		props.free()
+		props = null
+	if root == null or (data.props.is_empty() and data.scatter.is_empty()):
+		return
+	var placer := PropPlacer.new()
+	placer.close = close_cells
+	props = placer.build(PropPlacer.resolve(data, ground_y))
+	root.add_child(props)
+	_prop_interactables = placer.interactables
+	interactables.append_array(placer.interactables)
+
+
+## A placed element stands on this box (world centre, size, basis): walkers go round it. Maps
+## with a grid of their own close its cells; the corridor's spine needs nothing.
+func close_cells(_center: Vector3, _size: Vector3, _basis: Basis) -> void:
+	pass
 
 
 ## The reserve every player starts with (Weapons.Ammo -> rounds): each calibre's own default

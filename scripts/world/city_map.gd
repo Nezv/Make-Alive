@@ -1446,6 +1446,19 @@ func _scenery() -> void:
 	prop_counts = kit.prop_counts
 
 
+## A placed element (PropPlacer): its cells closed in the layout and, once it exists, the navigation.
+func close_cells(center: Vector3, size: Vector3, basis: Basis) -> void:
+	_block_cells(center, size, basis)
+	if nav == null:
+		return
+	var half := Vector2(absf(basis.x.x) * size.x + absf(basis.z.x) * size.z,
+		absf(basis.x.z) * size.x + absf(basis.z.z) * size.z) * 0.5
+	for r in range(maxi(0, floori((center.z - half.y - lo.y) / cell)), mini(gh - 1, floori((center.z + half.y - lo.y) / cell)) + 1):
+		for c in range(maxi(0, floori((center.x - half.x - lo.x) / cell)), mini(gw - 1, floori((center.x + half.x - lo.x) / cell)) + 1):
+			if grid[r * gw + c] == BUILT and nav.solid[r * gw + c] == 0:
+				nav.set_solid(Vector2i(c, r))
+
+
 ## Close every cell whose centre a solid box (world centre, size, basis) covers.
 func _block_cells(center: Vector3, size: Vector3, basis: Basis) -> void:
 	var half := Vector2(absf(basis.x.x) * size.x + absf(basis.z.x) * size.z,

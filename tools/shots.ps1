@@ -43,6 +43,8 @@ $shots = [ordered]@{
     'view_reload'       = $corridor + '--weapon=4', '--pose=reload'
     'demo_zombies'      = @('--host', '--demo')
     'prop_rack_kit'     = @('--prop-rack=kit')
+    'place_rack'        = @('--place-rack')
+    'place_rack_above'  = @('--place-rack', '--cam=-12,14,-10,-120,-30')
     'bite_rack_1'       = $corridor + '--bite-rack=1', '--outfit=nurse'
     'bite_rack_2'       = $corridor + '--bite-rack=2', '--outfit=nurse'
     'survivor_rack'     = $corridor + '--survivor-rack'

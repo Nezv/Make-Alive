@@ -352,6 +352,11 @@ back here or into chat.
 - [ ] **house_walk** · House interiors in 3D (S246) — play `tools\godot.ps1 -- --house-rack --eye` and walk it (right mouse + WASD, 1-3 to stand on a floor, PageUp/PageDown): corridors and doors feel the player's size, ceilings high enough, the stair climbs, paint and lamps vary room to room.
   - src: scripts/world/interior_builder.gd, scripts/house_rack.gd
 
+- [ ] **place_rack** · The library placed as map data (S247) — every family's smallest element down both pavements stands on the ground, upright, facing the street, at its real size; the lamp posts, bollards and cones (MultiMeshes) look the same as the single copies; nothing pops between LODs when walking down the street (`tools\godot.ps1 -- --place-rack [--cam=x,y,z,yaw,pitch]`, or the two shots).
+  - see: references/shots/place_rack.png, references/shots/place_rack_above.png
+  - make: tools\shots.ps1 place_rack
+  - src: scripts/place_rack.gd, scripts/world/prop_placer.gd, scripts/models/prop_model.gd
+
 ## Sounds
 
 - [ ] **world_sounds** · World sounds (S084) — listen to each: doors, barricade, lootbox, pickups, glass, vehicles, UI, generators; each sounds like what it says (the line under each), loops join without a click; they were only checked on the spectrogram sheet, never by ear. Then once in the corridor (doors, lootbox).

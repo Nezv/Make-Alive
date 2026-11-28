@@ -29,6 +29,16 @@ extends RefCounted
 ##   respawn         true                            how the dead come back: true at once · false never (out for the
 ##                                                   mission) · "checkpoint" at the next checkpoint · seconds (a timer)
 ##   sky             "night"                         the time of day when no mission or host says (TimeOfDay)
+##   props           [{ name, at, yaw, state, open, use, iid, solid }]  elements of the library (Elements.ALL) placed
+##                     one by one (PropPlacer): `state` one of the element's ("" = its first), `open` a float for
+##                     every moving part or { part: 0..1 }, `use` the part a player right-clicks open (needs an `iid`:
+##                     a PropPart), `solid` false for no collision and no closed cells
+##   scatter         [{ name, line | area, ... }]   many copies, seeded by the map (`seed`, default from `name`):
+##                     line: [Vector3, ...] with `every` metres (the first half a step in), `side` metres to the
+##                     right of the way, `yaw` added to facing along it, `jitter` metres, `skip` 0..1 left out
+##                     area: [Vector2(x, z), ...] with `count` copies at least `gap` metres apart, `yaw` fixed
+##                     or turned at random when missing. Both take `state`, and stand on the map's ground.
+##   seed            12345                           the scatter's seed
 ##   objectives      [{ id, kind, zone, seconds, waves, text, who, target, time_limit }]  in order;
 ##                                                   kind: reach, hold, survive, interact, extract
 ##                     reach: `who` "any" (default) or "all" players still in the fight
@@ -65,6 +75,10 @@ var respawn_after := -1.0   ## ...or after this many seconds (-1: no timer)
 var respawn_checkpoint := false ## ...or when the next checkpoint is reached
 var starting_ammo := {}     ## Weapons.Ammo -> rounds in reserve at the start
 var sky := "night"          ## TimeOfDay preset, unless the mission or the host says otherwise
+var props: Array = []       ## [{ name, at, yaw, state, open, use, iid, solid }]: placed elements (PropPlacer)
+var scatter: Array = []     ## [{ name, line | area, ... }]: elements scattered by rule
+var seed := 0               ## the scatter's seed
+var _iid_where := {}        ## iid -> which entry has it, for the checks
 var errors: Array = []
 
 
@@ -81,6 +95,7 @@ func _init(dict: Dictionary = {}) -> void:
 	_read_zones(dict)
 	_read_objectives(dict)
 	_read_interactables(dict)
+	_read_props(dict)
 	_read_ammo(dict)
 
 
@@ -225,11 +240,70 @@ func _read_interactables(dict: Dictionary) -> void:
 				if seen.has(e.iid):
 					_error("%s reuses iid %d (already %s)" % [where, e.iid, seen[e.iid]])
 				seen[e.iid] = where
+				_iid_where[e.iid] = where
 			var unlock: String = e.get("unlock", "")
 			if unlock != "" and (not zones.has(unlock) or zones[unlock].kind != "checkpoint"):
 				_error("%s is unlocked by '%s', which is no checkpoint zone" % [where, unlock])
 			if list_name == "ammo_boxes" and _need(e, "ammo", where) and Weapons.ammo_id(e.ammo) < 0:
 				_error("%s has no calibre '%s'" % [where, e.ammo])
+
+
+func _read_props(dict: Dictionary) -> void:
+	seed = int(dict.get("seed", hash(name)))
+	var list: Array = dict.get("props", [])
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var where := "props[%d]" % i
+		if _element_ok(e, where) and _need(e, "at", where):
+			var parts: Array = Elements.ALL[e.name].parts
+			var open: Variant = e.get("open", 0.0)
+			if open is Dictionary:
+				for part: String in open:
+					if not parts.has(part):
+						_error("%s opens '%s': %s has no such part" % [where, part, e.name])
+			var use: String = e.get("use", "")
+			if use != "":
+				if not parts.has(use):
+					_error("%s is used by its '%s': %s has no such part" % [where, use, e.name])
+				if not e.has("iid"):
+					_error("%s is used by a player but has no iid" % where)
+				elif _iid_where.has(e.iid):
+					_error("%s reuses iid %d (already %s)" % [where, e.iid, _iid_where[e.iid]])
+				else:
+					_iid_where[e.iid] = where
+			props.append(e)
+	var rules: Array = dict.get("scatter", [])
+	for i in rules.size():
+		var e: Dictionary = rules[i]
+		var where := "scatter[%d]" % i
+		if not _element_ok(e, where):
+			continue
+		if e.has("line"):
+			if (e.line as Array).size() < 2 or float(e.get("every", 0.0)) <= 0.0:
+				_error("%s needs a line of two points or more and `every` metres" % where)
+				continue
+		elif e.has("area"):
+			if (e.area as Array).size() < 3 or int(e.get("count", 0)) <= 0:
+				_error("%s needs an area of three points or more and a `count`" % where)
+				continue
+		else:
+			_error("%s has neither a line nor an area" % where)
+			continue
+		scatter.append(e)
+
+
+## Is the entry an element of the library in one of its states?
+func _element_ok(e: Dictionary, where: String) -> bool:
+	if not _need(e, "name", where):
+		return false
+	if not Elements.ALL.has(e.name):
+		_error("%s is '%s', which is no element of the library" % [where, e.name])
+		return false
+	var state: String = e.get("state", "")
+	if state != "" and not (Elements.ALL[e.name].states as Array).has(state):
+		_error("%s: %s has no state '%s'" % [where, e.name, state])
+		return false
+	return true
 
 
 func _read_ammo(dict: Dictionary) -> void:

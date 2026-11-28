@@ -829,15 +829,17 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is the library of about 140 elements placed, triaged and dressing the areas?
 > tags: #map #art
 
-### [ ] 1.6.1 · Place the element library in maps
-> id: S247 | needs: S140 | size: M | tags: #map #art | test: `tests/test_placement.gd` | see: `--host --mission=hospital --shot-at=2`
+### [~] 1.6.1 · Place the element library in maps
+> id: S247 | needs: S140 | size: M | tags: #map #art | test: `tests/test_placement.gd` | see: `--place-rack`
 
 - The library (`assets/models/props`, about 140 elements, each with LODs, states and parts) is built but nothing places it: props in the maps are still GDScript boxes.
-- [ ] 1.6.1.1 · Map data `props`: `{ name, at, yaw, state, open }` per placed element, and `scatter` rules (an element along a line or over an area, seeded by the map)
-- [ ] 1.6.1.2 · `PropModel` instances for few, one `MultiMesh` per element and state for many, LOD visibility ranges from `Elements.ALL` #perf
-- [ ] 1.6.1.3 · Collision from each element's `.json` (boxes per part), nav cells closed under solid ones, moving parts (doors, lids, drawers) as interactables where the data says so
-- [ ] 1.6.1.4 · Budget: draws and triangles of a placed set counted by `Budget`, `tests/test_placement.gd` holds a full area under `Config.BUDGET` #perf
-- [ ] 1.6.1.5 · `--place-rack` lays a sample of every family on a street to look at
+- [x] 1.6.1.1 · Map data `props`: `{ name, at, yaw, state, open }` per placed element, and `scatter` rules (an element along a line or over an area, seeded by the map) ✅
+- [x] 1.6.1.2 · `PropModel` instances for few, one `MultiMesh` per element and state for many, LOD visibility ranges from `Elements.ALL` #perf ✅
+- [x] 1.6.1.3 · Collision from each element's `.json` (boxes per part), nav cells closed under solid ones, moving parts (doors, lids, drawers) as interactables where the data says so ✅
+- [x] 1.6.1.4 · Budget: draws and triangles of a placed set counted by `Budget`, `tests/test_placement.gd` holds a full area under `Config.BUDGET` #perf ✅
+- [x] 1.6.1.5 · `--place-rack` lays a sample of every family on a street to look at ✅
+- Done (28 Nov 2026): `PropPlacer` (`scripts/world/prop_placer.gd`) builds a map data's `props` and `scatter` (format in `map_data.gd`; `GameMap.use_data` places them under `map.props`). Copies at rest of one element and state from `PROP_MULTIMESH_FROM` up share MultiMeshes cut into `PROP_CHUNK` squares (one LOD band per square). Collision is the element's own mesh, not boxes from the .json (a box would fill a door frame's opening): one trimesh per copy from its middle LOD, LOD 0's parts when something is open. Nav cells close under `PropModel.footprint()` (the body's faces between `PROP_BLOCK_LOW` and `PROP_BLOCK_HIGH`, merged into boxes) through `GameMap.close_cells` (the city's grid and its `NavGrid`, which now takes blocks after `finish`). `use` + `iid` make a `PropPart` (right-click opens the part, `on_right_click_prop`). `Budget` now skips a LOD nearer than its band starts. `PlaceRack.sample()` (`--place-rack`) is held to `Config.BUDGET.place_rack`.
+- Left: the `place_rack` shots (`tools\shots.ps1 place_rack`, check **place_rack** in `VERIFY.md`) need a window and were not taken. Placing elements in the five areas is S249 and the areas' own items (S250 to S254).
 
 ### [x] 1.6.2 · Library triage
 > id: S248 | needs: S140 | size: S | tags: #map #art | test: `python tools/models/library.py --check` | see: `references/elements/library.md`

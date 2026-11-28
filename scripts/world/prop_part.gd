@@ -1,0 +1,44 @@
+class_name PropPart
+extends Interactable
+## A placed element with one part a player opens and shuts with a right-click: a door's leaf, a
+## cabinet's drawer, a gate (map data `props` with `use` and an `iid`, built by PropPlacer). The
+## host flips it (GameHooks.on_right_click_prop); every peer swings the part there over
+## `PROP_PART_TIME` from its own copy of the state.
+
+var element: Node3D        ## the PropModel instance
+var elem := ""             ## which element
+var part_name := ""        ## the part that moves
+var is_open := false
+var _t := 0.0              ## where the part is: 0 at rest, 1 fully open
+
+
+func setup(element_name: String, state: String, part: String) -> void:
+	elem = element_name
+	part_name = part
+	element = PropModel.load_model(element_name).instance(state)
+	add_child(element)
+
+
+func prompt() -> String:
+	return "Close" if is_open else "Open"
+
+
+func toggle() -> void:
+	is_open = not is_open
+	_notify_changed()
+
+
+func get_state() -> Dictionary:
+	return { "open": is_open }
+
+
+func apply_state(state: Dictionary) -> void:
+	is_open = bool(state.get("open", false))
+
+
+func _process(delta: float) -> void:
+	var goal := 1.0 if is_open else 0.0
+	if _t == goal:
+		return
+	_t = move_toward(_t, goal, delta / Config.PROP_PART_TIME)
+	PropModel.set_open(element, part_name, _t)

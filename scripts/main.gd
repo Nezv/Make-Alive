@@ -41,6 +41,7 @@ extends Node
 ##   --noise                host: draw an expanding ring wherever something made noise, out to where it is heard
 ##   --prop-rack=hydrant    one element (scripts/models/elements.gd) alone in a neutral lit room; with --state=burnt,
 ##                          --part=open, --view=0..10, and --review=C:/dir to shoot the review views and quit (tools/models/review.py)
+##   --place-rack           a sample of every family of the library placed on a street as map data (PlaceRack, S247)
 ##   --zones                draw the map data: zones, zombie closets (red), horde routes (orange), spawns (white)
 ##   --fx-rack              every effect of the effects kit looping in a row in front of you, labelled
 ##   --gun-rack             hang all nine gun models in front of you, side on
@@ -87,6 +88,12 @@ func _ready() -> void:
 		var house := HouseRack.new()
 		add_child(house)
 		house.setup(_args)
+		_start_timers()
+		return
+	if _args.has("place-rack"):
+		var street := PlaceRack.new()
+		add_child(street)
+		street.setup(_args)
 		_start_timers()
 		return
 	if _args.has("prop-rack"):

@@ -134,6 +134,8 @@ func on_right_click(player_id: int, target: Interactable) -> void:
 		on_right_click_ammo_crate(player_id, target)
 	elif target is Backpack:
 		on_right_click_backpack(player_id, target)
+	elif target is PropPart:
+		on_right_click_prop(player_id, target)
 
 
 func on_right_click_door(player_id: int, door: Door) -> void:
@@ -142,6 +144,17 @@ func on_right_click_door(player_id: int, door: Door) -> void:
 	door.toggle()
 	if door.is_open != was_open:
 		game.play_sound("door_open" if door.is_open else "door_close", _door_at(door), Config.WORLD_SOUND_JITTER, Config.DOOR_SOUND_DB)
+
+
+## A placed element's moving part (a door's leaf, a drawer, a gate): open or shut it.
+func on_right_click_prop(player_id: int, prop: PropPart) -> void:
+	fired.emit(&"on_right_click_prop", [player_id, prop])
+	prop.toggle()
+	var at := prop.global_position + Vector3(0, 1.0, 0) if prop.is_inside_tree() else Vector3.ZERO
+	if Elements.ALL[prop.elem].family == "doors":
+		game.play_sound("door_open" if prop.is_open else "door_close", at, Config.WORLD_SOUND_JITTER, Config.DOOR_SOUND_DB)
+	else:
+		game.play_sound("latch", at)
 
 
 ## Where a door's sounds come from: the middle of its panel.
