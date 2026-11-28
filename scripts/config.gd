@@ -347,6 +347,13 @@ const CITY_SPAWN_FAR := 70.0
 const CITY_SPAWN_TRIES := 40
 const CITY_HILL_FADE := 100.0  # metres over which Morro da Boa Vista rises from the flat city at the forest's edge
 
+# --- Mission areas (S051: CityData.AREAS, CityMap with an area) ---
+const AREA_BACKDROP := 220.0        # metres of îlot silhouettes past an area's edge, before the sky's backdrop
+const AREA_TILE := 64.0             # metres: an area's merged meshes are cut into squares this size so culling works
+const AREA_BUILD_MS := 30000        # an area map must build in less than this (tests/test_mission_areas.gd; 2 to 15 s measured, the Mirante slowest)
+const AREA_EDGE_IN := 3.0           # metres inside the edge a street's barricade stands
+const AREA_EDGE_WALL := 6.0         # height of the unseen wall along the edge behind the barricades and houses
+
 # --- Placed elements (S247: map data `props` / `scatter`, scripts/world/prop_placer.gd, prop_part.gd) ---
 const PROP_MULTIMESH_FROM := 3      # this many copies of one element and state (all at rest) share MultiMeshes
 const PROP_CHUNK := 32.0            # metres: many copies are cut into squares this size, so each LOD band and culling works locally
@@ -412,7 +419,8 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 const BUDGET := {
 	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
 	"place_rack": { "meshes": 210, "surfaces": 210, "lights": 0, "shadow_lights": 0, "shapes": 130, "worst_view": 70 }, # PlaceRack.sample(): 45 families + 4 scatter rows; measured 199 / 199 / 119 shapes / 64 in view
-	"city": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
+	"city": { "meshes": 9999, "surfaces": 9999, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 9999 }, # free play: the terminal's area (S051), its meshes in AREA_TILE tiles
+	"town": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame
 const PROTOCOL_VERSION := 6   # bump when anything on the wire changes: a client of another build is refused with a message

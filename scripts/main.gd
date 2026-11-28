@@ -4,7 +4,7 @@ extends Node
 ## Command-line options (after `--`), handy for testing:
 ##   --host                 host immediately
 ##   --mode=extraction      host: how the city match is played (extraction, defense, open_world; GameModes), else free play
-##   --map=corridor         host on the test corridor instead of the city (the default)
+##   --map=corridor         host on the test corridor instead of the city (the default: a mission's area, free play the terminal's); --map=town the whole town
 ##   --mission=mirante      a city mission (terminal, hospital, prefeitura, batalhao, mirante): with --host start it,
 ##                          without it just pick it on the menu map (for screenshots of the menu)
 ##   --balance=C:/x.md      print the balance sheet (guns against zombie types), save it there and exit
@@ -121,7 +121,7 @@ func _ready() -> void:
 
 	_start_timers()
 	if _args.has("host"):
-		_host("city" if _args.has("mission") else _args.get("map", "city"), _args.get("mission", ""))
+		_host(_args.get("map", "city"), _args.get("mission", ""))
 	elif _args.has("join"):
 		_join(_args.join)
 
@@ -147,7 +147,7 @@ func _new_game(map_name := "city", mission := "") -> Game:
 	game.limited_ammo = _args.has("limited-ammo")
 	game.difficulty = _args.get("difficulty", "normal")
 	game.mode = menu.mode if menu else String(_args.get("mode", ""))
-	if not GameModes.valid(game.mode) or game.map_name != "city":
+	if not GameModes.valid(game.mode) or not ["city", "town"].has(game.map_name):
 		game.mode = ""
 	game.sky_choice = _args.get("time", "overcast" if _args.has("review-light") else "")
 	game.bot_fires = not _args.has("no-fire")

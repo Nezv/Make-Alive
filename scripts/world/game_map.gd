@@ -6,7 +6,8 @@ extends RefCounted
 ## Everything a map builds must be identical on every peer: fixed positions, fixed interactable
 ## ids, and only its own seeded RandomNumberGenerator (never randf) for scattered detail.
 
-const NAMES := ["corridor", "city"]
+## "city" is a mission's area (S051: free play, the terminal's); "town" the whole town (tools, screenshots, the game modes).
+const NAMES := ["corridor", "city", "town"]
 
 var name := ""
 var root: Node3D             ## all geometry, lights and interactables
@@ -30,10 +31,17 @@ var props: Node3D = null     ## the elements the data places (PropPlacer), under
 var _prop_interactables: Array = []
 
 
-static func create(map_name: String) -> GameMap:
+## The map called `map_name` for `mission`: on the city a mission builds only its own area
+## (CityData.AREAS), free play the terminal's; a game mode (made from the whole town) or "town"
+## builds all of it.
+static func create(map_name: String, mission_ := "", mode := "") -> GameMap:
 	match map_name:
 		"corridor": return CorridorGameMap.new()
-		"city": return CityMap.new()
+		"town": return CityMap.new()
+		"city":
+			if mode != "":
+				return CityMap.new()
+			return CityMap.new(true, PackedVector2Array(), mission_ if CityData.AREAS.has(mission_) else "terminal")
 	return null
 
 

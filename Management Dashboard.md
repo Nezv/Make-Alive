@@ -864,17 +864,20 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is each mission its own area map round its POI, closed at its edges, navigable?
 > tags: #map
 
-### [ ] 1.7.1 · Mission areas
+### [~] 1.7.1 · Mission areas
 > id: S051 | needs: S002, S043 | size: L | tags: #map | test: `tests/test_mission_areas.gd` | see: `--mission=<each>`
 
-- [ ] 1.7.1.1 · Each mission builds only its area: the POI and the streets around it, bounds polygon in map data
-- [ ] 1.7.1.2 · Edges closed believably, never an invisible wall in the open: bus across the road, collapsed facade, burning pile-up, military fence, flood water
-- [ ] 1.7.1.3 · Beyond the edge: low-detail blocks and the backdrop
-- [ ] 1.7.1.4 · Build time per area under a limit, measured in the test
+- [x] 1.7.1.1 · Each mission builds only its area: the POI and the streets around it, bounds polygon in map data ✅
+- [x] 1.7.1.2 · Edges closed believably, never an invisible wall in the open: bus across the road, collapsed facade, burning pile-up, military fence, flood water ✅
+- [x] 1.7.1.3 · Beyond the edge: low-detail blocks and the backdrop ✅
+- [x] 1.7.1.4 · Build time per area under a limit, measured in the test ✅
 - [ ] 1.7.1.5 · Visibility ranges on small props, block meshes split so culling works #perf
-- [ ] 1.7.1.6 · Each area is a map of its own (`GameMap` for one POI, from the same plan and data): a mission loads only it, never the whole town
-- [ ] 1.7.1.7 · The whole-town map stays behind `--map=town` for tools and screenshots, not as the default
-- [ ] 1.7.1.8 · The menu's pins start their area #ui
+- [x] 1.7.1.6 · Each area is a map of its own (`GameMap` for one POI, from the same plan and data): a mission loads only it, never the whole town ✅
+- [x] 1.7.1.7 · The whole-town map stays behind `--map=town` for tools and screenshots, not as the default ✅
+- [x] 1.7.1.8 · The menu's pins start their area #ui ✅
+- Done (28 Nov 2026): `CityData.AREAS` names each area's POIs (the terminal's run takes in the Prefeitura) and hand-drawn streets (the Mirante's road) and a margin; `CityMap.new(true, [], id)` lays the town out only over that rectangle plus `AREA_BACKDROP` of îlot silhouettes (`area`, `in_area`, `area_km2`), builds only its POIs and scenery, and closes the nav past the edge and along it. `GameMap.create("city", mission)` builds the mission's area (free play the terminal's), `town` (and the game modes) the whole town; `--map=town` for tools, the `city_` shots use it. Measured: 2.3 s (hospital, 0.12 km²) to 15 s (Mirante, 1.3 km²), limit `AREA_BUILD_MS`.
+- The edge: every street that leaves the area is shut `AREA_EDGE_IN` inside it by a row of library elements placed with the map's data (`edge_blocks`, `edge_props`: concrete blocks, water-filled barriers with cones, sandbags, works barriers), an unseen wall runs along the edge behind them and the houses. Buses, collapsed facades, burning pile-ups and flood water at the edge wait for their elements (vehicles are still box props).
+- Left in 1.7.1.5: the merged meshes are cut into `AREA_TILE` tiles (`MeshKit.tiles`, a face stays whole in its centre's tile) and placed elements have their LOD ranges; the box props merged into the buildings mesh get ranges when they become elements (S249). The sky's far backdrop (`SkyDome.horizon_profile`) reads only the area's own grid now: the town past the silhouettes is the shader's picture of it.
 
 ### [ ] 1.7.2 · City navigation 2
 > id: S052 | needs: S051, S028 | size: M | tags: #map | test: `tests/test_city_nav.gd`

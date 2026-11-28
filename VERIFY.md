@@ -357,6 +357,10 @@ back here or into chat.
   - make: tools\shots.ps1 place_rack
   - src: scripts/place_rack.gd, scripts/world/prop_placer.gd, scripts/models/prop_model.gd
 
+- [ ] **area_edges** · Each mission's area and its edge (S051) — play `tools\godot.ps1 -- --host --mission=<each>` and walk to the edge: every street out is shut by a row of barriers (concrete, water-filled, sandbags, works barriers) a few metres inside, the blocks past it are plain silhouettes, nothing looks like an invisible wall in the open, and no gap lets you through.
+  - make: tools\godot.ps1 -- --host --mission=hospital
+  - src: scripts/world/city_map.gd, scripts/world/city_data.gd
+
 ## Sounds
 
 - [ ] **world_sounds** · World sounds (S084) — listen to each: doors, barricade, lootbox, pickups, glass, vehicles, UI, generators; each sounds like what it says (the line under each), loops join without a click; they were only checked on the spectrogram sheet, never by ear. Then once in the corridor (doors, lootbox).

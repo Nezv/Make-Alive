@@ -177,6 +177,73 @@ static func arc(a: Vector3, bend: Vector3, b: Vector3, steps := 6) -> PackedVect
 	return out
 
 
+## A merged mesh cut into squares `size` metres across (by each triangle's centre), one
+## MeshInstance3D each named `tile_<x>_<z>` with the same material and shadows, so the camera
+## culls what it does not see instead of drawing a whole area every frame. Positions, normals,
+## colours and UVs are kept; the mesh's index, if any, is unrolled.
+static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return out
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var count := idx.size() if not idx.is_empty() else v.size()
+	var buckets := {} # Vector2i -> [vertex index, ...] (an Array: packed arrays are copied, not shared)
+	for k in range(0, count - 2, 3):
+		var i0 := idx[k] if not idx.is_empty() else k
+		var i1 := idx[k + 1] if not idx.is_empty() else k + 1
+		var i2 := idx[k + 2] if not idx.is_empty() else k + 2
+		var centre := (v[i0] + v[i1] + v[i2]) / 3.0
+		var key := Vector2i(floori(centre.x / size), floori(centre.z / size))
+		if not buckets.has(key):
+			buckets[key] = []
+		(buckets[key] as Array).append_array([i0, i1, i2])
+	for key: Vector2i in buckets:
+		var ids: Array = buckets[key]
+		var tv := PackedVector3Array()
+		var tn := PackedVector3Array()
+		var tc := PackedColorArray()
+		var tu := PackedVector2Array()
+		tv.resize(ids.size())
+		if not n.is_empty():
+			tn.resize(ids.size())
+		if not c.is_empty():
+			tc.resize(ids.size())
+		if not uv.is_empty():
+			tu.resize(ids.size())
+		for j in ids.size():
+			var i: int = ids[j]
+			tv[j] = v[i]
+			if not n.is_empty():
+				tn[j] = n[i]
+			if not c.is_empty():
+				tc[j] = c[i]
+			if not uv.is_empty():
+				tu[j] = uv[i]
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = tv
+		if not n.is_empty():
+			a[Mesh.ARRAY_NORMAL] = tn
+		if not c.is_empty():
+			a[Mesh.ARRAY_COLOR] = tc
+		if not uv.is_empty():
+			a[Mesh.ARRAY_TEX_UV] = tu
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var tile := MeshInstance3D.new()
+		tile.name = "tile_%d_%d" % [key.x, key.y]
+		tile.mesh = mesh
+		tile.material_override = mi.material_override
+		tile.cast_shadow = mi.cast_shadow
+		out.append(tile)
+	return out
+
+
 class Builder:
 	var st := SurfaceTool.new()
 	var count := 0

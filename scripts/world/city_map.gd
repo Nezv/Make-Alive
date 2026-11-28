@@ -62,6 +62,10 @@ var street_kind := PackedByteArray() ## per cell: 0, 1 a street, 2 a main street
 var _full := true
 var streets: StreetNet                ## the street plan: graph, junctions, surfaces
 var detail_area := PackedVector2Array() ## (x, z) polygon: only streets in it are built (empty: all)
+var area_id := ""                    ## the mission area this map is (CityData.AREAS), "" = the whole town
+var area := PackedVector2Array()     ## (x, z) the area's edge: nothing walks past it (empty: the whole town)
+var edge_blocks: Array = []          ## [{ at, yaw, width }]: where a street leaves the area, shut a little inside
+var edge_props: Array = []           ## the barricades across them, as map data `props` (placed with the data)
 var street_triangles := 0
 var grid := PackedByteArray()        ## one cell type per cell, row by row from the north-west
 var gw := 0
@@ -99,8 +103,16 @@ var _rng := RandomNumberGenerator.new()
 
 ## `full` false lays the city out (grid, building heights, POI footprints) without the ground,
 ## trees, navigation or any node but the empty root: enough for a picture of it.
-func _init(full := true, detail := PackedVector2Array()) -> void:
+## With `area_id` (CityData.AREAS) only that mission's area is built (S051): its edge `area`, a
+## ring of îlot silhouettes AREA_BACKDROP past it, only the POIs inside it, its streets shut where
+## they leave it, its meshes cut into AREA_TILE tiles.
+func _init(full := true, detail := PackedVector2Array(), area_id_ := "") -> void:
 	name = "city"
+	area_id = area_id_
+	if area_id != "":
+		area = area_polygon(area_id)
+		if detail.is_empty():
+			detail = area
 	outdoor = true
 	all_weapons = true
 	nav_refresh = 0.35
@@ -122,8 +134,9 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 	if not full:
 		return
 	_scenery()
-	_hill_road()
-	RoadScatter.hill_road(self)
+	if _has_hill():
+		_hill_road()
+		RoadScatter.hill_road(self)
 	RoadScatter.streets(self)
 	_navigation()
 	_ground()
@@ -133,10 +146,10 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 	_forest()
 	_edge_wall()
 
-	root.add_child(_g.instance(null, false))
-	root.add_child(_b.instance(null, false))
-	root.add_child(_trees.instance(null, false))
-	root.add_child(_glow.instance(MeshKit.emissive(Color("ffd9a0"), 2.5), false))
+	_add_merged("Ground", _g.instance(null, false))
+	_add_merged("Buildings", _b.instance(null, false))
+	_add_merged("Trees", _trees.instance(null, false))
+	_add_merged("Lit", _glow.instance(MeshKit.emissive(Color("ffd9a0"), 2.5), false))
 	if not blocks.open_houses.is_empty():
 		var shells := _shells.instance(HouseStreamer.shell_material(), false)
 		shells.name = "OpenHouseShells"
@@ -144,6 +157,150 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 		houses = HouseStreamer.new(self, shells.material_override)
 		root.add_child(houses)
 	root.add_child(_red.instance(MeshKit.emissive(Color("ff2a1a"), 3.0), false))
+	if area_id != "":
+		use_data({}) # the barricades, before any mission's data replaces it with its own
+
+
+## One merged mesh into the map: whole for the town, cut into tiles in an area (culling works).
+func _add_merged(label: String, mi: MeshInstance3D) -> void:
+	if area_id == "":
+		root.add_child(mi)
+		return
+	var holder := Node3D.new()
+	holder.name = label
+	root.add_child(holder)
+	for tile: MeshInstance3D in MeshKit.tiles(mi, Config.AREA_TILE):
+		holder.add_child(tile)
+	mi.free()
+
+
+# --- The mission area (S051) -----------------------------------------------------------
+
+## The area's edge in (x, z) metres: the rectangle round its POIs' lots and its hand-drawn
+## streets, grown by its margin, inside FRAME.
+static func area_polygon(id: String) -> PackedVector2Array:
+	var a: Dictionary = CityData.AREAS[id]
+	var pts: Array = []
+	for poi: String in a.pois:
+		pts.append_array(CityData.POIS[poi].lot)
+	for street: Dictionary in CityData.HAND_STREETS:
+		if (a.get("streets", []) as Array).has(street.id):
+			pts.append_array(street.pts)
+	var box := Rect2(CityData.to_plan(pts[0]), Vector2.ZERO)
+	for p: Vector2 in pts:
+		box = box.expand(CityData.to_plan(p))
+	box = box.grow(float(a.margin))
+	var frame := edge_polygon()
+	var f := Rect2(frame[0], Vector2.ZERO)
+	for p: Vector2 in frame:
+		f = f.expand(p)
+	box = box.intersection(f)
+	return PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+
+
+## Inside the area (anywhere on the whole town's map).
+func in_area(p: Vector3) -> bool:
+	return area.is_empty() or Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), area)
+
+
+## How far `p` (x, z) is from the area's edge (INF for the whole town).
+func _edge_distance(p: Vector2) -> float:
+	if area.is_empty():
+		return INF
+	var d := INF
+	for i in area.size():
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, area[i], area[(i + 1) % area.size()])))
+	return d
+
+
+## Does this map build the road up Morro da Boa Vista (the whole town, or the Mirante's area)?
+func _has_hill() -> bool:
+	return area_id == "" or (CityData.AREAS[area_id].get("streets", []) as Array).has(HILL_ROAD)
+
+
+## Is POI `id` built here? All of them on the whole town; in an area, those it was drawn round.
+func _has_poi(id: String) -> bool:
+	return area_id == "" or (CityData.AREAS[area_id].pois as Array).has(id)
+
+
+## An area's data always carries its edge (`bounds`) and the barricades across its streets.
+func use_data(dict: Dictionary) -> void:
+	if area_id != "":
+		dict = dict.duplicate()
+		if not dict.has("bounds"):
+			dict.bounds = Array(area)
+		var props: Array = (dict.get("props", []) as Array).duplicate()
+		props.append_array(edge_props)
+		dict.props = props
+	super.use_data(dict)
+
+
+## Where every street leaves the area: a barricade across it AREA_EDGE_IN inside the edge (its
+## kind seeded by the area), and an unseen wall all along the edge behind it and the houses.
+func _area_edge() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["edge", area_id])
+	for i in streets.lines.size():
+		var pts: PackedVector2Array = streets.lines[i].pts
+		var sp: Dictionary = streets.specs[i]
+		var widest := 1.0
+		for f: float in streets.lines[i].f:
+			widest = maxf(widest, f)
+		var width: float = sp.road * widest + sp.walk[0] + sp.walk[1]
+		for s in pts.size() - 1:
+			var a := pts[s]
+			var b := pts[s + 1]
+			for e in area.size():
+				var x: Variant = Geometry2D.segment_intersects_segment(a, b, area[e], area[(e + 1) % area.size()])
+				if x == null:
+					continue
+				var hit: Vector2 = x
+				var out_dir := (b - a).normalized()
+				if Geometry2D.is_point_in_polygon(hit + out_dir, area): # the street comes in here: outward is back along it
+					out_dir = -out_dir
+				var at := hit - out_dir * Config.AREA_EDGE_IN
+				if edge_blocks.any(func(k: Dictionary) -> bool: return Vector2(k.at.x, k.at.z).distance_to(at) < width):
+					continue
+				var block := { "at": Vector3(at.x, ground_y(Vector3(at.x, 0, at.y)), at.y),
+					"yaw": atan2(-out_dir.x, -out_dir.y), "width": width }
+				edge_blocks.append(block)
+				_barricade(block, rng)
+	for i in area.size():
+		var a := area[i]
+		var b := area[(i + 1) % area.size()]
+		var dir := (b - a).normalized()
+		var mid := (a + b) * 0.5
+		_collide(Vector3(mid.x, 0, mid.y), Vector3(a.distance_to(b) + 1.0, 400.0, 0.5), Basis(Vector3.UP, atan2(-dir.y, dir.x)))
+
+
+## The barricades an area's streets are shut with: the element of the row, and what lies before it.
+const BARRICADES := [["barrier_concrete", ""], ["water_barrier", "traffic_cone"], ["sandbag_wall", ""], ["works_barrier", "traffic_cone"]]
+
+
+## One street's barricade: a row of one element right across it (its width runs across), each
+## turned a little, cones in front when the kind has them.
+func _barricade(block: Dictionary, rng: RandomNumberGenerator) -> void:
+	var kind: Array = BARRICADES[rng.randi() % BARRICADES.size()]
+	var elem: String = kind[0]
+	var w := PropModel.load_model(elem).size().x
+	var width: float = block.width
+	var n := maxi(1, ceili(width / (w * 0.95)))
+	var yaw: float = block.yaw # facing out of the area, its X across the street
+	var across := Vector3(cos(yaw), 0, -sin(yaw))
+	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
+	var states: Array = Elements.ALL[elem].states
+	for k in n:
+		var p: Vector3 = block.at + across * ((k - (n - 1) * 0.5) * w * 0.95)
+		p.y = ground_y(p)
+		if _edge_distance(Vector2(p.x, p.z)) > w * 0.5 and in_area(p): # a street meeting the edge aslant: no block past it
+			edge_props.append({ "name": elem, "at": p, "yaw": yaw + rng.randf_range(-0.08, 0.08),
+				"state": states[1 % states.size()] })
+	if kind[1] != "":
+		for k in maxi(2, n / 2):
+			var p: Vector3 = block.at - facing * 1.6 + across * rng.randf_range(-width * 0.4, width * 0.4)
+			p.y = ground_y(p)
+			if in_area(p):
+				edge_props.append({ "name": kind[1], "at": p, "yaw": rng.randf() * TAU })
 
 
 # --- GameMap ------------------------------------------------------------------------
@@ -252,7 +409,7 @@ func contains(p: Vector3) -> bool:
 
 
 func area_km2() -> float:
-	return _poly_area(boundary) / 1.0e6
+	return _poly_area(area if not area.is_empty() else boundary) / 1.0e6
 
 
 func type_at(p: Vector3) -> int:
@@ -285,6 +442,10 @@ static func _poly_area(poly: PackedVector2Array) -> float:
 
 func _edge() -> void:
 	boundary = edge_polygon()
+	if not area.is_empty(): # an area: its own edge and a ring of backdrop round it, inside the frame
+		var grown := Geometry2D.offset_polygon(area, Config.AREA_BACKDROP, Geometry2D.JOIN_MITER)
+		var clipped := Geometry2D.intersect_polygons(grown[0], boundary)
+		boundary = clipped[0] if not clipped.is_empty() else area
 
 	var hi := boundary[0]
 	lo = boundary[0]
@@ -644,12 +805,19 @@ func _lamp(pos: Vector3, energy := 3.0, reach := 34.0, color := Color("ffd9a0"))
 # its `at` point and the driveway to its gate clear.
 
 func _pois() -> void:
-	_hospital(poi_pos("hospital"))
-	_terminal(poi_pos("terminal"))
-	_prefeitura(poi_pos("prefeitura"))
-	_batalhao(poi_pos("batalhao"))
-	_mirante(poi_pos("mirante"))
+	if _has_poi("hospital"):
+		_hospital(poi_pos("hospital"))
+	if _has_poi("terminal"):
+		_terminal(poi_pos("terminal"))
+	if _has_poi("prefeitura"):
+		_prefeitura(poi_pos("prefeitura"))
+	if _has_poi("batalhao"):
+		_batalhao(poi_pos("batalhao"))
+	if _has_poi("mirante"):
+		_mirante(poi_pos("mirante"))
 	for id: String in CityData.POIS:
+		if not _has_poi(id):
+			continue
 		landmarks[id] = poi_pos(id)
 		_lamp(poi_pos(id) + Vector3(0, 6, 0))
 
@@ -1435,11 +1603,17 @@ func _right(line: PackedVector2Array, d: float) -> Vector2:
 func _scenery() -> void:
 	var kit := Scenery.new(root, _body, _rng)
 	kit.blocker = _block_cells
-	kit.place(CityData.to_world(Vector2(950, 570)), 20).crash_site()
-	kit.place(CityData.to_world(Vector2(978, 566)), 0).triage_camp()
-	kit.place(CityData.to_world(Vector2(1110, 510)), 90).motor_pool()
-	kit.place(CityData.to_world(Vector2(700, 385)), 90).checkpoint()
-	kit.place(CityData.to_world(Vector2(960, 525)), -3).street_wrecks()
+	var here := func(px: Vector2) -> bool: return in_area(CityData.to_world(px)) # an area keeps the pieces inside it
+	if here.call(Vector2(950, 570)):
+		kit.place(CityData.to_world(Vector2(950, 570)), 20).crash_site()
+	if here.call(Vector2(978, 566)):
+		kit.place(CityData.to_world(Vector2(978, 566)), 0).triage_camp()
+	if here.call(Vector2(1110, 510)):
+		kit.place(CityData.to_world(Vector2(1110, 510)), 90).motor_pool()
+	if here.call(Vector2(700, 385)):
+		kit.place(CityData.to_world(Vector2(700, 385)), 90).checkpoint()
+	if here.call(Vector2(960, 525)):
+		kit.place(CityData.to_world(Vector2(960, 525)), -3).street_wrecks()
 	kit.finish()
 	spots = kit.spots
 	interactables.append_array(kit.spots)
@@ -1475,9 +1649,14 @@ func _block_cells(center: Vector3, size: Vector3, basis: Basis) -> void:
 
 func _navigation() -> void:
 	nav = NavGrid.new(lo, lo + (Vector2(gw, gh) - Vector2(0.5, 0.5)) * cell, cell)
+	var shut := Config.AREA_EDGE_IN + cell * 0.75 # an area: closed past its edge and along it, up to its barricades
 	for i in grid.size():
 		var t := grid[i]
 		nav.solid[i] = 0 if (t == STREET or t == PARK or t == LOT or t == SQUARE) else 1
+		if not area.is_empty() and nav.solid[i] == 0:
+			var p := Vector2(lo.x + (i % gw + 0.5) * cell, lo.y + (i / gw + 0.5) * cell)
+			if not Geometry2D.is_point_in_polygon(p, area) or _edge_distance(p) < shut:
+				nav.solid[i] = 1
 	nav.finish()
 
 
@@ -1486,7 +1665,9 @@ func _runs(each: Callable) -> void:
 	for r in gh:
 		var start := 0
 		for c in range(1, gw + 1):
-			if c == gw or grid[r * gw + c] != grid[r * gw + start]:
+			# An area's runs also break where a tile begins, so each piece of ground falls in one tile.
+			var tile_edge := not area.is_empty() and c < gw and floori((lo.x + c * cell) / Config.AREA_TILE) != floori((lo.x + (c - 1) * cell) / Config.AREA_TILE)
+			if c == gw or tile_edge or grid[r * gw + c] != grid[r * gw + start]:
 				each.call(r, start, c - start, grid[r * gw + start])
 				start = c
 
@@ -1494,8 +1675,14 @@ func _runs(each: Callable) -> void:
 func _ground() -> void:
 	var size := Vector3(gw * cell, 1.0, gh * cell)
 	var center := Vector3(lo.x + size.x * 0.5, -0.5, lo.y + size.z * 0.5)
-	_g.box(size, center, GROUND)
 	_collide(center, size)
+	if area.is_empty():
+		_g.box(size, center, GROUND)
+	else: # an area's ground in tiles, like everything else of it
+		var k := Config.AREA_TILE
+		for tz in range(floori(lo.y / k), ceili((lo.y + size.z) / k)):
+			for tx in range(floori(lo.x / k), ceili((lo.x + size.x) / k)):
+				_g.box(Vector3(k, 1.0, k), Vector3((tx + 0.5) * k, -0.5, (tz + 0.5) * k), GROUND)
 	_runs(func(r: int, c: int, n: int, t: int) -> void:
 		# Split the run where it goes up the hill: raised cells are drawn by _hill_ground.
 		var start := c
@@ -1648,8 +1835,11 @@ func _forest() -> void:
 			_trees.blob(Vector3(w * 0.32, h * 0.16, w * 0.32), at + Vector3(w * 0.08, h * 0.38, -w * 0.06), Vegetation.leaf(lit.darkened(0.15)), key + 7, 0.25, 3, 6, turn)
 
 
-## The wall where the map ends.
+## The wall where the map ends (an area's edge is its barricades and an unseen wall instead).
 func _edge_wall() -> void:
+	if not area.is_empty():
+		_area_edge()
+		return
 	for i in boundary.size():
 		var a := boundary[i]
 		var b := boundary[(i + 1) % boundary.size()]

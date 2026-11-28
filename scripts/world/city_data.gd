@@ -41,6 +41,17 @@ const POIS := {
 ## the ground there; the menu's picture starts at the same row).
 const FRAME := Rect2(0, -180, 1920, 1200)
 
+## The five mission areas (S051): each mission's map is its POIs' lots, and the hand-drawn streets
+## named in `streets` (the Mirante's road up the hill), in one rectangle grown by `margin` metres,
+## inside FRAME. `CityMap.area_polygon(id)` makes it; past it a ring of silhouettes (AREA_BACKDROP).
+const AREAS := {
+	"hospital": { "pois": ["hospital"], "margin": 110.0 },
+	"terminal": { "pois": ["terminal", "prefeitura"], "margin": 70.0 }, # the run ends on the Prefeitura's pad
+	"prefeitura": { "pois": ["prefeitura"], "margin": 110.0 },
+	"batalhao": { "pois": ["batalhao"], "margin": 80.0 },
+	"mirante": { "pois": ["mirante"], "streets": ["telegraphe"], "margin": 50.0 },
+}
+
 ## Rio Cachoeira, north to south.
 const RIVER := [Vector2(1128, -90), Vector2(1130, 150), Vector2(1150, 220), Vector2(1154, 330), Vector2(1153, 440),
 	Vector2(1168, 500), Vector2(1195, 560), Vector2(1232, 640), Vector2(1300, 740), Vector2(1380, 805), Vector2(1430, 865), Vector2(1462, 940),

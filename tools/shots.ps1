@@ -58,7 +58,7 @@ $shots = [ordered]@{
 }
 # The town's mass (S043, references/elements/city_blocks.md): the skyline from the place du Marché,
 # the bridge and the hill, a street in the old core, the roofscape from the helicopter's height.
-$city = @('--host', '--no-hordes', '--review-light')
+$city = @('--host', '--map=town', '--no-hordes', '--review-light')
 $shots['city_marche'] = $city + '--shot-cam=150,1.7,40,40,6'
 $shots['city_core_street'] = $city + '--shot-cam=-150,1.7,160,80,4'
 $shots['city_bridge'] = $city + '--shot-cam=262,7,-150,180,2'

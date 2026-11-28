@@ -164,6 +164,8 @@ static func streets(map: CityMap) -> void:
 			var p0 := map._along(line, d)
 			if _near_any(p0, line, STREETS_JUNCTION) or _near_list(p0, pois, STREETS_POI):
 				continue
+			if not map.in_area(Vector3(p0.x, 0, p0.y)): # a mission's area: only its own streets
+				continue
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
 			var h := map._heading(line, d)
 			var roll := rng.randf()
