@@ -180,6 +180,25 @@ static func arc(a: Vector3, bend: Vector3, b: Vector3, steps := 6) -> PackedVect
 class Builder:
 	var st := SurfaceTool.new()
 	var count := 0
+	## Metres: above 0 every triangle goes to the square tile of this size its centre falls in, and
+	## `instance_tiled` makes one mesh per tile, so what is off screen is culled (S051's areas).
+	var tile := 0.0
+	var tile_area := Rect2()  ## (x, z): only in here is it tiled; everything outside is one more mesh
+	var _tiles := {}  # Vector2i -> SurfaceTool
+
+	## The SurfaceTool a triangle with this centre goes into.
+	func _st_at(centre: Vector3) -> SurfaceTool:
+		if tile <= 0.0:
+			return st
+		var key := Vector2i(floori(centre.x / tile), floori(centre.z / tile))
+		if tile_area.has_area() and not tile_area.has_point(Vector2(centre.x, centre.z)):
+			key = Vector2i(1 << 30, 1 << 30)
+		var s: SurfaceTool = _tiles.get(key)
+		if s == null:
+			s = SurfaceTool.new()
+			s.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_tiles[key] = s
+		return s
 
 	func _init() -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -190,11 +209,12 @@ class Builder:
 			var t := b
 			b = c
 			c = t
-		st.set_color(color)
-		st.set_normal(n)
-		st.add_vertex(a)
-		st.add_vertex(b)
-		st.add_vertex(c)
+		var s := _st_at((a + b + c) / 3.0)
+		s.set_color(color)
+		s.set_normal(n)
+		s.add_vertex(a)
+		s.add_vertex(b)
+		s.add_vertex(c)
 		count += 1
 
 	func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, color: Color) -> void:
@@ -279,15 +299,16 @@ class Builder:
 			var tc := cb
 			cb = cc
 			cc = tc
-		st.set_color(ca)
-		st.set_normal(na)
-		st.add_vertex(a)
-		st.set_color(cb)
-		st.set_normal(nb)
-		st.add_vertex(b)
-		st.set_color(cc)
-		st.set_normal(nc)
-		st.add_vertex(c)
+		var s := _st_at((a + b + c) / 3.0)
+		s.set_color(ca)
+		s.set_normal(na)
+		s.add_vertex(a)
+		s.set_color(cb)
+		s.set_normal(nb)
+		s.add_vertex(b)
+		s.set_color(cc)
+		s.set_normal(nc)
+		s.add_vertex(c)
 		count += 1
 
 	## `color` darkened toward the foot: `f` is 0 at the bottom of the shape, 1 at its top.
@@ -572,6 +593,26 @@ class Builder:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return mi
+
+	## A tiled builder (`tile` > 0) finished into one MeshInstance3D per tile under a Node3D, each
+	## culled on its own; `fade_at` > 0 also hides each tile past that many metres (small things).
+	func instance_tiled(material: Material = null, shadows := true, fade_at := 0.0) -> Node3D:
+		var out := Node3D.new()
+		out.name = "Tiles"
+		var mat := material if material else MeshKit.baked_material()
+		for key: Vector2i in _tiles:
+			var mi := MeshInstance3D.new()
+			mi.name = "tile_%d_%d" % [key.x, key.y]
+			mi.mesh = (_tiles[key] as SurfaceTool).commit()
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if fade_at > 0.0:
+				mi.visibility_range_end = fade_at
+				mi.visibility_range_end_margin = fade_at * 0.1
+				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			out.add_child(mi)
+		return out
 
 
 # --- Round, painted shapes (characters) ------------------------------------------------

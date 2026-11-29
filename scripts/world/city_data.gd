@@ -36,6 +36,42 @@ const POIS := {
 			Vector2(1856, 35), Vector2(1866, 31), Vector2(1876, 35)] },
 }
 
+## Each mission's own map (S051): the ground players can walk, in pixels of joinville.png, round
+## the POI and the streets about it. A mission builds only its area in detail (CityMap with `area`):
+## îlots touching it get their houses, its streets their surfaces, every other îlot of the town is a
+## silhouette and the sky's backdrop paints the rest. Wherever a street, square or lawn crosses the
+## edge it is closed by a barricade (CityMap._area_edge); elsewhere the edge runs through the îlots,
+## where nobody can walk. Free play takes the terminal's.
+const AREAS := {
+	# Rectangles with each side slid to cross as little open ground as it can (fewest barricades).
+	"hospital": [Vector2(642, 300), Vector2(854, 300), Vector2(854, 502), Vector2(642, 502)],
+	# The terminal's RUN goes north-east across the centre to the Prefeitura: both and the way between.
+	"terminal": [Vector2(897, 391), Vector2(1075, 300), Vector2(1075, 107), Vector2(1301, 107), Vector2(1301, 315),
+		Vector2(1141, 420), Vector2(1141, 605), Vector2(897, 605)],
+	"prefeitura": [Vector2(1075, 107), Vector2(1301, 107), Vector2(1301, 315), Vector2(1075, 315)],
+	"batalhao": [Vector2(534, 703), Vector2(787, 703), Vector2(787, 940), Vector2(534, 940)],
+	# The road up Morro da Boa Vista from just below its gate to the summit, and the clearing there.
+	"mirante": [Vector2(1380, 165), Vector2(1500, 190), Vector2(1585, 225), Vector2(1640, 250), Vector2(1660, 180),
+		Vector2(1640, 40), Vector2(1660, 0), Vector2(1750, -50), Vector2(1800, -120), Vector2(1840, -115),
+		Vector2(1845, 0), Vector2(1900, 20), Vector2(1900, 75), Vector2(1835, 70), Vector2(1790, 0),
+		Vector2(1770, 10), Vector2(1700, 50), Vector2(1730, 150), Vector2(1710, 210), Vector2(1680, 320),
+		Vector2(1620, 330), Vector2(1570, 285), Vector2(1495, 245), Vector2(1380, 215)],
+}
+const AREA_FREE_PLAY := "terminal"
+
+
+## The area of a mission ("" or an unknown one: free play's), (x, z) metres.
+static func area(id: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Vector2 in AREAS.get(id, AREAS[AREA_FREE_PLAY]):
+		out.append(to_plan(p))
+	return out
+
+
+static func area_id(mission: String) -> String:
+	return mission if AREAS.has(mission) else AREA_FREE_PLAY
+
+
 ## The map: all of joinville.png, and above it as far as the hairpin of the road up to the Mirante,
 ## which swings north of the summit with room round it for the hill (joinville_topography.png gives
 ## the ground there; the menu's picture starts at the same row).

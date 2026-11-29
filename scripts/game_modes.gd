@@ -58,6 +58,10 @@ static func _extraction(map: CityMap) -> Dictionary:
 	var dist := minf(dir.length(), Config.MODE_EXTRACT_DIST)
 	dir = dir.normalized()
 	var out := street_point(map, start + dir * dist)
+	# A mission's map is only its area (S051): the way out is the farthest street that way inside it.
+	while dist > Config.MODE_STREET_SEARCH and not map.is_walkable(out):
+		dist -= Config.CITY_CELL * 4.0
+		out = street_point(map, start + dir * dist)
 	var mid := street_point(map, start + dir * dist * 0.5)
 	var to_out := (out - mid).normalized()
 	return {
@@ -96,7 +100,7 @@ static func _defense(map: CityMap) -> Dictionary:
 
 
 ## The nearest street, square or park cell to `p` (rings outward, Config.MODE_STREET_SEARCH metres at
-## most), on the ground. `p` itself when there is none.
+## most), on the ground, inside the map's area. `p` itself when there is none.
 static func street_point(map: CityMap, p: Vector3) -> Vector3:
 	var open := [CityMap.STREET, CityMap.SQUARE]
 	var step := Config.CITY_CELL
@@ -108,7 +112,7 @@ static func street_point(map: CityMap, p: Vector3) -> Vector3:
 				if maxi(absi(dx), absi(dz)) != r:
 					continue
 				var q := p + Vector3(dx * step, 0, dz * step)
-				if open.has(map.type_at(q)) and (best == Vector3.INF or q.distance_to(p) < best.distance_to(p)):
+				if open.has(map.type_at(q)) and map.is_walkable(q) and (best == Vector3.INF or q.distance_to(p) < best.distance_to(p)):
 					best = q
 		if best != Vector3.INF:
 			best.y = map.ground_y(best)

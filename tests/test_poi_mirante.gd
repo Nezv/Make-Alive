@@ -7,7 +7,7 @@ static var _shared: CityMap
 
 func _map() -> CityMap:
 	if _shared == null:
-		_shared = GameMap.create("city")
+		_shared = GameMap.create("city", "mirante") # the Mirante's own area
 	return _shared
 
 

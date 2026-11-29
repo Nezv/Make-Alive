@@ -20,7 +20,7 @@ static func after_all() -> void:
 func test_some_houses_open_and_the_pick_is_the_same_every_time() -> void:
 	var m := _m()
 	assert_true(m.blocks.open_houses.size() > 50, "open houses: %d" % m.blocks.open_houses.size())
-	var again := CityMap.new(false)
+	var again := CityMap.new(false, PackedVector2Array(), m.area)
 	assert_eq(again.blocks.open_houses, m.blocks.open_houses, "every peer opens the same houses")
 	again.root.free()
 

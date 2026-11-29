@@ -6,7 +6,7 @@ static var _shared: CityMap
 
 func _map() -> CityMap:
 	if _shared == null:
-		_shared = GameMap.create("city") # not in the tree: spots' `position` is their place in the world
+		_shared = GameMap.create("town") # the whole town, every piece of the kit; not in the tree: spots' `position` is their place in the world
 	return _shared
 
 

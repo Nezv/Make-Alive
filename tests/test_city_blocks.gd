@@ -16,7 +16,7 @@ func _l() -> CityMap:
 
 func _m() -> CityMap:
 	if _full == null:
-		_full = GameMap.create("city")
+		_full = GameMap.create("town") # the whole town
 	return _full
 
 

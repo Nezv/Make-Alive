@@ -4,7 +4,8 @@ extends Node
 ## Command-line options (after `--`), handy for testing:
 ##   --host                 host immediately
 ##   --mode=extraction      host: how the city match is played (extraction, defense, open_world; GameModes), else free play
-##   --map=corridor         host on the test corridor instead of the city (the default)
+##   --map=corridor         host on the test corridor instead of the city (the default: a mission's own area, S051)
+##   --map=town             the whole town at once (slow; for tools and pictures, never a mission)
 ##   --mission=mirante      a city mission (terminal, hospital, prefeitura, batalhao, mirante): with --host start it,
 ##                          without it just pick it on the menu map (for screenshots of the menu)
 ##   --balance=C:/x.md      print the balance sheet (guns against zombie types), save it there and exit
