@@ -9,6 +9,10 @@ Wikimedia Commons, `references/elements/ceiling_grid/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `tiles_tubes.jpg` | tiles tubes | [Suspended-ceiling-0a](https://commons.wikimedia.org/wiki/File:Suspended-ceiling-0a.jpg), Adamantios | CC BY-SA 3.0 |
+| `hanging_down.jpg` | hanging down | [Abgehängte Decke](https://commons.wikimedia.org/wiki/File:Abgeh%C3%A4ngte_Decke.JPG), User:Mattes | Public domain |
+| `tile_gone_wires.jpg` | tile gone wires | [Communication wires in drop ceiling - IMG 1964](https://commons.wikimedia.org/wiki/File:Communication_wires_in_drop_ceiling_-_IMG_1964.jpg), Jemimus | CC BY 2.0 |
+| `tbar_lights.jpg` | tbar lights | [3000K LED T-Bar Ceiling Light](https://commons.wikimedia.org/wiki/File:3000K_LED_T-Bar_Ceiling_Light.JPG), Rintojiang | CC BY 3.0 |
 
 ## Measurements
 Tiles 600 mm; the grid at 0.45 m under the soffit (y = 0).

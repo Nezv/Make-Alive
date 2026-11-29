@@ -9,6 +9,10 @@ Wikimedia Commons, `references/elements/door_glass/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `aluminium_pair.jpg` | aluminium pair | [Les Ateliers Marcel Carbonel](https://commons.wikimedia.org/wiki/File:Les_Ateliers_Marcel_Carbonel.jpg), Philippe Renoux-Carbonel | CC BY-SA 3.0 |
+| `glazed_in_stone.jpg` | glazed in stone | [40 rue Doyen Rene Gosse in Clermont H](https://commons.wikimedia.org/wiki/File:40_rue_Doyen_Rene_Gosse_in_Clermont_H.jpg), Krzysztof Golik | CC BY-SA 4.0 |
+| `office_entrance.jpg` | office entrance | [Arbeitsagentur für Arbeit, Zweigstelle Hermann-Löns-Straße 49 20210404 DSC08573](https://commons.wikimedia.org/wiki/File:Arbeitsagentur_f%C3%BCr_Arbeit,_Zweigstelle_Hermann-L%C3%B6ns-Stra%C3%9Fe_49_20210404_DSC08573.jpg), PantheraLeo1359531 | CC BY 4.0 |
+| `interior_glass.jpg` | interior glass | [20260114 The Door](https://commons.wikimedia.org/wiki/File:20260114_The_Door.jpg), Sergey A. / Sergey A. | CC BY 4.0 |
 
 ## Measurements
 An opening of 1.00 x 2.20.

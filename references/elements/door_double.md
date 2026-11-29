@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/door_double/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `glazed_pair_worn.jpg` | glazed pair worn | [2024-07-20 Entrance to 5-7 Leo Kiacheli Street](https://commons.wikimedia.org/wiki/File:2024-07-20_Entrance_to_5-7_Leo_Kiacheli_Street.jpg), Yuri Samoylov | CC BY-SA 4.0 |
+| `hospital_corridor.jpg` | hospital corridor | [5th city hospital (Minsk, Belarus) p03](https://commons.wikimedia.org/wiki/File:5th_city_hospital_(Minsk,_Belarus)_p03.jpg), Homoatrox | CC BY-SA 3.0 |
+| `corridor_worn.jpg` | corridor worn | [Alcatraz hospital corridor](https://commons.wikimedia.org/wiki/File:Alcatraz_hospital_corridor.jpg), Cory Doctorow | CC BY-SA 2.0 |
 
 ## Measurements
 An opening of 1.50 x 2.10.

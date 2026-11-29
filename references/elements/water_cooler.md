@@ -9,6 +9,8 @@ Wikimedia Commons, `references/elements/water_cooler/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `bebedouro.jpg` | bebedouro | [Bebedoro](https://commons.wikimedia.org/wiki/File:Bebedoro.JPG), Andrevruas | CC BY 3.0 |
+| `broken.jpg` | broken | [BrokenWaterCooler RIS](https://commons.wikimedia.org/wiki/File:BrokenWaterCooler_RIS.jpg), ryan40parents | CC0 |
 
 ## Measurements
 Cabinet 0.30 x 0.96 x 0.32; with its bottle 1.48.

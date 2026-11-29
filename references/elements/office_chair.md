@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/office_chair/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `swivel_side.jpg` | swivel side | [Buerostuhl (fcm)](https://commons.wikimedia.org/wiki/File:Buerostuhl_(fcm).jpg), Photograph:  Frank C. Müller, Baden-Baden | CC BY-SA 4.0 |
+| `worn_blue.jpg` | worn blue | [Chair,wheels,Tamil Nadu445](https://commons.wikimedia.org/wiki/File:Chair,wheels,Tamil_Nadu445.jpeg), தகவலுழவன் | CC BY-SA 3.0 |
+| `abandoned.jpg` | abandoned | [Busto Arsizio - chair](https://commons.wikimedia.org/wiki/File:Busto_Arsizio_-_chair.jpg), Tiia Monto | CC BY 4.0 |
 
 ## Measurements
 Seat at 0.47, back to 1.02, base 0.64 across.

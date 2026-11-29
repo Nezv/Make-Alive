@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/papers/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `records_room.jpg` | records room | [Employee Records Room (8405146883)](https://commons.wikimedia.org/wiki/File:Employee_Records_Room_(8405146883).jpg), Jonathan Haeber from Richmond, CA | CC BY 2.0 |
+| `floor_covered.jpg` | floor covered | [A person stands on a floor covered with scattered pages of various documents and books](https://commons.wikimedia.org/wiki/File:A_person_stands_on_a_floor_covered_with_scattered_pages_of_various_documents_and_books.jpg), Shixart1985 | CC BY 2.0 |
+| `abandoned_office.jpg` | abandoned office | [Prefabet-2011-10 029](https://commons.wikimedia.org/wiki/File:Prefabet-2011-10_029.jpg), Dwxn | CC BY-SA 4.0 |
 
 ## Measurements
 A4 sheets (0.21 x 0.297), a 0.10 m cup, a phone 0.15 m.

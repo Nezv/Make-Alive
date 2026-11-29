@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/stair_flight/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `dogleg_well.jpg` | dogleg well | [Bibliotheque Sainte-Barbe 2010-06-16 n19](https://commons.wikimedia.org/wiki/File:Bibliotheque_Sainte-Barbe_2010-06-16_n19.jpg), Marie-Lan Nguyen | CC BY 2.0 fr |
+| `well_above.jpg` | well above | [13 Storeys (49728102838)](https://commons.wikimedia.org/wiki/File:13_Storeys_(49728102838).jpg), Kurt Bauschardt from Edmonton, Canada | CC BY-SA 2.0 |
+| `flight_rail.jpg` | flight rail | [005 Rosehall House - The Coco Chanel House (4976525318)](https://commons.wikimedia.org/wiki/File:005_Rosehall_House_-_The_Coco_Chanel_House_(4976525318).jpg), Skin - ubx from Glasgow | CC BY 2.0 |
 
 ## Measurements
 1.2 m wide; goings 0.28 m; the landing 1.3 m deep.

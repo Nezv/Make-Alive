@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/desk/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `office_desk.jpg` | office desk | [Ametniku töölaud, 12. august 2010](https://commons.wikimedia.org/wiki/File:Ametniku_t%C3%B6%C3%B6laud,_12._august_2010.jpg), Oop | CC BY-SA 3.0 |
+| `desk_1998.jpg` | desk 1998 | [Bauzeichnerarbeitsplatz1998](https://commons.wikimedia.org/wiki/File:Bauzeichnerarbeitsplatz1998.jpg), Michael Kleerbaum | CC BY-SA 3.0 |
+| `steel_desks_1977.jpg` | steel desks 1977 | [1977-Series-90001](https://commons.wikimedia.org/wiki/File:1977-Series-90001.png), Steelcase Inc | CC BY 3.0 |
 
 ## Measurements
 The common 160 x 80 desk, 75 cm high.

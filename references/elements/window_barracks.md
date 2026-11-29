@@ -7,7 +7,10 @@ Photos in `references/elements/window_barracks/`, each with its source and licen
 
 | file | what it shows | source | licence |
 |---|---|---|---|
-| — | none yet: Commons is out of reach from the cloud session; they are being fetched on the PC | | |
+| `caserne_lyon.jpg` | caserne lyon | [Lyon 7e - Caserne Sergent Blandan - Magasin d'armes - Façade ouest](https://commons.wikimedia.org/wiki/File:Lyon_7e_-_Caserne_Sergent_Blandan_-_Magasin_d%27armes_-_Fa%C3%A7ade_ouest.jpg), Romainbehar | CC0 |
+| `quartel_brasil.jpg` | quartel brasil | [Quartel do Exército Brasileiro no Bacacheri3](https://commons.wikimedia.org/wiki/File:Quartel_do_Ex%C3%A9rcito_Brasileiro_no_Bacacheri3.JPG), Deyvid Setti e Eloy Olindo Setti | CC BY-SA 3.0 |
+| `quartel_palmeira.jpg` | quartel palmeira | [Quartel do Exército - Palmeira](https://commons.wikimedia.org/wiki/File:Quartel_do_Ex%C3%A9rcito_-_Palmeira.jpg), Bruno Coutinho Araújo | CC BY-SA 3.0 |
+| `caserne_montpellier.jpg` | caserne montpellier | [Caserne Av Lepic Montpellier (ancienne EAI)](https://commons.wikimedia.org/wiki/File:Caserne_Av_Lepic_Montpellier_(ancienne_EAI).JPG), 34 super héros | CC BY-SA 3.0 |
 
 Where: the Batalhão's four long blocks round the parade ground (`references/batalhao_elements.md`: "white walls with a green band at the foot, tall green-framed windows in a row"). Also fits the town's older public buildings.
 

@@ -7,7 +7,10 @@ Photos in `references/elements/roller_shutter/`, each with its source and licenc
 
 | file | what it shows | source | licence |
 |---|---|---|---|
-| — | none yet: Commons is out of reach from the cloud session; they are being fetched on the PC | | |
+| `closed_square_on.jpg` | closed square on | [105 rue du Temple](https://commons.wikimedia.org/wiki/File:105_rue_du_Temple.jpg), Albert Bergonzo | CC BY-SA 4.0 |
+| `closed_graffiti.jpg` | closed graffiti | [9 rue François-Ponsard, Paris 16e 3-1](https://commons.wikimedia.org/wiki/File:9_rue_Fran%C3%A7ois-Ponsard,_Paris_16e_3-1.jpg), Thank you to indicate this credit line next to the image in case of reuse:  Cred | CC BY-SA 4.0 |
+| `closed_close.jpg` | closed close | [50th St IND 8th Av 02](https://commons.wikimedia.org/wiki/File:50th_St_IND_8th_Av_02.jpg), Tdorante10 | CC BY-SA 4.0 |
+| `bistrot.jpg` | bistrot | [90 rue de la Tour, Paris 16e](https://commons.wikimedia.org/wiki/File:90_rue_de_la_Tour,_Paris_16e.jpg), Thank you to indicate this credit line next to the image in case of reuse:  Cred | CC BY-SA 4.0 |
 
 Where: the hospital's yard (the service bay), the bus station's shops, the barracks' stores, the town's shops (S158's modern fronts).
 

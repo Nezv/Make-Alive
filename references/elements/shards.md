@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/shards/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `shattered_close.jpg` | shattered close | [2024-02-18 12 47 36 Shattered glass from a shower door inside a house in Ewing Township, Mercer County, New Jersey](https://commons.wikimedia.org/wiki/File:2024-02-18_12_47_36_Shattered_glass_from_a_shower_door_inside_a_house_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg), Famartin | CC BY-SA 4.0 |
+| `shattered_heap.jpg` | shattered heap | [2024-02-18 12 45 21 Shattered glass from a shower door inside a house in Ewing Township, Mercer County, New Jersey](https://commons.wikimedia.org/wiki/File:2024-02-18_12_45_21_Shattered_glass_from_a_shower_door_inside_a_house_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg), Famartin | CC BY-SA 4.0 |
+| `broken_shopfront.jpg` | broken shopfront | [2007.a. 27. aprill kauplus Pärnu mnt](https://commons.wikimedia.org/wiki/File:2007.a._27._aprill_kauplus_P%C3%A4rnu_mnt.jpg), Liilia Moroz | CC BY-SA 4.0 |
 
 ## Measurements
 4 mm glass; the large shards 0.12 m, the rest 1.5 to 5 cm.

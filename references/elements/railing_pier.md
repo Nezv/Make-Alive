@@ -10,6 +10,9 @@ Wikimedia Commons, `references/elements/railing_plinth/`.
 | file | what it shows | source | licence |
 |---|---|---|---|
 | `bury_plate28.jpg` | the piers between the railing's bays and at its gate | [Bury - Modèles de serrurerie - planche 28.jpg](https://commons.wikimedia.org/wiki/File:Bury_-_Mod%C3%A8les_de_serrurerie_-_planche_28.jpg), exemples gravés géométriquement par MM. Normand, Hibon, Thierry, Olivier, etc., | Public domain |
+| `paris_piers.jpg` | paris piers | [P1110696 Paris XII Avenue Daumesnil n°218 villa daumesnil rwk](https://commons.wikimedia.org/wiki/File:P1110696_Paris_XII_Avenue_Daumesnil_n%C2%B0218_villa_daumesnil_rwk.JPG), Mbzt | CC BY 3.0 |
+| `stone_piers.jpg` | stone piers | [Ancien couvent 02724](https://commons.wikimedia.org/wiki/File:Ancien_couvent_02724.JPG), G.Garitan | CC BY-SA 3.0 |
+| `piers_urns.jpg` | piers urns | [Château de Meursault 003](https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_de_Meursault_003.jpg), Arnaud 25 | CC BY-SA 3.0 |
 
 ## Measurements
 Taller than the railing (2.08 m): the ball's top at 2.64.

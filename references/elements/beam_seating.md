@@ -9,6 +9,8 @@ Wikimedia Commons, `references/elements/beam_seating/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `airport_beam.jpg` | airport beam | [ANDRIK ↟ LANGFIELD ↟ PETRIDES 2017-05-24 (Unsplash)](https://commons.wikimedia.org/wiki/File:ANDRIK_%E2%86%9F_LANGFIELD_%E2%86%9F_PETRIDES_2017-05-24_(Unsplash).jpg), ANDRIK ↟ LANGFIELD ↟ PETRIDES jeffoa98 | CC0 |
+| `reception_beam.jpg` | reception beam | [Admin Reception](https://commons.wikimedia.org/wiki/File:Admin_Reception.jpg), Prof. M.S. Ashawat | CC BY-SA 4.0 |
 
 ## Measurements
 Three seats at 0.60, the beam 1.8 m.

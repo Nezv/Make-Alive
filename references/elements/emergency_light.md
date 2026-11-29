@@ -9,6 +9,8 @@ Wikimedia Commons, `references/elements/emergency_light/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `wall_box.jpg` | wall box | [Emergency light in a ScotRail train 2018](https://commons.wikimedia.org/wiki/File:Emergency_light_in_a_ScotRail_train_2018.JPG), Sargoth | CC0 |
+| `exit_light_wall.jpg` | exit light wall | [SZ 深圳 Shenzhen 福田 Futian 石廈時代廣場 Shixia Times Square 商場 mall McDonald's Restaurant stair sign mind your head February 2024 R12S](https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E7%A6%8F%E7%94%B0_Futian_%E7%9F%B3%E5%BB%88%E6%99%82%E4%BB%A3%E5%BB%A3%E5%A0%B4_Shixia_Times_Square_%E5%95%86%E5%A0%B4_mall_McDonald%27s_Restaurant_stair_sign_mind_your_head_February_2024_R12S.jpg), Lanesihouemc POmeit | CC0 |
 
 ## Measurements
 0.33 x 0.12 x 0.07.

@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/food_litter/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `fast_food_street.jpg` | fast food street | [Fast food waste, Victoria street, Blackpool 02](https://commons.wikimedia.org/wiki/File:Fast_food_waste,_Victoria_street,_Blackpool_02.jpg), Joehawkins | CC BY-SA 4.0 |
+| `by_bin.jpg` | by bin | [Down-cast signs to the disabled toilet - and fast food littering on the Altmarkt in Dresden - October 2021](https://commons.wikimedia.org/wiki/File:Down-cast_signs_to_the_disabled_toilet_-_and_fast_food_littering_on_the_Altmarkt_in_Dresden_-_October_2021.jpg), Lupus in Saxonia | CC BY-SA 4.0 |
+| `cup.jpg` | cup | [Discarded Tim Hortons coffee cup (70952829)](https://commons.wikimedia.org/wiki/File:Discarded_Tim_Hortons_coffee_cup_(70952829).jpg), Sharon Austin | CC BY 3.0 |
 
 ## Measurements
 Spread over 1.4 x 0.9 m.

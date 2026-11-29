@@ -9,6 +9,10 @@ Wikimedia Commons, `references/elements/door_fire/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `red_leaf.jpg` | red leaf | [Fire door red](https://commons.wikimedia.org/wiki/File:Fire_door_red.jpg), Xufor | CC BY-SA 4.0 |
+| `steel_frame.jpg` | steel frame | [Durasteel fire door stainless](https://commons.wikimedia.org/wiki/File:Durasteel_fire_door_stainless.jpg), Achim Hering | CC BY 3.0 |
+| `hinge.jpg` | hinge | [Durasteel fire door hinge](https://commons.wikimedia.org/wiki/File:Durasteel_fire_door_hinge.jpg), Achim Hering | CC BY 3.0 |
+| `keep_closed_worn.jpg` | keep closed worn | [Georgetown PowerPlant - fire door 01](https://commons.wikimedia.org/wiki/File:Georgetown_PowerPlant_-_fire_door_01.jpg), Joe Mabel | CC BY-SA 3.0 |
 
 ## Measurements
 An opening of 0.95 x 2.10, a 54 mm leaf.
