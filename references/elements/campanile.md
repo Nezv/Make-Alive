@@ -47,13 +47,16 @@ None.
 clean · abandoned · damaged · burnt (the kit's paint layers).
 
 ## Round 1 — form (silhouette, proportions, real size)
-Sheet: `references/elements/reviews/campanile_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py campanile --round=1`)
-Differences from the references:
-- no photo yet: Commons refused requests while this was made; French town hall campaniles for round 2
+Sheet: `references/elements/reviews/campanile_r1.jpg` (the game's rack; the sketch close-ups: `campanile_r1_sketch.png`)
+Differences from the references (no photos on the card yet, so against the card's description):
+- the two flagstaffs read as thin black wires; in the side views (a90, a270, a315) they cross the arch openings, and they carry no flags
+- the bell shows only from the front and back; from 45° the stage looks empty
+- the clock reads well (close_1m: XII and the hands); only the front has one
+- the dome's corner ribs and the lantern read; the lead is one flat blue-grey
 Fixed:
 - -
 Open:
-- -
+- all of the above for round 2; the family code is unchanged in this pass
 
 ## Round 2 — structure
 Sheet:

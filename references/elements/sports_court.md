@@ -45,13 +45,17 @@ None.
 clean · abandoned · damaged · burnt (the kit's paint layers).
 
 ## Round 1 — form (silhouette, proportions, real size)
-Sheet: `references/elements/reviews/sports_court_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py sports_court --round=1`)
-Differences from the references:
-- no photo yet: Commons refused requests while this was made; French casernes' manèges for round 2
+Sheet: `references/elements/reviews/sports_court_r1.jpg` (the game's rack; the sketch close-ups: `sports_court_r1_sketch.png`)
+Differences from the references (no photos on the card yet, so against the card's description):
+- the court lines (edge, centre circle, keys, arcs) do not show at any distance in the rack
+- the volleyball net is a solid white board, not a net
+- the basketball posts, boards and hoops are tiny and read as signs at 30 m
+- close_1m is blank (the camera looks into the surface); far_10m stands on the court
+- the abandoned and damaged surfaces look alike
 Fixed:
 - -
 Open:
-- -
+- all of the above for round 2; the family code is unchanged in this pass
 
 ## Round 2 — structure
 Sheet:

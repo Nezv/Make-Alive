@@ -44,13 +44,16 @@ None.
 clean · abandoned · damaged · burnt (the kit's paint layers).
 
 ## Round 1 — form (silhouette, proportions, real size)
-Sheet: `references/elements/reviews/food_litter_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py food_litter --round=1`)
-Differences from the references:
-- no photo yet: Commons refused requests while this was made; photos for round 2
+Sheet: `references/elements/reviews/food_litter_r1.jpg` (the game's rack; the sketch close-ups: `food_litter_r1_sketch.png`)
+Differences from the references (no photos on the card yet, so against the card's description):
+- far_50m: LOD 2 keeps a single can; the litter vanishes at 50 m (fine for litter, but the pizza box at least should survive)
+- the wrappers are flat saturated blue and yellow with no print or crinkle; they read as plastic tiles
+- the bag is a white crumpled heap that reads more like paper
+- the states differ little apart from burnt
 Fixed:
 - -
 Open:
-- -
+- all of the above for round 2; the family code is unchanged in this pass
 
 ## Round 2 — structure
 Sheet:

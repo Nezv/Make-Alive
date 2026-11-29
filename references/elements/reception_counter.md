@@ -45,13 +45,16 @@ None.
 clean · abandoned · damaged · burnt (the kit's paint layers).
 
 ## Round 1 — form (silhouette, proportions, real size)
-Sheet: `references/elements/reviews/reception_counter_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py reception_counter --round=1`)
-Differences from the references:
-- no photo yet: Commons refused requests while this was made; photos for round 2
+Sheet: `references/elements/reviews/reception_counter_r1.jpg` (the game's rack; the sketch close-ups: `reception_counter_r1_sketch.png`)
+Differences from the references (no photos on the card yet, so against the card's description):
+- far_50m: LOD 2's front face renders black (normals or UVs lost in the far LOD)
+- a135 / a180 / a225: a ragged dark band along the shelf and work top on the back (AO bake artifact at the shelf)
+- the glass screen reads as an opaque grey board, not glass
+- the open tile shows nothing open: the element has no moving part, so the tile repeats a45
 Fixed:
 - -
 Open:
-- -
+- all of the above for round 2; the family code is unchanged in this pass
 
 ## Round 2 — structure
 Sheet:
