@@ -5,28 +5,23 @@ extends Interactable
 ## one is gone. Always a drop: made during the match with an iid from Config.DROP_IID_BASE up, and its
 ## state says where it lies, so a peer that has never seen it builds it from the state.
 
-const SIZE := Vector3(0.34, 0.2, 0.46)
-const CLOTH := Color("4a5236")
-const STRAP := Color("2a2c24")
-const FLAP := Color("5a6342")
-
 var contents := Inventory.new() ## uncapped: whatever the dead player had
 var dynamic := true
 var taken_by := -1              ## -1: lying here · otherwise it is emptied (by that player, 0 = removed)
-var _mesh: MeshInstance3D
+var model: Node3D               ## the library's backpack (tools/models/props/carried.py), laid on its back
 
 
 func _init() -> void:
 	contents.capped = false
 	add_child(_click_body(Vector3(0.5, 0.3, 0.6), Vector3(0, 0.15, 0), false))
-	var b := MeshKit.Builder.new()
-	b.box(SIZE, Vector3(0, SIZE.y / 2.0, 0), CLOTH)
-	b.box(Vector3(SIZE.x * 0.94, 0.07, SIZE.z * 0.55), Vector3(0, SIZE.y + 0.01, -SIZE.z * 0.12), FLAP)
-	b.box(Vector3(0.05, SIZE.y + 0.02, SIZE.z + 0.02), Vector3(-SIZE.x * 0.28, SIZE.y / 2.0, 0), STRAP)
-	b.box(Vector3(0.05, SIZE.y + 0.02, SIZE.z + 0.02), Vector3(SIZE.x * 0.28, SIZE.y / 2.0, 0), STRAP)
-	b.box(Vector3(SIZE.x * 0.5, 0.1, 0.08), Vector3(0, 0.07, SIZE.z / 2.0 + 0.04), STRAP) # a pocket on the back
-	_mesh = b.instance(null, false)
-	add_child(_mesh)
+	var m := PropModel.load_model("backpack")
+	model = m.instance(Config.BACKPACK_STATE)
+	# the model stands up, straps at +Z: tip it onto its straps (top toward +Z), its lowest point on the floor
+	model.rotation.x = PI / 2.0
+	var lo: Array = m.info.min
+	model.position.y = float(lo[2]) + m.size().z
+	model.position.z = -(float(lo[1]) + m.size().y / 2.0)
+	add_child(model)
 
 
 func prompt() -> String:

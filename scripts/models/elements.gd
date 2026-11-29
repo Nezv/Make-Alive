@@ -322,7 +322,7 @@ const ALL := {
 		"tris": [1150, 380, 120],
 		"draws": 1,
 		"lod_ends": [15.0, 40.0, 120.0],
-		"parts": ["lid"],
+		"parts": ["lid", "rounds"],
 		"states": ["clean", "abandoned", "damaged", "burnt"],
 	},
 	"ammo_carton": {

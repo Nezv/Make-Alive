@@ -217,6 +217,13 @@ const WHEEL_HOP_TIME := 0.12    # seconds the lit wedge's icon takes to hop up (
 const WHEEL_HOP_SCALE := 0.25   # how much bigger the lit icon is once up
 const WHEEL_HOP_LIFT := 10.0    # pixels it jumps outward in the middle of the hop
 const BACKPACKS_MAX := 8        # dead players' backpacks lying around at once; the oldest goes first
+# Which painted state of the library's model each container wears (tools/models/props/containers.py,
+# carried.py: clean / abandoned / damaged / burnt).
+const LOOTBOX_STATE := "clean"      # supply boxes are fresh
+const AMMO_CRATE_STATE := "clean"
+const AMMO_BOX_STATE := "abandoned" # cartons a map leaves lying about
+const AMMO_DROP_STATE := "damaged"  # cartons off a dead zombie
+const BACKPACK_STATE := "damaged"   # a dead player's
 const AMMO_BOX_PIPS := 5        # squares printed on a full carton (fewer as it empties)
 const AMMO_CRATE_USES := 6      # takes before a military crate is empty
 const AMMO_CRATE_BOXES := 2     # cartons' worth of the held gun's calibre per take
@@ -400,7 +407,7 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 
 # --- Performance budget (scripts/budget.gd, tests/test_budget.gd). Raise one only on purpose. ---
 const BUDGET := {
-	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
+	"corridor": { "meshes": 22, "surfaces": 22, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 12 }, # +1: the checkpoint's lamp; meshes +10, view +1: the containers wear the library's models (three LODs each, one drawn at a time; the lid and the crate's rounds apart)
 	"city": { "meshes": 16, "surfaces": 16, "lights": 20, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame

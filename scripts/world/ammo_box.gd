@@ -8,15 +8,37 @@ extends Interactable
 ## (`dynamic`, made by Game.drop_ammo_box with an iid from Config.DROP_IID_BASE up; their state
 ## carries where they lie, so a peer that has never seen one can build it).
 
-const SIZE := Vector3(0.22, 0.11, 0.14)
-const CARD := Color("b89a6a")
+const SIZE := Vector3(0.22, 0.11, 0.14) ## the model's carton (tools/models/props/containers.py, CARTON)
 const INK := Color("2a241c")
+## Where the model's band runs round the carton (x from, x to, in its own metres): painted plain
+## white there, so one shader gives it the calibre's colour (`band`, a per-instance parameter).
+const BAND_X := Vector2(-0.0815, -0.0145)
+const BAND_WHITE := 0.79 ## the band's paint, linear, so its dirt and wear stay under the colour
+const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform vec2 band_x;
+uniform float band_white;
+instance uniform vec4 band : source_color = vec4(1.0);
+varying vec3 local;
+void vertex() { local = VERTEX; }
+void fragment() {
+	vec3 c = texture(albedo_tex, UV).rgb;
+	float on = step(band_x.x, local.x) * step(local.x, band_x.y);
+	ALBEDO = mix(c, band.rgb * clamp(c.g / band_white, 0.0, 1.2), on);
+	ROUGHNESS = 0.85;
+}
+"""
+
+static var _materials := {} ## state -> the cartons' shared ShaderMaterial
 
 var ammo := 0             ## Weapons.Ammo
 var rounds := 0
 var taken_by := -1        ## -1: lying here · 0: removed, nobody got it · otherwise the player who took it
 var dynamic := false      ## dropped by a zombie: leaves the tree after its hop
-var _mesh: MeshInstance3D
+var model: Node3D           ## the library's ammo_carton
+var _pips: MeshInstance3D
 var _body: StaticBody3D
 var _hop := -1.0          ## 0..1 through the hop to the player; -1 while lying
 var _from := Vector3.ZERO
@@ -27,6 +49,20 @@ func _init() -> void:
 	_body = _click_body(Vector3(0.4, 0.3, 0.34), Vector3(0, 0.15, 0), false) # easier to point at than the carton
 	add_child(_body)
 	set_process(false)
+
+
+## The cartons' material for a state: the model's albedo, the band in the calibre's colour.
+static func carton_material(state: String) -> ShaderMaterial:
+	if not _materials.has(state):
+		var shader := Shader.new()
+		shader.code = SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter(&"albedo_tex", PropModel.load_model("ammo_carton").material(state).albedo_texture)
+		mat.set_shader_parameter(&"band_x", BAND_X)
+		mat.set_shader_parameter(&"band_white", BAND_WHITE)
+		_materials[state] = mat
+	return _materials[state]
 
 
 ## How many pips a carton holding `count` of a calibre shows: a full box fills the row.
@@ -109,17 +145,22 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	_body.collision_layer = Config.LAYER_INTERACT if taken_by < 0 else 0
-	if _mesh != null:
-		_mesh.free()
-	var stripe: Color = Weapons.AMMO[ammo].color
+	if model == null: # the state is the map's (lying in a shop) or a zombie's (bloodied)
+		model = PropModel.load_model("ammo_carton").instance()
+		var mat := carton_material(Config.AMMO_DROP_STATE if dynamic else Config.AMMO_BOX_STATE)
+		for gi: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+			gi.material_override = mat
+		add_child(model)
+	for gi: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+		gi.set_instance_shader_parameter(&"band", Weapons.AMMO[ammo].color)
+	if _pips != null:
+		_pips.free()
 	var b := MeshKit.Builder.new()
 	var h := SIZE.y
-	b.box(SIZE, Vector3(0, h / 2.0, 0), CARD)
-	b.box(Vector3(SIZE.x * 0.3, h + 0.004, SIZE.z + 0.004), Vector3(-SIZE.x * 0.22, h / 2.0, 0), stripe) # the band round it
-	b.box(Vector3(SIZE.x + 0.004, h * 0.22, SIZE.z + 0.004), Vector3(0, h * 0.16, 0), INK)                 # printed base line
 	var n := pips(ammo, rounds)
 	var step := SIZE.z * 0.8 / Config.AMMO_BOX_PIPS
-	for i in n: # the count, as a row of squares printed on the lid
-		b.box(Vector3(0.022, 0.004, step * 0.6), Vector3(SIZE.x * 0.24, h + 0.002, (i - (Config.AMMO_BOX_PIPS - 1) / 2.0) * step), INK)
-	_mesh = b.instance(null, false)
-	add_child(_mesh)
+	for i in n: # the count, as a row of squares inked on the lid's tape
+		b.box(Vector3(0.022, 0.002, step * 0.6), Vector3(SIZE.x * 0.24, h + 0.0026, (i - (Config.AMMO_BOX_PIPS - 1) / 2.0) * step), INK)
+	_pips = b.instance(null, false)
+	_pips.visibility_range_end = 6.0 # the model's first LOD: nobody reads them further off
+	add_child(_pips)

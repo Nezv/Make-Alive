@@ -132,12 +132,14 @@ def ammo_crate(lod):
     if lod < 2:
         for x in (-w / 4, w / 4):
             m.merge(S.box((x, h - 0.05, -d / 2 - 0.014), (0.025, 0.05, 0.004), "steel"))
+    rounds = Mesh()  # the packets: a part of their own, so an emptied crate is bare inside (`rounds` lifts them out)
     if lod == 0:
         for i in range(6):
-            m.merge(S.box((-0.30 + i * 0.12, h - 0.03, 0), (0.05, 0.015, 0.17), "card").set_unit(20 + i))
+            rounds.merge(S.box((-0.30 + i * 0.12, h - 0.03, 0), (0.05, 0.015, 0.17), "card").set_unit(20 + i))
             for j in range(4):
-                m.merge(S.prism((-0.32 + i * 0.12 + j * 0.013, h - 0.015, -0.12), 0.005, 0.012, 5, tag="brass"))
+                rounds.merge(S.prism((-0.32 + i * 0.12 + j * 0.013, h - 0.015, -0.12), 0.005, 0.012, 5, tag="brass"))
         m.merge(S.box((0, h - 0.06, 0), (w / 2 - bt - 0.005, 0.002, d / 2 - bt - 0.005), "dark"))
+        m.merge(S.box((0, bt + 0.001, 0), (w / 2 - bt - 0.005, 0.001, d / 2 - bt - 0.005), "dark"))  # the floor's shadow, seen once bare
     lid = Mesh()
     nb = 4 if lod < 2 else 1
     for k in range(nb):
@@ -150,7 +152,10 @@ def ammo_crate(lod):
         for x in (-w / 4, w / 4):  # the hasps' staples
             lid.merge(S.box((x, h + 0.005, -d / 2 - 0.016), (0.012, 0.012, 0.006), "steel"))
     hinge = (0.0, h + 0.002, d / 2 + 0.01)
-    return {"body": Part(m), "lid": Part(lid, hinge, {"rotate": [[1, 0, 0], 105.0]})}
+    out = {"body": Part(m), "lid": Part(lid, hinge, {"rotate": [[1, 0, 0], 105.0]})}
+    if rounds.faces:
+        out["rounds"] = Part(rounds, (0.0, h - 0.03, 0.0), {"move": [0.0, 0.25, 0.0]})
+    return out
 
 
 def _paint_crate(P, N, tag, tags, state, col):
