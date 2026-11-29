@@ -37,7 +37,7 @@ The game's crate (1.10 x 0.36 x 0.50); trench_1915's crates against the soldiers
 ## Budget
 | LOD | triangles (max) | draws | drawn up to |
 |---|---|---|---|
-| 0 | 1150 | 1 | 15 m |
+| 0 | 1150 | 2 (body + moving parts) | 15 m |
 | 1 | 380 | 1 | 40 m |
 | 2 | 120 | 1 | 120 m |
 

@@ -40,7 +40,7 @@ square_on: the leaves against the window beside them and the pavement's 0.15 m k
 ## Budget
 | LOD | triangles (max) | draws | drawn up to |
 |---|---|---|---|
-| 0 | 950 | 1 | 30 m |
+| 0 | 950 | 3 (body + moving parts) | 30 m |
 | 1 | 400 | 1 | 90 m |
 | 2 | 200 | 1 | 300 m |
 

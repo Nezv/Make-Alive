@@ -112,20 +112,30 @@ def flagpoles(lod):
                 t = i / [8, 4, 2][lod]
                 yy = H - 0.10 - t * fh
                 ring = []
-                for j in range(6):
-                    u = j / 5
+                cols = [6, 6, 4][lod]
+                for j in range(cols):
+                    u = j / (cols - 1)
                     xx = x + 0.05 + u * fw * (0.35 + 0.15 * t)
                     zz = 0.08 * np.sin(u * 7 + t * 2) * u
                     yyy = yy - u * u * 0.25 * (1 - t * 0.5)
                     ring.append((xx, yyy, zz))
                 rings.append(ring)
+            # A thin slab, never a face and its reverse on the same points (Blender merges those).
             fl = Mesh()
+            k = len(rings[0])
+            th = 0.002
+            front = fl.add([(px, py, pz + th) for ring in rings for (px, py, pz) in ring])
+            back = fl.add([(px, py, pz - th) for ring in rings for (px, py, pz) in ring])
+            at = lambda base, i, j: base + i * k + j
             for i in range(len(rings) - 1):
-                a = fl.add(rings[i] + rings[i + 1])
-                k = len(rings[i])
                 for j in range(k - 1):
-                    fl.face([a + j, a + j + 1, a + k + j + 1, a + k + j], "flag")
-                    fl.face([a + j, a + k + j, a + k + j + 1, a + j + 1], "flag")
+                    fl.face([at(front, i, j), at(front, i, j + 1), at(front, i + 1, j + 1), at(front, i + 1, j)], "flag")
+                    fl.face([at(back, i, j), at(back, i + 1, j), at(back, i + 1, j + 1), at(back, i, j + 1)], "flag")
+            edge = [(0, j) for j in range(k)] + [(i, k - 1) for i in range(1, len(rings))] \
+                + [(len(rings) - 1, j) for j in range(k - 2, -1, -1)] + [(i, 0) for i in range(len(rings) - 2, 0, -1)]
+            for e in range(len(edge)):
+                (i0, j0), (i1, j1) = edge[e], edge[(e + 1) % len(edge)]
+                fl.face([at(front, i0, j0), at(back, i0, j0), at(back, i1, j1), at(front, i1, j1)], "flag")
             m.merge(fl)
     return {"body": Part(m)}
 

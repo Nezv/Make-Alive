@@ -107,6 +107,11 @@ func test_the_tower_stands_on_the_summit_with_its_deck_at_14_5_m() -> void:
 	var deck_area := pow(MiranteSet.TOWER_HALF * 2.0, 2.0)
 	assert_gt(deck_area, 60.0, "about the real deck's 70 m²")
 	assert_lt(deck_area, 100.0)
+	# on a slope: the ground round its foot and the way in to the stairs lies level with it
+	var climb_in: Vector3 = m.tower_climb()[0]
+	for p: Vector3 in [tower + Vector3(-MiranteSet.TOWER_HALF, 0, -MiranteSet.TOWER_HALF), tower + Vector3(MiranteSet.TOWER_HALF, 0, -MiranteSet.TOWER_HALF),
+			tower + Vector3(-MiranteSet.TOWER_HALF, 0, MiranteSet.TOWER_HALF), tower + Vector3(MiranteSet.TOWER_HALF, 0, MiranteSet.TOWER_HALF), climb_in]:
+		assert_near(m.ground_y(p), tower.y, 0.15, "the ground at %s is level with the tower's foot" % p)
 
 
 func test_a_player_climbs_the_stairs_to_the_deck() -> void:

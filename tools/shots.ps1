@@ -102,6 +102,38 @@ $hospCams = [ordered]@{
 }
 foreach ($k in $hospCams.Keys) { $shots[$k] = $hosp + "--shot-cam=$($hospCams[$k])" }
 
+# The Terminal Central (references/terminal_elements.md): the street front with its sign, two air
+# views, the top, along the middle platform, up into the skylight lantern, the burnt bus at the
+# back, Rua Nove de Março, the open back end.
+$term = @('--host', '--mission=terminal', '--no-hordes')
+$termCams = [ordered]@{
+    'term_front'      = '0.0,5.0,70.0,0.0,5.0'
+    'term_air'        = '60.0,50.0,80.0,36.9,-25.0'
+    'term_top'        = '0.0,150.0,0.0,0.0,-89.0'
+    'term_platform'   = '-30.0,1.8,-3.0,-90.0,2.0'
+    'term_lantern'    = '0.0,2.0,-15.0,180.0,30.0'
+    'term_buses'      = '-20.0,3.0,-15.0,35.4,-5.0'
+    'term_street'     = '40.0,2.0,45.0,90.0,0.0'
+    'term_back'       = '0.0,20.0,-60.0,180.0,-15.0'
+}
+foreach ($k in $termCams.Keys) { $shots[$k] = $term + "--shot-cam=$($termCams[$k])" }
+
+# The 62º Batalhão (references/batalhao_elements.md): from the street, two air views, the top,
+# across the parade ground to the headquarters, back from its porch, the gym hall, the gate from
+# inside, down the east side.
+$bat = @('--host', '--mission=batalhao', '--no-hordes')
+$batCams = [ordered]@{
+    'bat_street'      = '-667.2,3.0,674.1,132.9,8.0'
+    'bat_air'         = '-604.4,70.0,697.5,111.1,-23.4'
+    'bat_top'         = '-762.4,220.0,762.6,132.9,-89.0'
+    'bat_ground'      = '-722.1,2.0,725.1,132.9,3.0'
+    'bat_hq'          = '-791.7,2.0,789.8,-47.1,2.0'
+    'bat_gym'         = '-817.9,4.0,732.3,86.1,0.0'
+    'bat_gate'        = '-685.8,2.0,718.6,8.0,0.0'
+    'bat_side'        = '-653.3,3.0,777.1,132.9,0.0'
+}
+foreach ($k in $batCams.Keys) { $shots[$k] = $bat + "--shot-cam=$($batCams[$k])" }
+
 $made = @()
 foreach ($name in $shots.Keys) {
     if ($Filter -and $name -notlike "*$Filter*") { continue }

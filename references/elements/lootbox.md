@@ -34,7 +34,7 @@ The game's box (0.90 x 0.50 x 0.60); the can's clasp and hinge scaled up from it
 ## Budget
 | LOD | triangles (max) | draws | drawn up to |
 |---|---|---|---|
-| 0 | 500 | 1 | 15 m |
+| 0 | 500 | 2 (body + moving parts) | 15 m |
 | 1 | 350 | 1 | 40 m |
 | 2 | 40 | 1 | 120 m |
 
