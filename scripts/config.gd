@@ -217,6 +217,7 @@ const WHEEL_HOP_TIME := 0.12    # seconds the lit wedge's icon takes to hop up (
 const WHEEL_HOP_SCALE := 0.25   # how much bigger the lit icon is once up
 const WHEEL_HOP_LIFT := 10.0    # pixels it jumps outward in the middle of the hop
 const CORPSE_LOOKS := 12        # different corpse looks in the pool (CorpseKit): few, so copies batch
+const PROPS_OPEN_MAX := 16      # placed elements with a part open (each its own instance, a draw per part near it); the rest stand shut in their MultiMesh
 const CORPSES_MAX := 160        # corpses lying in a map at most (one MultiMesh per look, pose and state)
 const CORPSE_DRAW_RANGE := 80.0 # metres a lying corpse is drawn to
 const DEVASTATION_CORPSES := [0.0, 0.15, 0.4, 0.8] # chance of bodies by a wreck, per devastation level 0 calm .. 3 overrun

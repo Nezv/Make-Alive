@@ -11,7 +11,7 @@ extends RefCounted
 ## The same list on every peer gives the same town: the callers place by seeded rules or by the
 ## map data's `props` list ({ name, at, yaw, state, open: { part: 0..1 } }, MapData).
 
-const MULTI_MIN := 2      ## copies of one element and state before they become a MultiMesh
+const MULTI_MIN := 1      ## copies of one element and state before they become a MultiMesh
 
 var placed: Array = []    ## [{ name, t, state, open }]
 
@@ -52,18 +52,21 @@ func counts() -> Dictionary:
 	return out
 
 
-## The nodes: instances for the open and the lone ones, a MultiMesh per element and state for
-## the rest.
+## The nodes: an instance for each with a part open (the first `Config.PROPS_OPEN_MAX`: each
+## costs a draw per part near it; the rest lie shut), a MultiMesh per element and state for the
+## rest.
 func build() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Props"
 	var groups := {}
+	var opened := 0
 	for p: Dictionary in placed:
 		var model := PropModel.load_model(p.name)
 		if model == null:
 			continue
 		var state: String = p.state if p.state != "" else String(model.states()[0])
-		if not (p.open as Dictionary).is_empty():
+		if not (p.open as Dictionary).is_empty() and opened < Config.PROPS_OPEN_MAX:
+			opened += 1
 			root.add_child(_instance(model, p, state))
 			continue
 		var key := "%s/%s" % [p.name, state]
