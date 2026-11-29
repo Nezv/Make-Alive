@@ -151,15 +151,30 @@ func _door_at(door: Door) -> Vector3:
 
 func on_right_click_lootbox(player_id: int, box: Lootbox) -> void:
 	fired.emit(&"on_right_click_lootbox", [player_id, box])
-	var wanted := StringName(box.loot)
-	if not box.opened and Inventory.valid(wanted) and game.inventory_room(player_id, wanted) <= 0:
-		game.refuse_to(player_id, "Can't carry any more %s" % Inventory.item_name(wanted)) # it stays shut for later
+	if box.opened and box.contents.is_empty():
+		return
+	var room := func(e: Dictionary) -> int:
+		var type := Loot.ammo_type(e.item)
+		if type >= 0:
+			return e.n if game.map.infinite_ammo else mini(e.n, Weapons.AMMO[type].max - game.ammo_of(player_id, type))
+		return mini(e.n, game.inventory_room(player_id, StringName(e.item))) if Inventory.valid(StringName(e.item)) else 0
+	var fits := false
+	for e: Dictionary in box.contents:
+		fits = fits or room.call(e) > 0
+	if not fits:
+		var first: Dictionary = box.contents[0] if not box.contents.is_empty() else {}
+		game.refuse_to(player_id, "Can't carry any more %s" % (Loot.item_name(first.item) if not first.is_empty() else "")) # it stays for later
 		game.play_sound("latch", box.global_position + Vector3(0, 0.5, 0))
 		return
-	var item := box.try_open()
-	if item != "":
+	var was_shut := not box.opened
+	var got := box.take(func(e: Dictionary) -> int: return room.call(e))
+	if was_shut:
 		game.play_sound("lootbox_open", box.global_position + Vector3(0, 0.5, 0))
-		on_loot_received(player_id, item)
+	for e: Dictionary in got:
+		var type := Loot.ammo_type(e.item)
+		if type >= 0:
+			game.give_ammo(player_id, type, e.n)
+		on_loot_received(player_id, e.item, e.n)
 
 
 ## A gun lying in a truck, by a corpse, on a table...
@@ -232,11 +247,12 @@ func _pickup_sound(player_id: int, sound: String) -> void:
 		game.play_sound(sound, pos + Vector3(0, 1.0, 0), Config.WORLD_SOUND_JITTER, Config.PICKUP_SOUND_DB)
 
 
-## What a lootbox held, by Inventory id: it goes in the player's pack.
-func on_loot_received(player_id: int, item: String) -> void:
-	fired.emit(&"on_loot_received", [player_id, item])
-	if Inventory.valid(StringName(item)) and game.give_item(player_id, StringName(item)) > 0:
-		game.feed.rpc("%s found a %s" % [game.player_name(player_id), Inventory.item_name(StringName(item)).to_lower()])
+## What a lootbox held (`n` of an Inventory id, or "ammo:<calibre>" rounds already in the reserve):
+## an item goes in the player's pack.
+func on_loot_received(player_id: int, item: String, n := 1) -> void:
+	fired.emit(&"on_loot_received", [player_id, item, n])
+	if Inventory.valid(StringName(item)) and game.give_item(player_id, StringName(item), n) > 0:
+		game.feed.rpc("%s found %s" % [game.player_name(player_id), ("a " if n == 1 else "%d " % n) + Loot.item_name(item).to_lower()])
 
 
 # --- Inventory --------------------------------------------------------------------

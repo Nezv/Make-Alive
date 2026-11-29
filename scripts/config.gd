@@ -217,6 +217,37 @@ const WHEEL_HOP_TIME := 0.12    # seconds the lit wedge's icon takes to hop up (
 const WHEEL_HOP_SCALE := 0.25   # how much bigger the lit icon is once up
 const WHEEL_HOP_LIFT := 10.0    # pixels it jumps outward in the middle of the hop
 const BACKPACKS_MAX := 8        # dead players' backpacks lying around at once; the oldest goes first
+# --- Loot (S106, scripts/loot.gd) ---
+# Rarity tiers: the light inside an open box and (later) a pickup's glow take the best one's colour.
+const LOOT_RARITY := [
+	{ "name": "Common", "colour": Color(0.85, 0.85, 0.80) },
+	{ "name": "Uncommon", "colour": Color(0.40, 1.00, 0.60) },
+	{ "name": "Rare", "colour": Color(0.35, 0.65, 1.00) },
+	{ "name": "Epic", "colour": Color(0.80, 0.45, 1.00) },
+]
+# What each kind of container holds: `rolls` [min, max] things, `items` [item, weight, [min, max], rarity]
+# ("ammo" = cartons of a calibre from `calibres`, or any), rarity 0 common .. 3 epic (Loot.Rarity).
+const LOOT_TABLES := {
+	"lootbox": { "rolls": [1, 3], "items": [
+		["bandage", 30, [1, 2], 0], ["painkillers", 18, [1, 1], 1], ["medkit", 12, [1, 1], 1], ["ammo", 25, [1, 2], 0],
+		["plank", 8, [1, 3], 0], ["lure", 4, [1, 1], 2], ["flashbang", 2, [1, 1], 2], ["molotov", 2, [1, 1], 2], ["frag", 1, [1, 1], 3]] },
+	"locker": { "rolls": [1, 2], "items": [
+		["bandage", 30, [1, 1], 0], ["painkillers", 20, [1, 1], 1], ["ammo", 30, [1, 1], 0], ["lure", 5, [1, 1], 2], ["frag", 1, [1, 1], 3]] },
+	"ammo_crate": { "rolls": [1, 2], "items": [["ammo", 95, [1, 3], 0], ["frag", 4, [1, 2], 3], ["flashbang", 6, [1, 1], 2]],
+		"calibres": [Weapons.Ammo.MM9, Weapons.Ammo.MM58, Weapons.Ammo.MM762, Weapons.Ammo.GAUGE12] },
+	"medical_cabinet": { "rolls": [1, 3], "items": [["bandage", 45, [1, 3], 0], ["painkillers", 35, [1, 2], 1], ["medkit", 20, [1, 1], 1]] },
+	"car_boot": { "rolls": [1, 3], "items": [
+		["plank", 25, [1, 2], 0], ["bandage", 20, [1, 1], 0], ["ammo", 20, [1, 1], 0], ["medkit", 8, [1, 1], 1], ["molotov", 6, [1, 1], 2], ["lure", 6, [1, 1], 2]] },
+	"corpse": { "rolls": [1, 1], "items": [["bandage", 40, [1, 1], 0], ["ammo", 35, [1, 1], 0], ["painkillers", 20, [1, 1], 1], ["frag", 2, [1, 1], 3]] },
+}
+
+# Which painted state of the library's model each container wears (tools/models/props/containers.py,
+# carried.py: clean / abandoned / damaged / burnt).
+const LOOTBOX_STATE := "clean"      # supply boxes are fresh
+const AMMO_CRATE_STATE := "clean"
+const AMMO_BOX_STATE := "abandoned" # cartons a map leaves lying about
+const AMMO_DROP_STATE := "damaged"  # cartons off a dead zombie
+const BACKPACK_STATE := "damaged"   # a dead player's
 const AMMO_BOX_PIPS := 5        # squares printed on a full carton (fewer as it empties)
 const AMMO_CRATE_USES := 6      # takes before a military crate is empty
 const AMMO_CRATE_BOXES := 2     # cartons' worth of the held gun's calibre per take
@@ -400,7 +431,7 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 
 # --- Performance budget (scripts/budget.gd, tests/test_budget.gd). Raise one only on purpose. ---
 const BUDGET := {
-	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
+	"corridor": { "meshes": 22, "surfaces": 22, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 12 }, # +1: the checkpoint's lamp; meshes +10, view +1: the containers wear the library's models (three LODs each, one drawn at a time; the lid and the crate's rounds apart)
 	"city": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame

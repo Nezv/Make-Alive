@@ -18,6 +18,8 @@ extends RefCounted
 ##                     box: [centre, size]           an upright box
 ##                     polygon: [Vector2(x, z), ...]  with an optional floor range y: [low, high]
 ##   doors, lootboxes, ammo_crates, weapon_spots   [{ iid, at, yaw }]   `iid` is the same on every peer
+##                                                   (a lootbox: "loot" an item, else rolled on "kind",
+##                                                   a Config.LOOT_TABLES name, seeded by `name` and `iid`)
 ##                     ammo_crates may add `uses` (takes before it is empty) and `unlock` (the id of
 ##                     the checkpoint zone that opens it; locked until then)
 ##                     a checkpoint zone may add `look` { at, yaw, kind: tent | door } and
@@ -386,8 +388,15 @@ func _make(list_name: String, e: Dictionary) -> Interactable:
 	match list_name:
 		"doors":
 			return Door.new()
-		"lootboxes":
-			return Lootbox.new()
+		"lootboxes": # a fixed "loot", or a roll on its "kind"'s table seeded by the map and the iid
+			var box := Lootbox.new()
+			box.kind = e.get("kind", "lootbox")
+			if e.has("loot"):
+				box.loot = e.loot
+				box.fill([{ "item": box.loot, "n": 1, "rarity": Loot.Rarity.UNCOMMON }])
+			else:
+				box.fill(Loot.roll(box.kind, Loot.seed_for(name, e.iid)))
+			return box
 		"ammo_crates":
 			var crate := AmmoCrate.new()
 			crate.uses = e.get("uses", Config.AMMO_CRATE_USES)

@@ -24,7 +24,7 @@ const CORRIDOR := {
 		{ "id": "exit", "kind": "extraction", "box": [Vector3(31, 1.5, 0), Vector3(6, 3, 6)] },
 	],
 	"doors": [{ "iid": 1, "at": Vector3(14, 0, 0), "yaw": 0.0 }],
-	"lootboxes": [{ "iid": 2, "at": Vector3(2.4, 0, 22), "yaw": -PI / 2.0 }],
+	"lootboxes": [{ "iid": 2, "at": Vector3(2.4, 0, 22), "yaw": -PI / 2.0, "loot": "medkit" }], # fixed: the tests count on it (no "loot": rolled from Config.LOOT_TABLES by "kind")
 	"ammo_crates": [{ "iid": 3, "at": Vector3(-2.4, 0, 22), "yaw": PI / 2.0, "unlock": "corner" }],
 	"ammo_boxes": [
 		{ "iid": 4, "at": Vector3(-2.3, 0, 19.6), "yaw": 0.4, "ammo": "7.62" },

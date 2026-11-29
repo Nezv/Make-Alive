@@ -3225,9 +3225,12 @@ A run without a script: loot to search, hordes by day and night, buildings that 
 ### [ ] 3.1.1 · Loot and rarity
 > id: S106 | needs: S012, S014 | size: M | tags: #loot | test: `tests/test_loot.gd`
 
-- [ ] 3.1.1.1 · Loot tables in `Config` by container kind and place: lootbox, locker, ammo crate, medical cabinet, car boot, corpse
+- [x] 3.1.1.1 · Loot tables in `Config` by container kind and place: lootbox, locker, ammo crate, medical cabinet, car boot, corpse
+  - `Config.LOOT_TABLES` (rolls, weighted items with counts and a rarity, calibres for "ammo"), `scripts/loot.gd` (`Loot.roll`), `tests/test_loot.gd`; a map's lootbox rolls on its `kind` unless its data fixes `loot`; a box gives what fits and keeps the rest
 - [ ] 3.1.1.2 · Rarity tiers with a colour and a glow on the pickup #perf #vfx
-- [ ] 3.1.1.3 · Per-mission seeded rolls so every peer and every retry with the same seed agrees #net
+  - Tiers and colours in `Config.LOOT_RARITY` (`Loot.Rarity`); an open lootbox's light takes the best one's colour. Left: the glow on pickups lying loose
+- [x] 3.1.1.3 · Per-mission seeded rolls so every peer and every retry with the same seed agrees #net
+  - `Loot.seed_for(map, iid)`: every peer rolls the same box; the state carries only `opened` and how many things are left
 - [ ] 3.1.1.4 · Lootbox opening: lid springs, light spills out, items rise and settle #sound
 - [ ] 3.1.1.5 · Searching takes time for big containers, with a progress ring #ui
 - [ ] 3.1.1.6 · Placement rule: good loot is off the main route
@@ -3241,8 +3244,9 @@ A run without a script: loot to search, hordes by day and night, buildings that 
 - [ ] 3.1.2.3 · Round 2 · structure: latches, hinges, rope or steel handles, corner guards, the crate's stacking feet, the cartons' flaps and tape
 - [ ] 3.1.2.4 · Round 3 · surface: stencilled lettering and lot numbers, chipped olive paint, the calibre stripe and brand-free print on the cartons, worn corners
 - [ ] 3.1.2.5 · States: shut, open (the lid hinge already animates), empty, broken open
+  - Shut, open and empty are in (empty: the crate's `rounds` hidden, the lootbox's light off once it gave its loot); broken open waits for round 2
 - [ ] 3.1.2.6 · Review: the corridor shot and the rack at 1 m
-- Under way: family `tools/models/props/containers.py`: `lootbox` (pressed steel chest, clasps, lid), `ammo_crate` (boards, cleats, rope handles, the rounds inside, lid) and `ammo_carton` (band, tape, print) have references and round 1, built. Left: rounds 2 and 3, the empty / broken states, swapping them into `lootbox.gd`, `ammo_crate.gd`, `ammo_box.gd` (the lootbox's lid hinges on its -Z edge today: turn the node).
+- Under way: family `tools/models/props/containers.py`: `lootbox` (pressed steel chest, clasps, lid), `ammo_crate` (boards, cleats, rope handles, the rounds inside as their own part, lid) and `ammo_carton` (band, tape, print) have references and round 1, built, and are what `lootbox.gd`, `ammo_crate.gd` and `ammo_box.gd` wear in the game (`tests/test_container_models.gd`): the lids turn on the model's hinge (`PropModel.set_open`, `opening` 0..1), an emptied crate hides its `rounds`, a carton's band takes its calibre's colour from one shared shader (`AmmoBox.carton_material`, a per-instance `band`), each wears the painted state `Config.*_STATE` says. Left: rounds 2 and 3, the broken-open state.
 
 ### [ ] 3.1.3 · Carried things: medkit, bandage, pills, planks, backpack
 > id: S153 | needs: S141 | size: M | asset: simple | rounds: 3 | tags: #loot #art | test: `tests/test_elements.gd` | see: `--prop-rack=carried`, `--host --map=corridor --wheel --shot-at=3`
@@ -3253,6 +3257,7 @@ A run without a script: loot to search, hordes by day and night, buildings that 
 - [ ] 3.1.3.4 · Round 3 · surface: dirt and blood on the bag, fabric texture, the label's print, wood grain and saw marks #vfx
 - [ ] 3.1.3.5 · The item wheel's icons rendered from these models, replacing the box icons of S014 #ui
 - [ ] 3.1.3.6 · The heal animation (S015) holds the real bandage; the dropped backpack (`backpack.gd`) is this one #anim
+  - The dropped backpack is this one, laid on its straps (`Config.BACKPACK_STATE`); the heal still holds box hands
 - [ ] 3.1.3.7 · Review: the wheel and the heal at 1080p, the rack at 1 m #ui
 
 ### [ ] 3.1.4 · Loot in houses

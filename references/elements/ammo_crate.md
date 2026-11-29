@@ -47,9 +47,10 @@ Repeated: MultiMesh (`PropModel.multimesh`).
 | part | pivot | motion |
 |---|---|---|
 | lid | the back's top edge (0, 0.36, 0.26) | rotate 105° about +X |
+| rounds | the packets inside (0, 0.33, 0) | lifted 0.25 m out; the game hides it once the crate is empty |
 
 ## States
-clean · abandoned · damaged · burnt; empty waits for round 3 (the packets gone).
+clean · abandoned · damaged · burnt; empty is the `rounds` part hidden (`AmmoCrate`, the floor's shadow shows), shown on every peer from `uses`.
 
 ## Round 1 — form (silhouette, proportions, real size)
 Sheet: `references/elements/reviews/ammo_crate_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py ammo_crate --round=1`)

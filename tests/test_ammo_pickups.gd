@@ -161,11 +161,11 @@ func test_the_crate_gives_the_held_guns_calibre_a_few_times() -> void:
 	assert_eq(calls[-1][1], [1, type, per])
 	assert_gt(crate.open_left, 0.0, "the lid swings up")
 	crate._process(0.3)
-	assert_lt(crate.lid.rotation.x, -0.3, "on its hinge")
+	assert_gt(crate.opening, 0.3, "on its hinge")
 	crate._process(Config.AMMO_CRATE_OPEN_TIME)
 	for i in 30:
 		crate._process(0.1)
-	assert_gt(crate.lid.rotation.x, -0.05, "and falls shut again")
+	assert_lt(crate.opening, 0.05, "and falls shut again")
 	for i in Config.AMMO_CRATE_USES - 1:
 		g._ammo_used(1, type, 1000)
 		g.host_interact(1, crate.iid, Weapons.SPAS12)
