@@ -1,7 +1,7 @@
 extends TestCase
-## The Mirante mission, climbing up: start at the gate at the foot of Morro da Boa Vista, up the
-## road through the forest (checkpoint at the hairpin), hold the summit until the helicopter
-## comes, then up the tower to board it on the deck.
+## The Mirante mission, climbing up: start at the gate at the foot of Morro da Boa Vista, fight
+## up the road through the forest (checkpoint at the hairpin) and up the tower: the first one on
+## the deck, with the helicopter beside it, gets everyone out.
 
 const S := MissionRules.Status
 
@@ -11,11 +11,6 @@ func _mission() -> Game:
 	return g
 
 
-func _kill_all(g: Game) -> void:
-	for z: Zombie in g.zombies.values():
-		g.hit_zombie(1, z, Humanoid.Part.HEAD, z.global_position + Vector3(0, 1.7, 0), Vector3.FORWARD, 100000)
-
-
 func test_the_mission_has_its_data_and_it_fits_the_map() -> void:
 	var g: Game = await _mission()
 	var m: CityMap = g.map
@@ -23,10 +18,9 @@ func test_the_mission_has_its_data_and_it_fits_the_map() -> void:
 	assert_eq(m.data.errors, [], "the dictionary is sound")
 	assert_eq(m.data.check(m), [], "and it fits the hill: spawns and closets on open ground, closets out of sight")
 	var kinds := m.objective_defs.map(func(o: Dictionary) -> String: return o.kind)
-	assert_eq(kinds, ["reach", "reach", "survive", "extract"])
-	var survive: Dictionary = m.objective_defs[2]
-	assert_gt(survive.heli, 30.0, "the last wave lasts until the helicopter is down")
-	assert_gt((survive.waves as Array).size(), 1)
+	assert_eq(kinds, ["extract"], "no holding: fight up to the top")
+	assert_eq(m.objective_defs[0].who, "first", "the first one up gets everyone out")
+	assert_gt(m.objective_defs[0].heli, 0.0, "the helicopter comes in as the climb begins")
 
 
 func test_free_play_on_the_city_has_no_mission_data() -> void:
@@ -79,35 +73,18 @@ func test_the_whole_climb_from_gate_to_helicopter() -> void:
 	g.set_physics_process(false)
 	var calls := spy(g)
 	var me: Dictionary = g.players[1]
-	assert_eq(g.rules.current().id, "hairpin")
-	var hairpin := m.data.zone_center("hairpin")
-	me.pos = Vector3(hairpin.x, m.ground_y(hairpin) + 0.1, hairpin.z)
-	g.rules.step(0.1)
-	assert_eq(count(calls, &"on_checkpoint_reached"), 1, "the hairpin is a checkpoint")
-	assert_eq(g.rules.current().id, "summit")
-	var top := m.poi_pos("mirante")
-	me.pos = top + Vector3(0, 0.1, 0)
-	g.rules.step(0.1)
-	assert_eq(g.rules.current().kind, "survive", "hold the summit")
-	var waves: int = (g.rules.current().waves as Array).size()
-	for i in 60:
-		g.rules.step(0.5)
-		_kill_all(g)
-		g.rules.step(30.0) # past any calm
-		if g.rules.heli_left >= 0.0:
-			break
-	assert_gt(g.rules.heli_left, 0.0, "after %d waves the helicopter is on its way" % waves)
-	assert_true(g.mission_view.heli)
+	assert_eq(g.rules.current().id, "board")
+	assert_gt(g.rules.heli_left, 0.0, "the helicopter is on its way")
 	await seconds(0.2)
 	assert_true(g.heli != null, "it is seen coming")
 	assert_lt(g.heli_flight.lz.distance_to(m.data.raw.heli.at), 0.01, "to its spot beside the deck")
-	for i in 40:
-		g.rules.step(5.0)
-		_kill_all(g)
-		if g.rules.current().kind == "extract":
-			break
-	assert_eq(g.rules.current().kind, "extract", "down: up the tower to board it")
+	var hairpin := m.data.zone_center("hairpin")
+	me.pos = Vector3(hairpin.x, m.ground_y(hairpin) + 0.1, hairpin.z)
+	g.rules.step(0.1)
+	assert_eq(count(calls, &"on_checkpoint_reached"), 1, "the hairpin is a checkpoint on the way")
 	me.pos = (m.mirante.deck as Vector3) + Vector3(1.5, 0.1, 1.5)
-	for i in 20:
-		g.rules.step(0.5)
-	assert_eq(g.rules.status, S.WON, "everyone aboard: extracted")
+	for k in 40:
+		g.rules.step(2.0)
+		if g.rules.status != S.RUNNING:
+			break
+	assert_eq(g.rules.status, S.WON, "on the deck with the helicopter down: extracted")

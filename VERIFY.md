@@ -366,6 +366,15 @@ back here or into chat.
   - make: python tools/map_plan.py hospital
   - src: scripts/world/plans/hospital.json
 
+- [ ] **hospital_finishes** · The hospital finished in its styles and states (S326) — beside the Blender studies (`references/shots/stair_study/sheet.png`): do the stair, landing, corridor, ward and radiology read as a modern game's interiors, not boxes? The 1930 walls (tiles, band, cap, frieze, ribs, cornice), the 2010 refurb (laminate, crash rails, grid ceiling with tiles down), the 1900 rooms (wainscot, frames, pilasters, coffers); the stair's proportions, nosings, balustrade and rail; the mess of an overrun building; the failing lamps flickering when played.
+  - see: references/shots/hstyle_*.png
+  - make: tools\shots.ps1 hstyle
+  - src: scripts/world/styles/, scripts/world/wall_stack.gd, scripts/world/stair_kit.gd, scripts/world/finish_kit.gd, scripts/world/condition.gd
+
+- [ ] **hospital_play** · Play the hospital (S324, S326) — `tools\godot.ps1 -- --host --mission=hospital`: hold the forecourt through the waves, earn points (bottom right), buy your way to the roof (750 radiology, 1250 the east wing, 1500 the roof door; or round by the court and the fire stair); a door you cannot afford says so; zombies come only from sections you opened; guns, medkits and ammo wait behind the doors; the street is shut by barricades at both ends.
+  - make: tools\godot.ps1 -- --host --mission=hospital
+  - src: scripts/points.gd, scripts/world/hospital_map.gd, scripts/world/plans/hospital.json
+
 ## Sounds
 
 - [ ] **world_sounds** · World sounds (S084) — listen to each: doors, barricade, lootbox, pickups, glass, vehicles, UI, generators; each sounds like what it says (the line under each), loops join without a click; they were only checked on the spectrogram sheet, never by ear. Then once in the corridor (doors, lootbox).

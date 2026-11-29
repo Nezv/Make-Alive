@@ -1,0 +1,14 @@
+{
+ "name": "street_town",
+ "kind": "street",
+ "title": "A town street: asphalt with a dashed middle line, granite kerbs over a gutter of setts, pavements of concrete pavers",
+ "palette": {
+  "asphalt": ["#3b3b3d", "#36383a", "#403f3d"],
+  "kerb": ["#8d8b86", "#86847f"],
+  "pavers": ["#8a857c", "#7f7b74", "#918b80"],
+  "gutter": ["#55524d"],
+  "paint": ["#d8d4c6", "#cfcab9"]
+ },
+ "vary": 0.02,
+ "street": { "asphalt": "asphalt", "kerb": "kerb", "pavers": "pavers", "gutter": "gutter", "paint": "paint", "kerb_h": 0.15, "kerb_w": 0.25, "gutter_w": 0.3 }
+}

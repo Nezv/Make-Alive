@@ -9,6 +9,8 @@ signal chat_closed ## the chat line went away (sent or cancelled)
 
 const GAIN_AT := Vector2(-420, -116)
 const GAIN_COLOR := Color("9be29b")
+const POINTS_AT := Vector2(-420, -160)
+const POINTS_COLOR := Color("f2d27a")
 const STAMINA_SIZE := Vector2(190, 6)
 const STAMINA_COLOR := Color("d8e6f0")
 const STAMINA_WINDED := Color("ff7a5a")
@@ -55,6 +57,7 @@ var _scale := 1.0
 var _ammo_idle := 0.0
 var _vitals_idle := 0.0
 var gain_label: Label ## "+30" rising over the ammo count after a pickup
+var points_label: Label ## what you have to spend on doors (S324), bottom right over the gun
 var inventory_label: Label ## what is carried besides guns, small, bottom left
 var status_label: Label    ## wounds and what is being put on, above it
 var director_label: Label  ## --director: the horde director's pace (host debug)
@@ -186,6 +189,11 @@ void fragment() {
 	weapon_label = _label(26, Control.PRESET_BOTTOM_RIGHT, Vector2(-420, -82))
 	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	weapon_label.size.x = 400
+	points_label = _label(30, Control.PRESET_BOTTOM_RIGHT, POINTS_AT)
+	points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	points_label.size.x = 400
+	points_label.modulate = POINTS_COLOR
+	set_points(Config.POINTS_START)
 	gain_label = _label(22, Control.PRESET_BOTTOM_RIGHT, GAIN_AT)
 	gain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gain_label.size.x = 400
@@ -346,6 +354,10 @@ func step_fades(delta: float) -> void:
 			node.modulate.a = 1.0
 		else:
 			node.modulate.a = move_toward(node.modulate.a, Config.HUD_FADED, delta * 1.5)
+
+
+func set_points(n: int) -> void:
+	points_label.text = "%d pts" % n
 
 
 func _label(font_size: int, preset: int, offset: Vector2) -> Label:

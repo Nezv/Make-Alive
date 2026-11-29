@@ -6,6 +6,9 @@ extends RefCounted
 ## (Game.send_mission_state; late joiners get the same in `welcome`).
 ##
 ## An objective (see map_data.gd): { id, kind, zone, seconds, waves, text, who, target, time_limit }.
+## EXTRACT waits for everyone standing in the zone; `who: first` ends it for all when one player
+## gets there (a climb: the hospital, the Mirante). With `heli` the helicopter is called as it
+## begins and nothing counts until it is down.
 
 enum Status { IDLE, RUNNING, WON, FAILED }
 
@@ -19,7 +22,7 @@ var limit_left := -1.0    ## seconds before the current objective fails the miss
 var counting := false     ## `progress` is running right now (peers count along)
 var wave := 0             ## SURVIVE: how many of the objective's waves have been sent
 var calm_left := -1.0     ## SURVIVE: seconds of calm left before the next wave (-1 = not calm)
-var heli_left := -1.0     ## SURVIVE: seconds until the helicopter is down, once the last wave began (-1 = not coming)
+var heli_left := -1.0     ## seconds until the helicopter is down (-1 = not coming): SURVIVE once the last wave began, EXTRACT with `heli` from its start
 var _topup := 0.0
 var respawn := true       ## the dead come back at once; off, a dead player is out until something brings them back
 var respawn_after := -1.0 ## ...a timer does (seconds, -1: none)
@@ -116,10 +119,17 @@ func _step_objective(delta: float) -> void:
 			if progress >= seconds:
 				_complete(here[0] if not here.is_empty() else 0)
 		"extract":
+			if heli_left >= 0.0:
+				heli_left -= delta
+				if heli_left > 0.0:
+					return
+				heli_left = -1.0 # down: peers stop counting it in
+				_changed()
 			var here := inside(zone)
-			_count(not here.is_empty() and here.size() == alive().size(), delta)
+			var first: bool = o.who == "first"
+			_count(not here.is_empty() and (first or here.size() == alive().size()), delta)
 			if progress >= seconds:
-				_complete(0)
+				_complete(here[0] if first and not here.is_empty() else 0)
 		"survive":
 			var waves: Array = o.waves
 			if waves.is_empty():
@@ -173,16 +183,22 @@ func _send_wave(o: Dictionary) -> void:
 	game.director.spawn_wave(wave_size(w.size), w.types, _closets_for(w, wave), _held(o))
 	var heli: float = o.get("heli", 0.0)
 	if wave == waves.size() and heli > 0.0:
-		heli_left = heli
 		_topup = Config.LAST_WAVE_TOPUP
-		var zone: String = o.get("zone", "")
-		var spot: Dictionary = game.map.data.raw.get("heli", {})
-		if spot.has("at"): # a pad of its own, up on a roof or a deck (the map's data says where)
-			game.call_heli(spot.at, heli)
-		else:
-			var lz := game.map.data.zone_center(zone) if zone != "" and game.map.data.zones.has(zone) else game.map.player_spawn()
-			game.call_heli(Vector3(lz.x, game.map.ground_y(lz), lz.z), heli)
+		_call_heli(o, heli)
 	_changed()
+
+
+## The helicopter on its way, down in `eta` seconds: to the map's own pad (up on a roof or a
+## deck) when its data has one, else to the objective's zone.
+func _call_heli(o: Dictionary, eta: float) -> void:
+	heli_left = eta
+	var zone: String = o.get("zone", "")
+	var spot: Dictionary = game.map.data.raw.get("heli", {})
+	if spot.has("at"):
+		game.call_heli(spot.at, eta)
+	else:
+		var lz := game.map.data.zone_center(zone) if zone != "" and game.map.data.zones.has(zone) else game.map.player_spawn()
+		game.call_heli(Vector3(lz.x, game.map.ground_y(lz), lz.z), eta)
 
 
 ## Where a survive objective's waves are sent: its zone on the ground (INF when it has none).
@@ -298,6 +314,8 @@ func _begin() -> void:
 	var limit: float = o.time_limit
 	limit_left = limit if limit > 0.0 else -1.0
 	if o.kind == "extract":
+		if float(o.get("heli", 0.0)) > 0.0:
+			_call_heli(o, o.heli)
 		game.hooks.on_extraction_ready(o.zone)
 	_changed()
 

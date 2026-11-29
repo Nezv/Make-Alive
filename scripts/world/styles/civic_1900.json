@@ -1,0 +1,40 @@
+{
+ "name": "civic_1900",
+ "title": "1900 civic building or a rich house: timber wainscot with raised panels and a dado rail, moulded frames on the paint, pilasters, a deep cornice, coffered ceilings, cement tiles in a chequer, stone stairs, wrought-iron balusters, lanterns",
+ "palette": {
+  "render": ["#d9ccb0", "#d4c7ae", "#cfc4b4"],
+  "gravel": ["#6d6a64"],
+  "wood": ["#6a4a30", "#5e4632", "#73533a"],
+  "wood_dark": ["#3e2a1c", "#46301f"],
+  "paint": ["#c9bfa8", "#b9bba8", "#c4b5a0", "#aab3b0"],
+  "trim": ["#e0d8c6", "#dcd5c5"],
+  "tile_a": ["#c9bfa9", "#d2c8b2", "#c7bba6"],
+  "stone": ["#b3a993", "#a79f8e"],
+  "iron": ["#1f2021"],
+  "ceiling": ["#e3dccb", "#ddd6c4"]
+ },
+ "vary": 0.03,
+ "walls": [
+  { "layer": "skirting", "profile": "ogee", "h": 0.22, "colour": "wood_dark" },
+  { "layer": "raised", "from": 0.22, "to": 1.0, "colour": "wood", "frame": "wood_dark", "every": 0.9 },
+  { "layer": "moulding", "at": 1.0, "profile": "dado", "colour": "wood_dark" },
+  { "layer": "frames", "from": 1.3, "to_top": 0.6, "every": 1.6, "profile": "bead", "colour": "trim" },
+  { "layer": "moulding", "at_top": 0.42, "profile": "picture_rail", "colour": "trim" },
+  { "layer": "moulding", "at_top": 0.0, "profile": "cornice_classic", "colour": "trim" },
+  { "layer": "pilaster", "every": 3.6, "w": 0.34, "d": 0.05, "colour": "trim" }
+ ],
+ "field": { "colour": "paint", "pattern": "plaster" },
+ "floor": { "pattern": "checker", "par": 0.42, "colour": "tile_a", "border": { "w": 0.3, "colour": "stone" } },
+ "ceiling": { "kind": "coffers", "every": 1.8, "w": 0.22, "d": 0.26, "colour": "ceiling" },
+ "stair": { "kind": "concrete", "tread": "stone", "tread_pattern": "none", "riser": "stone", "nosing": "stone", "soffit": "paint",
+  "string": "stone", "landing": "stone", "landing_pattern": "stone",
+  "balustrade": { "kind": "bars", "colour": "iron", "rail": "wood", "rail_r": 0.04 } },
+ "window": { "kind": "sash", "cols": 2, "rows": 3, "colour": "trim", "sill": "wood_dark", "reveal": "paint" },
+ "doorway": { "architrave": "architrave_classic", "colour": "wood_dark" },
+ "lamp": { "kind": "lantern", "colour": "#f0dfb8", "metal": "iron", "light": "#ffcf90", "drop": 1.0, "energy": 1.0 },
+
+ "facade": { "field": { "colour": "render", "pattern": "stone" }, "plinth": { "h": 1.1, "d": 0.07, "colour": "stone", "pattern": "stone" },
+  "band": { "profile": "string_course", "colour": "stone" }, "cornice": { "profile": "cornice_out", "colour": "stone" },
+  "surround": { "profile": "surround", "colour": "trim" }, "sill": "stone", "coping": "stone" },
+ "roof": { "pattern": "gravel", "colour": "gravel", "edge": "stone", "kit": "iron" }
+}

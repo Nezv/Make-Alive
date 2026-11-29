@@ -10,7 +10,9 @@ extends GameMap
 
 const PLAN := "hospital"
 const PAD_AT := Vector3(21.0, 0.0, 10.0)   ## the helipad's middle on the roof (y: the roof)
+const STREET_START := Vector2(2.0, -19.0)  ## the first player's spot in the street (x, z), the others beside and behind
 const DOOR_IID := 100                      ## the doors to buy take iids from here, in the plan's order
+const ITEM_IID := 300                      ## what the sections hold (their `items`) take iids from here
 
 var plan: MapPlan
 var builder: PlanBuilder
@@ -20,6 +22,9 @@ var set_props: Array = []
 var pad := Vector3.ZERO          ## where the helicopter sets down (the helipad's deck)
 var _stairs: Array = []          ## [{ lower, upper, path: [Vector3] }]
 var _b: MeshKit.Builder          ## GDScript props (cars, the canopy) beside the builder's own
+var _awake := {}                 ## sections open to play: the start, then each one a bought door leads into
+var _closet_section := {}        ## closet id -> its section
+var _door_cells := {}            ## a bought door's iid -> [floor, [cells]] its doorway closes until bought
 
 
 func _init() -> void:
@@ -50,9 +55,17 @@ func _init() -> void:
 	root.add_child(holder)
 	for tile: MeshInstance3D in MeshKit.tiles(builder.b.instance(null, true), Config.AREA_TILE * 0.5):
 		holder.add_child(tile)
-	root.add_child(builder.glow.instance(MeshKit.emissive(Color("ffe2b8"), 2.2), false))
+	var glowing := builder.glow.instance(MeshKit.emissive(Color.WHITE, 2.2), false)
+	(glowing.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
+	root.add_child(glowing)
+	root.add_child(builder.glass.instance(MeshKit.glass_material(), false))
+	set_props.append_array(builder.clutter)
 	_lights()
+	_flickers()
+	_interior_probe()
+	_awake[plan.start] = true
 	use_data(_mission_data())
+	_shut_doors()
 	build_ms = Time.get_ticks_msec() - t0
 
 
@@ -72,6 +85,11 @@ func ground_y(p: Vector3) -> float:
 
 func is_walkable(p: Vector3) -> bool:
 	return data.in_bounds(p) and not (navs[floor_of(p.y)] as NavGrid).is_blocked(p)
+
+
+## Seen: on one floor, nothing solid between (never through a floor).
+func sees(a: Vector3, b: Vector3) -> bool:
+	return is_direct(a, b)
 
 
 func is_direct(from: Vector3, to: Vector3) -> bool:
@@ -155,16 +173,17 @@ func route_to(zone_id: String) -> Array:
 
 func _mission_data() -> Dictionary:
 	var spawns_at := []
-	for row in 2: # two rows of four in the corridor behind the hall, facing it
+	for row in 2: # two rows of four in the street before the forecourt, facing the hospital
 		for i in 4:
-			spawns_at.append({ "at": Vector3(1.5 + i * 2.6, 0.1, 9.4 + row * 1.2), "yaw": 0.0 })
+			spawns_at.append({ "at": Vector3(STREET_START.x + i * 2.6, 0.1, STREET_START.y - row * 1.6), "yaw": PI })
 	var closets := []
-	for i in plan.spawns.size():
+	for i in plan.spawns.size(): # every section's; a shut one sends nobody until its door is bought (S324)
 		var k: Dictionary = plan.spawns[i]
-		if k.section != plan.start:
-			continue # the other sections wake when their doors are bought (S324)
-		closets.append({ "id": "%s%d" % [k.section, i], "at": _inside(k), "radius": 0.8 })
+		var id := "%s%d" % [k.section, i]
+		closets.append({ "id": id, "at": _inside(k), "radius": 0.8 })
+		_closet_section[id] = k.section
 	var ids: Array = closets.map(func(c: Dictionary) -> String: return c.id)
+	var held := _held()
 	var roof := plan.rect_of(plan.room("roof"))
 	var y2 := 2.0 * plan.floor_height
 	return {
@@ -173,21 +192,42 @@ func _mission_data() -> Dictionary:
 		"bounds": [builder.lo, Vector2(builder.hi.x, builder.lo.y), builder.hi, Vector2(builder.lo.x, builder.hi.y)],
 		"player_spawns": spawns_at,
 		"zombie_closets": closets,
+		"lootboxes": held.lootbox,
+		"ammo_crates": held.ammo_crate,
+		"ammo_boxes": held.ammo_box,
+		"weapon_spots": held.weapon_spot,
 		"zones": [
 			{ "id": "urgences", "kind": "trigger", "box": [Vector3(21, 1.5, -5), Vector3(56, 3.0, 22)] },
 			{ "id": "roof", "kind": "extraction", "box": [Vector3(roof.get_center().x, y2 + 2.5, roof.get_center().y), Vector3(roof.size.x, 5.0, roof.size.y)] },
 		],
 		"heli": { "at": pad + Vector3(0, 0.72, 0), "yaw": 0.0, "floor": pad.y + 0.02 },
 		"objectives": [
-			{ "id": "hold", "kind": "survive", "zone": "urgences", "text": "Hold the forecourt until the helicopter comes", "heli": 90.0,
-				"waves": [
-					{ "size": 8, "types": { "walker": 0.8, "runner": 0.2 }, "closets": ids },
-					{ "size": 12, "gap": 12.0, "types": { "walker": 0.6, "runner": 0.35, "leaper": 0.05 }, "closets": ids },
-					{ "size": 16, "gap": 12.0, "types": { "walker": 0.5, "runner": 0.4, "leaper": 0.1 }, "closets": ids },
-				] },
-			{ "id": "board", "kind": "extract", "zone": "roof", "seconds": 5.0, "text": "Through the hospital, up to the roof: board the helicopter" },
+			{ "id": "board", "kind": "extract", "zone": "roof", "who": "first", "heli": Config.CLIMB_HELI_ETA, "seconds": Config.CLIMB_BOARD,
+				"text": "Fight through the hospital to the roof: the helicopter is waiting" },
 		],
 	}
+
+
+## What each section holds (its plan's `items`): lootboxes, ammo, guns, on their room's floor,
+## turned away from the wall they stand by.
+func _held() -> Dictionary:
+	var out := { "lootbox": [], "ammo_crate": [], "ammo_box": [], "weapon_spot": [] }
+	var iid := ITEM_IID
+	for s: Dictionary in plan.sections:
+		for it: Dictionary in s.get("items", []):
+			var r := plan.room(it.room)
+			var rc := plan.rect_of(r)
+			var p := Vector2(float(it.at[0]), float(it.at[1]))
+			var d := [p.x - rc.position.x, rc.end.x - p.x, p.y - rc.position.y, rc.end.y - p.y]
+			var yaw: float = [-PI * 0.5, PI * 0.5, PI, 0.0][d.find(d.min())] # facing into the room
+			var e := { "iid": iid, "at": Vector3(p.x, int(r.floor) * plan.floor_height, p.y), "yaw": yaw }
+			if it.has("ammo"):
+				e.ammo = it.ammo
+			if it.has("uses"):
+				e.uses = int(it.uses)
+			(out[it.kind] as Array).append(e)
+			iid += 1
+	return out
 
 
 ## A spawn a metre into its room from the wall it is on, on its floor.
@@ -205,7 +245,63 @@ func _inside(k: Dictionary) -> Vector3:
 
 # --- The doors to buy -------------------------------------------------------------------------
 
-## A library door in every opening with a price, opened by a right-click (PropPart) for now.
+## Is a section open to play (the start, or one a bought door leads into)?
+func awake(section: String) -> bool:
+	return _awake.has(section)
+
+
+func closet_awake(closet: Dictionary) -> bool:
+	return awake(_closet_section.get(closet.get("id", ""), plan.start))
+
+
+## A bought door's doorway: the cells through the wall and a step either side, on its floor.
+func _doorway_cells(o: Dictionary) -> Array:
+	var f := int(plan.room(o.a).floor)
+	var nav: NavGrid = navs[f]
+	var at := Vector2(float(o.at[0]), float(o.at[1]))
+	var a := plan.rect_of(plan.room(o.a))
+	var along_x := absf(at.y - a.position.y) < 0.05 or absf(at.y - a.end.y) < 0.05
+	var half := PropModel.load_model(PlanBuilder.door_element(o)).size().x * 0.5 - Config.PLAN_NAV_MARGIN
+	var reach := Config.PLAN_WALL_OUT * 0.5 + Config.DOOR_NAV_REACH
+	var cells := []
+	var c0 := nav.cell_of(Vector3(at.x - reach - half, 0, at.y - reach - half))
+	var c1 := nav.cell_of(Vector3(at.x + reach + half, 0, at.y + reach + half))
+	for z in range(c0.y, c1.y + 1):
+		for x in range(c0.x, c1.x + 1):
+			var p := nav.center_of(Vector2i(x, z))
+			var along := absf(p.x - at.x) if along_x else absf(p.z - at.y)
+			var across := absf(p.z - at.y) if along_x else absf(p.x - at.x)
+			if along < half and across < reach:
+				cells.append(Vector2i(x, z))
+	return [f, cells]
+
+
+## Every door still to buy closes its doorway to zombies (its leaves stop players).
+func _shut_doors() -> void:
+	var iid := DOOR_IID
+	for i: int in plan.bought_doors():
+		var dc := _doorway_cells(plan.openings[i])
+		_door_cells[iid] = dc
+		for c: Vector2i in dc[1]:
+			(navs[dc[0]] as NavGrid).set_solid(c)
+		iid += 1
+
+
+## Bought: its doorway opens to zombies too, and the sections either side wake.
+func door_bought(door: PropPart) -> void:
+	if _door_cells.has(door.iid):
+		var dc: Array = _door_cells[door.iid]
+		for c: Vector2i in dc[1]:
+			(navs[dc[0]] as NavGrid).set_free(c)
+	var i := door.iid - DOOR_IID
+	var bought := plan.bought_doors()
+	if i >= 0 and i < bought.size():
+		var o: Dictionary = plan.openings[bought[i]]
+		_awake[plan.room(o.a).section] = true
+		_awake[plan.room(o.b).section] = true
+
+
+## A library door in every opening with a price, bought with points (S324: PropPart.price).
 func _doors() -> void:
 	var iid := DOOR_IID
 	for i: int in plan.bought_doors():
@@ -217,7 +313,7 @@ func _doors() -> void:
 		var y := int(plan.room(o.a).floor) * plan.floor_height
 		var leaves: Variant = ["leaf_l", "leaf_r"] if elem == "door_double" else "leaf"
 		set_props.append({ "name": elem, "at": Vector3(at.x, y, at.y), "yaw": 0.0 if along_x else PI * 0.5,
-			"state": "abandoned", "use": leaves, "iid": iid })
+			"state": "abandoned", "use": leaves, "iid": iid, "price": int(o.price), "label": String(o.get("name", "door")) })
 		iid += 1
 
 
@@ -249,12 +345,12 @@ func _street() -> void:
 			set_props.append({ "name": "bollard", "at": Vector3(x, 0.15, street.end.y + 0.25), "state": "abandoned" })
 	set_props.append({ "name": "bin_hoop", "at": Vector3(-2, 0.15, street.end.y - 1.2), "state": "abandoned" })
 	set_props.append({ "name": "bench_double", "at": Vector3(38, 0.15, street.end.y - 1.4), "yaw": PI, "state": "abandoned" })
-	for end: float in [street.position.x + 1.5, street.end.x - 1.5]: # barricades across each end
-		for k in 6:
-			set_props.append({ "name": "barrier_concrete" if k % 3 != 1 else "water_barrier",
-				"at": Vector3(end + rng.randf_range(-0.3, 0.3), 0.0, street.position.y + 1.2 + k * 2.0),
-				"yaw": PI * 0.5 + rng.randf_range(-0.1, 0.1), "state": "damaged" })
-		set_props.append({ "name": "works_barrier", "at": Vector3(end + (2.5 if end < 0 else -2.5), 0.0, street.get_center().y), "yaw": PI * 0.5, "state": "abandoned" })
+	_limits(rng)
+	for x in range(int(street.position.x) + 4, int(street.end.x) - 2, 12): # gullies along both kerbs, a manhole now and then
+		for z: float in [street.position.y + Config.PLAN_PAVEMENT + 0.35, street.end.y - Config.PLAN_PAVEMENT - 0.35]:
+			set_props.append({ "name": "gully_grate", "at": Vector3(x, 0.0, z), "yaw": 0.0 if z < street.get_center().y else PI, "state": "abandoned" })
+		if posmod(x, 24) == 4:
+			set_props.append({ "name": "manhole", "at": Vector3(x + 6, 0.0, street.get_center().y + 1.6), "state": "abandoned" })
 	for c: Array in [[-18.0, -20.5, 0.15], [42.0, -22.0, PI - 0.3], [60.0, -18.0, 0.4]]:
 		var t := Transform3D(Basis(Vector3.UP, c[2]), Vector3(c[0], 0, c[1]))
 		_put(RoadProps.hatchback(_b, t, RoadProps.PAINTS[rng.randi() % RoadProps.PAINTS.size()].darkened(0.4), rng.randi_range(0, 2)), t)
@@ -267,6 +363,26 @@ func _street() -> void:
 			set_props.append({ "name": "shopfront", "at": Vector3(rc.get_center().x, 0.15, rc.end.y), "yaw": PI, "state": "damaged" })
 	set_props.append({ "name": "sign_tabac", "at": Vector3(22.4, 3.0, -26.0), "yaw": PI, "state": "abandoned" })
 	set_props.append({ "name": "sign_pharmacy", "at": Vector3(1.0, 3.2, -26.0), "yaw": PI, "state": "damaged" })
+
+
+## Where the map stops (the plan's `limits`): a row of concrete and water-filled barriers across
+## the way, a works barrier on the map's side; the map's own, so the same street stays open on another map.
+func _limits(rng: RandomNumberGenerator) -> void:
+	var inside := plan.rect_of(plan.room("bay")).get_center()
+	for lim: Dictionary in plan.limits:
+		var a := Vector2(float(lim.from[0]), float(lim.from[1]))
+		var e := Vector2(float(lim.to[0]), float(lim.to[1]))
+		var dir := (e - a).normalized()
+		var yaw := atan2(-dir.x, -dir.y) + PI * 0.5
+		var n := maxi(1, roundi(a.distance_to(e) / Config.LIMIT_EVERY))
+		for k in n + 1:
+			var p := a.lerp(e, float(k) / n)
+			set_props.append({ "name": "barrier_concrete" if k % 3 != 1 else "water_barrier",
+				"at": Vector3(p.x + rng.randf_range(-0.3, 0.3), 0.0, p.y), "yaw": yaw + rng.randf_range(-0.1, 0.1), "state": "damaged" })
+		var side := Vector2(-dir.y, dir.x)
+		var inward := side if (inside - (a + e) * 0.5).dot(side) > 0.0 else -side
+		var at := a.lerp(e, 0.25) + inward * 2.5 # off the middle, where zombies climb over
+		set_props.append({ "name": "works_barrier", "at": Vector3(at.x, 0.0, at.y), "yaw": yaw, "state": "abandoned" })
 
 
 func _put(colliders: Array, t: Transform3D) -> void:
@@ -327,12 +443,9 @@ func _furnish() -> void:
 					put.call("wheelchair", rc.position.x + rc.size.x * 0.7, rc.position.y + 0.6, 1.2)
 
 
-## Nothing stands within 1.6 m of a doorway of its room.
+## Nothing stands within 1.6 m of a doorway of its room, nor where zombies come in.
 func _clear_of_doors(r: Dictionary, p: Vector2) -> bool:
-	for o: Dictionary in plan.openings:
-		if (o.a == r.id or o.b == r.id) and Vector2(float(o.at[0]), float(o.at[1])).distance_to(p) < 1.6:
-			return false
-	return true
+	return builder._clear_of_doors(r, p)
 
 
 # --- Light -------------------------------------------------------------------------------------
@@ -365,6 +478,55 @@ func _lights() -> void:
 	lamp.omni_range = 20.0
 	lamp.shadow_enabled = true
 	root.add_child(lamp)
+
+
+## Inside the building, walls and floors reflect the rooms round them, faintly, never the night
+## sky's clouds (which blotch every painted wall): one interior reflection probe over the indoor
+## floors, captured once.
+func _interior_probe() -> void:
+	var lo_i := Vector2(INF, INF)
+	var hi_i := Vector2(-INF, -INF)
+	var top := 0
+	for r: Dictionary in plan.rooms:
+		if PlanBuilder._outdoor(r):
+			continue
+		var rc := plan.rect_of(r)
+		lo_i = lo_i.min(rc.position)
+		hi_i = hi_i.max(rc.end)
+		top = maxi(top, int(r.floor) + 1)
+	var probe := ReflectionProbe.new()
+	probe.interior = true
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	probe.size = Vector3(hi_i.x - lo_i.x, top * plan.floor_height, hi_i.y - lo_i.y)
+	probe.position = Vector3((lo_i.x + hi_i.x) * 0.5, top * plan.floor_height * 0.5, (lo_i.y + hi_i.y) * 0.5)
+	probe.max_distance = Config.HOSPITAL_PROBE_REACH
+	probe.intensity = Config.HOSPITAL_PROBE_INTENSITY
+	root.add_child(probe)
+
+
+## Lamps on failing power: each its own glow and, the first few, a light, stuttering (Flicker).
+func _flickers() -> void:
+	var lit := 0
+	for f: Dictionary in builder.flickers:
+		var mat := MeshKit.emissive(f.glow, 2.2)
+		var mi := (f.mesh as MeshKit.Builder).instance(mat, false)
+		root.add_child(mi)
+		var fl := Flicker.new()
+		fl.mat = mat
+		fl.key = int(f.key)
+		fl.energy = float(f.energy)
+		if lit < Config.FLICKER_MAX:
+			var o := OmniLight3D.new()
+			o.position = f.at
+			o.light_color = f.colour
+			o.light_energy = float(f.energy)
+			o.omni_range = Config.LAMP_REACH
+			root.add_child(o)
+			fl.light = o
+			lit += 1
+		root.add_child(fl)
 
 
 func _label(text: String, pos: Vector3, size: int, color: Color, lit := true) -> void:

@@ -98,12 +98,116 @@ func test_the_mission_fits_the_map() -> void:
 	assert_eq(bought.size(), m.plan.bought_doors().size(), "a door in every opening to buy")
 
 
+func test_it_starts_in_the_street_and_ends_when_one_gets_to_the_roof() -> void:
+	var m := await _m()
+	var street := m.plan.rect_of(m.plan.room("street"))
+	for s: Dictionary in m.spawns:
+		var at: Vector3 = s.at
+		assert_true(street.has_point(Vector2(at.x, at.z)), "everyone starts in the street (%s)" % at)
+	var kinds := m.objective_defs.map(func(o: Dictionary) -> String: return o.kind)
+	assert_eq(kinds, ["extract"], "no holding: fight up to the top")
+	var o: Dictionary = m.objective_defs[0]
+	assert_eq(o.zone, "roof")
+	assert_eq(o.who, "first", "the first one up gets everyone out")
+	assert_gt(o.heli, 0.0, "the helicopter comes in as the fight begins")
+
+
+func _built(over: Dictionary) -> PlanBuilder:
+	var b := PlanBuilder.new(MapPlan.load_plan("hospital"), over)
+	b.build()
+	return b
+
+
+func _count(lamps: Array, state: String) -> int:
+	return lamps.filter(func(l: Dictionary) -> bool: return l.state == state).size()
+
+
+func test_rooms_are_dressed_in_their_style() -> void:
+	var m := await _m()
+	assert_eq(m.builder.finish.style_of(m.plan.room("corr_a")).name, "hospital_1930")
+	assert_eq(m.builder.finish.style_of(m.plan.room("scan")).name, "hospital_2010")
+	assert_gt(m.builder.dressed, 60, "wall faces dressed in layers (%d)" % m.builder.dressed)
+	assert_gt(m.builder.lamps.size(), 20, "a lamp in every room, more in big ones (%d)" % m.builder.lamps.size())
+
+
+func test_power_lights_the_lamps_or_not() -> void:
+	var off := _built({ "power": "off", "condition": "abandoned" })
+	assert_eq(_count(off.lamps, "lit") + _count(off.lamps, "flicker"), 0, "power off: no lamp lit")
+	assert_eq(off.lights.size(), 0, "and no light")
+	var on := _built({ "power": "on", "condition": "intact" })
+	assert_gt(_count(on.lamps, "lit"), on.lamps.size() * 0.8, "power on: nearly every lamp lit")
+	assert_eq(on.flickers.size(), 0, "nothing flickers in a building that works")
+	var failing := _built({ "power": "failing", "condition": "overrun" })
+	assert_gt(failing.flickers.size(), 0, "failing power: some lamps flicker")
+	assert_gt(_count(failing.lamps, "dead"), 0, "some are dead")
+	assert_gt(_count(failing.lamps, "lit"), 0, "some still work")
+
+
+func test_an_overrun_building_is_a_mess_and_an_intact_one_is_not() -> void:
+	var intact := _built({ "power": "on", "condition": "intact" })
+	assert_eq(intact.clutter.size(), 0, "intact: nothing lying about")
+	assert_eq(intact.ruin.stains, 0, "no blood")
+	assert_eq(intact.ruin.tiles_missing, 0, "every ceiling tile in place")
+	var overrun := _built({ "power": "failing", "condition": "overrun", "style": "hospital_2010" })
+	assert_gt(overrun.clutter.size(), 30, "overrun: papers, shards, litter, things dropped (%d)" % overrun.clutter.size())
+	assert_gt(overrun.ruin.stains, 10, "blood on floors and walls (%d)" % overrun.ruin.stains)
+	assert_gt(overrun.ruin.tiles_missing, 10, "ceiling tiles down (%d)" % overrun.ruin.tiles_missing)
+	assert_gt(overrun.ruin.holes, 2, "plaster knocked off the walls (%d)" % overrun.ruin.holes)
+	for c: Dictionary in overrun.clutter:
+		assert_true(PropModel.load_model(c.name) != null, "%s is a library element" % c.name)
+
+
+func test_the_map_stops_where_its_plan_says() -> void:
+	var m := await _m()
+	assert_gt(m.plan.limits.size(), 0, "the plan says where the map stops")
+	for lim: Dictionary in m.plan.limits:
+		var a := Vector2(float(lim.from[0]), float(lim.from[1]))
+		var e := Vector2(float(lim.to[0]), float(lim.to[1]))
+		var near := m.set_props.filter(func(p: Dictionary) -> bool:
+			var at: Vector3 = p.at
+			return (p.name == "barrier_concrete" or p.name == "water_barrier") \
+				and Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), a, e).distance_to(Vector2(at.x, at.z)) < 0.5)
+		assert_gt(near.size(), 4, "a row of barriers across %s" % lim.get("name", "a limit"))
+
+
+func test_each_section_holds_what_its_plan_says() -> void:
+	var m := await _m()
+	var want := { "lootbox": 0, "weapon_spot": 0, "ammo_crate": 0, "ammo_box": 0 }
+	for s: Dictionary in m.plan.sections:
+		for it: Dictionary in s.get("items", []):
+			want[it.kind] += 1
+	var got := { "lootbox": m.data.raw.get("lootboxes", []).size(), "weapon_spot": m.data.raw.get("weapon_spots", []).size(),
+		"ammo_crate": m.data.raw.get("ammo_crates", []).size(), "ammo_box": m.data.raw.get("ammo_boxes", []).size() }
+	assert_eq(got, want, "lootboxes, guns and ammo where the sections hold them")
+	assert_eq(m.data.errors, [], "and the data reads")
+	assert_gt(want.weapon_spot, 2, "guns to find behind the doors")
+
+
+func test_outside_is_finished_too() -> void:
+	var m := await _m()
+	var fin := m.builder.finish
+	assert_true(fin.building_look().has("facade") and fin.building_look().has("roof"), "the building has a facade and a roof finish")
+	assert_true(fin.street_look().has("street"), "the street has its style")
+	var colours := {}
+	for h: Dictionary in m.plan.masses:
+		var rc := m.plan.rect_of(h)
+		colours[(fin.house_look(String(h.name) + str(rc.position)).facade.field.colour as Color).to_html()] = true
+	assert_gt(colours.size(), 2, "the houses round it are not all one colour (%d)" % colours.size())
+
+
+func test_the_hospital_is_inside_its_budget() -> void:
+	var g := await new_game("city", "hospital")
+	var got := Budget.report(g.map)
+	print("[budget] hospital ", got)
+	assert_eq(Budget.over("hospital", got), [])
+
+
 func test_a_game_starts_on_it_and_a_door_opens() -> void:
 	var g := await new_game("city", "hospital")
 	assert_true(g.map is HospitalMap, "the hospital mission plays on its own map")
 	await seconds(1.0)
 	var p := g.local_player.global_position
-	assert_near(p.y, 0.0, 0.3, "the player stands on the corridor's floor (at %s)" % p)
+	assert_near(p.y, 0.0, 0.3, "the player stands in the street (at %s)" % p)
 	var doors := g.interactables.values().filter(func(it: Interactable) -> bool: return it is PropPart)
 	assert_gt(doors.size(), 0)
 	var near: PropPart = doors[0]
@@ -111,5 +215,6 @@ func test_a_game_starts_on_it_and_a_door_opens() -> void:
 		if d.global_position.distance_to(p) < near.global_position.distance_to(p):
 			near = d
 	g.players[1].pos = near.global_position + Vector3(0, 0, -1.0)
+	g.points.add(1, near.price)
 	assert_true(g.host_interact(1, near.iid), "a right-click reaches it")
-	assert_true(near.is_open, "and opens it")
+	assert_true(near.is_open, "and, with the points, buys it open")

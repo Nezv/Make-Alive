@@ -23,6 +23,13 @@ const BARK := 0.3      ## bark and rough wood: vertical grain
 const LEAF := 0.2      ## leaves and petals: light comes through
 const SOOT := 0.1      ## rubber, tar, burnt things: no highlight at all
 
+## Patterns a builder can lay over a surface (S326), carried in UV2 = (id, parameter) and drawn
+## by the world shader in world metres: tiles and their grout, terrazzo flecks, panel joints,
+## board marks, a suspended ceiling's tiles. 0 is none. The parameter is the second tile's value
+## for `checker`, the flecks' contrast for `terrazzo`, else unused.
+const PATTERNS := { "none": 0, "metro": 1, "square": 2, "terrazzo": 3, "checker": 4, "panels": 5, "boards": 6,
+	"stone": 7, "vinyl": 8, "ceiling_tile": 9, "planks": 10, "plaster": 11, "gravel": 12, "asphalt": 13 }
+
 ## A colour tagged with a surface class (one of the constants above).
 static func surf(c: Color, kind: float) -> Color:
 	return Color(c.r, c.g, c.b, kind)
@@ -71,6 +78,70 @@ float bond(vec2 p, vec2 fw) {
 	return grout(q, vec2(0.04, 0.1), fw);
 }
 
+// The patterns of PATTERNS (UV2.x the id, UV2.y its parameter), on the plane the face lies in:
+// returns (shade, roughness, specular); roughness < 0 keeps the surface class's own.
+vec3 pattern(int id, float par, vec2 tp, vec2 fwt, vec3 p) {
+	if (id == 1) {        // metro tiles, 20 x 10 cm, rows shifted half a tile, glazed
+		vec2 u = tp / vec2(0.2, 0.1);
+		u.x += mod(floor(u.y), 2.0) * 0.5;
+		float t = 0.94 + 0.1 * h3(vec3(floor(u), 5.0));
+		return vec3(mix(0.62, 1.0, grout(u, vec2(0.012, 0.022), fwt / vec2(0.2, 0.1))) * t, 0.18, 0.65);
+	} else if (id == 2) { // square tiles, 15 cm
+		vec2 u = tp / 0.15;
+		float t = 0.93 + 0.12 * h3(vec3(floor(u), 6.0));
+		return vec3(mix(0.66, 1.0, grout(u, vec2(0.016), fwt / 0.15)) * t, 0.22, 0.6);
+	} else if (id == 3) { // terrazzo: chips of marble in a cement ground, polished
+		vec2 c = floor(tp * 85.0);
+		float f = h3(vec3(c, 7.0));
+		float chip = step(0.72, f) * (f - 0.72) / 0.28;
+		float s = 1.0 + (h3(vec3(c, 8.0)) > 0.5 ? 1.0 : -1.0) * chip * max(par, 0.25);
+		return vec3(s * (0.95 + 0.1 * vn(p * 2.0)), 0.24, 0.5);
+	} else if (id == 4) { // cement tiles in a chequer, 25 cm
+		vec2 u = tp / 0.25;
+		vec2 c = floor(u);
+		float odd = mod(c.x + c.y, 2.0);
+		float t = mix(1.0, par, odd) * (0.94 + 0.1 * h3(vec3(c, 9.0)));
+		return vec3(mix(0.7, 1.0, grout(u, vec2(0.01), fwt / 0.25)) * t, 0.5, 0.45);
+	} else if (id == 5) { // laminate panels: joints every 1.2 m across and 2.4 m up
+		vec2 u = tp / vec2(1.2, 2.4);
+		return vec3(mix(0.45, 1.0, grout(u, vec2(0.003, 0.0015), fwt / vec2(1.2, 2.4))) * (0.97 + 0.04 * vn(p * 1.5)), 0.38, 0.5);
+	} else if (id == 6) { // concrete cast against boards 15 cm wide
+		vec2 u = tp / vec2(2.4, 0.15);
+		u.x += h3(vec3(0.0, floor(u.y), 3.0));
+		float t = 0.88 + 0.22 * h3(vec3(floor(u), 4.0)) + 0.06 * (vn(p * vec3(1.5, 30.0, 1.5)) - 0.5);
+		return vec3(mix(0.8, 1.0, grout(u, vec2(0.002, 0.03), fwt / vec2(2.4, 0.15))) * t, 0.92, 0.25);
+	} else if (id == 7) { // stone flags 60 x 40 cm, broken bond
+		vec2 u = tp / vec2(0.6, 0.4);
+		u.x += mod(floor(u.y), 2.0) * 0.37;
+		float t = 0.84 + 0.3 * h3(vec3(floor(u), 2.0));
+		return vec3(mix(0.62, 1.0, grout(u, vec2(0.008, 0.012), fwt / vec2(0.6, 0.4))) * t, 0.7, 0.3);
+	} else if (id == 8) { // sheet vinyl: a fine mottle, welded seams every 2 m
+		vec2 u = tp / 2.0;
+		float m = 0.92 + 0.12 * vn(p * 14.0) + 0.04 * vn(p * 60.0);
+		return vec3(mix(0.8, 1.0, grout(vec2(u.x, 0.5), vec2(0.0015, 0.0), fwt / 2.0)) * m, 0.42, 0.55);
+	} else if (id == 9) { // mineral ceiling tiles: fissured, matt
+		float pits = step(0.86, h3(vec3(floor(tp * 140.0), 1.0)));
+		return vec3((1.0 - 0.14 * pits) * (0.96 + 0.06 * vn(p * 6.0)), 0.97, 0.15);
+	} else if (id == 10) { // wood boards 12 cm wide, ends broken at random
+		vec2 u = tp / vec2(0.12, 1.1);
+		u.y += h3(vec3(floor(u.x), 0.0, 11.0));
+		float gr = vn(vec3(tp.x * 60.0, tp.y * 3.0, floor(u.y)));
+		float t = 0.82 + 0.3 * h3(vec3(floor(u), 12.0)) + 0.12 * (gr - 0.5);
+		return vec3(mix(0.55, 1.0, grout(u, vec2(0.03, 0.006), fwt / vec2(0.12, 1.1))) * t, 0.55, 0.4);
+	} else if (id == 12) { // gravel on a flat roof: stones of every shade
+		vec2 c = floor(tp * 45.0);
+		float s = 0.7 + 0.6 * h3(vec3(c, 13.0));
+		return vec3(s * (0.9 + 0.2 * vn(p * 1.5)), 0.97, 0.15);
+	} else if (id == 13) { // asphalt: fine aggregate, patches where it was mended, wear in the wheel tracks
+		float agg = 0.9 + 0.2 * h3(vec3(floor(tp * 60.0), 14.0));
+		float patch = smoothstep(0.62, 0.66, vn(p * 0.35)) * 0.12;
+		return vec3(agg * (0.94 + 0.12 * vn(p * 2.5)) * (1.0 - patch), 0.9, 0.2);
+	} else if (id == 11) { // plaster: a trowelled mottle
+		return vec3(0.975 + 0.025 * vn(p * 1.7) + 0.025 * vn(p * 23.0), 0.92, 0.25);
+	}
+	return vec3(1.0, -1.0, -1.0);
+}
+
 void vertex() {
 	lp = VERTEX;
 }
@@ -112,8 +183,18 @@ void fragment() {
 	} else if (k == 1) {  // soot, rubber
 		rough = 0.95; spec = 0.12;
 	}
+	int pat = int(round(UV2.x));
+	float rn = 0.2;       // how much the mottle moves roughness
+	if (pat > 0) {
+		rn = 0.03;        // finishes keep a steady sheen: a varying one blotches at grazing angles
+		vec2 tp = abs(up_w.y) > 0.6 ? lp.xz : (abs(up_w.x) > abs(up_w.z) ? lp.zy : lp.xy);
+		vec3 pp = pattern(pat, UV2.y, tp, fwidth(tp), lp);
+		shade *= pp.x;
+		if (pp.y >= 0.0) { rough = pp.y; g *= 0.4; }
+		if (pp.z >= 0.0) { spec = pp.z; }
+	}
 	ALBEDO = COLOR.rgb * shade * (1.0 + (n - 0.5) * 2.0 * g);
-	ROUGHNESS = clamp(rough + (n - 0.5) * 0.2, 0.03, 1.0);
+	ROUGHNESS = clamp(rough + (n - 0.5) * rn, 0.03, 1.0);
 	METALLIC = metal;
 	SPECULAR = spec;
 	RIM = 0.18 * (1.0 - metal);
@@ -141,6 +222,21 @@ static func emissive(color: Color, energy := 2.0) -> StandardMaterial3D:
 	m.emission = color
 	m.emission_energy_multiplier = energy
 	return m
+
+static var _glass: StandardMaterial3D
+
+## See-through glass for window panes and balustrades: the vertex colour tints it.
+static func glass_material() -> StandardMaterial3D:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.vertex_color_use_as_albedo = true
+		_glass.albedo_color = Color(1, 1, 1, 0.22)
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_glass.roughness = 0.04
+		_glass.metallic = 0.25
+		_glass.metallic_specular = 0.9
+	return _glass
 
 static func unshaded(color: Color, alpha := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -190,6 +286,7 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2] if arrays[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 	var count := idx.size() if not idx.is_empty() else v.size()
 	var buckets := {} # Vector2i -> [vertex index, ...] (an Array: packed arrays are copied, not shared)
@@ -208,6 +305,7 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 		var tn := PackedVector3Array()
 		var tc := PackedColorArray()
 		var tu := PackedVector2Array()
+		var tu2 := PackedVector2Array()
 		tv.resize(ids.size())
 		if not n.is_empty():
 			tn.resize(ids.size())
@@ -215,6 +313,8 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 			tc.resize(ids.size())
 		if not uv.is_empty():
 			tu.resize(ids.size())
+		if not uv2.is_empty():
+			tu2.resize(ids.size())
 		for j in ids.size():
 			var i: int = ids[j]
 			tv[j] = v[i]
@@ -224,6 +324,8 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 				tc[j] = c[i]
 			if not uv.is_empty():
 				tu[j] = uv[i]
+			if not uv2.is_empty():
+				tu2[j] = uv2[i]
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = tv
@@ -233,6 +335,8 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 			a[Mesh.ARRAY_COLOR] = tc
 		if not uv.is_empty():
 			a[Mesh.ARRAY_TEX_UV] = tu
+		if not uv2.is_empty():
+			a[Mesh.ARRAY_TEX_UV2] = tu2
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		var tile := MeshInstance3D.new()
@@ -247,6 +351,18 @@ static func tiles(mi: MeshInstance3D, size: float) -> Array[MeshInstance3D]:
 class Builder:
 	var st := SurfaceTool.new()
 	var count := 0
+	var patterned := false        ## every vertex carries `pattern` in UV2 (`use_patterns`, before any geometry)
+	var pattern := Vector2.ZERO   ## (PATTERNS id, parameter) for what is added now
+
+	## Carry a pattern channel (UV2) from now on: call before adding anything.
+	func use_patterns() -> Builder:
+		patterned = true
+		return self
+
+	## Set the pattern by name for what is added next ("none" to stop).
+	func pat(name: String, par := 0.0) -> Builder:
+		pattern = Vector2(MeshKit.PATTERNS.get(name, 0), par)
+		return self
 
 	func _init() -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -259,6 +375,8 @@ class Builder:
 			c = t
 		st.set_color(color)
 		st.set_normal(n)
+		if patterned:
+			st.set_uv2(pattern)
 		st.add_vertex(a)
 		st.add_vertex(b)
 		st.add_vertex(c)
@@ -346,6 +464,8 @@ class Builder:
 			var tc := cb
 			cb = cc
 			cc = tc
+		if patterned:
+			st.set_uv2(pattern)
 		st.set_color(ca)
 		st.set_normal(na)
 		st.add_vertex(a)

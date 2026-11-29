@@ -44,6 +44,8 @@ var noise_rings: NoiseRings = null ## --noise: rings where noise happened (host,
 var hooks: GameHooks
 var director: HordeDirector
 var score := Score.new() ## what each player did this match (host)
+var points := Points.new() ## what each player has to spend on doors (host, S324)
+var points_view := {}      ## every player's points as this peer last heard them (`points_changed`)
 var director_overlay := false ## --director: the pacing as text on the HUD (host)
 var final_score_view := {} ## the end screen's numbers as this peer was sent them (Score.summary)
 var rules: MissionRules  ## the objective list being played (host runs it; see `mission_view` for what peers know)
@@ -136,6 +138,8 @@ func start_client(player_name_: String) -> void:
 
 
 func _build_world() -> void:
+	if Missions.own_map(mission) != "":
+		mode = "" # a compact map plays its own objectives, never a town mode's
 	map = GameMap.create(map_name, mission, mode if GameModes.valid(mode) else "")
 	map.mission = mission
 	if GameModes.valid(mode):
@@ -215,7 +219,8 @@ func request_join(player_name_: String, version := 0) -> void:
 
 ## What a joining player must know about this match beyond the map: sent in `welcome`.
 func welcome_rules() -> Dictionary:
-	var r := { "infinite_ammo": map.infinite_ammo, "mission": rules.state(), "difficulty": difficulty, "version": Config.PROTOCOL_VERSION, "sky": sky, "mode": mode }
+	var r := { "infinite_ammo": map.infinite_ammo, "mission": rules.state(), "difficulty": difficulty, "version": Config.PROTOCOL_VERSION, "sky": sky, "mode": mode,
+		"points": points.get_state() }
 	if open_world != null:
 		r.open_clock = open_world.clock
 	if heli != null:
@@ -388,6 +393,8 @@ func welcome(map_name_: String, mission_: String, interactable_states: Dictionar
 		_apply_interact_state(iid, interactable_states[iid])
 	if match_rules.has("heli"):
 		apply_heli_state(match_rules.heli)
+	for id: Variant in (match_rules.get("points", {}) as Dictionary):
+		points_changed(int(id), int(match_rules.points[id]))
 	print("[client %d] joined host" % my_id)
 
 
@@ -1140,6 +1147,30 @@ func notice_to(id: int, text: String) -> void:
 
 
 ## Tell one player no (a full pack): the line and the interface's error buzz.
+## Host: `id` earns what `reason` (a key of Config.POINTS) pays, and every peer hears.
+func earn_points(id: int, reason: String) -> void:
+	if not is_host or not players.has(id):
+		return
+	if points.earn(id, reason) != 0:
+		points_changed.rpc(id, points.of(id))
+
+
+## Host: take `n` points from `id` if they have them (every peer hears); false if they do not.
+func spend_points(id: int, n: int) -> bool:
+	if not is_host or not points.spend(id, n):
+		return false
+	points_changed.rpc(id, points.of(id))
+	return true
+
+
+## Every peer: a player's points changed (the HUD shows your own).
+@rpc("authority", "call_local", "reliable")
+func points_changed(id: int, value: int) -> void:
+	points_view[id] = value
+	if id == my_id and hud != null:
+		hud.set_points(value)
+
+
 func refuse_to(id: int, text: String) -> void:
 	notice_to(id, text)
 	ui_sound_to(id, "ui_error")

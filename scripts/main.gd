@@ -23,6 +23,8 @@ extends Node
 ##   --perf=30              measure frame times and draw calls for N seconds, print them and exit (tools\\perf.ps1)
 ##   --quit-after=10        exit after N seconds (prints a summary)
 ##   --screenshot=C:/x.png  save a picture of the screen (with --shot-at=6 seconds, default 5)
+##   --shot-cams=a@x,y,z,yaw,pitch;b@...   with --screenshot: one launch, many views: from --shot-at
+##                          the camera goes to each view in turn and saves x_a.png, x_b.png..., then quits
 ##   --no-hordes            host without automatic zombie spawning
 ##   --spawn=12             host: spawn a horde of N immediately
 ##   --demo                 host: no hordes, door open, a few of each zombie type right in front of you
@@ -43,6 +45,8 @@ extends Node
 ##                          --part=open, --view=0..10, and --review=C:/dir to shoot the review views and quit (tools/models/review.py)
 ##   --place-rack           a sample of every family of the library placed on a street as map data (PlaceRack, S247)
 ##   --no-waves             host: start without the mission's objectives (no waves): a still map for screenshots
+##   --style=NAME           a compact map's rooms all in one build style (scripts/world/styles/), not the plan's
+##   --power=off|on|failing  --condition=intact|abandoned|overrun|wrecked   the state a compact map is built in
 ##   --zones                draw the map data: zones, zombie closets (red), horde routes (orange), spawns (white)
 ##   --fx-rack              every effect of the effects kit looping in a row in front of you, labelled
 ##   --gun-rack             hang all nine gun models in front of you, side on
@@ -60,6 +64,7 @@ var menu: Menu
 var game: Game
 var _args := {}
 var _shots := 0
+var _cam: Camera3D # the fixed camera of --cam / --shot-cam / --shot-cams
 var _perf_left := 0.0   # --perf: seconds still to measure
 var _perf_warmup := 0.0 # the first seconds are loading hitches, not the game
 var _perf_ms: Array[float] = []
@@ -72,6 +77,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	for k: String in ["style", "power", "condition"]: # how a compact map is finished, over its plan's own
+		if _args.has(k):
+			PlanBuilder.overrides[k] = _args[k]
 	if Settings.get_value("player_name") != "":
 		Net.player_name = Settings.get_value("player_name")
 	if _args.has("name"):
@@ -129,6 +137,9 @@ func _ready() -> void:
 
 ## --screenshot and --quit-after.
 func _start_timers() -> void:
+	if _args.has("screenshot") and _args.has("shot-cams"): # many views from one launch
+		get_tree().create_timer(float(str(_args.get("shot-at", "5")).split(",")[0])).timeout.connect(_shot_series)
+		return
 	if _args.has("screenshot"):
 		for t in str(_args.get("shot-at", "5")).split(","): # e.g. --shot-at=2,4,6 saves x_0.png, x_1.png...
 			get_tree().create_timer(float(t)).timeout.connect(_screenshot)
@@ -205,6 +216,8 @@ func _host(map_name := "city", mission := "") -> void:
 		game.add_child(game.map.data.debug_node())
 	if _args.has("cam") or _args.has("shot-cam"):
 		_debug_camera(_args.get("cam", _args.get("shot-cam", "")))
+	elif _args.has("shot-cams"):
+		_debug_camera(String(_shot_views()[0][1]))
 	if _args.has("poi-cam") and game.map is CityMap:
 		var poi := (game.map as CityMap).poi_pos(mission if mission != "" else "terminal")
 		_debug_camera("%f,%f,%f,0,-22" % [poi.x, poi.y + 38.0, poi.z + 80.0])
@@ -668,9 +681,38 @@ func _debug_camera(spec: String) -> void:
 	cam.fov = 70
 	cam.far = maxf(Config.VIEW_FAR, v[1] * 6.0) # the town's skyline reaches far; high overviews need to see the ground
 	game.add_child(cam)
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)), Vector3(v[0], v[1], v[2]))
+	cam.global_transform = _view(v)
 	cam.make_current()
 	game.local_player.hide_view = true
+	_cam = cam
+
+
+static func _view(v: PackedFloat64Array) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)), Vector3(v[0], v[1], v[2]))
+
+
+## --shot-cams as [[name, "x,y,z,yaw,pitch"], ...].
+func _shot_views() -> Array:
+	var out := []
+	for part: String in String(_args["shot-cams"]).split(";", false):
+		var nv := part.split("@")
+		out.append([nv[0], nv[1]] if nv.size() > 1 else [str(out.size()), nv[0]])
+	return out
+
+
+## Every view of --shot-cams from the one running game: move the camera, let a few frames settle,
+## save `<screenshot>_<name>.png`; then quit.
+func _shot_series() -> void:
+	for view: Array in _shot_views():
+		if _cam != null:
+			_cam.global_transform = _view(String(view[1]).split_floats(","))
+		for i in Config.SHOT_SETTLE_FRAMES:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var path := String(_args.screenshot).replace(".png", "_%s.png" % view[0])
+		get_viewport().get_texture().get_image().save_png(path)
+		print("[screenshot] ", path)
+	_quit_with_summary()
 
 
 func _screenshot() -> void:

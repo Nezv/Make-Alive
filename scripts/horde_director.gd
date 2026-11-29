@@ -151,7 +151,7 @@ func _living() -> Array:
 ## within Config.SPAWN_MIN_DIST of; if there are none, the one farthest from the nearest player.
 func _candidates(wave_number: int) -> Array:
 	var ids := game.map.data.closet_ids(wave_number)
-	var usable: Array = game.map.data.closets.filter(func(c: Dictionary) -> bool: return ids.has(c.id))
+	var usable: Array = game.map.data.closets.filter(func(c: Dictionary) -> bool: return ids.has(c.id) and game.map.closet_awake(c))
 	var living := _living()
 	if usable.is_empty() or living.is_empty():
 		return usable
@@ -297,6 +297,11 @@ func _step_stream(delta: float) -> void:
 ## route and then the zone, so a closet far past ZOMBIE_AGGRO_RANGE still sends them.
 func spawn_wave(count: int, types: Dictionary, closet_ids: Array, toward := Vector3.INF) -> int:
 	wave += 1
+	closet_ids = closet_ids.filter(func(id: String) -> bool: # only sections already opened send zombies
+		for c: Dictionary in game.map.data.closets:
+			if c.id == id:
+				return game.map.closet_awake(c)
+		return true)
 	var spawned := 0
 	for i in count:
 		var closet: String = "" if closet_ids.is_empty() else closet_ids[i % closet_ids.size()]

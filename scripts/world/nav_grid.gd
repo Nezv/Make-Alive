@@ -54,6 +54,15 @@ func set_solid(c: Vector2i) -> void:
 		astar.set_point_solid(c, true)
 
 
+## Open one cell again (a bought door); after `finish` the path finder is told too.
+func set_free(c: Vector2i) -> void:
+	if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h:
+		return
+	solid[c.y * w + c.x] = 0
+	if _finished:
+		astar.set_point_solid(c, false)
+
+
 ## Call once after the last block_rect.
 func finish() -> void:
 	astar.region = Rect2i(0, 0, w, h)

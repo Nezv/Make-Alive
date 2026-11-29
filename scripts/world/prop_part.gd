@@ -9,6 +9,9 @@ var element: Node3D        ## the PropModel instance
 var elem := ""             ## which element
 var parts: Array = []      ## the parts that move (a door's leaf, both leaves of a double door)
 var is_open := false
+var price := 0             ## points to buy it open (S324); 0: anyone opens and shuts it
+var label := ""            ## what it is called (a bought door's name, on its prompt)
+var bought := false        ## a bought door stays open for good
 var _t := 0.0              ## where the part is: 0 at rest, 1 fully open
 
 
@@ -20,6 +23,8 @@ func setup(element_name: String, state: String, part: Variant) -> void:
 
 
 func prompt() -> String:
+	if price > 0:
+		return "" if bought else "Buy %s: %d pts" % [label if label != "" else "door", price]
 	return "Close" if is_open else "Open"
 
 
@@ -28,12 +33,20 @@ func toggle() -> void:
 	_notify_changed()
 
 
+## Bought: open now and for good (the host, S324).
+func buy() -> void:
+	bought = true
+	is_open = true
+	_notify_changed()
+
+
 func get_state() -> Dictionary:
-	return { "open": is_open }
+	return { "open": is_open, "bought": bought }
 
 
 func apply_state(state: Dictionary) -> void:
 	is_open = bool(state.get("open", false))
+	bought = bool(state.get("bought", false))
 
 
 func _process(delta: float) -> void:

@@ -74,6 +74,7 @@ func on_player_downed(player_id: int) -> void:
 func on_player_revived(player_id: int, by_player: int) -> void:
 	fired.emit(&"on_player_revived", [player_id, by_player])
 	game.score.add(by_player, "revives")
+	game.earn_points(by_player, "revive")
 
 
 # --- Mission ----------------------------------------------------------------------
@@ -149,12 +150,27 @@ func on_right_click_door(player_id: int, door: Door) -> void:
 ## A placed element's moving part (a door's leaf, a drawer, a gate): open or shut it.
 func on_right_click_prop(player_id: int, prop: PropPart) -> void:
 	fired.emit(&"on_right_click_prop", [player_id, prop])
-	prop.toggle()
+	if prop.price > 0: # a door bought with points: once, for good, for everyone
+		if prop.bought:
+			return
+		if not game.spend_points(player_id, prop.price):
+			game.refuse_to(player_id, "Needs %d points" % prop.price)
+			return
+		prop.buy()
+		on_door_bought(player_id, prop)
+	else:
+		prop.toggle()
 	var at := prop.global_position + Vector3(0, 1.0, 0) if prop.is_inside_tree() else Vector3.ZERO
 	if Elements.ALL[prop.elem].family == "doors":
 		game.play_sound("door_open" if prop.is_open else "door_close", at, Config.WORLD_SOUND_JITTER, Config.DOOR_SOUND_DB)
 	else:
 		game.play_sound("latch", at)
+
+
+## A door with a price was bought (S324): it is open for good; the map wakes the section behind it.
+func on_door_bought(player_id: int, door: PropPart) -> void:
+	fired.emit(&"on_door_bought", [player_id, door])
+	game.map.door_bought(door)
 
 
 ## Where a door's sounds come from: the middle of its panel.
@@ -313,20 +329,25 @@ func on_right_click_backpack(player_id: int, pack: Backpack) -> void:
 ## A bullet hit a zombie. `part` is a Humanoid.Part.
 func on_zombie_hit(zombie: Zombie, part: int, damage: int, by_player: int) -> void:
 	fired.emit(&"on_zombie_hit", [zombie, part, damage, by_player])
+	game.earn_points(by_player, "hit")
 
 
 ## An arm or leg just came off (the zombie is still alive).
 func on_limb_severed(zombie: Zombie, part: int, by_player: int) -> void:
 	fired.emit(&"on_limb_severed", [zombie, part, by_player])
 	game.score.add(by_player, "severs")
+	if part != Humanoid.Part.HEAD and part != Humanoid.Part.TORSO:
+		game.earn_points(by_player, "limb")
 
 
 ## Called just before the zombie is removed and turned into a ragdoll.
 func on_zombie_killed(zombie: Zombie, by_player: int, headshot: bool) -> void:
 	fired.emit(&"on_zombie_killed", [zombie, by_player, headshot])
 	game.score.add(by_player, "kills")
+	game.earn_points(by_player, "kill")
 	if headshot:
 		game.score.add(by_player, "headshots")
+		game.earn_points(by_player, "headshot")
 	if not game.map.infinite_ammo: # a few of the dead had ammo on them (which ones is seeded by their id)
 		var drop := AmmoBox.roll_drop(zombie.zid, Characters.outfit_for(zombie.zid, zombie.type))
 		if not drop.is_empty():

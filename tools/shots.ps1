@@ -4,6 +4,8 @@
 #   tools\shots.ps1 rack       -> only shots whose name contains "rack"
 # A shot is a name and the game options that set it up. Add one line to $shots for a new one.
 # `--shot-cam=x,y,z,yaw,pitch` puts a free camera exactly there, so a shot repeats pixel for pixel.
+# Shots that differ only by their --shot-cam are taken from one launch of the game (--shot-cams:
+# the camera moves from view to view), so a place's ten views cost one map build, not ten.
 param([string]$Filter = '')
 $godot = Join-Path $PSScriptRoot 'godot.ps1'
 $root = Split-Path -Parent $PSScriptRoot
@@ -136,18 +138,50 @@ $batCams = [ordered]@{
 }
 foreach ($k in $batCams.Keys) { $shots[$k] = $bat + "--shot-cam=$($batCams[$k])" }
 
-$made = @()
+# The hospital's finishes (S326): five views inside, in each build style and state (power, condition).
+$hstyle = @('--host', '--mission=hospital', '--no-hordes', '--no-waves')
+$hstyleCams = [ordered]@{ 'stair' = '27,1.7,12.0,180,8'; 'landing' = '26,3.65,18.2,0,-12'; 'corridor' = '1,1.7,10,-90,-2';
+    'ward' = '1.5,5.7,7.5,-125,-6'; 'scan' = '21,1.7,1,-35,-4' }
+$hstyleSets = [ordered]@{
+    '1930_off_abandoned_day' = @('--style=hospital_1930', '--power=off', '--condition=abandoned', '--time=overcast')
+    'plan_night' = @()
+    '2010_failing_overrun_night' = @('--style=hospital_2010', '--power=failing', '--condition=overrun')
+    '1900_on_intact_night' = @('--style=civic_1900', '--power=on', '--condition=intact')
+}
+foreach ($s in $hstyleSets.Keys) {
+    foreach ($k in $hstyleCams.Keys) { $shots["hstyle_${s}_$k"] = $hstyle + $hstyleSets[$s] + "--shot-cam=$($hstyleCams[$k])" }
+}
+
+# Group the shots: the same options but the camera go together in one launch.
+$groups = [ordered]@{}
 foreach ($name in $shots.Keys) {
     if ($Filter -and $name -notlike "*$Filter*") { continue }
-    $a = @('--') + $shots[$name] + "--screenshot=$out/$name.png", '--shot-at=2.2', '--quit-after=3'
-    & $godot @a 2>&1 | Out-Null
-    $file = Join-Path $dir "${name}_0.png"
-    if (Test-Path $file) {
-        Move-Item -Force $file (Join-Path $dir "$name.png")
-        $made += $name
-        "shot  $name"
+    $cam = $shots[$name] | Where-Object { $_ -like '--shot-cam=*' } | Select-Object -First 1
+    $base = @($shots[$name] | Where-Object { $_ -notlike '--shot-cam=*' })
+    $key = if ($cam) { $base -join ' ' } else { "single:$name" }
+    if (-not $groups.Contains($key)) { $groups[$key] = @{ base = $base; views = @() } }
+    $groups[$key].views += , @($name, ($(if ($cam) { $cam.Substring(11) } else { '' })))
+}
+$made = @()
+foreach ($g in $groups.Values) {
+    foreach ($v in $g.views) { Remove-Item -ErrorAction SilentlyContinue (Join-Path $dir "$($v[0]).png") } # no stale picture passes for a new one
+    if ($g.views.Count -eq 1 -and $g.views[0][1] -eq '') { # no fixed camera: a launch of its own
+        $name = $g.views[0][0]
+        $a = @('--') + $g.base + "--screenshot=$out/$name.png", '--shot-at=2.2', '--quit-after=3'
+        & $godot @a 2>&1 | Out-Null
+        $file = Join-Path $dir "${name}_0.png"
+        if (Test-Path $file) { Move-Item -Force $file (Join-Path $dir "$name.png") }
     } else {
-        "FAIL  $name (no picture)"
+        $spec = ($g.views | ForEach-Object { "$($_[0])@$($_[1])" }) -join ';'
+        $a = @('--') + $g.base + "--shot-cams=$spec", "--screenshot=$out/_series.png", '--shot-at=2.2', '--quit-after=120'
+        & $godot @a 2>&1 | Out-Null
+        foreach ($v in $g.views) {
+            $file = Join-Path $dir "_series_$($v[0]).png"
+            if (Test-Path $file) { Move-Item -Force $file (Join-Path $dir "$($v[0]).png") }
+        }
+    }
+    foreach ($v in $g.views) {
+        if (Test-Path (Join-Path $dir "$($v[0]).png")) { $made += $v[0]; "shot  $($v[0])" } else { "FAIL  $($v[0]) (no picture)" }
     }
 }
 

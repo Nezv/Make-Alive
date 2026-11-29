@@ -124,6 +124,29 @@ func test_extract_needs_everyone_alive_inside_and_names_who_got_out() -> void:
 	assert_eq(g.mission_view.status, S.WON)
 
 
+func test_extract_first_ends_it_when_one_gets_there_once_the_helicopter_is_down() -> void:
+	var g := await _frozen([_objective("extract", { "zone": "exit", "seconds": 2.0, "who": "first", "heli": 10.0 })])
+	var calls := spy(g)
+	_guest(g)
+	assert_gt(g.rules.heli_left, 0.0, "the helicopter is called as the climb begins")
+	assert_true(g.mission_view.heli, "and every peer counts it in")
+	g.players[1].pos = EXIT
+	g.rules.step(5.0)
+	assert_eq(g.rules.progress, 0.0, "not before it is down")
+	g.rules.step(6.0)
+	g.rules.step(2.5)
+	assert_eq(g.rules.status, S.WON, "the first one up gets everyone out, the guest still below")
+	assert_eq(count(calls, &"on_objective_reached"), 1)
+	assert_eq(calls.filter(func(c: Array) -> bool: return c[0] == &"on_objective_reached")[0][1][1], 1, "named after who got there")
+
+
+func test_map_data_reads_first_as_a_who() -> void:
+	var d := MapData.new({ "name": "t", "zones": [{ "id": "exit", "kind": "extraction", "box": [Vector3.ZERO, Vector3.ONE] }],
+		"objectives": [{ "id": "up", "kind": "extract", "zone": "exit", "who": "first", "heli": 20.0 }] })
+	assert_eq(d.errors, [])
+	assert_eq(d.objectives[0].who, "first")
+
+
 func test_survive_sends_its_waves_one_after_the_other() -> void:
 	var g := await _frozen([_objective("survive", { "waves": [2, 3] })])
 	var calls := spy(g)

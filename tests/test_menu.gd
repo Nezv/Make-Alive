@@ -99,6 +99,25 @@ func test_free_play_and_join_are_still_there() -> void:
 	m.free()
 
 
+func test_a_mission_with_its_own_map_greys_the_modes() -> void:
+	var m := await _menu()
+	m.set_mode("defense")
+	m.pins["hospital"].pressed.emit()
+	for k: String in m.mode_buttons:
+		assert_true((m.mode_buttons[k] as Button).disabled, "the hospital is played its own way: no %s button" % k)
+	assert_true(m.mission_brief.text.contains("points"), "its brief says how it plays (%s)" % m.mission_brief.text)
+	m.pins["mirante"].pressed.emit()
+	assert_false((m.mode_buttons["defense"] as Button).disabled, "the other missions still pick a mode")
+	m.free()
+
+
+func test_the_hospital_plays_on_its_own_map_whatever_the_mode() -> void:
+	var g := await new_game("city", "hospital", false, "defense")
+	assert_true(g.map is HospitalMap, "the menu's hospital is the compact map, never the town")
+	assert_eq(g.mode, "", "and no town mode laid over it")
+	assert_eq(String(g.map.objective_defs[0].id), "board", "its own objectives")
+
+
 func test_a_mission_hosts_the_city_at_its_poi() -> void:
 	var g := await new_game("city", "batalhao")
 	assert_eq(g.mission, "batalhao")

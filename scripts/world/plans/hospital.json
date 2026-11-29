@@ -4,6 +4,50 @@
  "floor_height": 4.0,
  "start": "A",
  "note": "x runs east along the street front (z = 0, the south facade), z north into the block; metres. A 48 x 20 m block, three levels: ground (0), wards (1), roof (2).",
+ "finish": {
+  "style": "hospital_1930",
+  "rooms": {
+   "xray": "hospital_2010",
+   "scan": "hospital_2010"
+  },
+  "street": "street_town",
+  "houses": [
+   "house_render",
+   "house_render",
+   "house_brick"
+  ]
+ },
+ "street": {
+  "crossing": 6
+ },
+ "limits": [
+  {
+   "from": [
+    -28.5,
+    -25
+   ],
+   "to": [
+    -28.5,
+    -15
+   ],
+   "name": "west end of the rue de l'Hôpital"
+  },
+  {
+   "from": [
+    76.5,
+    -25
+   ],
+   "to": [
+    76.5,
+    -15
+   ],
+   "name": "east end of the rue de l'Hôpital"
+  }
+ ],
+ "state": {
+  "power": "failing",
+  "condition": "overrun"
+ },
  "sections": [
   {
    "id": "A",
@@ -11,6 +55,25 @@
    "holds": [
     "medkit on the triage desk",
     "pistol ammo"
+   ],
+   "items": [
+    {
+     "kind": "lootbox",
+     "room": "triage",
+     "at": [
+      11.2,
+      15.5
+     ]
+    },
+    {
+     "kind": "ammo_box",
+     "room": "lobby",
+     "at": [
+      1.0,
+      7.6
+     ],
+     "ammo": "9 mm"
+    }
    ]
   },
   {
@@ -18,6 +81,24 @@
    "name": "Radiologie",
    "holds": [
     "shotgun on the wall"
+   ],
+   "items": [
+    {
+     "kind": "weapon_spot",
+     "room": "waiting",
+     "at": [
+      23.3,
+      15.5
+     ]
+    },
+    {
+     "kind": "lootbox",
+     "room": "xray",
+     "at": [
+      12.8,
+      1.2
+     ]
+    }
    ]
   },
   {
@@ -26,6 +107,17 @@
    "holds": [
     "generator",
     "ammo crate"
+   ],
+   "items": [
+    {
+     "kind": "ammo_crate",
+     "room": "court",
+     "at": [
+      20.0,
+      36.5
+     ],
+     "uses": 6
+    }
    ]
   },
   {
@@ -34,6 +126,24 @@
    "holds": [
     "medkits and pills",
     "rifle in the morgue office"
+   ],
+   "items": [
+    {
+     "kind": "lootbox",
+     "room": "pharmacy",
+     "at": [
+      39.2,
+      6.4
+     ]
+    },
+    {
+     "kind": "weapon_spot",
+     "room": "morgue",
+     "at": [
+      41.3,
+      14.6
+     ]
+    }
    ]
   },
   {
@@ -42,6 +152,24 @@
    "holds": [
     "ammo crate",
     "bandages"
+   ],
+   "items": [
+    {
+     "kind": "weapon_spot",
+     "room": "nurses",
+     "at": [
+      14.7,
+      15.6
+     ]
+    },
+    {
+     "kind": "lootbox",
+     "room": "ward2",
+     "at": [
+      23.3,
+      4.6
+     ]
+    }
    ]
   },
   {
@@ -924,19 +1052,10 @@
   },
   {
    "section": "A",
-   "room": "bay",
+   "room": "shop",
    "at": [
-    -6,
-    -7
-   ],
-   "kind": "door"
-  },
-  {
-   "section": "A",
-   "room": "bay",
-   "at": [
-    48,
-    -7
+    26,
+    -32
    ],
    "kind": "door"
   },

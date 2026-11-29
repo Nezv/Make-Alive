@@ -12,7 +12,8 @@ extends RefCounted
 ##   - `close` (the map's `close_cells`) is told every box of the body's footprint, turned and placed,
 ##     so the map's walkers go round it;
 ##   - an entry with `use` becomes a PropPart: an Interactable whose part a right-click opens.
-## A placement is { name, state, t: Transform3D, open: { part: t }, use, iid, solid }.
+## A placement is { name, state, t: Transform3D, open: { part: t }, use, iid, solid, price, label }
+## (`price` > 0: a door bought with points, S324).
 
 var root := Node3D.new()
 var body := StaticBody3D.new()      ## every fixed copy's collision
@@ -59,7 +60,8 @@ static func _placement(e: Dictionary, t: Transform3D) -> Dictionary:
 	var use: Variant = e.get("use", "")
 	var uses: Array = use if use is Array else ([] if String(use) == "" else [use])
 	return { "name": e.name, "state": e.get("state", ""), "t": t, "open": open,
-		"use": uses, "iid": int(e.get("iid", -1)), "solid": bool(e.get("solid", true)) }
+		"use": uses, "iid": int(e.get("iid", -1)), "solid": bool(e.get("solid", true)),
+		"price": int(e.get("price", 0)), "label": String(e.get("label", "")) }
 
 
 ## A copy every `every` metres along the line, the first half a step in, facing along it.
@@ -159,6 +161,8 @@ func _part(model: PropModel, p: Dictionary) -> void:
 	var it := PropPart.new()
 	it.setup(model.name, p.state, p.use)
 	it.iid = p.iid
+	it.price = int(p.get("price", 0))
+	it.label = String(p.get("label", ""))
 	it.transform = p.t
 	root.add_child(it)
 	interactables.append(it)

@@ -12,6 +12,13 @@ extends RefCounted
 ##   blocks    [{ floor, rect, name, walkable }]  solid things inside a room (a planter to run round)
 ##   spawns    [{ section, room, at: [x, z], kind }]  windows, vents, gates on a room's outer wall
 ##   masses    [{ name, rect, floors, from_floor, style, shop }]  the houses round the map: solid, fronts only
+##   finish    { style, sections: { id: style }, kinds: { kind: style }, rooms: { id: style } }  how its rooms
+##             are finished (BuildStyle, scripts/world/styles/); the most precise wins
+##   state     { power: off | on | failing, condition: intact | abandoned | overrun | wrecked } (Condition)
+##             finish also names `street` (a street style) and `houses` (house styles, one picked per house)
+##   street    { crossing: x }  where the pedestrian crossing is
+##   limits    [{ from: [x, z], to: [x, z] }]  where this map stops: a row of barricades across the way
+##             (the map's own: the same street is open on another map)
 ## `errors` lists what is wrong with the data itself; the rules a good plan keeps (scale, loops,
 ## spawns out of sight of the doors) are the constants below, held by its test.
 
@@ -36,6 +43,10 @@ var links: Array = []
 var blocks: Array = []
 var spawns: Array = []
 var masses: Array = []      ## [{ name, rect, floors, from_floor, style, shop }]: the houses round the map, solid
+var finish := {}            ## which style its rooms wear (BuildStyle.Finish)
+var state := {}             ## { power, condition } it is built in (Condition)
+var street := {}            ## { crossing } the street's details
+var limits: Array = []      ## [{ from, to }] the barricaded lines where the map stops
 var errors: Array = []
 var _by_id := {}
 
@@ -61,6 +72,10 @@ func read(d: Dictionary) -> void:
 	blocks = d.get("blocks", [])
 	spawns = d.get("spawns", [])
 	masses = d.get("masses", [])
+	finish = d.get("finish", {})
+	state = d.get("state", {})
+	street = d.get("street", {})
+	limits = d.get("limits", [])
 	for r: Dictionary in rooms:
 		if _by_id.has(r.id):
 			errors.append("two rooms are called %s" % r.id)

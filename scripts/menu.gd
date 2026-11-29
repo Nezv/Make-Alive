@@ -18,6 +18,8 @@ const RED := Color("c4453a")
 const AMBER := Color("ffcc66")
 const BG := Color("0c0b0b")
 const KINDS := { "EXTRACTION": Color("e8d7c8"), "DEFEND": Color("ff8a5c"), "RUN": Color("ffcc66") }
+const MODE_NOTE := "The mission's own objectives aren't built yet: the mode above sets what you do from its POI."
+const OWN_MAP_NOTE := "Played on its own map with its own objectives: the modes above don't apply."
 ## Ground, building, street, main road, water, green: the dark city, a little red in it.
 const PALETTE := [Color("181515"), Color("2a2424"), Color("5a4848"), Color("6e423d"), Color("1c2a33"), Color("1d1a19")]
 
@@ -72,6 +74,7 @@ var start_button: Button
 var mode := ""                 ## GameModes: how the picked mission is played ("" = free play at its POI)
 var mode_buttons := {}         ## mode id -> Button
 var mode_brief: Label
+var mode_note: Label           ## under Start: what the mode does, or that the mission plays on its own map
 var free_play_button: Button
 var name_edit: LineEdit
 var ip_edit: LineEdit
@@ -191,6 +194,11 @@ func select(id: String) -> void:
 
 func _show_mission() -> void:
 	start_button.disabled = selected == ""
+	var own := Missions.own_map(selected) != ""
+	for k: String in mode_buttons:
+		(mode_buttons[k] as Button).disabled = own
+	if mode_note:
+		mode_note.text = OWN_MAP_NOTE if own else MODE_NOTE
 	if selected == "":
 		mission_kind.text = "NO MISSION PICKED"
 		mission_kind.modulate = Color(1, 1, 1, 0.5)
@@ -324,12 +332,12 @@ func _build_panel() -> void:
 			mission_pressed.emit(selected))
 	WorldSounds.wire_button(start_button)
 	v.add_child(start_button)
-	var note := Label.new()
-	note.text = "The mission's own objectives aren't built yet: the mode above sets what you do from its POI."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD
-	note.add_theme_font_size_override("font_size", 12)
-	note.modulate.a = 0.4
-	v.add_child(note)
+	mode_note = Label.new()
+	mode_note.text = MODE_NOTE
+	mode_note.autowrap_mode = TextServer.AUTOWRAP_WORD
+	mode_note.add_theme_font_size_override("font_size", 12)
+	mode_note.modulate.a = 0.4
+	v.add_child(mode_note)
 	v.add_child(HSeparator.new())
 
 	free_play_button = Button.new()

@@ -269,6 +269,8 @@ const FRIENDLY_FIRE_MULT := 0.5 # share of a bullet's damage a teammate takes (n
 const WAVE_GAP := 15.0          # seconds of calm before a defended wave, unless the wave says otherwise
 const WAVE_PER_PLAYER := 0.35   # each living player beyond the first makes a wave this much bigger
 const LAST_WAVE_TOPUP := 2.0    # seconds between top-ups of the endless last wave while the helicopter comes
+const CLIMB_HELI_ETA := 30.0     # a climb (the hospital, the Mirante): seconds from the start until the helicopter is down at the top
+const CLIMB_BOARD := 5.0         # ...and seconds the first one up stays in the zone to get everyone out
 const CHECKPOINT_CALM := 20.0   # seconds the director sends nobody after a checkpoint is reached
 const NOISE_INVESTIGATE_TIME := 12.0 # seconds a zombie stays interested in a noise it heard
 const NOISE_ARRIVE := 1.5        # metres from the spot at which it stops and stands there
@@ -373,8 +375,57 @@ const PLAN_WINDOW_EVERY := 3.2
 const PLAN_WINDOW_W := 1.3
 const PLAN_WINDOW_H := 1.6
 const PLAN_WINDOW_SILL := 0.95
+# --- Points and bought doors (S324: Points, Game.earn_points / spend_points, PropPart.price) ---
+const POINTS_START := 500         # what every player starts with
+const DOOR_NAV_REACH := 0.75      # a door still to buy closes the cells this far either side of its wall
+const POINTS := { "hit": 10, "kill": 60, "headshot": 40, "limb": 20, "revive": 100 } # a headshot kill: kill + headshot
 const HOSPITAL_BUILD_MS := 8000   # the hospital map must build in less than this
-const HOSPITAL_LIGHTS := 10       # ceiling lights made at most (none cast shadows: the canopy and one street lamp do)
+const HOSPITAL_LIGHTS := 14       # ceiling lights made at most (none cast shadows: the canopy and one street lamp do)
+const HOSPITAL_PROBE_REACH := 60.0 # metres the interior reflection probe sees
+const HOSPITAL_PROBE_INTENSITY := 0.2 # how much its rooms reflect: paint and tiles, not mirrors
+
+# --- How buildings are finished (S326: BuildStyle, WallStack, StairKit, FinishKit, Condition) ---
+const ROOF_EDGE := 0.6            # the strip of slabs along a flat roof's parapets
+const ROOF_PLANT_CLEAR := 0.18    # the roof's plant stands this share of its length clear of its middle (the helipad)
+const ROOF_PLANT_EVERY := 4.5     # metres between the roof's units
+const STREET_CROSSING_W := 3.0    # a pedestrian crossing's bands, along the road
+const SPAWN_CLEAR := 2.5          # nothing placed this close to where zombies come into a room
+const LIMIT_EVERY := 2.0          # metres between the barriers across a map's limit
+const STAIR_RISE_MAX := 0.175     # a step's rise at most: a flight of half a 4 m storey is 12 risers of 16.7 cm
+const STAIR_GOING := 0.30         # a tread's depth, nosing to nosing (2R + G = 63 cm, Blondel)
+const STAIR_GOING_MIN := 0.26     # squeezed to this in a short cage before the landing gets shorter
+const STAIR_LANDING_MIN := 1.4    # the half landing's depth at least
+const STAIR_WELL := 0.6           # the open well between the two flights
+const STAIR_NOSING := 0.025       # how far a tread overhangs the riser under it
+const STAIR_TREAD := 0.04         # a tread slab's thickness (terrazzo, stone)
+const STAIR_WAIST := 0.16         # the flight's slab under the steps, square to its slope
+const STAIR_STRING_H := 0.3       # the strings' height, square to the slope
+const STAIR_RAIL_H := 0.9         # handrail over the nosings
+const STAIR_LANDING_SLAB := 0.25
+const STAIR_BALUSTRADE_BLOCK := 1.8 # the unseen wall along the well, so nobody falls in
+const STAIR_WALL_LINE := 0.09     # a cage wall's skirting runs this far under the nosings, up a flight
+const STAIR_SOFFIT_DROP := 0.45   # what a flight, a landing or a band carries hangs this far under its line
+const FLICKER_MAX := 6            # flickering lamps that get a light of their own
+const SHOT_SETTLE_FRAMES := 4     # frames drawn after --shot-cams moves the camera, before the picture
+const WALL_FIELD_D := 0.004       # paint stands this far off the wall's core (no coplanar faces)
+const WALL_SEGMENT := 0.25        # metres: a wall line is walked in steps this long to find its runs and rooms
+const LAMP_EVERY := 4.0           # metres between ceiling lamps down a room's long side
+const LAMP_REACH := 7.0           # a lit lamp's light reaches this far
+const FLICKER_RATE := 9.0         # flicker changes a second at most
+# What power the building has: the share of its lamps lit, and of those, flickering.
+const BUILD_POWER := {
+	"off": { "lit": 0.0, "flicker": 0.0 },
+	"on": { "lit": 0.93, "flicker": 0.0 },
+	"failing": { "lit": 0.4, "flicker": 0.3 },
+}
+# The state it is in: things lying about per 10 m² of floor, blood stains per 15 m², the share of
+# ceiling tiles down, the chance a wall face has plaster knocked off, the share of lamps hanging.
+const BUILD_CONDITIONS := {
+	"intact": { "clutter": 0.0, "stains": 0.0, "tiles": 0.0, "holes": 0.0, "hanging": 0.0 },
+	"abandoned": { "clutter": 0.25, "stains": 0.0, "tiles": 0.04, "holes": 0.04, "hanging": 0.03 },
+	"overrun": { "clutter": 1.0, "stains": 1.0, "tiles": 0.12, "holes": 0.16, "hanging": 0.12 },
+	"wrecked": { "clutter": 1.6, "stains": 1.4, "tiles": 0.35, "holes": 0.4, "hanging": 0.25 },
+}
 
 # --- Placed elements (S247: map data `props` / `scatter`, scripts/world/prop_placer.gd, prop_part.gd) ---
 const PROP_MULTIMESH_FROM := 3      # this many copies of one element and state (all at rest) share MultiMeshes
@@ -442,10 +493,11 @@ const BUDGET := {
 	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
 	"place_rack": { "meshes": 210, "surfaces": 210, "lights": 0, "shadow_lights": 0, "shapes": 130, "worst_view": 70 }, # PlaceRack.sample(): 45 families + 4 scatter rows; measured 199 / 199 / 119 shapes / 64 in view
 	"city": { "meshes": 9999, "surfaces": 9999, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 9999 }, # free play: the terminal's area (S051), its meshes in AREA_TILE tiles
+	"hospital": { "meshes": 400, "surfaces": 400, "lights": 26, "shadow_lights": 2, "shapes": 650, "worst_view": 135 }, # S326: measured 327 / 327 / 22 lights / 535 shapes / 120 in view (from the street start: the whole front, the street and the houses across)
 	"town": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame
-const PROTOCOL_VERSION := 6   # bump when anything on the wire changes: a client of another build is refused with a message
+const PROTOCOL_VERSION := 7   # bump when anything on the wire changes: a client of another build is refused with a message
 const PACKET_OVERHEAD := 64    # what the RPC itself and the player block's framing take of a snapshot packet
 const INTEREST_NEAR_SHARE := 0.7 # over budget: this share of the packet is the zombies nearest the client, every tick
 const INTEREST_FAR_TICKS := 6  # ...and the rest of them are sent in turn, each at least this often

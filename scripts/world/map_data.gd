@@ -193,8 +193,8 @@ func _read_objectives(dict: Dictionary) -> void:
 		elif zone == "" and ["reach", "hold", "extract"].has(kind):
 			_error("objective '%s' (%s) needs a zone" % [id, kind])
 		var who: String = e.get("who", "any")
-		if who != "any" and who != "all":
-			_error("objective '%s' is for '%s' (any or all)" % [id, who])
+		if not ["any", "all", "first"].has(who):
+			_error("objective '%s' is for '%s' (any, all or first)" % [id, who])
 		var target: int = e.get("target", -1)
 		if kind == "interact" and not iids.has(target):
 			_error("objective '%s' has no thing to interact with (target %d)" % [id, target])

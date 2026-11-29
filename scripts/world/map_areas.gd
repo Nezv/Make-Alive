@@ -41,8 +41,8 @@ const CORRIDOR := {
 
 
 ## The Mirante mission on the city map, climbing up: from the gate at the foot of Morro da Boa
-## Vista, up the road through the forest (a checkpoint at the hairpin), hold the summit until the
-## helicopter comes, then up the lookout tower to board it beside the deck. The places come from
+## Vista, fight up the road through the forest (a checkpoint at the hairpin) and up the lookout
+## tower; the first one on the deck, the helicopter beside it, gets everyone out. The places come from
 ## the built map (its ground heights, its gate and tower: `map.mirante`), so this is a function.
 static func mirante(map: CityMap) -> Dictionary:
 	var gate := Transform3D(Basis(Vector3.UP, map.mirante.gate_yaw), map.mirante.gate)
@@ -81,15 +81,8 @@ static func mirante(map: CityMap) -> Dictionary:
 		# Hanging level with the deck off its east side, the open door towards it.
 		"heli": { "at": deck + Vector3(MiranteSet.TOWER_HALF + 4.0, 1.0, 0), "yaw": 0.0, "floor": deck.y },
 		"objectives": [
-			{ "id": "hairpin", "kind": "reach", "zone": "hairpin", "text": "Climb the road to the hairpin" },
-			{ "id": "summit", "kind": "reach", "zone": "summit", "text": "Reach the Mirante at the top" },
-			{ "id": "hold", "kind": "survive", "zone": "summit", "text": "Hold the summit until the helicopter comes", "heli": 60.0,
-				"waves": [
-					{ "size": 8, "types": { "walker": 0.6, "runner": 0.3, "leaper": 0.1 }, "closets": ["road_below"] },
-					{ "size": 12, "gap": 12.0, "types": { "walker": 0.5, "runner": 0.35, "leaper": 0.15 } },
-					{ "size": 16, "gap": 12.0, "types": { "walker": 0.4, "runner": 0.4, "leaper": 0.2 } },
-				] },
-			{ "id": "board", "kind": "extract", "zone": "deck", "seconds": 5.0, "text": "Up the tower: board the helicopter" },
+			{ "id": "board", "kind": "extract", "zone": "deck", "who": "first", "heli": Config.CLIMB_HELI_ETA, "seconds": Config.CLIMB_BOARD,
+				"text": "Fight up the hill and the tower: the helicopter is waiting at the deck" },
 		],
 	}
 

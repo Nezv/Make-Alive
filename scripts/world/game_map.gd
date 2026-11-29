@@ -40,10 +40,10 @@ static func create(map_name: String, mission_ := "", mode := "") -> GameMap:
 		"town": return CityMap.new()
 		"hospital": return HospitalMap.new()
 		"city":
+			if Missions.own_map(mission_) != "": # a compact map (S325): the hospital; the other four are still areas of the town
+				return create(Missions.own_map(mission_), mission_)
 			if mode != "":
 				return CityMap.new()
-			if mission_ == "hospital": # the first compact map (S325); the other four are still areas of the town
-				return HospitalMap.new()
 			return CityMap.new(true, PackedVector2Array(), mission_ if CityData.AREAS.has(mission_) else "terminal")
 	return null
 
@@ -55,6 +55,16 @@ func player_spawn() -> Vector3:
 ## A map whose data depends on the mission reads it here (the city: the Mirante's objectives).
 func _mission_changed() -> void:
 	pass
+
+
+## A door with a price was bought (S324, host): a sectioned map opens the way and wakes what is behind it.
+func door_bought(_door: PropPart) -> void:
+	pass
+
+
+## May zombies come out of this closet now? (A sectioned map: only in sections already opened.)
+func closet_awake(_closet: Dictionary) -> bool:
+	return true
 
 
 ## Read this map's data dictionary (see map_data.gd for the format).
