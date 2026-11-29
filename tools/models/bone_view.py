@@ -56,11 +56,16 @@ def fitted_skeleton(outfit, sex):
     return _FIT[(outfit, sex)]
 
 
+PLAIN = False       # --plain: the model as it is, opaque, no skeleton behind it, no highlight
+
+
 def view(outfit, sex, bite_name, eye, target, size, focal):
     k = K.NAMES.index(bite_name)
     arr, rep, _ = K.make(outfit, sex, k)
     P, T = arr["P"], arr["T"]
     cols = K.colours(arr, outfit)
+    if PLAIN:
+        return sk.render(P, T, cols, eye, target, size=size, focal=focal)
     kinds = np.array([kd in ("bone", "marrow") for kd in arr["kind"]])
     # the whole skeleton, every bone, pale, shrunk the way the bites shrink it to sit inside the cloth
     SP, ST = fitted_skeleton(outfit, sex)
@@ -86,7 +91,32 @@ def view(outfit, sex, bite_name, eye, target, size, focal):
     return out.astype(np.uint8)
 
 
+def all_close(sex="m"):
+    """The straight-on close view of every bite of every outfit: one sheet per outfit (5 x 2)."""
+    import outfits as O
+    from PIL import ImageDraw
+    for outfit in O.NAMES:
+        pics = []
+        for k, spec in enumerate(K.BITES):
+            arr, rep, _ = K.make(outfit, sex, k)
+            c = rep["centre"]
+            to = np.asarray(spec["to"], dtype=np.float64)
+            to /= np.linalg.norm(to)
+            pic = view(outfit, sex, spec["name"], c - to * 0.95, c, (400, 400), 3.0)
+            im = Image.fromarray(pic)
+            ImageDraw.Draw(im).text((8, 8), f"{outfit} {sex} {spec['name']}", fill=(255, 255, 255))
+            pics.append(np.array(im))
+            print(outfit, sex, spec["name"], flush=True)
+        path = os.path.join(B.SHOTS, f"bone_view_{outfit}_{sex}_{'plain' if PLAIN else 'all'}.png")
+        sk.sheet([pics[:5], pics[5:]], path)
+        print("wrote", path, flush=True)
+
+
 def main():
+    global PLAIN
+    PLAIN = "--plain" in sys.argv
+    if "--all" in sys.argv:
+        return all_close("f" if "--f" in sys.argv else "m")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     bite = args[0] if args else "chest"
     outfit = args[1] if len(args) > 1 else "nurse"
@@ -96,12 +126,19 @@ def main():
     c = rep["centre"]
     to = np.asarray(K.BITES[k]["to"], dtype=np.float64)
     to /= np.linalg.norm(to)
-    side = np.cross(to, [0.0, 1.0, 0.0])
+    out = -to                                     # the way the wound faces
+    flat = np.array([out[0], 0.0, out[2]])
+    flat /= np.linalg.norm(flat)
+
+    def turned(deg):                               # that direction swung round the body by `deg`
+        r = np.radians(deg)
+        return np.array([flat[0] * np.cos(r) + flat[2] * np.sin(r), 0.0, -flat[0] * np.sin(r) + flat[2] * np.cos(r)])
+    body = np.array([0.0, 0.95, 0.0])
     views = [
-        ((0.0, 1.0, -3.4), (0.0, 0.95, 0.0), (420, 680), 2.1),
-        (c - to * 0.95, c, (460, 460), 3.0),
-        (c - to * 0.9 + side * 0.55, c, (460, 460), 3.0),
-        (c + side * 1.0 + np.array([0.0, 0.1, 0.0]) - to * 0.15, c, (460, 460), 3.0),
+        (body + flat * 3.4, body, (420, 680), 2.1),
+        (c + out * 0.95, c, (460, 460), 3.0),
+        (c + turned(40) * 0.95, c, (460, 460), 3.0),
+        (c + turned(85) * 0.95, c, (460, 460), 3.0),
     ]
     pics = [view(outfit, sex, bite, e, t, s, f) for e, t, s, f in views]
     path = os.path.join(B.SHOTS, f"bone_view_{outfit}_{sex}_{bite}.png")

@@ -24,8 +24,11 @@ const POIS := {
 		"lot": [Vector2(1013, 488), Vector2(1057, 488), Vector2(1057, 520), Vector2(1013, 520)] },
 	"prefeitura": { "name": "PREFEITURA DE JOINVILLE", "at": Vector2(1200, 215), "gate": Vector2(1159, 214),
 		"lot": [Vector2(1174, 195), Vector2(1226, 195), Vector2(1226, 235), Vector2(1174, 235)] },
-	"batalhao": { "name": "62º BATALHÃO DE INFANTARIA", "at": Vector2(665, 840), "gate": Vector2(674.5, 753),
-		"lot": [Vector2(578, 795), Vector2(640, 765), Vector2(775, 880), Vector2(745, 900), Vector2(620, 892), Vector2(568, 842)] },
+	# The compound faces rue Jules-Ferry (north-east); its gate is on the street opposite the way
+	# through the front block, `at` the middle of the parade ground (BatalhaoSet's frame).
+	"batalhao": { "name": "62º BATALHÃO DE INFANTARIA", "at": Vector2(699.0, 840.4), "gate": Vector2(730.9, 810.6),
+		"lot": [Vector2(568, 842), Vector2(578, 795), Vector2(640, 765), Vector2(692.9, 773.1), Vector2(764.2, 849.6),
+			Vector2(775, 880), Vector2(745, 900), Vector2(688.3, 920.3), Vector2(620, 892)] },
 	# On the 230 m summit of Morro da Boa Vista, where the road ends. joinville.png shows only the tip
 	# of the hill under its zoom buttons; this and the road up come from joinville_topography.png.
 	"mirante": { "name": "MIRANTE DE JOINVILLE", "at": Vector2(1866, 45), "gate": Vector2(1848, 43),
@@ -42,9 +45,11 @@ const POIS := {
 const AREAS := {
 	# Rectangles with each side slid to cross as little open ground as it can (fewest barricades).
 	"hospital": [Vector2(642, 300), Vector2(854, 300), Vector2(854, 502), Vector2(642, 502)],
-	"terminal": [Vector2(897, 391), Vector2(1141, 391), Vector2(1141, 605), Vector2(897, 605)],
+	# The terminal's RUN goes north-east across the centre to the Prefeitura: both and the way between.
+	"terminal": [Vector2(897, 391), Vector2(1075, 300), Vector2(1075, 107), Vector2(1301, 107), Vector2(1301, 315),
+		Vector2(1141, 420), Vector2(1141, 605), Vector2(897, 605)],
 	"prefeitura": [Vector2(1075, 107), Vector2(1301, 107), Vector2(1301, 315), Vector2(1075, 315)],
-	"batalhao": [Vector2(534, 703), Vector2(787, 703), Vector2(787, 916), Vector2(534, 916)],
+	"batalhao": [Vector2(534, 703), Vector2(787, 703), Vector2(787, 940), Vector2(534, 940)],
 	# The road up Morro da Boa Vista from just below its gate to the summit, and the clearing there.
 	"mirante": [Vector2(1380, 165), Vector2(1500, 190), Vector2(1585, 225), Vector2(1640, 250), Vector2(1660, 180),
 		Vector2(1640, 40), Vector2(1660, 0), Vector2(1750, -50), Vector2(1800, -120), Vector2(1840, -115),

@@ -1,0 +1,40 @@
+{
+ "name": "reception_counter",
+ "family": "office",
+ "size": [
+  2.46,
+  1.7800000000000002,
+  0.8500000000000001
+ ],
+ "min": [
+  -1.23,
+  0.0,
+  -0.4700000000000001
+ ],
+ "states": [
+  "clean",
+  "abandoned",
+  "damaged",
+  "burnt"
+ ],
+ "parts": {
+  "body": {
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "tris": [
+  266,
+  178,
+  84
+ ],
+ "emission": true,
+ "close": [
+  0.6,
+  1.0,
+  -0.4
+ ]
+}

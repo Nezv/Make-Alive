@@ -1,0 +1,40 @@
+{
+ "name": "tomb_column",
+ "family": "cemetery",
+ "size": [
+  1.1,
+  2.1482322064044097,
+  1.1
+ ],
+ "min": [
+  -0.55,
+  0.0,
+  -0.55
+ ],
+ "states": [
+  "clean",
+  "abandoned",
+  "damaged",
+  "burnt"
+ ],
+ "parts": {
+  "body": {
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "tris": [
+  512,
+  298,
+  104
+ ],
+ "emission": false,
+ "close": [
+  0.0,
+  1.6,
+  -0.3
+ ]
+}

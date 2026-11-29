@@ -202,6 +202,10 @@ func test_a_mission_starts_players_at_its_poi() -> void:
 			assert_lt(m.player_spawn().distance_to(m.hospital.door), 25.0, "the Hospital mission starts at its doors")
 		elif id == "prefeitura": # behind the sandbags at the door (test_mission_prefeitura.gd)
 			assert_lt(m.player_spawn().distance_to(m.prefeitura.door), 12.0, "the Prefeitura mission starts at its door")
+		elif id == "batalhao": # inside the gate, on the drive (test_mission_batalhao.gd)
+			assert_lt(m.player_spawn().distance_to(m.batalhao.gate), 12.0, "the Batalhão mission starts at its gate")
+		elif id == "terminal": # on the middle platform under the roof (test_mission_terminal.gd)
+			assert_lt(m.player_spawn().distance_to(m.terminal.platform), 12.0, "the Terminal mission starts on the platform")
 		else:
 			assert_lt(m.player_spawn().distance_to(m.poi_pos(id)), 3.0, "%s mission starts at %s" % [id, id])
 		assert_false(m.nav.is_blocked(m.player_spawn()))
@@ -213,6 +217,11 @@ func test_game_passes_the_mission_to_the_map() -> void:
 	var g := await new_game("city", "mirante")
 	assert_eq(g.map.mission, "mirante")
 	assert_lt(g.local_player.global_position.distance_to(g.map.player_spawn()), 4.0, "player starts at the Mirante mission's start")
+	# a city is gigabytes: once its game is gone nothing may keep it alive (CityBlocks held it in a cycle)
+	var ref: WeakRef = weakref(g.map)
+	cleanup()
+	await frames(2)
+	assert_true(ref.get_ref() == null, "the city map is freed with its game")
 
 
 func test_it_stays_cheap_to_draw() -> void:
