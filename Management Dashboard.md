@@ -3225,9 +3225,12 @@ A run without a script: loot to search, hordes by day and night, buildings that 
 ### [ ] 3.1.1 · Loot and rarity
 > id: S106 | needs: S012, S014 | size: M | tags: #loot | test: `tests/test_loot.gd`
 
-- [ ] 3.1.1.1 · Loot tables in `Config` by container kind and place: lootbox, locker, ammo crate, medical cabinet, car boot, corpse
+- [x] 3.1.1.1 · Loot tables in `Config` by container kind and place: lootbox, locker, ammo crate, medical cabinet, car boot, corpse
+  - `Config.LOOT_TABLES` (rolls, weighted items with counts and a rarity, calibres for "ammo"), `scripts/loot.gd` (`Loot.roll`), `tests/test_loot.gd`; a map's lootbox rolls on its `kind` unless its data fixes `loot`; a box gives what fits and keeps the rest
 - [ ] 3.1.1.2 · Rarity tiers with a colour and a glow on the pickup #perf #vfx
-- [ ] 3.1.1.3 · Per-mission seeded rolls so every peer and every retry with the same seed agrees #net
+  - Tiers and colours in `Config.LOOT_RARITY` (`Loot.Rarity`); an open lootbox's light takes the best one's colour. Left: the glow on pickups lying loose
+- [x] 3.1.1.3 · Per-mission seeded rolls so every peer and every retry with the same seed agrees #net
+  - `Loot.seed_for(map, iid)`: every peer rolls the same box; the state carries only `opened` and how many things are left
 - [ ] 3.1.1.4 · Lootbox opening: lid springs, light spills out, items rise and settle #sound
 - [ ] 3.1.1.5 · Searching takes time for big containers, with a progress ring #ui
 - [ ] 3.1.1.6 · Placement rule: good loot is off the main route
