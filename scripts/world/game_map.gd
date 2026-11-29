@@ -6,7 +6,9 @@ extends RefCounted
 ## Everything a map builds must be identical on every peer: fixed positions, fixed interactable
 ## ids, and only its own seeded RandomNumberGenerator (never randf) for scattered detail.
 
-const NAMES := ["corridor", "city"]
+## "city" is a mission's own area of the town (S051: CityData.AREAS, the mission's or free play's),
+## "town" the whole of it (for tools and pictures, never a mission).
+const NAMES := ["corridor", "city", "town"]
 
 var name := ""
 var root: Node3D             ## all geometry, lights and interactables
@@ -28,10 +30,11 @@ var spawns: Array = []       ## data.spawns: [{ at, yaw }], one per player slot
 var objective_defs: Array = [] ## data.objectives, in order
 
 
-static func create(map_name: String) -> GameMap:
+static func create(map_name: String, mission_id := "") -> GameMap:
 	match map_name:
 		"corridor": return CorridorGameMap.new()
-		"city": return CityMap.new()
+		"city": return CityMap.new(true, PackedVector2Array(), CityData.area_id(mission_id))
+		"town": return CityMap.new()
 	return null
 
 

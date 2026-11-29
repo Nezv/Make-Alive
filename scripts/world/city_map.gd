@@ -61,7 +61,11 @@ var blocks: CityBlocks              ## the îlots and their houses
 var street_kind := PackedByteArray() ## per cell: 0, 1 a street, 2 a main street (what a house fronts)
 var _full := true
 var streets: StreetNet                ## the street plan: graph, junctions, surfaces
-var detail_area := PackedVector2Array() ## (x, z) polygon: only streets in it are built (empty: all)
+var detail_area := PackedVector2Array() ## (x, z) polygon: only streets and îlots touching it are built in detail (empty: all)
+var area := ""                        ## the mission area this map is (CityData.AREAS), "" the whole town
+var frame := PackedVector2Array()     ## the whole town's edge (CityData.FRAME): the grid and the plan cover it
+var reach := Rect2i()                 ## the cells built at all (ground, trees, colliders): the area and a margin round it
+var edge_gaps: Array = []             ## where open ground crosses the area's edge: [{ a, b, kind }] (x, z), each barricaded
 var street_triangles := 0
 var grid := PackedByteArray()        ## one cell type per cell, row by row from the north-west
 var gw := 0
@@ -70,6 +74,7 @@ var lo := Vector2.ZERO               ## (x, z) of the grid's north-west corner
 var cell := Config.CITY_CELL
 var boundary := PackedVector2Array() ## the map's edge, (x, z) in metres
 var building_count := 0
+var build_ms := {}                    ## milliseconds each step of the build took (_step)
 var landmarks := {}
 var prop_counts := {}               ## set piece props by kind
 var hospital := {}                   ## the Hospital's lot frame (-Z to Rua Blumenau), door, yard, stair frame, climb (world points), pad
@@ -85,6 +90,7 @@ var heights := PackedFloat32Array()  ## ground height at every cell corner, (gw 
 var _raised := PackedByteArray()     # 1 where any corner of the cell is above 0
 var _floors := PackedByteArray()     # storeys of the building on each BLOCK cell (for the plan)
 var _b := MeshKit.Builder.new()      # buildings, walls, POIs
+var _props := _b                     # what lies about in the streets: its own tiles faded out at range in an area
 var _g := MeshKit.Builder.new()      # ground and paint
 var _trees := MeshKit.Builder.new()
 var _glow := MeshKit.Builder.new()   # lit windows and lamps
@@ -97,7 +103,11 @@ var _rng := RandomNumberGenerator.new()
 
 ## `full` false lays the city out (grid, building heights, POI footprints) without the ground,
 ## trees, navigation or any node but the empty root: enough for a picture of it.
-func _init(full := true, detail := PackedVector2Array()) -> void:
+## `area_id` (S051) makes the map one mission's area: the whole town is laid out the same (the grid,
+## the heights and the îlots, so the sky's backdrop and every peer agree), but only the area is built
+## and walked: its streets and îlots in detail, its POI, its edge closed by barricades
+## (`_area_edge`), the rest of the town silhouettes on bare ground.
+func _init(full := true, detail := PackedVector2Array(), area_id := "") -> void:
 	name = "city"
 	outdoor = true
 	all_weapons = true
@@ -109,30 +119,52 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 	_body.collision_mask = 0
 	root.add_child(_body)
 
+	area = area_id
+	if area != "": # one mesh per tile, culled on its own; small props fade out past AREA_PROP_RANGE
+		_b.tile = Config.AREA_TILE
+		_props = MeshKit.Builder.new()
+		_props.tile = Config.AREA_TILE
 	detail_area = detail
+	if area != "" and detail.is_empty():
+		detail_area = Geometry2D.offset_polygon(CityData.area(area), Config.AREA_DETAIL_MARGIN)[0]
+	if area != "": # past the detail, the town's silhouettes are one mesh
+		var box := Rect2(detail_area[0], Vector2.ZERO)
+		for p in detail_area:
+			box = box.expand(p)
+		_b.tile_area = box.grow(Config.AREA_TILE)
+		_props.tile_area = _b.tile_area
 	_full = full
-	streets = StreetNet.new(CityData.STREETS)
-	_edge()
-	_layout()
-	_hill()
-	_buildings()
-	_pois()
+	_step("streets", func() -> void: streets = StreetNet.new(CityData.STREETS))
+	_step("edge", _edge)
+	_step("layout", _layout)
+	_step("hill", _hill)
+	_step("buildings", _buildings)
+	_step("pois", _pois)
 	if not full:
 		return
-	_scenery()
-	_hill_road()
-	RoadScatter.hill_road(self)
-	RoadScatter.streets(self)
-	_navigation()
-	_ground()
-	_hill_ground()
-	_street_surfaces()
-	_street_dressing()
-	_forest()
-	_edge_wall()
+	_step("scenery", _scenery)
+	_step("hill_road", _hill_road)
+	_step("road_scatter", func() -> void:
+		RoadScatter.hill_road(self)
+		RoadScatter.streets(self))
+	_step("navigation", _navigation)
+	_step("ground", _ground)
+	_step("hill_ground", _hill_ground)
+	_step("street_surfaces", _street_surfaces)
+	_step("street_dressing", _street_dressing)
+	_step("forest", _forest)
+	_step("edge_wall", _edge_wall if area == "" else _area_edge)
 
 	root.add_child(_g.instance(null, false))
-	root.add_child(_b.instance(null, false))
+	if area == "":
+		root.add_child(_b.instance(null, false))
+	else:
+		var tiles := _b.instance_tiled(null, false)
+		tiles.name = "Buildings"
+		root.add_child(tiles)
+		var small := _props.instance_tiled(null, false, Config.AREA_PROP_RANGE)
+		small.name = "Props"
+		root.add_child(small)
 	root.add_child(_trees.instance(null, false))
 	root.add_child(_glow.instance(MeshKit.emissive(Color("ffd9a0"), 2.5), false))
 	if not blocks.open_houses.is_empty():
@@ -142,6 +174,13 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 		houses = HouseStreamer.new(self, shells.material_override)
 		root.add_child(houses)
 	root.add_child(_red.instance(MeshKit.emissive(Color("ff2a1a"), 3.0), false))
+
+
+## Runs one step of the build and keeps how long it took (`build_ms`).
+func _step(label: String, step: Callable) -> void:
+	var t := Time.get_ticks_usec()
+	step.call()
+	build_ms[label] = (Time.get_ticks_usec() - t) / 1000.0
 
 
 # --- GameMap ------------------------------------------------------------------------
@@ -245,6 +284,11 @@ func contains(p: Vector3) -> bool:
 	return Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), boundary)
 
 
+## Is `p` in this map's mission area (always, for the whole town)?
+func in_area(p: Vector3) -> bool:
+	return area == "" or contains(p)
+
+
 func area_km2() -> float:
 	return _poly_area(boundary) / 1.0e6
 
@@ -278,11 +322,12 @@ static func _poly_area(poly: PackedVector2Array) -> float:
 
 
 func _edge() -> void:
-	boundary = edge_polygon()
+	frame = edge_polygon()
+	boundary = frame if area == "" else CityData.area(area)
 
-	var hi := boundary[0]
-	lo = boundary[0]
-	for p in boundary:
+	var hi := frame[0]
+	lo = frame[0]
+	for p in frame:
 		lo = lo.min(p)
 		hi = hi.max(p)
 	lo = (lo / cell).floor() * cell - Vector2(cell, cell)
@@ -291,6 +336,15 @@ func _edge() -> void:
 	grid.resize(gw * gh)
 	_floors.resize(gw * gh)
 	street_kind.resize(gw * gh)
+	reach = Rect2i(0, 0, gw, gh)
+	if area != "":
+		var box := Rect2(boundary[0], Vector2.ZERO)
+		for p in boundary:
+			box = box.expand(p)
+		box = box.grow(Config.AREA_GROUND_MARGIN)
+		var c0 := Vector2i(((box.position - lo) / cell).floor())
+		var c1 := Vector2i(((box.end - lo) / cell).ceil())
+		reach = Rect2i(c0, c1 - c0).intersection(reach)
 
 
 func _mask(types: Array) -> int:
@@ -357,7 +411,7 @@ func _stamp(line: PackedVector2Array, width: float, type: int, over: int, kind :
 
 func _layout() -> void:
 	var inside := _mask([BLOCK, STREET, WATER, FOREST, PARK, LOT, SQUARE])
-	_fill(boundary, BLOCK, _mask([OUT]))
+	_fill(frame, BLOCK, _mask([OUT]))
 	_fill(_plan(CityData.FOREST), FOREST, _mask([BLOCK]))
 	for park: Array in CityData.PARKS:
 		_fill(_plan(park), PARK, _mask([BLOCK]))
@@ -460,8 +514,8 @@ func _hill_ground() -> void:
 	var c1 := -1
 	var r0 := gh
 	var r1 := -1
-	for r in gh:
-		for c in gw:
+	for r in range(reach.position.y, reach.end.y):
+		for c in range(reach.position.x, reach.end.x):
 			if _raised[r * gw + c] == 1:
 				c0 = mini(c0, c)
 				c1 = maxi(c1, c)
@@ -634,13 +688,12 @@ func _lamp(pos: Vector3, energy := 3.0, reach := 34.0, color := Color("ffd9a0"))
 # its `at` point and the driveway to its gate clear.
 
 func _pois() -> void:
-	_hospital(poi_pos("hospital"))
-	_terminal(poi_pos("terminal"))
-	_prefeitura(poi_pos("prefeitura"))
-	_batalhao(poi_pos("batalhao"))
-	_mirante(poi_pos("mirante"))
+	var build := {"hospital": _hospital, "terminal": _terminal, "prefeitura": _prefeitura, "batalhao": _batalhao, "mirante": _mirante}
 	for id: String in CityData.POIS:
 		landmarks[id] = poi_pos(id)
+		if not in_area(poi_pos(id)): # another mission's place: only its spot in the plan
+			continue
+		(build[id] as Callable).call(poi_pos(id))
 		_lamp(poi_pos(id) + Vector3(0, 6, 0))
 
 
@@ -923,7 +976,7 @@ func _put_free(colliders: Array, t: Transform3D) -> void:
 ## the bends, and the gate itself where the road enters the forest. It all follows hill_line,
 ## the smoothed road (_smooth_hill_road), which _hill has already levelled into the hillside.
 func _hill_road() -> void:
-	if hill_line.size() < 2:
+	if hill_line.size() < 2 or (area != "" and area != "mirante"):
 		return
 	var width := hill_width
 	var forest := _plan(CityData.FOREST)
@@ -1268,11 +1321,11 @@ func _right(line: PackedVector2Array, d: float) -> Vector2:
 func _scenery() -> void:
 	var kit := Scenery.new(root, _body, _rng)
 	kit.blocker = _block_cells
-	kit.place(CityData.to_world(Vector2(950, 570)), 20).crash_site()
-	kit.place(CityData.to_world(Vector2(978, 566)), 0).triage_camp()
-	kit.place(CityData.to_world(Vector2(1110, 510)), 90).motor_pool()
-	kit.place(CityData.to_world(Vector2(700, 385)), 90).checkpoint()
-	kit.place(CityData.to_world(Vector2(960, 525)), -3).street_wrecks()
+	for piece: Array in [[Vector2(950, 570), 20, "crash_site"], [Vector2(978, 566), 0, "triage_camp"],
+			[Vector2(1110, 510), 90, "motor_pool"], [Vector2(700, 385), 90, "checkpoint"], [Vector2(960, 525), -3, "street_wrecks"]]:
+		var at := CityData.to_world(piece[0])
+		if in_area(at): # each a few dozen metres across: whole or not at all
+			kit.place(at, piece[1]).call(piece[2])
 	kit.finish()
 	spots = kit.spots
 	interactables.append_array(kit.spots)
@@ -1298,15 +1351,21 @@ func _navigation() -> void:
 	for i in grid.size():
 		var t := grid[i]
 		nav.solid[i] = 0 if (t == STREET or t == PARK or t == LOT or t == SQUARE) else 1
+	if area != "": # past the area's edge nobody walks
+		for r in gh:
+			for c in gw:
+				if nav.solid[r * gw + c] == 0 and not (reach.has_point(Vector2i(c, r))
+						and Geometry2D.is_point_in_polygon(lo + Vector2(c + 0.5, r + 0.5) * cell, boundary)):
+					nav.solid[r * gw + c] = 1
 	nav.finish()
 
 
 ## Call `each.call(row, first column, columns, type)` for every run of same-type cells in a row.
 func _runs(each: Callable) -> void:
-	for r in gh:
-		var start := 0
-		for c in range(1, gw + 1):
-			if c == gw or grid[r * gw + c] != grid[r * gw + start]:
+	for r in range(reach.position.y, reach.end.y):
+		var start := reach.position.x
+		for c in range(start + 1, reach.end.x + 1):
+			if c == reach.end.x or grid[r * gw + c] != grid[r * gw + start]:
 				each.call(r, start, c - start, grid[r * gw + start])
 				start = c
 
@@ -1325,8 +1384,8 @@ func _ground() -> void:
 			_ground_run(r, start, k - start, t, _raised[r * gw + start] == 1)
 			start = k)
 	# A parapet wherever the river meets ground you can stand on
-	for r in gh:
-		for c in gw:
+	for r in range(reach.position.y, reach.end.y):
+		for c in range(reach.position.x, reach.end.x):
 			if grid[r * gw + c] != WATER:
 				continue
 			var at := Vector3(lo.x + (c + 0.5) * cell, 0.5, lo.y + (r + 0.5) * cell)
@@ -1358,6 +1417,11 @@ func _ground_run(r: int, c: int, n: int, t: int, raised: bool) -> void:
 
 func _in_detail(p: Vector2) -> bool:
 	return detail_area.is_empty() or Geometry2D.is_point_in_polygon(p, detail_area)
+
+
+## Does an outline (x, z) reach into the detail area at all?
+func touches_detail(outline: PackedVector2Array) -> bool:
+	return detail_area.is_empty() or not Geometry2D.intersect_polygons(outline, detail_area).is_empty()
 
 
 func _on_ground(p: Vector2, lift: float) -> Vector3:
@@ -1429,8 +1493,8 @@ func _street_dressing() -> void:
 ## Trees on the hill: real ones (Vegetation) along the road so it runs between trunks and
 ## fronds, a thick wall of canopy boxes just behind them, thinner further in.
 func _forest() -> void:
-	for r in gh:
-		for c in gw:
+	for r in range(reach.position.y, reach.end.y):
+		for c in range(reach.position.x, reach.end.x):
 			if grid[r * gw + c] != FOREST:
 				continue
 			var roadside := _open(c - 1, r) or _open(c + 1, r) or _open(c, r - 1) or _open(c, r + 1)
@@ -1448,6 +1512,14 @@ func _forest() -> void:
 				continue
 			var second := _open(c - 2, r) or _open(c + 2, r) or _open(c, r - 2) or _open(c, r + 2)
 			if _rng.randf() > (0.7 if second else 0.08):
+				continue
+			if area != "" and not _in_detail(lo + Vector2(c + 0.5, r + 0.5) * cell):
+				# Past a mission area's edge: a plainer crown, seen only from afar.
+				var fw := _rng.randf_range(4.0, 7.0)
+				var fh := _rng.randf_range(8.0, 15.0)
+				var fat := Vector3(lo.x + (c + 0.5) * cell, 0.0, lo.y + (r + 0.5) * cell)
+				fat.y = ground_y(fat) + fh * 0.5 - 0.6
+				_trees.blob(Vector3(fw * 0.6, fh * 0.5, fw * 0.6), fat, Vegetation.leaf(LEAVES[(r * gw + c) % LEAVES.size()]), r * gw + c, 0.25, 3, 5)
 				continue
 			var w := _rng.randf_range(3.5, 6.5)
 			var h := _rng.randf_range(7.0, 15.0)
@@ -1489,6 +1561,119 @@ func _edge_wall() -> void:
 			var size := Vector3(p.distance_to(q) + 0.5, h, 0.5)
 			_b.box(size, mid, Props.CONCRETE_DARK, basis)
 			_collide(mid, size, basis)
+
+
+## The edge of a mission area (S051). Where it runs through an îlot nobody can get there, so
+## nothing is built; where open ground crosses it (a street, a square, a lawn, a lot) the gap is
+## closed by something that would close it in a town given up: a bus slewed across the road, a
+## pile-up of burnt cars, the army's fence and baskets, concrete blocks and wire; over a lawn or a
+## square a fence. Each gap is also one solid box along the line, so nothing slips between the
+## props. The river and the forest are closed already. `edge_gaps` keeps what was put where.
+func _area_edge() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["area_edge", area])
+	for i in boundary.size():
+		var a := boundary[i]
+		var b := boundary[(i + 1) % boundary.size()]
+		var length := a.distance_to(b)
+		var dir := (b - a) / length
+		var n := ceili(length / Config.AREA_EDGE_STEP)
+		var start := -1
+		var kind := STREET
+		for k in n + 1:
+			var p := a + dir * minf(k * Config.AREA_EDGE_STEP, length)
+			var t := type_at(Vector3(p.x, 0, p.y))
+			var open := t == STREET or t == SQUARE or t == PARK or t == LOT
+			if open and start < 0:
+				start = k
+				kind = t
+			elif open and t == STREET:
+				kind = STREET # a street anywhere in the gap: it is barricaded as a street
+			if start >= 0 and (not open or k == n):
+				var s0 := maxf(0.0, (start - 0.5) * Config.AREA_EDGE_STEP - Config.AREA_EDGE_OVERLAP)
+				var s1 := minf(length, ((k if not open else k + 1) - 0.5) * Config.AREA_EDGE_STEP + Config.AREA_EDGE_OVERLAP)
+				_close_gap(a + dir * s0, a + dir * s1, kind, rng)
+				start = -1
+
+
+## One gap in the area's edge from `a` to `b` (x, z), closed by props chosen for what is open there.
+func _close_gap(a: Vector2, b: Vector2, kind: int, rng: RandomNumberGenerator) -> void:
+	var width := a.distance_to(b)
+	var along := (b - a) / maxf(width, 0.001)
+	var mid := (a + b) * 0.5
+	var y := minf(ground_y(Vector3(a.x, 0, a.y)), ground_y(Vector3(b.x, 0, b.y)))
+	# Local X runs along the gap, local Z across it (out of the area: the inside is -Z).
+	var inside := (_area_centre() - mid).normalized()
+	var x_axis := Vector3(along.x, 0, along.y)
+	var z_axis := Vector3(-inside.x, 0, -inside.y)
+	if x_axis.cross(Vector3.UP).dot(z_axis) < 0.0:
+		x_axis = -x_axis
+		along = -along
+		var swap := a
+		a = b
+		b = swap
+	var frame_t := Transform3D(Basis(x_axis, Vector3.UP, z_axis), Vector3(mid.x, y, mid.y))
+	var style := "fence"
+	if kind == STREET:
+		style = ["bus", "pileup", "military", "blocks"][rng.randi() % 4] if width >= Config.AREA_BUS_GAP else ["pileup", "blocks"][rng.randi() % 2]
+	edge_gaps.append({ "a": a, "b": b, "kind": style, "width": width })
+	# Along local X from -width/2 to +width/2: each piece's own transform.
+	var at := func(x: float, z := 0.0, yaw := 0.0) -> Transform3D:
+		var p := frame_t * Vector3(x, 0, z)
+		p.y = ground_y(p)
+		return Transform3D(frame_t.basis * Basis(Vector3.UP, yaw), p)
+	var half := width * 0.5
+	match style:
+		"bus": # slewed across the road, a car or two jammed against each end
+			var bus_t: Transform3D = at.call(0.0, 0.0, PI * 0.5 + rng.randf_range(-0.12, 0.12))
+			_put(Props.bus(_b, bus_t), bus_t)
+			var x := 6.2
+			while x < half + 1.0:
+				for side in [-1.0, 1.0]:
+					var t: Transform3D = at.call(side * x, rng.randf_range(-0.6, 0.6), PI * 0.5 + rng.randf_range(-0.5, 0.5))
+					_put(Props.car(_b, t, RoadProps.PAINTS[rng.randi() % RoadProps.PAINTS.size()], rng.randf() < 0.5), t)
+				x += 4.6
+		"pileup": # nose to tail across the road, burnt out, with what fell off them
+			var x := -half + 1.0
+			while x < half:
+				var t: Transform3D = at.call(x + 1.0, rng.randf_range(-0.8, 0.8), PI * 0.5 + rng.randf_range(-0.6, 0.6))
+				_put(Props.car(_b, t, RoadProps.PAINTS[rng.randi() % RoadProps.PAINTS.size()], rng.randf() < 0.7), t)
+				x += rng.randf_range(3.4, 4.4)
+			Props.rubble(_b, at.call(rng.randf_range(-half, half) * 0.5, -2.5), 1.4, rng)
+		"military": # the army's line: fence on the far side, baskets and sandbags, wire in front
+			var t: Transform3D = at.call(0.0, 1.2)
+			_put(Props.fence(_b, t, width), t)
+			var x := -half + 0.8
+			var k := 0
+			while x < half - 0.5:
+				var h: Transform3D = at.call(x, 0.0)
+				if k % 3 == 2:
+					_put(Props.sandbags(_b, h, 1.2, 4), h)
+				else:
+					_put(Props.hesco(_b, h), h)
+				x += 1.25
+				k += 1
+			Props.wire(_b, at.call(0.0, -1.6), width - 1.0)
+		"blocks": # concrete road blocks end to end, a coil of wire along them
+			var x := -half + 1.5
+			while x < half + 0.5:
+				var t: Transform3D = at.call(x, rng.randf_range(-0.2, 0.2), PI * 0.5 + rng.randf_range(-0.08, 0.08))
+				_put(Props.barrier(_b, t), t)
+				x += 3.05
+			Props.wire(_b, at.call(0.0, -1.0), width - 1.0)
+		_: # a lawn, a square, a lot: a fence put up across it
+			var t: Transform3D = at.call(0.0, 0.0)
+			_put(Props.fence(_b, t, width), t)
+	# The line itself, solid from end to end and over the props' heads.
+	var wall := Vector3(width, Config.CITY_WALL_H, 0.6)
+	_collide(frame_t * Vector3(0, Config.CITY_WALL_H * 0.5, 0), wall, frame_t.basis)
+
+
+func _area_centre() -> Vector2:
+	var c := Vector2.ZERO
+	for p in boundary:
+		c += p
+	return c / boundary.size()
 
 
 # --- Pictures of the layout ----------------------------------------------------------------

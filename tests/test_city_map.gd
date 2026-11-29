@@ -9,7 +9,7 @@ static var _shared: CityMap # building a city takes a moment, so the read-only t
 
 func _map() -> CityMap:
 	if _shared == null:
-		_shared = GameMap.create("city")
+		_shared = GameMap.create("town") # the whole town (a mission builds only its area: test_mission_areas.gd)
 	return _shared
 
 
@@ -227,7 +227,7 @@ func test_it_stays_cheap_to_draw() -> void:
 
 func test_layout_is_identical_every_time() -> void:
 	var a := _map()
-	var b: CityMap = GameMap.create("city")
+	var b: CityMap = GameMap.create("town")
 	assert_eq(a.building_count, b.building_count)
 	assert_eq(a.layout_hash(), b.layout_hash(), "every peer builds the same city")
 	b.root.free()

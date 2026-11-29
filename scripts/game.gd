@@ -136,7 +136,7 @@ func start_client(player_name_: String) -> void:
 
 
 func _build_world() -> void:
-	map = GameMap.create(map_name)
+	map = GameMap.create(map_name, mission)
 	map.mission = mission
 	if GameModes.valid(mode):
 		GameModes.apply(mode, map) # the mode's zones and objectives, made from the same town on every peer

@@ -861,17 +861,19 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is each mission its own area map round its POI, closed at its edges, navigable?
 > tags: #map
 
-### [ ] 1.7.1 · Mission areas
+### [x] 1.7.1 · Mission areas
 > id: S051 | needs: S002, S043 | size: L | tags: #map | test: `tests/test_mission_areas.gd` | see: `--mission=<each>`
 
-- [ ] 1.7.1.1 · Each mission builds only its area: the POI and the streets around it, bounds polygon in map data
-- [ ] 1.7.1.2 · Edges closed believably, never an invisible wall in the open: bus across the road, collapsed facade, burning pile-up, military fence, flood water
-- [ ] 1.7.1.3 · Beyond the edge: low-detail blocks and the backdrop
-- [ ] 1.7.1.4 · Build time per area under a limit, measured in the test
-- [ ] 1.7.1.5 · Visibility ranges on small props, block meshes split so culling works #perf
-- [ ] 1.7.1.6 · Each area is a map of its own (`GameMap` for one POI, from the same plan and data): a mission loads only it, never the whole town
-- [ ] 1.7.1.7 · The whole-town map stays behind `--map=town` for tools and screenshots, not as the default
-- [ ] 1.7.1.8 · The menu's pins start their area #ui
+- [x] 1.7.1.1 · Each mission builds only its area: the POI and the streets around it, bounds polygon in map data
+- [x] 1.7.1.2 · Edges closed believably, never an invisible wall in the open: bus across the road, collapsed facade, burning pile-up, military fence, flood water
+- [x] 1.7.1.3 · Beyond the edge: low-detail blocks and the backdrop
+- [x] 1.7.1.4 · Build time per area under a limit, measured in the test
+- [x] 1.7.1.5 · Visibility ranges on small props, block meshes split so culling works #perf
+- [x] 1.7.1.6 · Each area is a map of its own (`GameMap` for one POI, from the same plan and data): a mission loads only it, never the whole town
+- [x] 1.7.1.7 · The whole-town map stays behind `--map=town` for tools and screenshots, not as the default
+- [x] 1.7.1.8 · The menu's pins start their area #ui
+
+- Done: `CityData.AREAS` holds each mission's area as a polygon in joinville.png pixels (rectangles whose sides were slid to cross the fewest streets; the Mirante's follows its road from just below the gate to the summit), `CityData.area(id)`, `area_id(mission)` (free play: the terminal's). `GameMap.create("city", mission)` builds `CityMap.new(true, [], area)`; `"town"` is the whole town (`--map=town`). The menu's pins and `--mission=` host `("city", id)`, so each starts its own area; clients build the same from `welcome`. An area lays out the whole town the same (grid, heights, îlot outlines: the plan and the sky's backdrop agree with the town) but builds only its part: îlots touching the area (grown `AREA_DETAIL_MARGIN`) get houses, every other îlot is its silhouette with no houses laid out (`CityBlocks._lean`, and the far edges of a big îlot none either); street surfaces, dressing and parked cars only in it; ground, forest and colliders within `AREA_GROUND_MARGIN` (plainer trees outside the area); only the area's POI set and scenery; nav cells past the edge solid. The edge (`CityMap._area_edge`): through îlots nothing (nobody gets there); every run of open ground crossing it is a gap (`edge_gaps`) closed by a bus slewed across with cars jammed at its ends, a pile-up of burnt cars and rubble, the army's fence with baskets, sandbags and wire, concrete blocks and wire, or a fence over a lawn or square, plus one solid box along the line. Buildings and street props are one mesh per `AREA_TILE` tile (`MeshKit.Builder.tile`, `instance_tiled`), the props fading past `AREA_PROP_RANGE`. Build times (`CityMap.build_ms` per step), on the cloud box: hospital 3.0 s, terminal 3.5 s, prefeitura 4.0 s, batalhão 2.7 s, Mirante 7.6 s (its forest), against 19.6 s for the whole town; the test holds each under `AREA_BUILD_MS`. Game modes keep their zones inside the area (`GameModes.street_point`). Left: no collapsed facade or flood water among the barricades yet (the river is closed already), placed by S249's dressing; the plan (îlot outlines, the hill's heights) is still worked out town-wide, about 1.5 s of each build.
 
 ### [ ] 1.7.2 · City navigation 2
 > id: S052 | needs: S051, S028 | size: M | tags: #map | test: `tests/test_city_nav.gd`
@@ -3399,7 +3401,7 @@ A run without a script: loot to search, hordes by day and night, buildings that 
 - [x] 3.5.2.5 · Streets as meshes following the polyline with mitred joints, not grid cells; the 4 m grid stays for navigation only
 - [x] 3.5.2.6 · Only what lies inside a mission area is built in detail (S051)
 - [x] 3.5.2.7 · `--city-plan` and the menu's map redrawn from the new plan #ui
-- Done: 328 traced streets (76 main) and the hill road, `StreetNet` for junctions and strips, meshes in `CityMap._street_surfaces`. A first version invented an old core, a boulevard ring with a rond-point and faubourgs, inside a map cut to the hull of the POIs; both were dropped for Joinville's streets and the whole picture. Buildings still stand on the 4 m grid's BLOCK cells until S043 builds the îlots along the street lines. The detail area is a parameter of `CityMap` that nothing sets yet (S051 will).
+- Done: 328 traced streets (76 main) and the hill road, `StreetNet` for junctions and strips, meshes in `CityMap._street_surfaces`. A first version invented an old core, a boulevard ring with a rond-point and faubourgs, inside a map cut to the hull of the POIs; both were dropped for Joinville's streets and the whole picture. Buildings still stand on the 4 m grid's BLOCK cells until S043 builds the îlots along the street lines. The detail area is set by each mission's area (S051).
 
 ### [x] 3.5.3 · Block massing
 > id: S043 | needs: S039, S040 | size: L | asset: complex | rounds: 2 | tags: #map #art | test: `tests/test_city_blocks.gd` | see: `tools\shots.ps1 city_`, `--city-plan`

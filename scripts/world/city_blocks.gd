@@ -109,6 +109,8 @@ func plan() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([18510309, i])
 		_classify(i, rng)
+		if _lean(i):
+			continue
 		if ilots[i].area < Config.CITY_ILOT_SMALL:
 			_small(i, rng)
 		else:
@@ -326,7 +328,9 @@ func _classify(i: int, rng: RandomNumberGenerator) -> void:
 			and c.distance_to(_marche) > Config.CITY_MARCHE_KEEP):
 		cls = "postwar"
 	il.cls = cls
-	il.silhouette = not _map._in_detail(c)
+	# A mission area (S051) keeps every îlot it reaches into whole: a street inside it is lined by
+	# houses even where the îlot's centre lies outside.
+	il.silhouette = not _map._in_detail(c) and (_map.area == "" or not _map.touches_detail(il.outline))
 
 
 ## What lies outside an outline's edge: [cell type, street kind].
@@ -376,6 +380,12 @@ func _reach(p: Vector2, inward: Vector2, ilot: int) -> float:
 # --- Rows of houses --------------------------------------------------------------------------
 
 ## The houses along every edge of an îlot, a corner house at every convex corner.
+## A mission area (S051) lays out no houses in the îlots it only shows as silhouettes: nobody sees
+## them, and the whole town's would take seconds. (The whole town lays them all out, for the plan.)
+func _lean(k: int) -> bool:
+	return _map.area != "" and ilots[k].silhouette
+
+
 func _rows(k: int, rng: RandomNumberGenerator) -> void:
 	var il: Dictionary = ilots[k]
 	var poly: PackedVector2Array = il.outline
@@ -390,6 +400,12 @@ func _rows(k: int, rng: RandomNumberGenerator) -> void:
 		var u := (b - a) / maxf(length, 0.001)
 		var inward := Vector2(-u.y, u.x)
 		var mid := (a + b) * 0.5
+		var far := _map.area != "" and not (_map._in_detail(a) or _map._in_detail(b) or _map._in_detail(mid)
+			or _map._in_detail(a.lerp(b, 0.25)) or _map._in_detail(a.lerp(b, 0.75)))
+		if far: # a mission area: an edge of a big îlot that nobody sees gets no houses
+			e.append({ "a": a, "b": b, "u": u, "in": inward, "len": length, "cls": il.cls, "depth": 6.0,
+				"reach": 12.0, "open": false, "street": false, "s0": 0.0, "s1": length, "far": true })
+			continue
 		var facing := _facing(mid, -inward)
 		var cls: String = il.cls
 		if int(facing[1]) == 2 and cls != "postwar":
@@ -413,6 +429,9 @@ func _rows(k: int, rng: RandomNumberGenerator) -> void:
 		var q: Dictionary = e[i]
 		var u1: Vector2 = p.u
 		var u2: Vector2 = q.u
+		if p.get("far", false) and q.get("far", false):
+			corners.append(null)
+			continue
 		if u1.cross(u2) <= 0.0 or u1.dot(u2) > straight:
 			corners.append(null)
 			continue
@@ -462,7 +481,8 @@ func _rows(k: int, rng: RandomNumberGenerator) -> void:
 		if q.open:
 			il.fronted += float(c.t2)
 	for i in n:
-		_row(k, e[i], rng)
+		if not e[i].get("far", false):
+			_row(k, e[i], rng)
 	_row_floors = -1
 
 
@@ -652,12 +672,14 @@ func _backs() -> void:
 		if float(fp[1]) < Config.CITY_BACK_MIN:
 			continue
 		var c := CityData.to_plan(fp[2])
+		if _map.area != "" and not _map._in_detail(c):
+			continue
 		var col := floori((c.x - _map.lo.x) / _map.cell)
 		var row := floori((c.y - _map.lo.y) / _map.cell)
 		if col < 0 or row < 0 or col >= _map.gw or row >= _map.gh:
 			continue
 		var k := _labels[row * _map.gw + col]
-		if k < 0 or ilots[k].area < Config.CITY_ILOT_SMALL:
+		if k < 0 or ilots[k].area < Config.CITY_ILOT_SMALL or _lean(k):
 			continue
 		var foot := PackedVector2Array()
 		for p: Vector2 in fp[0]:
@@ -703,7 +725,7 @@ func _fill_courts() -> void:
 	for k in ilots.size():
 		var il: Dictionary = ilots[k]
 		var share: float = COURT_FILL.get(il.cls, 0.0)
-		if share <= 0.0 or il.area < Config.CITY_ILOT_SMALL * 10.0:
+		if share <= 0.0 or il.area < Config.CITY_ILOT_SMALL * 10.0 or _lean(k):
 			continue
 		var poly: PackedVector2Array = il.outline
 		var axis := Vector2.RIGHT
@@ -727,6 +749,8 @@ func _fill_courts() -> void:
 			while b < reach:
 				var at := c0 + axis * (a + rng.randf_range(-0.35, 0.35) * COURT_STEP) + across * (b + rng.randf_range(-0.35, 0.35) * COURT_STEP)
 				b += COURT_STEP
+				if _map.area != "" and not _map._in_detail(at): # a mission area: only the courts it shows
+					continue
 				if not Geometry2D.is_point_in_polygon(at, poly) or _edge_distance(at, poly) < COURT_CLEAR or rng.randf() > share:
 					continue
 				var half := Vector2(rng.randf_range(COURT_SHED.x, COURT_SHED.y), rng.randf_range(COURT_SHED.x, COURT_SHED.y) * 0.75) * 0.5

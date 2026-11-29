@@ -6,7 +6,7 @@ static var _shared: CityMap
 
 func _map() -> CityMap:
 	if _shared == null:
-		_shared = GameMap.create("city")
+		_shared = GameMap.create("city", "mirante") # the Mirante's own area: the road through the forest
 	return _shared
 
 
@@ -98,5 +98,5 @@ func test_the_mirante_road_runs_between_real_trees() -> void:
 
 func test_the_forest_stays_one_mesh() -> void:
 	var m := _map()
-	var meshes := m.root.find_children("*", "MeshInstance3D", true, false)
+	var meshes := m.root.find_children("*", "MeshInstance3D", false, false) # the buildings' and props' tiles are apart
 	assert_lt(meshes.size(), 12, "trees are merged with the rest of the forest")

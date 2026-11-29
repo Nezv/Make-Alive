@@ -345,6 +345,16 @@ const CITY_WALL_H := 4.0      # the wall where the map ends
 const CITY_SPAWN_NEAR := 30.0 # city zombies appear between these distances from a player
 const CITY_SPAWN_FAR := 70.0
 const CITY_SPAWN_TRIES := 40
+
+# --- Mission areas (S051: each mission builds only its own part of the town, CityData.AREAS) ---
+const AREA_DETAIL_MARGIN := 30.0   # metres past the area's edge that streets and îlots are still built in detail
+const AREA_GROUND_MARGIN := 400.0  # metres past it that the ground, trees and colliders are built at all
+const AREA_EDGE_STEP := 1.0        # metres between the points the edge is tested at for open ground
+const AREA_EDGE_OVERLAP := 1.5     # metres a barricade reaches past the open ground into the houses each side
+const AREA_BUS_GAP := 9.0          # metres: a street at least this wide may be closed by a bus
+const AREA_TILE := 96.0            # metres: an area's buildings and props are one mesh per square tile this size, for culling
+const AREA_PROP_RANGE := 160.0     # metres past which the street's small props (cars, bins, rubbish) fade out
+const AREA_BUILD_MS := 12000.0     # an area must build in this long (tests/test_mission_areas.gd)
 const CITY_HILL_FADE := 100.0  # metres over which Morro da Boa Vista rises from the flat city at the forest's edge
 
 # --- City blocks (S043, scripts/world/city_blocks.gd; the classes' numbers are CityBlocks.CLASSES) ---
@@ -401,6 +411,7 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 const BUDGET := {
 	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
 	"city": { "meshes": 16, "surfaces": 16, "lights": 20, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay
+	"town": { "meshes": 16, "surfaces": 16, "lights": 20, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # the whole town at once (--map=town): every area's lights together
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame
 const PROTOCOL_VERSION := 6   # bump when anything on the wire changes: a client of another build is refused with a message

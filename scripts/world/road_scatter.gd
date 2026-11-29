@@ -162,6 +162,8 @@ static func streets(map: CityMap) -> void:
 			if rng.randf() > STREETS_CHANCE:
 				continue
 			var p0 := map._along(line, d)
+			if not map._in_detail(p0): # outside a mission's area nobody sees them
+				continue
 			if _near_any(p0, line, STREETS_JUNCTION) or _near_list(p0, pois, STREETS_POI):
 				continue
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
@@ -191,7 +193,7 @@ static func streets(map: CityMap) -> void:
 ## Draws the prop `e.kind` at `t`. With `close` its solid parts close the cells under them
 ## (CityMap._put); otherwise they only collide (_put_free).
 static func _draw(map: CityMap, e: Dictionary, t: Transform3D, rng: RandomNumberGenerator, close: bool) -> void:
-	var b: MeshKit.Builder = map._b
+	var b: MeshKit.Builder = map._props
 	var kind: String = e.kind
 	var solid := []
 	match kind:
