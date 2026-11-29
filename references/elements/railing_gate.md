@@ -33,7 +33,7 @@ Wikimedia Commons, `references/elements/porte_cochere/`.
 ## Budget
 | LOD | triangles (max) | draws | drawn up to |
 |---|---|---|---|
-| 0 | 1050 | 1 | 20 m |
+| 0 | 1050 | 3 (body + moving parts) | 20 m |
 | 1 | 950 | 1 | 60 m |
 | 2 | 500 | 1 | 200 m |
 

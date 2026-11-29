@@ -1,0 +1,48 @@
+{
+ "name": "roller_shutter",
+ "family": "doors",
+ "size": [
+  3.3609999999999998,
+  3.204,
+  0.404
+ ],
+ "min": [
+  -1.5909999999999997,
+  0.0,
+  -0.404
+ ],
+ "states": [
+  "clean",
+  "abandoned",
+  "damaged",
+  "burnt"
+ ],
+ "parts": {
+  "body": {
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "curtain": {
+   "pivot": [
+    0.0,
+    2.8,
+    -0.04
+   ],
+   "roll": 0.975
+  }
+ },
+ "tris": [
+  3384,
+  588,
+  168
+ ],
+ "emission": false,
+ "close": [
+  0.6,
+  0.3,
+  -0.1
+ ]
+}

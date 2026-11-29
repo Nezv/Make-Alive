@@ -366,6 +366,7 @@ const CITY_BACK_MIN := 60.0        # m²: a traced footprint smaller than this i
 const CITY_HALL_AREA := 1200.0     # m²: a traced footprint larger than this is a hall
 const CITY_LIT_SHARE := 0.1        # houses with a window still lit
 const CITY_BLOCK_TRIANGLES := 1500000 # the whole town's walls and roofs
+const CITY_REAL_TREES_ABOVE := 2.0 # metres of hill under a forest cell by a street before it gets a real tree (Vegetation), not a cheap crown
 const CITY_ROAD_STEP := 1.0      # metres between the points of the smoothed road up the hill (CityMap.hill_line)
 const CITY_ROAD_STRAIGHTEN := 4.0 # metres of wobble in the traced road that are straightened out before it is smoothed
 const CITY_ROAD_SMOOTH := 12.0    # metres either side over which the road's rise is averaged, so it climbs without bumps
@@ -400,7 +401,7 @@ const BOT_TIME_SCALE := 8.0     # bot playtests run this many times faster than 
 # --- Performance budget (scripts/budget.gd, tests/test_budget.gd). Raise one only on purpose. ---
 const BUDGET := {
 	"corridor": { "meshes": 12, "surfaces": 12, "lights": 8, "shadow_lights": 2, "shapes": 20, "worst_view": 11 }, # +1: the checkpoint's lamp
-	"city": { "meshes": 16, "surfaces": 16, "lights": 20, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay
+	"city": { "meshes": 16, "surfaces": 16, "lights": 22, "shadow_lights": 2, "shapes": 48000, "worst_view": 14 }, # lights +3: the Mirante gate, guard hut and snack bar; +1 the Prefeitura door; +2 the Hospital wash and bay; +2 the Terminal spine lamp and the burnt bus
 }
 const BUDGET_HOST_TICK_MS := 16.6  # the host's tick with ZOMBIE_MAX zombies must fit one 60 Hz frame
 const PROTOCOL_VERSION := 6   # bump when anything on the wire changes: a client of another build is refused with a message

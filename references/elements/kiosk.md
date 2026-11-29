@@ -41,7 +41,7 @@ dome_today: the faces' panels against the pavement's kerb (0.15 m) and the traff
 ## Budget
 | LOD | triangles (max) | draws | drawn up to |
 |---|---|---|---|
-| 0 | 2700 | 1 | 30 m |
+| 0 | 2700 | 2 (body + moving parts) | 30 m |
 | 1 | 1300 | 1 | 90 m |
 | 2 | 900 | 1 | 300 m |
 

@@ -72,7 +72,9 @@ var boundary := PackedVector2Array() ## the map's edge, (x, z) in metres
 var building_count := 0
 var landmarks := {}
 var prop_counts := {}               ## set piece props by kind
+var terminal := {}                   ## the terminal lot frame (-Z to the street), gate, platform (the middle island)
 var hospital := {}                   ## the Hospital's lot frame (-Z to Rua Blumenau), door, yard, stair frame, climb (world points), pad
+var batalhao := {}                   ## the barracks lot frame (-Z to the street), gate, ground (the parade ground's middle), pad
 var prefeitura := {}                 ## the Prefeitura's lot frame (-Z to the avenue), its door and its pad (world)
 var mirante := {}                    ## where the Mirante's pieces stand (world): gate, gate_yaw, tower, deck, poles, rails
 var roadside_trees: Array = []       ## [{ at, kind }]: the real trees (Vegetation) lining the forest's roads
@@ -197,6 +199,10 @@ func zombie_spawn_point(avoid: Array) -> Vector3:
 func _mission_changed() -> void:
 	if mission == "mirante" and mirante.has("gate") and nav != null:
 		use_data(MapAreas.mirante(self))
+	elif mission == "terminal" and terminal.has("platform") and prefeitura.has("pad") and nav != null:
+		use_data(MapAreas.terminal(self))
+	elif mission == "batalhao" and batalhao.has("pad") and nav != null:
+		use_data(MapAreas.batalhao(self))
 	elif mission == "hospital" and hospital.has("pad") and nav != null:
 		use_data(MapAreas.hospital(self))
 	elif mission == "prefeitura" and prefeitura.has("pad") and nav != null:
@@ -522,6 +528,10 @@ func _hill_ground() -> void:
 
 # --- City blocks ------------------------------------------------------------------------
 
+func _is(c: int, r: int, t: int) -> bool:
+	return c >= 0 and r >= 0 and c < gw and r < gh and grid[r * gw + c] == t
+
+
 func _open(c: int, r: int) -> bool:
 	if c < 0 or r < 0 or c >= gw or r >= gh:
 		return false
@@ -726,25 +736,59 @@ func _hospital(c: Vector3) -> void:
 	RoadProps.blood_trail(_b, lot * Transform3D(Basis(Vector3.UP, PI), Vector3(-36.0, 0, -12.0)), 12.0, rng, ground_at)
 
 
-## Terminal Central: four platform roofs on columns, a ticket hall and the buses that never left.
+## Terminal Central, opening south onto Rua Nove de Março (TerminalSet): three platform islands
+## under the heavy concrete roof slabs with the skylight lantern down the spine, the steel tree
+## columns, the ticket hall and the shops along the street with the sign over the way in, and the
+## yellow buses that never left: two nose to tail, one rammed into a column, one burnt out.
+## `terminal` keeps the lot's frame (-Z to the street) and where the mission's places are.
 func _terminal(c: Vector3) -> void:
-	var steel := Props.STEEL
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var at := c + Vector3(sx * 27, 0, sz * 16)
-			_b.box(Vector3(34, 0.4, 8), at + Vector3(0, 4.8, 0), Color("8a2a22"))
-			for x in [-15.0, 0.0, 15.0]:
-				_b.box(Vector3(0.5, 4.6, 0.5), at + Vector3(x, 2.3, 0), steel)
-				_collide(at + Vector3(x, 2.3, 0), Vector3(0.5, 4.6, 0.5))
-			_g.flat(Vector2(34, 5), at + Vector3(0, 0.03, 0), Color("5a5b5e")) # platform
-	for bus: Array in [[27.0, -20.0, 90.0], [-27.0, 12.0, 90.0], [-24.0, -21.0, 78.0]]:
-		_put(Props.bus(_b, _t(c.x + bus[0], c.z + bus[1], bus[2])), _t(c.x + bus[0], c.z + bus[1], bus[2]))
-	_solid(c + Vector3(-34, 3.0, -31), Vector3(22, 6.0, 8), Color("8f8a80")) # ticket hall
-	for x in [-16.0, 16.0]: # the sign over the way in from Rua Nove de Março
-		_b.box(Vector3(0.6, 7.5, 0.6), c + Vector3(x, 3.75, 34), steel)
-		_collide(c + Vector3(x, 3.75, 34), Vector3(0.6, 7.5, 0.6))
-	_b.box(Vector3(33, 2.4, 0.4), c + Vector3(0, 6.6, 34), Color("1d2a52"))
-	_label(CityData.POIS.terminal.name, c + Vector3(0, 6.6, 34.25), 150, Color("e8e4d8"))
+	var lot := Transform3D(Basis(Vector3.UP, PI), c)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 18570309
+	terminal.frame = lot
+	terminal.gate = lot * Vector3(0, 0, TerminalSet.FRONT_Z - 2.0)
+	terminal.platform = lot * Vector3(0, TerminalSet.ISLAND_H, TerminalSet.ISLANDS[1])
+	var y := 0.03
+	_patch(lot, [-49.0, TerminalSet.FRONT_Z + TerminalSet.FRONT_D, 49.0, 36.0], y, TerminalSet.LANE)
+	_patch(lot, [-TerminalSet.GATE_HALF, -36.0, TerminalSet.GATE_HALF, TerminalSet.FRONT_Z + TerminalSet.FRONT_D], y, TerminalSet.LANE)
+	for k in 2: # the cobbled bus lanes between the islands, drains along the kerbs, bay lines
+		var z0: float = TerminalSet.ISLANDS[k] + TerminalSet.ISLAND_W * 0.5
+		var z1: float = TerminalSet.ISLANDS[k + 1] - TerminalSet.ISLAND_W * 0.5
+		_patch(lot, [-44.0, z0, 44.0, z1], y + 0.005, TerminalSet.SETTS)
+		for z in [z0 + 0.3, z1 - 0.3]:
+			_patch(lot, [-44.0, z - 0.12, 44.0, z + 0.12], y + 0.01, Color("1e2022"))
+		for b in 6:
+			var x := -36.0 + b * 14.4
+			_patch(lot, [x - 0.08, z0 + 0.4, x + 0.08, z0 + 3.0], y + 0.012, TerminalSet.KERB_YELLOW)
+	for z: float in TerminalSet.ISLANDS:
+		var it := lot * Transform3D(Basis.IDENTITY, Vector3(0, 0, z))
+		_put_free(TerminalSet.island(_b, _glow, it, TerminalSet.LENGTH, int(z)), it)
+		for x: float in TerminalSet.COLUMNS_X:
+			var ct := lot * Transform3D(Basis.IDENTITY, Vector3(x, TerminalSet.ISLAND_H, z))
+			_put_free(TerminalSet.tree_column(_b, ct), ct)
+	TerminalSet.roof(_b, _glow, lot)
+	_put(TerminalSet.front(_b, _glow, lot), lot)
+	_label(CityData.POIS.terminal.name, lot * TerminalSet.SIGN_AT, 120, TerminalSet.SIGN_TEXT, rad_to_deg(PI) + 180.0, false)
+	_lamp(lot * Vector3(0, TerminalSet.SOFFIT_Y - 0.6, TerminalSet.SPINE_Z), 1.4, 26.0, Color("dfe6ff"))
+	# The buses: where they stopped, where one crashed, where one burnt.
+	for bus: Array in [[-26.0, -11.5, PI * 0.5, true, true], [-12.0, -11.8, PI * 0.5, true, false],
+			[17.5, -2.6, PI * 0.5 + 0.32, true, true], [-20.0, 9.0, -PI * 0.5, false, true],
+			[26.0, 17.6, -PI * 0.5, true, true], [-31.0, 30.0, -PI * 0.5, false, false]]:
+		var t := lot * Transform3D(Basis(Vector3.UP, bus[2]), Vector3(bus[0], 0, bus[1]))
+		_put(TerminalSet.bus(_b, _glow, t, bus[3], bus[4]), t)
+	var burnt := lot * Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.06), Vector3(31.0, 0, 30.5))
+	_put(TerminalSet.bus(_b, _glow, burnt, false, true, true), burnt)
+	TerminalSet.scorch(_b, _glow, burnt, rng)
+	_lamp(burnt * Vector3(0, 1.2, 0), 1.2, 9.0, Color("ff8a3a"))
+	# What people left: luggage on the islands and in the lanes, litter, blood to the hall's doors.
+	for p: Vector3 in [Vector3(-8, TerminalSet.ISLAND_H, -17), Vector3(6, 0, -6), Vector3(-30, TerminalSet.ISLAND_H, 3), Vector3(14, 0, 12)]:
+		var t := lot * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p)
+		_put_free(Props.luggage(_b, t, 3 + rng.randi() % 3, rng), t)
+	for p: Vector3 in [Vector3(0, 0, -24), Vector3(-18, 0, -5), Vector3(20, 0, 26)]:
+		RoadProps.litter(_b, lot * Transform3D(Basis.IDENTITY, p), 5, rng, _glow)
+	var ground_at := func(_p: Vector3) -> float: return c.y
+	RoadProps.blood_trail(_b, lot * Transform3D(Basis(Vector3.UP, PI), Vector3(-20.0, 0, -20.0)), 9.0, rng, ground_at)
+	RoadProps.blood_trail(_b, lot * Transform3D(Basis(Vector3.UP, 1.2), Vector3(8.0, 0, 12.0)), 7.0, rng, ground_at)
 
 
 ## Prefeitura: the long four-storey block facing west over its lawn to Avenida Hermann August
@@ -839,27 +883,133 @@ func _patch(t: Transform3D, r: Array, y: float, color: Color) -> void:
 	_g.ground_quad(t * Vector3(x0, y, z0), t * Vector3(x1, y, z0), t * Vector3(x1, y, z1), t * Vector3(x0, y, z1), color)
 
 
-## 62º Batalhão: a walled compound with barracks, headquarters, a parade ground and a motor pool.
-func _batalhao(c: Vector3) -> void:
+## 62º Batalhão de Infantaria (BatalhaoSet), turned to face rue Jules-Ferry to the north-east:
+## the railings and the gate on the street, the lawn with its stars, the long front block with the
+## way through its middle, the side blocks down the parade ground, the headquarters at its head,
+## the gym hall, the emblem bed, the stands, the trucks lined up and the flags.
+## `batalhao` keeps the lot's frame (-Z to the street), the gate, the ground's middle and the pad.
+func _batalhao(_c: Vector3) -> void:
 	var poi: Dictionary = CityData.POIS.batalhao
-	var lot := _plan(poi.lot)
-	var drive := _plan([poi.at, poi.gate])
-	for i in lot.size():
-		_wall(lot[i], lot[(i + 1) % lot.size()], 3.2, Props.CONCRETE_DARK, true, drive)
-	for z in [-60.0, -30.0, 0.0]:
-		_solid(c + Vector3(-125, 3.2, z), Vector3(60, 6.4, 14), Props.OLIVE)
-		_b.box(Vector3(61, 0.5, 15), c + Vector3(-125, 6.6, z), Props.OLIVE_DARK)
-	_solid(c + Vector3(-50, 4.8, 70), Vector3(56, 9.6, 16), Props.TAN)
-	_b.box(Vector3(52, 1.2, 0.12), c + Vector3(-50, 6.4, 61.95), Props.GLASS)
-	_label(poi.name, c + Vector3(-50, 8.4, 61.9), 150, Color("1c2414"), 180)
-	_g.flat(Vector2(70, 90), c + Vector3(60, 0.03, 50), Color("3a4a2a")) # parade ground
-	_b.box(Vector3(0.15, 12.0, 0.15), c + Vector3(24, 6.0, 50), Props.STEEL)
-	_b.box(Vector3(2.0, 1.2, 0.05), c + Vector3(25.1, 11.2, 50), Color("2a7a3a"))
-	for truck: Array in [[150.0, 70.0, 20.0], [160.0, 86.0, 20.0], [140.0, 98.0, 110.0]]:
-		_put(Props.truck(_b, _t(c.x + truck[0], c.z + truck[1], truck[2])), _t(c.x + truck[0], c.z + truck[1], truck[2]))
-	_put(Props.humvee(_b, _t(c.x + 128, c.z + 80, 200), Props.OLIVE), _t(c.x + 128, c.z + 80, 200))
-	_solid(c + Vector3(56, 4.5, -64.5), Vector3(4, 9, 4), Props.CONCRETE) # guard tower by the gate
-	_b.box(Vector3(5.5, 0.3, 5.5), c + Vector3(56, 9.15, -64.5), Props.OLIVE_DARK)
+	var gate := CityData.to_world(poi.gate)
+	var turn := Basis(Vector3.UP, BatalhaoSet.YAW)
+	var o := gate + turn.z * BatalhaoSet.STREET_SET
+	o.y = ground_y(o)
+	var lot := Transform3D(turn, o)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62041920
+	batalhao.frame = lot
+	batalhao.gate = lot * Vector3(0, 0, 4.0)
+	batalhao.ground = lot * Vector3(0, 0, (BatalhaoSet.GROUND_Z.x + BatalhaoSet.GROUND_Z.y) * 0.5)
+	batalhao.pad = lot * BatalhaoSet.PAD
+	var y := 0.03
+	var gx := BatalhaoSet.GROUND_X
+	var gz := BatalhaoSet.GROUND_Z
+	# the ground: the drive in, the lawn either side with its stars, the parade ground and its lines
+	_patch(lot, [-4.5, -1.0, 4.5, gz.x], y, BatalhaoSet.GROUND)
+	for side in [-1.0, 1.0]:
+		_patch(lot, [-66.0 if side < 0 else 4.5, 1.0, -4.5 if side < 0 else 66.0, 21.5], y, BatalhaoSet.LAWN)
+	for x in [-46.0, -22.0, 22.0, 46.0]:
+		BatalhaoSet.star(_g, lot, Vector3(x, y + 0.01, 11.0), 5.0, BatalhaoSet.LINE)
+		BatalhaoSet.star(_g, lot, Vector3(x, y + 0.02, 11.0), 3.9, BatalhaoSet.BED)
+	_patch(lot, [-gx - 6.0, gz.x - 6.0, gx + 6.0, gz.y + 2.0], y, BatalhaoSet.GROUND)
+	for k in 9: # the drill lines: across every 12 m, two down the length
+		var z := gz.x + 3.0 + k * 12.0
+		_patch(lot, [-gx + 2.0, z - 0.07, gx - 2.0, z + 0.07], y + 0.01, BatalhaoSet.LINE)
+	for x in [-gx + 2.0, gx - 2.0, -16.0, 16.0]:
+		_patch(lot, [x - 0.07, gz.x + 3.0, x + 0.07, gz.x + 99.0], y + 0.01, BatalhaoSet.LINE)
+	BatalhaoSet.disc(_g, lot, BatalhaoSet.PAD + Vector3(0, y + 0.012, 0), 7.0, BatalhaoSet.LINE, 24)
+	BatalhaoSet.disc(_g, lot, BatalhaoSet.PAD + Vector3(0, y + 0.014, 0), 6.4, BatalhaoSet.GROUND, 24)
+	for bar: Array in [[-2.2, 0.0, 0.5, 6.0], [2.2, 0.0, 0.5, 6.0], [0.0, 0.0, 3.9, 0.5]]: # the H
+		var hx: float = bar[0]
+		var hw: float = bar[2]
+		var hd: float = bar[3]
+		_patch(lot, [hx - hw * 0.5, BatalhaoSet.PAD.z - hd * 0.5, hx + hw * 0.5, BatalhaoSet.PAD.z + hd * 0.5], y + 0.016, BatalhaoSet.LINE)
+	BatalhaoSet.emblem(_b, _g, lot)
+	var court := lot * Transform3D(Basis.IDENTITY, BatalhaoSet.GYM + Vector3(0, 0, -42))
+	_patch(court, [-8.0, -15.0, 8.0, 15.0], y, BatalhaoSet.COURT)
+	for r: Array in [[-7.4, -14.4, 7.4, -14.2], [-7.4, 14.2, 7.4, 14.4], [-7.4, -14.4, -7.2, 14.4], [7.2, -14.4, 7.4, 14.4], [-7.4, -0.08, 7.4, 0.08]]:
+		_patch(court, r, y + 0.01, BatalhaoSet.LINE)
+	# the street front, the gate and its guards; walls round the other three sides
+	_put_turned(BatalhaoSet.railings(_b, lot, BatalhaoSet.LOT_X.x, -BatalhaoSet.GATE_HALF - 0.7), lot)
+	_put_turned(BatalhaoSet.railings(_b, lot, BatalhaoSet.GATE_HALF + 0.7, BatalhaoSet.LOT_X.y), lot)
+	_put_free(BatalhaoSet.gate(_b, _glow, lot), lot)
+	var house := lot * Transform3D(Basis.IDENTITY, Vector3(12.5, 0, 6.0))
+	_put_turned(BatalhaoSet.guard_house(_b, _glow, house), house)
+	var tower := lot * Transform3D(Basis.IDENTITY, Vector3(-13.0, 0, 5.0))
+	_put_turned(BatalhaoSet.watch_tower(_b, tower), tower)
+	for k in 2:
+		var bag := lot * Transform3D(Basis(Vector3.UP, 0.35 * (1 - 2 * k)), Vector3(-9.0 + 18.0 * k, 0, 16.0))
+		_put_turned(Props.sandbags(_b, bag, 4.0), bag)
+	var corners := [Vector3(BatalhaoSet.LOT_X.x, 0, 0), Vector3(BatalhaoSet.LOT_X.x, 0, BatalhaoSet.LOT_BACK),
+		Vector3(BatalhaoSet.LOT_X.y, 0, BatalhaoSet.LOT_BACK), Vector3(BatalhaoSet.LOT_X.y, 0, 0)]
+	for i in 3:
+		var a: Vector3 = lot * (corners[i] as Vector3)
+		var b: Vector3 = lot * (corners[i + 1] as Vector3)
+		_wall(Vector2(a.x, a.z), Vector2(b.x, b.z), 3.0, BatalhaoSet.WALL_SHADE, true)
+	# the blocks
+	var front := lot * Transform3D(Basis.IDENTITY, Vector3(0, 0, BatalhaoSet.FRONT_Z))
+	_put_turned(BatalhaoSet.block(_b, _glow, front, BatalhaoSet.FRONT_LEN, BatalhaoSet.DEPTH, BatalhaoSet.PASSAGE, [5, 22, 41, 60]), front)
+	_put_free(BatalhaoSet.lintel(), front)
+	_label(poi.name, front * Vector3(0, 5.9, -BatalhaoSet.DEPTH * 0.5 - 0.06), 40, Color("1f4a2e"), rad_to_deg(BatalhaoSet.YAW) + 180.0)
+	for side in [-1.0, 1.0]:
+		var st := lot * Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * BatalhaoSet.SIDE_X, 0, BatalhaoSet.SIDE_Z))
+		_put_turned(BatalhaoSet.block(_b, _glow, st, BatalhaoSet.SIDE_LEN, BatalhaoSet.DEPTH, 0.0, [7, 30] if side < 0 else [14]), st)
+	var hq := lot * Transform3D(Basis.IDENTITY, Vector3(0, 0, BatalhaoSet.HQ_Z))
+	_put_turned(BatalhaoSet.headquarters(_b, _glow, hq), hq)
+	_label("62ºBI", hq * Vector3(0, BatalhaoSet.EAVE + 2.0, -BatalhaoSet.HQ_DEPTH * 0.5 - 0.36), 110, Color("1c1c1a"), rad_to_deg(BatalhaoSet.YAW) + 180.0)
+	var gym := lot * Transform3D(Basis.IDENTITY, BatalhaoSet.GYM)
+	_put_turned(BatalhaoSet.gym(_b, gym), gym)
+	for x in [-22.0, 22.0]:
+		var stand := lot * Transform3D(Basis.IDENTITY, Vector3(x, 0, gz.x + 2.0))
+		_put_turned(BatalhaoSet.stands(_b, stand, 24.0), stand)
+	for k in 3:
+		BatalhaoSet.flagpole(_b, lot * Transform3D(Basis.IDENTITY, Vector3(-6.0 + k * 6.0, 0, gz.y + 3.5)), k)
+	# the trucks lined up at the head of the ground, one left across it, a humvee by the gym
+	for x in [-34.0, -26.0, 26.0, 34.0]:
+		var tt := lot * Transform3D(Basis.IDENTITY, Vector3(x, 0, gz.y - 8.0))
+		_put_turned(Props.truck(_b, tt), tt)
+	var lost := lot * Transform3D(Basis(Vector3.UP, 1.1), Vector3(30.0, 0, 66.0))
+	_put_turned(Props.truck(_b, lost), lost)
+	var hv := lot * Transform3D(Basis(Vector3.UP, 0.4), Vector3(-72.0, 0, 112.0))
+	_put_turned(Props.humvee(_b, hv, Props.OLIVE), hv)
+	# trees down the sides and along the back, behind the blocks
+	for k in 12:
+		for side in [-1.0, 1.0]:
+			var tz := 30.0 + k * 16.0
+			var tx: float = side * 100.0 + (rng.randf() - 0.5) * 4.0
+			if side < 0.0 and absf(tz - BatalhaoSet.GYM.z) < 26.0:
+				continue
+			var t := lot * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(tx, 0, tz))
+			_put_free(Vegetation.plant(_trees, t, Vegetation.Kind.BROADLEAF if k % 4 != 2 else Vegetation.Kind.IMPERIAL_PALM, rng), t)
+	# what happened: casings by the gate, sandbagged boxes, blood across the ground
+	_put_free(Props.casings(_b, lot * Transform3D(Basis.IDENTITY, Vector3(-9.0, 0, 15.0)), 30, rng), lot)
+	for p: Vector3 in [Vector3(6, 0, 52), Vector3(-30, 0, 100)]:
+		var ct := lot * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p)
+		_put_free(Props.crate(_b, ct), ct)
+	var ground_at := func(_p: Vector3) -> float: return o.y
+	RoadProps.blood_trail(_b, lot * Transform3D(Basis(Vector3.UP, 0.4), Vector3(-6.0, 0, 70.0)), 12.0, rng, ground_at)
+	RoadProps.blood_trail(_b, lot * Transform3D(Basis(Vector3.UP, 2.6), Vector3(12.0, 0, 36.0)), 8.0, rng, ground_at)
+
+
+## A turned prop's colliders: each collides with its own basis, and closes the cells under it along
+## its long axis (a strip as wide as it is, at least a cell and a half), so a long block turned at
+## an angle closes only what it stands on.
+func _put_turned(colliders: Array, t: Transform3D) -> void:
+	for c: Array in colliders:
+		var center: Vector3 = c[0]
+		var size: Vector3 = c[1]
+		var basis: Basis = c[2] if c.size() > 2 else Basis.IDENTITY
+		var b := t.basis * basis
+		_collide(t * center, size, b)
+		var long_x := size.x >= size.z
+		var half_len := (size.x if long_x else size.z) * 0.5
+		var half_w := maxf((size.z if long_x else size.x) * 0.5, cell * 0.75)
+		var axis := (b * (Vector3.RIGHT if long_x else Vector3.BACK)).normalized()
+		var reach := maxf(half_len - half_w, 0.0)
+		var p := t * center
+		var a := p - axis * reach
+		var e := p + axis * reach
+		_stamp(PackedVector2Array([Vector2(a.x, a.z), Vector2(e.x, e.z)]), half_w * 2.0, BUILT, _mask([LOT, PARK, BLOCK, STREET]))
 
 
 ## Mirante: the lookout on the summit of Morro da Boa Vista, where the hill road ends: the
@@ -867,6 +1017,9 @@ func _batalhao(c: Vector3) -> void:
 ## masts round the clearing. Each piece stands on the slope where it is (MiranteSet).
 func _mirante(c: Vector3) -> void:
 	var tower := _stand_at(c + Vector3(14, 0, -12))
+	# the summit slopes ~4 m across the tower: its foot and the way in to the stairs (tower_climb)
+	# lie level, or the stairs start inside the hill
+	_level_square(Vector2(tower.origin.x, tower.origin.z), MiranteSet.TOWER_HALF + 3.5, 6.0, tower.origin.y)
 	_put_free(MiranteSet.tower(_b, tower), tower)
 	_mark_built(Vector2(tower.origin.x, tower.origin.z), Vector2(MiranteSet.CORE_HALF, MiranteSet.CORE_HALF))
 	mirante.tower = tower.origin
@@ -902,6 +1055,20 @@ func tower_climb() -> Array:
 		out.append(t + Vector3(k.x, rise * i, k.y))
 	out.append(t + Vector3(MiranteSet.TOWER_HALF - 1.2, MiranteSet.TOWER_DECK_Y, MiranteSet.TOWER_HALF - 1.2))
 	return out
+
+
+## The ground within `half` metres of `at` (a square) set to `y`, eased back into the hill over
+## `blend` metres. Only before _hill_ground builds the ground's mesh and collider from `heights`.
+func _level_square(at: Vector2, half: float, blend: float, y: float) -> void:
+	var span := ceili((half + blend) / cell) + 1
+	var c0 := roundi((at.x - lo.x) / cell)
+	var r0 := roundi((at.y - lo.y) / cell)
+	for r in range(maxi(0, r0 - span), mini(gh, r0 + span) + 1):
+		for c in range(maxi(0, c0 - span), mini(gw, c0 + span) + 1):
+			var p := lo + Vector2(c, r) * cell
+			var d := maxf(absf(p.x - at.x), absf(p.y - at.y))
+			var k := r * (gw + 1) + c
+			heights[k] = lerpf(y, heights[k], smoothstep(half, half + blend, d))
 
 
 ## A transform standing on the ground at `p` (x, z), turned `yaw_deg`.
@@ -1434,7 +1601,12 @@ func _forest() -> void:
 			if grid[r * gw + c] != FOREST:
 				continue
 			var roadside := _open(c - 1, r) or _open(c + 1, r) or _open(c, r - 1) or _open(c, r + 1)
-			if roadside:
+			# Real trees (Vegetation) only along a street up on the hill: the forest's edge round
+			# the whole town is far longer and gets the cheap crowns below (it ran out of memory).
+			var by_road := _is(c - 1, r, STREET) or _is(c + 1, r, STREET) or _is(c, r - 1, STREET) or _is(c, r + 1, STREET)
+			if by_road and ground_y(Vector3(lo.x + (c + 0.5) * cell, 0.0, lo.y + (r + 0.5) * cell)) < Config.CITY_REAL_TREES_ABOVE:
+				by_road = false
+			if roadside and by_road:
 				# Back from the kerb: towards the side of the cell away from the open ground.
 				var away := Vector2(int(_open(c - 1, r)) - int(_open(c + 1, r)), int(_open(c, r - 1)) - int(_open(c, r + 1)))
 				var at := Vector3(lo.x + (c + 0.5 + away.x * 0.35 + _rng.randf_range(-0.1, 0.1)) * cell, 0.0,
@@ -1447,7 +1619,7 @@ func _forest() -> void:
 				roadside_trees.append({ "at": at, "kind": kind })
 				continue
 			var second := _open(c - 2, r) or _open(c + 2, r) or _open(c, r - 2) or _open(c, r + 2)
-			if _rng.randf() > (0.7 if second else 0.08):
+			if _rng.randf() > (0.85 if roadside else (0.7 if second else 0.08)):
 				continue
 			var w := _rng.randf_range(3.5, 6.5)
 			var h := _rng.randf_range(7.0, 15.0)

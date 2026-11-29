@@ -79,7 +79,7 @@ def papers(lod):
         # a paper cup on its side, a phone face down, a pen
         cup = S.lathe([(0.0, 0.0), (0.0, 0.028), (0.095, 0.042), (0.10, 0.044)], [10, 6][lod], tag="cup", caps=(True, False))
         m.merge(S.along(cup, (1, 0, 0.3), (0.30, 0.044, -0.25)))
-        m.merge(S.bevel_box((0.05, 0.0045, -0.35), (0.036, 0.0045, 0.075), 0.004, "phone").transformed(S.rotation((0, 1, 0), 0.8), (0, 0, 0)) if lod == 0 else
+        m.merge(S.bevel_box((0.05, 0.0045, -0.35), (0.036, 0.0045, 0.075), 0.002, "phone").transformed(S.rotation((0, 1, 0), 0.8), (0, 0, 0)) if lod == 0 else
                 S.box((0.05, 0.0045, -0.35), (0.036, 0.0045, 0.075), "phone"))
         m.merge(S.along(S.lathe([(0.0, 0.004), (0.13, 0.004), (0.14, 0.0)], 6, tag="pen"), (1, 0, -0.6), (-0.10, 0.004, 0.40)))
     return {"body": Part(m)}
