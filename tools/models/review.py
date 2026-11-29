@@ -22,7 +22,13 @@ ORDER = [["a0", "a45", "a90", "a135"], ["a180", "a225", "a270", "a315"], ["close
 
 
 def godot(*args):
-    cmd = ["powershell", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "tools", "godot.ps1"), *args]
+    import shutil
+    if shutil.which("powershell"):
+        cmd = ["powershell", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "tools", "godot.ps1"), *args]
+    else:   # Linux (a cloud session): $GODOT or godot on PATH, under xvfb-run when there is no display
+        cmd = [os.environ.get("GODOT", "godot"), "--path", ROOT, *args]
+        if "--headless" not in args and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+            cmd = ["xvfb-run", "-a", "-s", "-screen 0 1600x1000x24"] + cmd
     return subprocess.run(cmd, cwd=ROOT)
 
 

@@ -140,6 +140,7 @@ def chips(c, col):
     w = c.wear
     th = np.where(wood, 0.80 - 0.18 * w, 0.74 - 0.22 * w)
     patches = (patch - th) * 2.0 if w > 0.3 else np.full(c.n, -1.0, np.float32)
+    patches = np.where(c.per("peel") > 0, patches - (1.0 - c.per("peel")) * 0.6, -1.0)   # a car's paint holds: edges only
     chipped = np.maximum(edge_n - (0.8 - 0.45 * w), patches) * c.per("chip")
     col = np.where((chipped > 0)[:, None], c.per("under") * (0.9 + 0.2 * fbm(P, 50.0, 2, 8))[:, None], col)
     deep = chipped > 0.3

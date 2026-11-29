@@ -239,14 +239,17 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 - [ ] 1.1.16.4 · They are slow to notice: hearing range halved while feeding, then the whole group rises together #gameplay
 - [ ] 1.1.16.5 · Placed by map data and by the director in quiet streets #map
 
-### [ ] 1.1.17 · Corpses for a devastated town
+### [~] 1.1.17 · Corpses for a devastated town
 > id: S263 | needs: S137, S081 | size: M | asset: complex | tags: #art #story #anim | test: `tests/test_corpses.gd` | see: `--prop-rack=corpses`
 
-- [ ] 1.1.17.1 · A corpse kit from the zombie bodies and outfits: lying poses frozen from the ragdoll, mesh-merged, no rig #perf
+- [x] 1.1.17.1 · A corpse kit from the zombie bodies and outfits: lying poses frozen from the ragdoll, mesh-merged, no rig #perf
 - [ ] 1.1.17.2 · States: fresh, bloated, decayed to bone; burnt; in a body bag; under a sheet
+  - So far: fresh, decayed and burnt as tints of the outfit's own texture (`CorpseKit.STATES`), bagged with the `body_bag` element; bloated, bones and the sheet to come
 - [ ] 1.1.17.3 · Arrangements: heaps at a barricade, rows on a triage floor, one slumped in a car, hanging out of a window, half under rubble
+  - So far: `CorpseKit.heap`, `row`, and a body slumped against a wreck's side or lying beside it (`RoadScatter._bodies_by`)
 - [ ] 1.1.17.4 · Devastation level per area in map data (0 calm to 3 overrun) decides how many and which #map
-- [ ] 1.1.17.5 · Instanced (MultiMesh per pose) and capped by `Config` #perf
+  - So far: `CityMap.devastation` (default 2) and `Config.DEVASTATION_CORPSES`; not yet a key of the map data per area
+- [x] 1.1.17.5 · Instanced (MultiMesh per pose) and capped by `Config` #perf
 - [ ] 1.1.17.6 · Flies and a faint smell haze over the worst (small particles, S004) #vfx
 
 ### [ ] 1.1.18 · Death and ragdolls
@@ -635,52 +638,53 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 - [ ] 1.4.12.5 · Review: everything at 1 m
 - Under way: family `tools/models/props/street_small.py`: `bench_double` (Davioud's double bench: cast end frames with rings and shield, green slats), `borne` (stone guard stone), `guard_bar` (cast-iron chasse-roue), `bin_hoop` (the bag bin), `bin_cage` (the rod basket), `bollard` (the potelet), `post_box` (the yellow wall box, no brand), `tree_grille`, `fountain_wall` (the cast-iron wall fountain of 1872), `bike_hoop` and `lawn_hoops` have round 1, built (references for all but the last two). Left: rounds 2 and 3.
 
-### [ ] 1.4.13 · Vehicle kit
+### [~] 1.4.13 · Vehicle kit
 > id: S179 | needs: S141 | size: L | asset: complex | rounds: 3 | tags: #art | test: `tests/test_elements.gd` | see: `--prop-rack=vehicle_kit`
 
 - [ ] 1.4.13.1 · Card: what every vehicle shares, so each vehicle step is only its body: references of wheels, lamps, French plates, interiors, wrecks #ui
-- [ ] 1.4.13.2 · Round 1 · form: a test car built from the kit: wheels, glass, lights, plates, mirrors #ui
+- [x] 1.4.13.2 · Round 1 · form: a test car built from the kit: wheels, glass, lights, plates, mirrors #ui
 - [ ] 1.4.13.3 · Round 2 · structure: rims (steel, alloy) with tyres whose tread and sidewall lettering show, hubcaps; headlamp and tail clusters with emission and indicators that blink for the hazard state; long white plates with a blue band at each end and seeded letters (an invented code and region number, no real one); door seams and handles cut as parts so doors open; seats, dash and steering wheel #ui
 - [ ] 1.4.13.4 · Round 3 · surface: the state generator on the test car: dust, smashed (dents, cracked and shattered glass), burnt shell (no tyres, brown-black metal, soot), rolled; flat and missing wheels #vfx #ui
 - [ ] 1.4.13.5 · Review: the test car in every state at 1 m and 10 m
 - Under way: family `tools/models/props/vehicle_kit.py`: `wheel_steel` (195/65 R15 with tread, steel rim, nuts), `plate_fr` (the long white plate, its bands and an invented code), `headlamp`, `tail_lamp` and `wing_mirror` have round 1, built. `wheel_alloy` (five spokes on the same tyre), `car_seat` and `dashboard` (binnacle, wheel, centre stack) too. Left: hubcaps, doors as parts on a test car, the state generator, rounds 2 and 3.
 
-### [ ] 1.4.14 · Hatchback and estate
+### [~] 1.4.14 · Hatchback and estate
 > id: S180 | needs: S179 | size: L | asset: complex | rounds: 4 | tags: #art | test: `tests/test_elements.gd` | see: `--prop-rack=cars`
 
 - [ ] 1.4.14.1 · Card: photos of the commonest small hatchback and family estate on French streets (no badges, no brand's shapes copied)
-- [ ] 1.4.14.2 · Round 1 · form: proportions, the glasshouse, the wheel arches #ui
+- [x] 1.4.14.2 · Round 1 · form: proportions, the glasshouse, the wheel arches #ui
 - [ ] 1.4.14.3 · Round 2 · structure: bumpers, grilles, lamps, door lines, mirrors, roof rails
 - [ ] 1.4.14.4 · Round 3 · surface: paint colours by seed, chips and scratches, parking dents on every corner, mud on the sills
-- [ ] 1.4.14.5 · Round 4 · variants: a taxi with its lit roof sign, a police car in a generic blue-and-white livery with its light bar (no real force's markings)
+- [x] 1.4.14.5 · Round 4 · variants: a taxi with its lit roof sign, a police car in a generic blue-and-white livery with its light bar (no real force's markings)
 - [ ] 1.4.14.6 · Review: both bodies and the variants at 1 m and 10 m, in every state
 
-### [ ] 1.4.15 · Pickup and van
+### [~] 1.4.15 · Pickup and van
 > id: S181 | needs: S179 | size: M | asset: complex | rounds: 3 | tags: #art #loot | test: `tests/test_elements.gd` | see: `--prop-rack=pickup_van`
 
 - [ ] 1.4.15.1 · Card: a midsize double-cab pickup and a panel van
-- [ ] 1.4.15.2 · Round 1 · form: proportions, the bed, the van's box
+- [x] 1.4.15.2 · Round 1 · form: proportions, the bed, the van's box
 - [ ] 1.4.15.3 · Round 2 · structure: bed rails, tow hitch, roof rack, sliding door, rear doors #perf
 - [ ] 1.4.15.4 · Round 3 · surface: work dirt; ladders and tool boxes as variants
 - [ ] 1.4.15.5 · Review: at 1 m and 10 m in every state
 
-### [ ] 1.4.16 · Ambulance
+### [~] 1.4.16 · Ambulance
 > id: S182 | needs: S179, S181 | size: M | asset: simple | rounds: 3 | tags: #art | test: `tests/test_elements.gd` | see: `--prop-rack=ambulance`
 
 - [ ] 1.4.16.1 · Card: photos of French box ambulances
-- [ ] 1.4.16.2 · Round 1 · form: the van with its raised box
+- [x] 1.4.16.2 · Round 1 · form: the van with its raised box
 - [ ] 1.4.16.3 · Round 2 · structure: light bars, the rear doors open on the stretcher, the side door, the inside (stretcher, cabinets, oxygen)
 - [ ] 1.4.16.4 · Round 3 · surface: a generic livery (white with a reflective chequer band and the town's invented hospital name), blood inside #vfx
+  - So far (round 1): white, the red-and-white chequer band and AMBULANCE on both sides; no blood inside yet
 - [ ] 1.4.16.5 · Review: doors open and shut, lights on, at 1 m and 10 m
 
-### [ ] 1.4.17 · Scooter and moped
+### [~] 1.4.17 · Scooter and moped
 > id: S183 | needs: S179 | size: M | asset: simple | rounds: 3 | tags: #art | test: `tests/test_elements.gd` | see: `--prop-rack=motorbike`
 
 - [ ] 1.4.17.1 · Card: the common 125 cc scooter, and a delivery moped with its box
-- [ ] 1.4.17.2 · Round 1 · form: frame and bodywork, seat, wheels #ui
+- [x] 1.4.17.2 · Round 1 · form: frame and bodywork, seat, wheels #ui
 - [ ] 1.4.17.3 · Round 2 · structure: forks, exhaust, mirrors, lights, the leg cover, the top box and the delivery box
 - [ ] 1.4.17.4 · Round 3 · surface: a worn seat, scratches, dirt
-- [ ] 1.4.17.5 · States: on its stand, fallen, burnt
+- [x] 1.4.17.5 · States: on its stand, fallen, burnt
 - [ ] 1.4.17.6 · Review: at 1 m and 10 m
 
 ### [ ] 1.4.18 · Evacuation remains
@@ -727,19 +731,20 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 - [ ] 1.4.21.7 · Round 2 · density and light: enough clutter to read as a lived-in town, the lamps' pools at night
 - [ ] 1.4.21.8 · Review: the corner shot by day and night
 
-### [ ] 1.4.22 · Apocalypse dressing
+### [~] 1.4.22 · Apocalypse dressing
 > id: S048 | needs: S046, S180, S181, S182, S183, S184, S185, S186, S203 | size: M | rounds: 2 | tags: #art | test: `tests/test_dressing.gd` | see: `--host --shot-cam` on the avenue
 
 - Inside the mission areas first (S051, S249); the rest of the town is S259.
 - Assembly: places the finished vehicles and leftovers; the set pieces of `scenery.gd` are rebuilt from them.
 - [ ] 1.4.22.1 · Vehicles in their states (S179's generator): parked, abandoned with doors open, crashed into a pole, rolled over, burnt out; hazard lights still blinking on a few, a dome light on, a wiper still moving
+  - So far: the scattered cars are the S180-S183 elements, abandoned, damaged or burnt, doors and bonnets open; no hazard lights, dome light or wipers yet
 - [ ] 1.4.22.2 · Traffic jam generator along a street: a queue toward the way out of town, buses (S203) among the cars, gaps to walk through #anim
 - [ ] 1.4.22.3 · Evacuation remains (S184) spilled along the jams and the sidewalks #anim
 - [ ] 1.4.22.4 · Military and police leftovers (S185): checkpoints, sandbags, wire, body bags in rows
 - [ ] 1.4.22.5 · Words and posters (S186) on walls, shutters and vehicles
 - [ ] 1.4.22.6 · Blood: drag trails into doorways, handprints, pools under cars #vfx
 - [ ] 1.4.22.7 · Small fires in barrels and wrecks (uses S094 when present, a plain flicker before)
-- [ ] 1.4.22.8 · Wrecks are cover and block nav
+- [x] 1.4.22.8 · Wrecks are cover and block nav
 - [ ] 1.4.22.9 · Round 1 · story: each scene reads as something that happened (the jam, the checkpoint that fell, the evacuation)
 - [ ] 1.4.22.10 · Round 2 · density: walkable, not a wall of clutter, budgets held #perf #anim
 - [ ] 1.4.22.11 · Review: the avenue shot and a checkpoint shot
@@ -829,13 +834,14 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 ? Is the library of about 140 elements placed, triaged and dressing the areas?
 > tags: #map #art
 
-### [ ] 1.6.1 · Place the element library in maps
+### [~] 1.6.1 · Place the element library in maps
 > id: S247 | needs: S140 | size: M | tags: #map #art | test: `tests/test_placement.gd` | see: `--host --mission=hospital --shot-at=2`
 
 - The library (`assets/models/props`, about 140 elements, each with LODs, states and parts) is built but nothing places it: props in the maps are still GDScript boxes.
-- [ ] 1.6.1.1 · Map data `props`: `{ name, at, yaw, state, open }` per placed element, and `scatter` rules (an element along a line or over an area, seeded by the map)
-- [ ] 1.6.1.2 · `PropModel` instances for few, one `MultiMesh` per element and state for many, LOD visibility ranges from `Elements.ALL` #perf
+- [x] 1.6.1.1 · Map data `props`: `{ name, at, yaw, state, open }` per placed element, and `scatter` rules (an element along a line or over an area, seeded by the map)
+- [x] 1.6.1.2 · `PropModel` instances for few, one `MultiMesh` per element and state for many, LOD visibility ranges from `Elements.ALL` #perf
 - [ ] 1.6.1.3 · Collision from each element's `.json` (boxes per part), nav cells closed under solid ones, moving parts (doors, lids, drawers) as interactables where the data says so
+  - So far: one box per placed element from its .json (`PropPlacer.solid`, `collision`; the city closes nav cells under them); moving parts are not interactables yet
 - [ ] 1.6.1.4 · Budget: draws and triangles of a placed set counted by `Budget`, `tests/test_placement.gd` holds a full area under `Config.BUDGET` #perf
 - [ ] 1.6.1.5 · `--place-rack` lays a sample of every family on a street to look at
 

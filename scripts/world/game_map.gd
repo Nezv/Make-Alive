@@ -50,6 +50,11 @@ func use_data(dict: Dictionary) -> void:
 	zones = data.zones
 	spawns = data.spawns
 	objective_defs = data.objectives
+	if not data.props.is_empty() and root != null:
+		var placer := PropPlacer.new()
+		placer.add_data(data.props)
+		root.add_child(placer.build())
+		root.add_child(placer.collision())
 
 
 ## The reserve every player starts with (Weapons.Ammo -> rounds): each calibre's own default
