@@ -244,7 +244,7 @@ def bake_maps(obj, size, lo, hi, margin=8, attrs=("piece",), ao_samples=64, arou
     to_obj.vector_type = "NORMAL"
     to_obj.convert_from = "WORLD"
     to_obj.convert_to = "OBJECT"
-    nt.links.new(geo.outputs["Normal"], to_obj.inputs[0])
+    nt.links.new(geo.outputs["Normal"], to_obj.inputs["Vector"])   # by name: Blender 5 put a LightIndex socket first
     nt.links.new(to_obj.outputs[0], half.inputs[0])
     nt.links.new(half.outputs[0], emit.inputs["Color"])
     bpy.ops.object.bake(type="EMIT", margin=margin, use_clear=True)

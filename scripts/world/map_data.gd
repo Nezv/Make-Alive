@@ -28,6 +28,9 @@ extends RefCounted
 ##                                                   (Weapons.AMMO); a missing calibre uses its own default
 ##   respawn         true                            how the dead come back: true at once · false never (out for the
 ##                                                   mission) · "checkpoint" at the next checkpoint · seconds (a timer)
+##   props           [{ name, at, yaw, state, open }] elements of the library placed here (PropPlacer):
+##                                                   `name` an Elements.ALL entry, `yaw` degrees, `state`
+##                                                   clean / abandoned / damaged / burnt, `open` { part: 0..1 }
 ##   sky             "night"                         the time of day when no mission or host says (TimeOfDay)
 ##   objectives      [{ id, kind, zone, seconds, waves, text, who, target, time_limit }]  in order;
 ##                                                   kind: reach, hold, survive, interact, extract
@@ -64,6 +67,7 @@ var respawn := true         ## the dead come back at once
 var respawn_after := -1.0   ## ...or after this many seconds (-1: no timer)
 var respawn_checkpoint := false ## ...or when the next checkpoint is reached
 var starting_ammo := {}     ## Weapons.Ammo -> rounds in reserve at the start
+var props: Array = []       ## [{ name, at, yaw, state, open }]: library elements placed by PropPlacer
 var sky := "night"          ## TimeOfDay preset, unless the mission or the host says otherwise
 var errors: Array = []
 
@@ -82,6 +86,7 @@ func _init(dict: Dictionary = {}) -> void:
 	_read_objectives(dict)
 	_read_interactables(dict)
 	_read_ammo(dict)
+	_read_props(dict)
 
 
 # --- Reading and structural checks ------------------------------------------------
@@ -95,6 +100,17 @@ func _need(entry: Dictionary, key: String, where: String) -> bool:
 		return true
 	_error("%s has no '%s'" % [where, key])
 	return false
+
+
+func _read_props(dict: Dictionary) -> void:
+	var list: Array = dict.get("props", [])
+	for i in list.size():
+		var e: Dictionary = list[i]
+		if _need(e, "name", "props[%d]" % i) and _need(e, "at", "props[%d]" % i):
+			if not Elements.ALL.has(e.name):
+				_error("props[%d]: no element called %s" % [i, e.name])
+				continue
+			props.append(e)
 
 
 func _read_spawns(dict: Dictionary) -> void:

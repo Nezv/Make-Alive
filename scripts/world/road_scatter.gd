@@ -184,6 +184,8 @@ static func streets(map: CityMap) -> void:
 			if not _clear_street(map, p, face, _footprint(e.kind)):
 				continue
 			_draw(map, e, _seat(map, p, face, _footprint(e.kind)), rng, true)
+			if _solid_kind(e.kind):
+				_bodies_by(map, p, face, rng)
 
 
 # --- Drawing one ------------------------------------------------------------------------------
@@ -194,6 +196,19 @@ static func _draw(map: CityMap, e: Dictionary, t: Transform3D, rng: RandomNumber
 	var b: MeshKit.Builder = map._b
 	var kind: String = e.kind
 	var solid := []
+	var elem := _element(e, rng)
+	if not elem.is_empty() and PropPlacer.available(elem.name):
+		var at: Transform3D = t * (elem.get("lie", Transform3D.IDENTITY) as Transform3D)
+		map.placer.add(elem.name, at, elem.state, elem.open)
+		solid = [PropPlacer.solid(elem.name)]
+		if kind == "slid_car":
+			RoadProps.rubbish(b, t * Transform3D(Basis.IDENTITY, Vector3(0, 0, -2.6)), 3, rng) # bits of its front
+		if close:
+			map._put(solid, at)
+		else:
+			map._put_free(solid, at)
+		map.prop_counts[kind] = map.prop_counts.get(kind, 0) + 1
+		return
 	match kind:
 		"hatchback":
 			var paint: Color = RoadProps.PAINTS[int(e.get("paint", rng.randi())) % RoadProps.PAINTS.size()]
@@ -256,6 +271,54 @@ static func _draw(map: CityMap, e: Dictionary, t: Transform3D, rng: RandomNumber
 	else:
 		map._put_free(solid, t)
 	map.prop_counts[kind] = map.prop_counts.get(kind, 0) + 1
+
+
+## The dead by a wreck (S263), by the map's devastation: one slumped against its side or lying
+## on the road beside it, sometimes two; their kind decided by the same seeded rng.
+static func _bodies_by(map: CityMap, p: Vector2, face: Vector2, rng: RandomNumberGenerator) -> void:
+	var level := clampi(map.devastation, 0, Config.DEVASTATION_CORPSES.size() - 1)
+	if rng.randf() >= float(Config.DEVASTATION_CORPSES[level]):
+		return
+	var f := face.normalized()
+	var across := Vector2(-f.y, f.x) * (1.0 if rng.randf() < 0.5 else -1.0)
+	for i in (2 if rng.randf() < 0.3 * level else 1):
+		var slumped := i == 0 and rng.randf() < 0.35
+		var q := p + across * (1.25 if slumped else rng.randf_range(1.6, 2.6)) + f * rng.randf_range(-1.6, 1.6)
+		var out := (across if slumped else across.rotated(rng.randf() * TAU))
+		var t := _seat(map, q, out, 0.5)
+		t.origin.y += 0.03
+		map.corpses.append({ "look": rng.randi(), "pose": "slumped" if slumped else ["back", "front", "side"][rng.randi() % 3],
+			"state": "decayed" if rng.randf() < 0.3 else "fresh", "t": t })
+
+
+## The library element (S180-S183) standing for a scatter kind, with its state and open parts:
+## {} where the kind has none yet (the minibus, trees, rubbish). Seeded by the same rng as the
+## old boxes, so the same on every peer.
+static func _element(e: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var kind: String = e.kind
+	var state := "abandoned" if rng.randf() < 0.7 else "damaged"
+	match kind:
+		"hatchback", "car":
+			var name := "car_hatch" if int(e.get("paint", 0)) % 3 != 2 else "car_estate"
+			var open := {}
+			var doors := int(e.get("doors", 0))
+			if doors >= 1:
+				open["door_l0"] = 1.0
+			if doors >= 2:
+				open["door_r1"] = 0.8
+			return { "name": name, "state": "burnt" if e.get("burnt", false) else state, "open": open }
+		"slid_car":
+			return { "name": "car_hatch", "state": "damaged", "open": { "bonnet": 0.25 } }
+		"taxi":
+			return { "name": "car_taxi", "state": state, "open": { "door_l1": 1.0, "door_r1": 0.9 } }
+		"patrol_car":
+			return { "name": "car_police", "state": state, "open": { "door_l0": 1.0 } }
+		"guarda_bike":
+			return { "name": "scooter", "state": state, "open": {} }
+		"motorbike":    # fallen on its left side, on its bar and shield
+			var lie := Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(77.0)), Vector3(0, 0.27, 0))
+			return { "name": "scooter" if int(e.get("paint", 0)) % 2 == 0 else "moped_delivery", "state": state, "open": {}, "lie": lie }
+	return {}
 
 
 static func _solid_kind(kind: String) -> bool:

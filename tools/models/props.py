@@ -69,6 +69,7 @@ class Material:
     sheds: bool = True
     fades: bool = None
     speckle: float = 0.0
+    peel: float = 1.0
 
     def __post_init__(self):
         if self.fades is None:

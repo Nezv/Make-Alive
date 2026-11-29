@@ -352,6 +352,14 @@ back here or into chat.
 - [ ] **house_walk** · House interiors in 3D (S246) — play `tools\godot.ps1 -- --house-rack --eye` and walk it (right mouse + WASD, 1-3 to stand on a floor, PageUp/PageDown): corridors and doors feel the player's size, ceilings high enough, the stair climbs, paint and lamps vary room to room.
   - src: scripts/world/interior_builder.gd, scripts/house_rack.gd
 
+- [ ] **vehicles_r1** · Cars, vans and two-wheelers at round 1 (S180-S183) — each reads as its kind at 10 m (small hatchback, estate, taxi, police car, panel van, double-cab pickup, ambulance, scooter, delivery moped) with no real brand's shape or badge; doors, bonnet, tailgate and the van's sliding door open clear of the body; the wheels sit in their arches; LOD 1 and 2 say the same thing.
+  - see: references/shots/sketch_car_*.png, references/shots/sketch_van.png, references/shots/sketch_pickup.png, references/shots/sketch_ambulance.png, references/shots/sketch_scooter.png, references/shots/sketch_moped_delivery.png, references/elements/reviews/car_*_r1.jpg
+  - make: python tools/models/props.py car_hatch --sketch
+  - src: tools/models/props/cars.py, tools/models/props/vans.py, tools/models/props/two_wheels.py
+- [ ] **corpses** · The dead in the streets (S263) — on the back, face down, curled and slumped each read as a body lying (not floating, not sunk), fresh, decayed and burnt clearly apart; no glowing eyes; nothing gapes badly at the shoulders.
+  - see: references/shots/corpses_rack.png
+  - src: scripts/world/corpse_kit.gd
+
 ## Sounds
 
 - [ ] **world_sounds** · World sounds (S084) — listen to each: doors, barricade, lootbox, pickups, glass, vehicles, UI, generators; each sounds like what it says (the line under each), loops join without a click; they were only checked on the spectrogram sheet, never by ear. Then once in the corridor (doors, lootbox).

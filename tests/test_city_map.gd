@@ -226,7 +226,14 @@ func test_game_passes_the_mission_to_the_map() -> void:
 
 func test_it_stays_cheap_to_draw() -> void:
 	var m := _map()
-	assert_lt(_count(m.root, "MeshInstance3D"), 12, "the whole city is a handful of merged meshes")
+	var props := m.root.get_node("Props")
+	var meshes := _count(m.root, "MeshInstance3D") - _count(props, "MeshInstance3D")
+	assert_lt(meshes, 12, "the whole city is a handful of merged meshes")
+	var lone := 0
+	for c in props.get_children():
+		if c.find_children("*", "MultiMeshInstance3D", true, false).is_empty() and not c is MultiMeshInstance3D:
+			lone += 1
+	assert_lt(lone, Config.PROPS_OPEN_MAX + 1, "the placed elements batch, but for a few with a door open")
 	var shadows := 0
 	for l in m.root.find_children("*", "Light3D", true, false):
 		if (l as Light3D).shadow_enabled:

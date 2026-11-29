@@ -95,6 +95,9 @@ var houses: HouseStreamer = null     ## builds the open houses' floors near the 
 var _red := MeshKit.Builder.new()    # aircraft warning lights on the radio masts
 var _body := StaticBody3D.new()
 var _rng := RandomNumberGenerator.new()
+var placer := PropPlacer.new()   ## the library's elements placed in the town (cars, scooters...)
+var devastation := 2             ## 0 calm .. 3 overrun: how many dead lie in the streets (CorpseKit)
+var corpses: Array = []          ## [{ look, pose, state, t }] laid by RoadScatter, drawn by CorpseKit.place
 
 
 ## `full` false lays the city out (grid, building heights, POI footprints) without the ground,
@@ -125,6 +128,8 @@ func _init(full := true, detail := PackedVector2Array()) -> void:
 	_hill_road()
 	RoadScatter.hill_road(self)
 	RoadScatter.streets(self)
+	root.add_child(placer.build())
+	root.add_child(CorpseKit.place(corpses))
 	_navigation()
 	_ground()
 	_hill_ground()
