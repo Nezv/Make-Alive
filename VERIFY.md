@@ -48,6 +48,14 @@ back here or into chat.
   - see: references/shots/bites_nurse_f.png, references/shots/bites_nurse_f_game.png, references/shots/bite_rack_*.png, references/shots/bite_zombie_nurse_f_b*_close.png, references/shots/bite_zombie_nurse_f_b*_wide.png
   - make: python tools/models/outfits.py --bites nurse --f
   - src: tools/models/bites.py
+- [ ] **attacks** · The attack library (S071) — grabs and bites, not punches: hands take hold of the victim (shoulders, collar, arm, waist), the mouth goes to the neck or shoulder when the damage lands, the head worries the wound after; ten attacks that each read as a different move; nothing cartoonish (no arms flung overhead), no limb through the victim's body.
+  - see: references/shots/attack_rack_*.png
+  - make: tools\shots.ps1 attack_rack
+  - src: scripts/models/zombie_attacks.gd
+- [ ] **head_flicker** · The heads' flickers (S071) — standing, walking and sprinting zombies keep their heads still and twitch them now and then, a snap out and back in a fraction of a second, never a slow twist round. Watch it moving: `tools\godot.ps1 -- --host --map=corridor --runner-rack` and `--demo`.
+  - see: references/shots/runner_rack.png, references/shots/demo_zombies.png
+  - make: tools\shots.ps1 runner_rack
+  - src: scripts/models/humanoid.gd
 - [ ] **zombies_ingame** · Every outfit standing in the corridor, front and back, and the demo line-up — lit well enough to read; eyes glow; the feral leaper on the round body does not look out of place next to the models.
   - see: references/shots/zombie_rack_*.png, references/shots/demo_zombies.png
   - make: tools\shots.ps1 zombie_rack

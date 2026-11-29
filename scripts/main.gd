@@ -53,6 +53,7 @@ extends Node
 ##   --rack-anim=walk       the rack zombies hold that animation's pose (idle, walk, run, attack, windup, leap, stagger, crawl)
 ##   --rack-sever=arm       the rack zombies have lost that part (arm: the right one, leg: the left one, head), to look at stumps
 ##   --runner-rack          the frantic runner's moves side on, playing in place: three sprint gaits, the lunge, clawing over a jam, the idle
+##   --attack-rack=1        every attack of ZombieAttacks side on against a survivor, looping: =1 the walkers', =2 the runners' and the armless snap; --rack-u=0.43 holds them all at that moment of the swing
 
 var menu: Menu
 var game: Game
@@ -135,7 +136,7 @@ func _new_game(map_name := "city", mission := "") -> Game:
 	game.mission = mission
 	if _args.has("demo") or _args.has("fx-rack") or _args.has("gun-rack") or _args.has("zombie-rack") \
 			or _args.has("body-rack") or _args.has("outfit-rack") or _args.has("bite-rack") or _args.has("survivor-rack") \
-			or _args.has("runner-rack") or not GameMap.NAMES.has(game.map_name):
+			or _args.has("runner-rack") or _args.has("attack-rack") or not GameMap.NAMES.has(game.map_name):
 		game.map_name = "corridor" # the debug line-ups are laid out for the corridor
 	game.limited_ammo = _args.has("limited-ammo")
 	game.difficulty = _args.get("difficulty", "normal")
@@ -215,6 +216,8 @@ func _host(map_name := "city", mission := "") -> void:
 		_bite_rack(int(_args["bite-rack"]), String(_args.get("outfit", "nurse")), not _args.has("male"))
 	if _args.has("runner-rack"):
 		_runner_rack()
+	if _args.has("attack-rack"):
+		_attack_rack(int(_args["attack-rack"]))
 	var ips := ", ".join(Net.local_ips())
 	print("[host] hosting on port %d. Friends join: %s" % [Config.PORT, ips])
 	game.hud.push_feed("Hosting. Friends join with IP: %s" % ips)
@@ -572,11 +575,65 @@ func _runner_rack() -> void:
 	game.add_child(lamp)
 
 
+## The attack library side on: each zombie facing a survivor at arm's length, playing one attack
+## on a loop (or held at --rack-u), labelled with its name.
+func _attack_rack(page: int) -> void:
+	game.director.enabled = false
+	game.local_player.hide_view = true
+	var at := Vector3(21.0, 0.1, -2.0)
+	var names: Array = ZombieAttacks.WALKER if page != 2 else ["pounce_wrap", "tackle", "climb_bite", "snap"]
+	var gap := 1.95
+	for i in names.size():
+		var attack: String = names[i]
+		var frantic: bool = ZombieAttacks.ATTACKS[attack].get("frantic", false)
+		var rig := Characters.zombie(20 + i * 3, Zombie.Type.RUNNER if frantic else Zombie.Type.WALKER)
+		game.add_child(rig)
+		var x := (i - (names.size() - 1) / 2.0) * gap
+		rig.position = at + Vector3(x - 0.55, 0.0, 0.0)
+		rig.rotation.y = -PI / 2.0 # facing +X, toward its victim
+		if attack == "snap":
+			Humanoid.discard(rig.sever(Humanoid.Part.ARM_L))
+			Humanoid.discard(rig.sever(Humanoid.Part.ARM_R))
+		rig.force_attack = attack
+		rig.set_anim(Humanoid.Anim.LUNGE if frantic else Humanoid.Anim.ATTACK)
+		if _args.has("rack-u"):
+			rig.set_meta("hold", float(_args["rack-u"]) * Config.ZOMBIE_ATTACK_TIME)
+		_rack_rigs.append(rig)
+		var victim := Characters.survivor(1 + i)
+		game.add_child(victim)
+		victim.position = at + Vector3(x + 0.55, 0.0, 0.0)
+		victim.rotation.y = PI / 2.0 # facing -X, toward the zombie
+		victim.set_anim(Humanoid.Anim.IDLE)
+		victim.update(0.5, 0.0)
+		var tag := Label3D.new()
+		tag.text = attack.replace("_", " ")
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.font_size = 30
+		tag.pixel_size = 0.004
+		tag.outline_size = 10
+		tag.position = at + Vector3(x, 2.1 - (i % 2) * 0.15, 0)
+		game.add_child(tag)
+	var cam := Camera3D.new()
+	cam.fov = 70
+	game.add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-4), 0, 0)), at + Vector3(0, 1.15, 4.9))
+	cam.make_current()
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 14.0
+	lamp.light_energy = 1.4
+	lamp.position = at + Vector3(0, 2.6, 2.0)
+	game.add_child(lamp)
+
+
 func _animate_rack(delta: float) -> void:
 	var steps := ceili(delta / (1.0 / 60.0)) # small steps, so a slow window still blends like the game
 	for rig in _rack_rigs:
 		for i in steps:
-			if rig.anim == Humanoid.Anim.LUNGE and rig.anim_t > Config.ZOMBIE_ATTACK_TIME:
+			var attacking := rig.anim == Humanoid.Anim.LUNGE or rig.anim == Humanoid.Anim.ATTACK
+			if rig.has_meta("hold"):
+				rig.anim_t = float(rig.get_meta("hold")) - delta / steps
+			elif attacking and rig.anim_t > Config.ZOMBIE_ATTACK_TIME + 0.35: # a breath between swings
 				rig.anim_t = 0.0
 			rig.update(delta / steps, 5.0 if rig.anim == Humanoid.Anim.SPRINT else 0.0)
 

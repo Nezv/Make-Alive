@@ -198,8 +198,10 @@ func test_parts_come_off_and_ragdoll_like_any_model_zombie() -> void:
 
 func test_the_bones_follow_the_procedural_animation() -> void:
 	var rig := _rig(true)
+	rig.force_attack = "pull_down" # the hands go up to the collar first
 	rig.set_anim(Humanoid.Anim.ATTACK)
-	for i in 12:
+	for i in 40:
+		rig.anim_t = 0.24 * Config.ZOMBIE_ATTACK_TIME
 		rig.update(1.0 / 60.0, 0.0)
 	var sk := rig.skeleton
 	var q: Quaternion = sk.get_bone_pose_rotation(sk.find_bone("shoulder_l"))

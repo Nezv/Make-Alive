@@ -150,8 +150,10 @@ func test_clothes_bend_on_helpers_and_the_armhole_follows_the_arm() -> void:
 
 func test_helpers_turn_half_as_far_as_their_joints() -> void:
 	var rig := _rig(O.SOLDIER, false)
+	rig.force_attack = "pull_down" # the hands go up to the collar first
 	rig.set_anim(Humanoid.Anim.ATTACK)
-	for i in 10:
+	for i in 40:
+		rig.anim_t = 0.24 * Config.ZOMBIE_ATTACK_TIME
 		rig.update(1.0 / 60.0, 0.0)
 	var sk := rig.skeleton
 	for h: int in CharacterModel.HELPER_OF:
