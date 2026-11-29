@@ -49,13 +49,17 @@ Repeated: MultiMesh (`PropModel.multimesh`).
 clean · abandoned · damaged · burnt (the kit's paint layers).
 
 ## Round 1 — form (silhouette, proportions, real size)
-Sheet: `references/elements/reviews/riding_hall_r1_sketch.png` (sketch close-ups; the rack's sheet waits for a windowed run: `python tools/models/review.py riding_hall --round=1`)
-Differences from the references:
-- no photo yet: Commons refused requests while this was made; French casernes' manèges for round 2
+Sheet: `references/elements/reviews/riding_hall_r1.jpg` (the game's rack; the sketch close-ups: `riding_hall_r1_sketch.png`)
+Differences from the references (no photos on the card yet, so against the card's description):
+- the rack's 1 m / 10 m / 50 m views are too close for a 40 m hall: close_1m is a blank wall, far_10m is from inside (floor and trusses, an empty hall), far_50m a corner
+- the open tile shows the long side: the front doors (parts door_l, door_r) are not seen open
+- the windows' glazing bars barely read; the panes are one flat dark blue
+- the roof is plain grey with no slate courses; the ridge vent reads only from the gable
+- the stone is evenly pale; no plinth colour change at 10 m
 Fixed:
 - -
 Open:
-- -
+- all of the above for round 2; the family code is unchanged in this pass
 
 ## Round 2 — structure
 Sheet:

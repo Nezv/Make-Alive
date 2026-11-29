@@ -9,6 +9,7 @@ Wikimedia Commons, `references/elements/shelving/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `steel_angle_posts.jpg` | steel angle posts | [Metal shelving parts and assembly instructions on a work table undefined](https://commons.wikimedia.org/wiki/File:Metal_shelving_parts_and_assembly_instructions_on_a_work_table_undefined.jpg), Shixart1985 | CC BY 2.0 |
 
 ## Measurements
 1.0 x 2.0 x 0.4.

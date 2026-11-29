@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/filing_cabinet/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `drawer_out.jpg` | drawer out | [Arkivskap. - Fo30141603290080](https://commons.wikimedia.org/wiki/File:Arkivskap._-_Fo30141603290080.jpg), Unknown authorUnknown author | CC BY-SA 4.0 |
+| `hanging_files.jpg` | hanging files | [Archived files of research materials from the creation of the Dictionary of Old English](https://commons.wikimedia.org/wiki/File:Archived_files_of_research_materials_from_the_creation_of_the_Dictionary_of_Old_English.jpg), Alarichall | CC BY-SA 4.0 |
+| `four_drawer_row.jpg` | four drawer row | [All in the family october 27 1973](https://commons.wikimedia.org/wiki/File:All_in_the_family_october_27_1973.jpg), CBS Television | Public domain |
 
 ## Measurements
 The common cabinet: 0.47 x 1.32 x 0.62.

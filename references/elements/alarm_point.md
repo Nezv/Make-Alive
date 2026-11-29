@@ -9,6 +9,10 @@ Wikimedia Commons, `references/elements/alarm_point/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `alarme_incendie.jpg` | alarme incendie | [Alarme incendie Siemens](https://commons.wikimedia.org/wiki/File:Alarme_incendie_Siemens.jpg), This picture belongs to Xavier Caré. Please credit : Xavier Caré / Wikimedia Com | CC BY-SA 3.0 |
+| `on_wall_scale.jpg` | on wall scale | [Feiermelder](https://commons.wikimedia.org/wiki/File:Feiermelder.jpg), MoreCapablePir | CC BY-SA 4.0 |
+| `appuyer_ici.jpg` | appuyer ici | [Boîtier alarme incendie jaune Luminox, à Lyon, France (2019)](https://commons.wikimedia.org/wiki/File:Bo%C3%AEtier_alarme_incendie_jaune_Luminox,_%C3%A0_Lyon,_France_(2019).jpg), Sebleouf | CC BY-SA 4.0 |
+| `en_cas_de_sinistre_worn.jpg` | en cas de sinistre worn | [Caserne Port-Royal, portes ouvertes 2026, BSPP 03](https://commons.wikimedia.org/wiki/File:Caserne_Port-Royal,_portes_ouvertes_2026,_BSPP_03.jpg), Ibex73 | CC BY 4.0 |
 
 ## Measurements
 The standard box: 0.10 square, 0.05 deep, at 1.40.

@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/vending_machine/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `machine_row.jpg` | machine row | [Automaten Gesundheitsprodukte Getränke Handyzubehör U-Bahnstation Karlsplatz](https://commons.wikimedia.org/wiki/File:Automaten_Gesundheitsprodukte_Getr%C3%A4nke_Handyzubeh%C3%B6r_U-Bahnstation_Karlsplatz.jpg), Geolina163 | CC BY-SA 4.0 |
+| `snack_drinks.jpg` | snack drinks | [Getränkeautomat Heurigentafel Strebersdorf](https://commons.wikimedia.org/wiki/File:Getr%C3%A4nkeautomat_Heurigentafel_Strebersdorf.jpg), Funke | CC BY-SA 4.0 |
+| `paris_station.jpg` | paris station | [Terminus Intercités à Paris-Austerlitz (juillet 2008)](https://commons.wikimedia.org/wiki/File:Terminus_Intercit%C3%A9s_%C3%A0_Paris-Austerlitz_(juillet_2008).JPG), Florian Pépellin | CC BY-SA 4.0 |
 
 ## Measurements
 0.90 x 1.83 x 0.80.

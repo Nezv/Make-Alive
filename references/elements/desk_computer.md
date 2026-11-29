@@ -9,6 +9,8 @@ Wikimedia Commons, `references/elements/desk_computer/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `crt_office.jpg` | crt office | [Interior of a Caldera International office Murray Hill NJ June 2002](https://commons.wikimedia.org/wiki/File:Interior_of_a_Caldera_International_office_Murray_Hill_NJ_June_2002.jpg), Jonathan Schilling | CC BY-SA 4.0 |
+| `office_1991.jpg` | office 1991 | [InterACT office scene view 1991](https://commons.wikimedia.org/wiki/File:InterACT_office_scene_view_1991.jpg), Jonathan Schilling | CC BY-SA 4.0 |
 
 ## Measurements
 A 24-inch monitor; set on a desk top (y = 0 is the top).

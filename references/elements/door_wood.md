@@ -9,6 +9,10 @@ Wikimedia Commons, `references/elements/door_wood/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `painted_panels.jpg` | painted panels | [Chateau compiegne019](https://commons.wikimedia.org/wiki/File:Chateau_compiegne019.jpg), Harmonia Amanda | CC BY-SA 3.0 |
+| `hall_door.jpg` | hall door | [Abbaye de Mondaye - Salle des pas perdus 04](https://commons.wikimedia.org/wiki/File:Abbaye_de_Mondaye_-_Salle_des_pas_perdus_04.JPG), Chatsam | CC BY-SA 3.0 |
+| `office_doors.jpg` | office doors | [19.Naivasha Toilet inside (4427167994)](https://commons.wikimedia.org/wiki/File:19.Naivasha_Toilet_inside_(4427167994).jpg), SuSanA Secretariat | CC BY 2.0 |
+| `panelled_close.jpg` | panelled close | [2015-06-11 Internet Archive 12](https://commons.wikimedia.org/wiki/File:2015-06-11_Internet_Archive_12.jpg), Nemo bis | CC BY-SA 3.0 |
 
 ## Measurements
 An opening of 0.90 x 2.10, a 42 mm leaf.

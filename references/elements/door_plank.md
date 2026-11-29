@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/door_plank/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `planks_strap.jpg` | planks strap | [Amazing Grace of Law](https://commons.wikimedia.org/wiki/File:Amazing_Grace_of_Law.jpg), Ianolivermartin | CC BY-SA 4.0 |
+| `barn_ledged.jpg` | barn ledged | [Barn, Green Gables (3640340272)](https://commons.wikimedia.org/wiki/File:Barn,_Green_Gables_(3640340272).jpg), CP Hoffman from Washington, DC, United States | CC BY-SA 2.0 |
+| `plank_pair.jpg` | plank pair | [Hürth-Burbach, Füngelingshof Wirtschaftsgebäude](https://commons.wikimedia.org/wiki/File:H%C3%BCrth-Burbach,_F%C3%BCngelingshof_Wirtschaftsgeb%C3%A4ude.jpg), HOWI -  Horsch, Willy | CC BY 3.0 |
 
 ## Measurements
 2.0 x 2.6, as `door.gd`.

@@ -11,6 +11,10 @@ Wikimedia Commons, `references/elements/porte_cochere/`.
 |---|---|---|---|
 | `arched_gate.jpg` | **the main reference**: an iron gate in a court entrance | [P1030730 Paris XII rue Rottembourg porte cochère rwk.JPG](https://commons.wikimedia.org/wiki/File:P1030730_Paris_XII_rue_Rottembourg_porte_coch%C3%A8re_rwk.JPG), Mbzt | CC BY 3.0 |
 | `bury_plate28.jpg` | the gate of the railing's elevation | [Bury - Modèles de serrurerie - planche 28.jpg](https://commons.wikimedia.org/wiki/File:Bury_-_Mod%C3%A8les_de_serrurerie_-_planche_28.jpg), exemples gravés géométriquement par MM. Normand, Hibon, Thierry, Olivier, etc., | Public domain |
+| `paris_gate_piers.jpg` | paris gate piers | [92 rue Raynouard Paris](https://commons.wikimedia.org/wiki/File:92_rue_Raynouard_Paris.jpg), CVB | CC BY-SA 4.0 |
+| `meursault_gate.jpg` | meursault gate | [Château de Meursault 003](https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_de_Meursault_003.jpg), Arnaud 25 | CC BY-SA 3.0 |
+| `green_gate.jpg` | green gate | [Albertov (044)](https://commons.wikimedia.org/wiki/File:Albertov_(044).jpg), Juandev | CC BY-SA 4.0 |
+| `rusty_worn.jpg` | rusty worn | [Ayant poussé la porte étroite... (51405759172)](https://commons.wikimedia.org/wiki/File:Ayant_pouss%C3%A9_la_porte_%C3%A9troite..._(51405759172).jpg), Bernard Fidel | CC BY 2.0 |
 
 ## Measurements
 3.0 m between the piers (a carriage); the top rail 1.94 at the hinges, 2.24 at the middle.

@@ -7,7 +7,9 @@ Photos in `references/elements/window_ribbon/`, each with its source and licence
 
 | file | what it shows | source | licence |
 |---|---|---|---|
-| — | none yet: Commons is out of reach from the cloud session; they are being fetched on the PC | | |
+| `clarte_bandeau.jpg` | clarte bandeau | [Immeuble Clarté, fenêtres en bandeau](https://commons.wikimedia.org/wiki/File:Immeuble_Clart%C3%A9,_fen%C3%AAtres_en_bandeau.jpg), Sonnevilledings | CC BY-SA 4.0 |
+| `ribbon_square_on.jpg` | ribbon square on | [Albany Towers (South face)](https://commons.wikimedia.org/wiki/File:Albany_Towers_(South_face).JPG), Michael Rivera | CC BY-SA 3.0 |
+| `hospital_bands.jpg` | hospital bands | [Goldberg Building, Ascension Columbia St. Mary's Hospital, Lake Drive, Northpoint, Milwaukee, WI](https://commons.wikimedia.org/wiki/File:Goldberg_Building,_Ascension_Columbia_St._Mary%27s_Hospital,_Lake_Drive,_Northpoint,_Milwaukee,_WI.jpg), w_lemay | CC BY-SA 2.0 |
 
 Where: the hospital's tower (its back's band of windows per floor), the town hall's office floors, the bus station's ticket hall. Bays side by side make the ribbon; each end post is half a mullion, so they join without a seam.
 

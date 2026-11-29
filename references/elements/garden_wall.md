@@ -10,6 +10,9 @@ Wikimedia Commons, `references/elements/porte_cochere/`.
 | file | what it shows | source | licence |
 |---|---|---|---|
 | `worn_1900.jpg` | the old walls beside the gateway: plaster, damp, posters | [Porte cochère, 15 rue Barbette, 3ème arrondissement, Paris. PH37531.jpg](https://commons.wikimedia.org/wiki/File:Porte_coch%C3%A8re,_15_rue_Barbette,_3%C3%A8me_arrondissement,_Paris._PH37531.jpg), Union Photographique Française, photographe | CC0 |
+| `wall_coping.jpg` | wall coping | [Auxey-Duresses Mur 661](https://commons.wikimedia.org/wiki/File:Auxey-Duresses_Mur_661.jpg), GFreihalter | CC BY-SA 3.0 |
+| `rubble_lime.jpg` | rubble lime | [Beaumont mur chaux](https://commons.wikimedia.org/wiki/File:Beaumont_mur_chaux.jpg), Romary | CC BY-SA 3.0 |
+| `rubble_close.jpg` | rubble close | [Badménil-aux-Bois plaque 01](https://commons.wikimedia.org/wiki/File:Badm%C3%A9nil-aux-Bois_plaque_01.JPG), Coyau | CC BY-SA 3.0 |
 
 ## Measurements
 2.40 m to the coping's foot (a man's reach), 0.45 m thick.

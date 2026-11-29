@@ -9,6 +9,9 @@ Wikimedia Commons, `references/elements/picture_frame/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `frames_wall_shelf.jpg` | frames wall shelf | [Beppinsan (10)](https://commons.wikimedia.org/wiki/File:Beppinsan_(10).jpg), Mr.ちゅらさん | CC BY-SA 4.0 |
+| `frames_wall.jpg` | frames wall | [Arturo Tuzón](https://commons.wikimedia.org/wiki/File:Arturo_Tuz%C3%B3n.jpg), Llapissera | CC BY-SA 4.0 |
+| `frame_profile.jpg` | frame profile | [Picture Frame Profile Chevrons In Walnut](https://commons.wikimedia.org/wiki/File:Picture_Frame_Profile_Chevrons_In_Walnut.jpg), Art Graphics | CC BY-SA 4.0 |
 
 ## Measurements
 A 0.50 x 0.40 frame, 25 mm deep.

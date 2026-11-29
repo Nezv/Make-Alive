@@ -9,6 +9,8 @@ Wikimedia Commons, `references/elements/exit_sign/`.
 
 | file | what it shows | source | licence |
 |---|---|---|---|
+| `fire_exit_box.jpg` | fire exit box | [247 Home Rescue fire escape](https://commons.wikimedia.org/wiki/File:247_Home_Rescue_fire_escape.jpg), 247homerescue | CC0 |
+| `metro_sortie.jpg` | metro sortie | [Métro Capitole 7](https://commons.wikimedia.org/wiki/File:M%C3%A9tro_Capitole_7.jpg), Kuremu Sakura | CC BY-SA 4.0 |
 
 ## Measurements
 The common box: 0.34 x 0.13 x 0.07, over a door at 2.20.
