@@ -42,6 +42,7 @@ extends Node
 ##   --prop-rack=hydrant    one element (scripts/models/elements.gd) alone in a neutral lit room; with --state=burnt,
 ##                          --part=open, --view=0..10, and --review=C:/dir to shoot the review views and quit (tools/models/review.py)
 ##   --place-rack           a sample of every family of the library placed on a street as map data (PlaceRack, S247)
+##   --no-waves             host: start without the mission's objectives (no waves): a still map for screenshots
 ##   --zones                draw the map data: zones, zombie closets (red), horde routes (orange), spawns (white)
 ##   --fx-rack              every effect of the effects kit looping in a row in front of you, labelled
 ##   --gun-rack             hang all nine gun models in front of you, side on
@@ -174,6 +175,8 @@ func _host(map_name := "city", mission := "") -> void:
 	_new_game(map_name, mission).start_host(Net.player_name)
 	if _args.has("no-hordes"):
 		game.director.enabled = false
+	if _args.has("no-waves"): # a still map to look at: no objectives, so no waves either
+		game.rules.start([])
 	if _args.has("spawn"):
 		game.director.spawn_horde(int(_args.spawn))
 	if _args.has("demo"):
