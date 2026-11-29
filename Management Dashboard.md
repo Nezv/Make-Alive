@@ -202,7 +202,8 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
   - [ ] Head snaps back, shoulder is thrown round, gut shot folds the torso
   - [ ] Leg hit: stumble on that side, a knee touches the ground
   - [ ] Heavy calibres spin or knock down; a knocked-down zombie rolls over and gets up in stages
-- [ ] 1.1.13.5 · Attack variety: two-hand grab, wide swipe, lunge bite, each with wind-up, strike and recovery
+- [x] 1.1.13.5 · Attack variety: two-hand grab, wide swipe, lunge bite, each with wind-up, strike and recovery
+  - Attack library (`scripts/models/zombie_attacks.gd`, `ZombieAttacks`): ten keyframed grabs and bites eased key to key, the bite on `ZOMBIE_ATTACK_HIT_AT` and a worrying head shake after; walkers grab_bite, shoulder_bite, pull_down, hook_drag, lurch_clutch, face_shove_bite; runners pounce_wrap, tackle, climb_bite; armless snap. Picked from the id and the attack count (`pick`). Heads flicker (a short seeded twitch over the eased pose, `Humanoid._flicker`) instead of twisting. `--attack-rack=1|2 [--rack-u=]`
 - [ ] 1.1.13.6 · Losing an arm mid-attack: the swing continues with the stump and sprays
 - [ ] 1.1.13.7 · Losing a leg: topple sideways, then the existing lying states
 - [x] 1.1.13.8 · Runner: head-down sprint with arms pumping wrong, skids on turns

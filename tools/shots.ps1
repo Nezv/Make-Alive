@@ -53,6 +53,13 @@ $shots = [ordered]@{
     'item_wheel'        = $corridor + '--wheel'
     'heli_landing'      = $corridor + '--heli=1'
     'feed_death'        = $corridor + '--feed'
+    'runner_rack'       = $corridor + '--runner-rack'
+}
+# The attack library (S071, ZombieAttacks): each attack held at the grab, the bite and the tear.
+foreach ($p in 1, 2) {
+    foreach ($m in @(@('grab', '0.22'), @('bite', '0.47'), @('tear', '0.7'))) {
+        $shots["attack_rack_${p}_$($m[0])"] = $corridor + "--attack-rack=$p", "--rack-u=$($m[1])"
+    }
 }
 # The town's mass (S043, references/elements/city_blocks.md): the skyline from the place du Marché,
 # the bridge and the hill, a street in the old core, the roofscape from the helicopter's height.

@@ -32,8 +32,9 @@ extends Node3D
 enum Part { HEAD, TORSO, ARM_L, ARM_R, LEG_L, LEG_R }
 enum Anim { IDLE, WALK, RUN, ATTACK, WINDUP, LEAP, LAND, STAGGER, CRAWL, CROUCH, JUMP, HEAL, DOWNED, GETUP, FEED,
 	SPRINT, LUNGE, SURGE }
-## SPRINT, LUNGE and SURGE are the frantic runner's: a flat-out sprint with flailing arms and
-## stumbles, a pounce-and-maul attack, and clawing over the backs of a jam it can't get through.
+## SPRINT and SURGE are the frantic runner's: a flat-out sprint with flailing arms and stumbles,
+## and clawing over the backs of a jam it can't get through. ATTACK (a walker's) and LUNGE (a
+## runner's) play one of the grabs and bites of `ZombieAttacks`, picked per attack (`attack_name`).
 ## What a survivor's arms are doing on top of the legs' state (`upper`).
 enum Upper { NONE, AIM, RELOAD, SHOVE, THROW }
 ## Pose channels. "PITCH" = lean forward/down, limbs: positive swings forward, knees bend negative.
@@ -148,6 +149,11 @@ var frantic := false  ## a runner: twitchy idle, frenzied sprint (set from the s
 var turn := 0.0       ## how fast the body is turning (rad/s, + = left): sprinters bank into it
 var _gait := 0        ## which way a sprinter flails its arms (0..2), from its id
 var _sid := 0         ## the id the style was made for (stumbles are picked from it)
+var attack_name := ""  ## the `ZombieAttacks` attack being played (picked when ATTACK / LUNGE starts)
+var attacks_made := 0  ## how many it has started: the next pick goes on from it
+var force_attack := "" ## racks and tests: always play this attack
+var _clock := 0.0      ## seconds alive, for the head's flickers
+var _twitch := Vector3.ZERO ## (pitch, yaw, roll) of the head's flicker, added over the eased pose
 
 
 static func create(style: Dictionary) -> Humanoid:
@@ -548,6 +554,10 @@ func set_anim(a: int) -> void:
 		return
 	anim = a
 	anim_t = 0.0
+	if a == Anim.ATTACK or a == Anim.LUNGE:
+		attacks_made += 1
+		attack_name = force_attack if force_attack != "" \
+			else ZombieAttacks.pick(_sid, attacks_made, frantic, has_arms())
 	_stagger_side = -1.0 if randf() < 0.5 else 1.0
 
 
@@ -576,18 +586,20 @@ func update(delta: float, speed: float) -> void:
 	_flinch_vel += (-flinch * 140.0 - _flinch_vel * 14.0) * delta
 	flinch += _flinch_vel * delta
 	flinch = flinch.limit_length(0.9)
+	_clock += delta
+	_twitch = _flicker(_clock) * _flicker_scale() if is_zombie else Vector3.ZERO
 	_apply()
 
 
 func _blend_rate() -> float:
 	match anim:
-		Anim.ATTACK: return 20.0
+		Anim.ATTACK: return 14.0
 		Anim.STAGGER: return 24.0
 		Anim.LEAP: return 14.0
 		Anim.CRAWL: return 6.0
 		Anim.DOWNED: return 4.0 # a slow fall to the ground
 		Anim.GETUP: return 7.0
-		Anim.LUNGE: return 22.0
+		Anim.LUNGE: return 16.0
 		Anim.SPRINT: return 16.0
 		Anim.SURGE: return 14.0
 	return 16.0 if frantic else 10.0
@@ -619,7 +631,8 @@ func _apply() -> void:
 	hips.position.z = _cur[J.HIPS_Z]
 	hips.rotation = Vector3(-_cur[J.HIPS_PITCH], 0, _cur[J.HIPS_ROLL])
 	spine.rotation = Vector3(-_cur[J.SPINE_PITCH] + flinch.x, _cur[J.SPINE_YAW] + flinch.y, _cur[J.SPINE_ROLL])
-	neck.rotation = Vector3(-_cur[J.NECK_PITCH] + flinch.x * 0.6, _cur[J.NECK_YAW], _cur[J.NECK_ROLL])
+	neck.rotation = Vector3(-_cur[J.NECK_PITCH] + flinch.x * 0.6 - _twitch.x, _cur[J.NECK_YAW] + _twitch.y,
+		_cur[J.NECK_ROLL] + _twitch.z)
 	shoulder_l.rotation = Vector3(_cur[J.SH_L_X], 0, -_cur[J.SH_L_OUT])
 	shoulder_r.rotation = Vector3(_cur[J.SH_R_X], 0, _cur[J.SH_R_OUT])
 	elbow_l.rotation.x = _cur[J.EL_L]
@@ -712,11 +725,11 @@ func _write_goal(speed: float) -> void:
 			if is_zombie and frantic: # can't keep still: heaving, swaying, head snapping about
 				var heave := sin(p * 1.3)
 				_goal[J.SPINE_PITCH] = 0.45 + heave * 0.08 + _jerk(p, 2.1) * 0.06
-				_goal[J.SPINE_YAW] = _jerk(p, 0.9) * 0.25
+				_goal[J.SPINE_YAW] = sin(p * 0.21 + _seed) * 0.1
 				_goal[J.SPINE_ROLL] = sin(p * 0.5 + _seed) * 0.1
 				_goal[J.NECK_PITCH] = -0.45 + heave * 0.1
-				_goal[J.NECK_YAW] = _jerk(p, 1.7) * 0.6
-				_goal[J.NECK_ROLL] = _tilt + _jerk(p, 2.6) * 0.3
+				_goal[J.NECK_YAW] = sin(p * 0.17 + _seed) * 0.2
+				_goal[J.NECK_ROLL] = _tilt + sin(p * 0.13 + _seed * 2.0) * 0.08
 				_goal[J.SH_L_X] = 0.5 + _arm_bias + _jerk(p, 1.9) * 0.35
 				_goal[J.SH_R_X] = 0.4 - _arm_bias + _jerk(p, 2.3) * 0.35
 				_goal[J.SH_L_OUT] = 0.25
@@ -784,36 +797,8 @@ func _write_goal(speed: float) -> void:
 				_goal[J.EL_L] = 0.7
 				_goal[J.EL_R] = 0.5
 
-		Anim.ATTACK: # raise both arms, slam down with the whole body, recover
-			var t := anim_t
-			_goal[J.HIP_L] = 0.5
-			_goal[J.KNEE_L] = -0.4
-			_goal[J.HIP_R] = -0.35
-			_goal[J.KNEE_R] = -0.15
-			_goal[J.HIPS_Y] = HIP_HEIGHT - 0.08
-			if t < 0.2:
-				_goal[J.SPINE_PITCH] = -0.2
-				_goal[J.SH_L_X] = 2.9
-				_goal[J.SH_R_X] = 2.7
-				_goal[J.SH_L_OUT] = 0.3
-				_goal[J.SH_R_OUT] = 0.3
-				_goal[J.EL_L] = 0.9
-				_goal[J.EL_R] = 0.9
-				_goal[J.NECK_PITCH] = -0.5
-			elif t < 0.45:
-				_goal[J.SPINE_PITCH] = 0.85
-				_goal[J.SH_L_X] = 0.7
-				_goal[J.SH_R_X] = 0.6
-				_goal[J.EL_L] = 0.15
-				_goal[J.EL_R] = 0.15
-				_goal[J.NECK_PITCH] = -0.3
-				_goal[J.HIPS_Y] = HIP_HEIGHT - 0.14
-			else:
-				_goal[J.SPINE_PITCH] = 0.4
-				_goal[J.SH_L_X] = 1.2
-				_goal[J.SH_R_X] = 1.2
-				_goal[J.EL_L] = 0.4
-				_goal[J.EL_R] = 0.4
+		Anim.ATTACK, Anim.LUNGE: # a grab and a bite from the library
+			_attack(anim_t)
 
 		Anim.WINDUP, Anim.LAND: # coiled crouch (trembling before a leap)
 			_crouch(0.85 if anim == Anim.WINDUP else 0.6)
@@ -861,9 +846,6 @@ func _write_goal(speed: float) -> void:
 
 		Anim.SPRINT:
 			_sprint(speed, p)
-
-		Anim.LUNGE:
-			_lunge(anim_t)
 
 		Anim.SURGE:
 			_surge(p)
@@ -1045,9 +1027,9 @@ func _sprint(speed: float, p: float) -> void:
 	_goal[J.SPINE_ROLL] = -s * 0.1 + bank * 0.5
 	# Head: kept looking ahead past the lean, thrust out, snapping about.
 	var lean := _goal[J.HIPS_PITCH] + _goal[J.SPINE_PITCH]
-	_goal[J.NECK_PITCH] = -lean * 0.75 - 0.15 + _jerk(p, 1.9) * 0.12
-	_goal[J.NECK_YAW] = s * 0.2 + _jerk(p, 1.3) * 0.35
-	_goal[J.NECK_ROLL] = _tilt * 0.6 + _jerk(p, 2.4) * 0.25 - bank * 0.6
+	_goal[J.NECK_PITCH] = -lean * 0.75 - 0.15
+	_goal[J.NECK_YAW] = s * 0.1
+	_goal[J.NECK_ROLL] = _tilt * 0.6 - bank * 0.6
 	# Arms.
 	var fl := _jerk(p, 2.9) * 0.3
 	var fr := _jerk(p, 3.3) * 0.3
@@ -1080,59 +1062,6 @@ func _sprint(speed: float, p: float) -> void:
 		_goal[J.SH_R_OUT] += lurch * 0.4
 
 
-## The runner's attack (same timing as Config.ZOMBIE_ATTACK_TIME / HIT_AT as the walker's):
-## a coil, a pounce that throws the whole body and both hands at the target with the jaws out,
-## then a flurry of clawing and biting until the swing is over.
-func _lunge(t: float) -> void:
-	if t < 0.12: # coil
-		_crouch(0.45)
-		_goal[J.HIPS_PITCH] = 0.2
-		_goal[J.SPINE_PITCH] = 0.85
-		_goal[J.NECK_PITCH] = -0.85
-		_goal[J.SH_L_X] = 0.9
-		_goal[J.SH_R_X] = 0.8
-		_goal[J.SH_L_OUT] = 0.7
-		_goal[J.SH_R_OUT] = 0.7
-		_goal[J.EL_L] = 1.7
-		_goal[J.EL_R] = 1.7
-		_goal[J.HIPS_Z] = 0.1
-	elif t < 0.34: # pounce: lead leg out, trailing leg driving, hands and teeth first
-		_goal[J.HIP_L] = 0.95
-		_goal[J.KNEE_L] = -0.8
-		_goal[J.HIP_R] = -0.6
-		_goal[J.KNEE_R] = -0.25
-		_goal[J.HIPS_Y] = HIP_HEIGHT - 0.12
-		_goal[J.HIPS_PITCH] = 0.35
-		_goal[J.HIPS_Z] = -0.4
-		_goal[J.SPINE_PITCH] = 0.5
-		_goal[J.NECK_PITCH] = -0.75 + _jerk(t * 10.0, 3.0) * 0.1
-		_goal[J.SH_L_X] = 1.75
-		_goal[J.SH_R_X] = 1.6
-		_goal[J.SH_L_OUT] = -0.15 # hands in, grabbing
-		_goal[J.SH_R_OUT] = -0.15
-		_goal[J.EL_L] = 0.05
-		_goal[J.EL_R] = 0.1
-	else: # maul: clawing left-right-left, head jabbing in to bite
-		var claw := sin(t * 30.0)
-		_goal[J.HIP_L] = 0.7
-		_goal[J.KNEE_L] = -0.6
-		_goal[J.HIP_R] = -0.4
-		_goal[J.KNEE_R] = -0.3
-		_goal[J.HIPS_Y] = HIP_HEIGHT - 0.1
-		_goal[J.HIPS_PITCH] = 0.25
-		_goal[J.HIPS_Z] = -0.3 * clampf((0.7 - t) / 0.2, 0.0, 1.0)
-		_goal[J.SPINE_PITCH] = 0.6 + sin(t * 22.0) * 0.12
-		_goal[J.SPINE_YAW] = claw * 0.25
-		_goal[J.NECK_PITCH] = -0.6 + sin(t * 26.0) * 0.25
-		_goal[J.NECK_YAW] = -claw * 0.3
-		_goal[J.SH_L_X] = 1.4 + claw * 0.7
-		_goal[J.SH_R_X] = 1.4 - claw * 0.7
-		_goal[J.SH_L_OUT] = 0.1
-		_goal[J.SH_R_OUT] = 0.1
-		_goal[J.EL_L] = 0.3 + maxf(0.0, -claw) * 1.1
-		_goal[J.EL_R] = 0.3 + maxf(0.0, claw) * 1.1
-
-
 ## Jammed in behind others and going nowhere: up on its toes, legs scrabbling, hands clawing
 ## at the backs and over the heads in front, trying to climb its way through.
 func _surge(p: float) -> void:
@@ -1148,9 +1077,9 @@ func _surge(p: float) -> void:
 	_goal[J.SPINE_PITCH] = 0.25 + absf(c) * 0.15
 	_goal[J.SPINE_YAW] = s * 0.25
 	_goal[J.SPINE_ROLL] = c * 0.12
-	_goal[J.NECK_PITCH] = -0.55 + _jerk(p, 0.6) * 0.15
-	_goal[J.NECK_YAW] = _jerk(p, 0.45) * 0.4
-	_goal[J.NECK_ROLL] = _tilt + _jerk(p, 0.8) * 0.2
+	_goal[J.NECK_PITCH] = -0.55
+	_goal[J.NECK_YAW] = sin(p * 0.11 + _seed) * 0.15
+	_goal[J.NECK_ROLL] = _tilt
 	# Arms reach up and over in turn and drag down, like climbing a pile.
 	var a := p * 1.0 + _seed
 	_goal[J.SH_L_X] = 2.45 + sin(a) * 0.55
@@ -1159,3 +1088,53 @@ func _surge(p: float) -> void:
 	_goal[J.SH_R_OUT] = 0.2 + _jerk(p, 1.1) * 0.15
 	_goal[J.EL_L] = 0.2 + maxf(0.0, -sin(a)) * 1.0
 	_goal[J.EL_R] = 0.2 + maxf(0.0, sin(a)) * 1.0
+
+
+# --- Attacks and the head's flickers ------------------------------------------------
+
+## One of the library's grabs and bites (`attack_name`), timed on Config.ZOMBIE_ATTACK_TIME so its
+## bite lands when the host deals the damage. After the bite the head worries the wound: a fast
+## shake side to side that dies away, with the shoulders following a little.
+func _attack(t: float) -> void:
+	if attack_name == "":
+		attack_name = ZombieAttacks.pick(_sid, attacks_made, frantic, has_arms())
+	var u := t / Config.ZOMBIE_ATTACK_TIME
+	var pose := ZombieAttacks.pose(attack_name, u)
+	for j in J.COUNT:
+		_goal[j] = pose[j]
+	var since := u - ZombieAttacks.HIT
+	if since > 0.0:
+		var env := ZombieAttacks.worry(attack_name) * clampf(since / 0.05, 0.0, 1.0) * exp(-since * 5.0)
+		_goal[J.NECK_YAW] += sin(t * 34.0 + _seed) * 0.22 * env
+		_goal[J.NECK_ROLL] += sin(t * 27.0 + _seed * 2.0) * 0.1 * env
+		_goal[J.SPINE_YAW] += sin(t * 34.0 + _seed - 0.6) * 0.06 * env
+
+
+## The head's flicker: still most of the time, then a twitch that snaps out in a few hundredths of
+## a second and eases back, at a moment and to a side picked from the id and the clock's window.
+## (pitch, yaw, roll) in radians, added over the eased pose like a flinch, so it is never blurred.
+func _flicker(t: float) -> Vector3:
+	var tempo := 0.35 + float(posmod(_sid * 37, 5)) * 0.08 # seconds a window lasts: twitchy or slow
+	var n := int(floor(t / tempo))
+	var h := posmod(n * 92821 + _sid * 68917 + 7, 1009)
+	if h % 5 > 1: # three windows in five pass without one
+		return Vector3.ZERO
+	var start := float(h % 7) / 7.0 * tempo * 0.5
+	var x := (fmod(t, tempo) - start) / 0.16
+	if x < 0.0 or x > 1.0:
+		return Vector3.ZERO
+	var env := x / 0.18 if x < 0.18 else pow(1.0 - (x - 0.18) / 0.82, 2.0) # snap out, ease back
+	var yaw := (float(h % 13) / 6.0 - 1.0) * 0.32
+	var roll := (float(h % 11) / 5.0 - 1.0) * 0.22
+	var pitch := (float(h % 3) - 1.0) * 0.12
+	return Vector3(pitch, yaw, roll) * env
+
+
+## How much the head flickers in each state: fully when standing or shambling, a little in a fight.
+func _flicker_scale() -> float:
+	match anim:
+		Anim.IDLE: return 1.0
+		Anim.WALK, Anim.SURGE, Anim.FEED: return 0.8
+		Anim.SPRINT, Anim.RUN: return 0.6
+		Anim.ATTACK, Anim.LUNGE, Anim.CRAWL: return 0.3
+	return 0.0
