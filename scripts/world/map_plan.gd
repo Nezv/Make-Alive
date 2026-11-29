@@ -11,6 +11,7 @@ extends RefCounted
 ##   links     [{ a, b }]  a stair: the same footprint on two floors
 ##   blocks    [{ floor, rect, name, walkable }]  solid things inside a room (a planter to run round)
 ##   spawns    [{ section, room, at: [x, z], kind }]  windows, vents, gates on a room's outer wall
+##   masses    [{ name, rect, floors, from_floor, style, shop }]  the houses round the map: solid, fronts only
 ## `errors` lists what is wrong with the data itself; the rules a good plan keeps (scale, loops,
 ## spawns out of sight of the doors) are the constants below, held by its test.
 
@@ -34,6 +35,7 @@ var openings: Array = []
 var links: Array = []
 var blocks: Array = []
 var spawns: Array = []
+var masses: Array = []      ## [{ name, rect, floors, from_floor, style, shop }]: the houses round the map, solid
 var errors: Array = []
 var _by_id := {}
 
@@ -58,6 +60,7 @@ func read(d: Dictionary) -> void:
 	links = d.get("links", [])
 	blocks = d.get("blocks", [])
 	spawns = d.get("spawns", [])
+	masses = d.get("masses", [])
 	for r: Dictionary in rooms:
 		if _by_id.has(r.id):
 			errors.append("two rooms are called %s" % r.id)

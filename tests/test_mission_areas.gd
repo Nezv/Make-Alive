@@ -15,8 +15,8 @@ func _area(id: String) -> CityMap:
 
 
 func test_an_area_map_is_made_for_a_mission_and_the_town_only_on_request() -> void:
-	var m := GameMap.create("city", "hospital") as CityMap
-	assert_eq(m.area_id, "hospital", "a mission on the city map builds its area")
+	var m := GameMap.create("city", "batalhao") as CityMap
+	assert_eq(m.area_id, "batalhao", "a mission on the city map builds its area")
 	m.root.free()
 	assert_true(GameMap.NAMES.has("town"))
 	var free := GameMap.create("city", "") as CityMap

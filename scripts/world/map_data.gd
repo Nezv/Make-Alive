@@ -261,10 +261,12 @@ func _read_props(dict: Dictionary) -> void:
 				for part: String in open:
 					if not parts.has(part):
 						_error("%s opens '%s': %s has no such part" % [where, part, e.name])
-			var use: String = e.get("use", "")
-			if use != "":
-				if not parts.has(use):
-					_error("%s is used by its '%s': %s has no such part" % [where, use, e.name])
+			var use: Variant = e.get("use", "")
+			var uses: Array = use if use is Array else ([] if String(use) == "" else [use])
+			if not uses.is_empty():
+				for u: String in uses:
+					if not parts.has(u):
+						_error("%s is used by its '%s': %s has no such part" % [where, u, e.name])
 				if not e.has("iid"):
 					_error("%s is used by a player but has no iid" % where)
 				elif _iid_where.has(e.iid):

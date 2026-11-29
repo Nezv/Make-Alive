@@ -1053,13 +1053,15 @@ Everything a match needs exists: the zombies move like the dead, the five maps a
 - [x] 1.9.1.5 · The picture: every floor drawn with sections coloured, doors and prices, loops, spawns (`hospital_plan.png`) to judge before building ✅
 - Done (28 Nov 2026): `scripts/world/plans/hospital.json` (read by `MapPlan`, `scripts/world/map_plan.gd`; the format at its top) is a 48 x 20 m block on three levels: A Urgences (start: bay, lobby, triage), B Radiologie, C the court (outdoors, a planter to run round, the fire stair), D pharmacy and morgue (stair B to the roof), E the wards upstairs (three ways in), F the roof with the helipad. Doors 750 to 1500. `tests/test_hospital_plan.gd` holds the rules (sections, scale, loops: the big one through five sections, spawns 8 m or more from the doors into their section); `python tools/map_plan.py hospital` draws `references/shots/hospital_plan.png`. Waits for the user's look at the picture before S325.
 
-### [ ] 1.9.2 · Hospital: built in grey from the plan
+### [~] 1.9.2 · Hospital: built in grey from the plan
 > id: S325 | needs: S323, S324 | size: L | tags: #map | test: `tests/test_hospital_map.gd` | see: `--host --mission=hospital`
 
-- [ ] 1.9.2.1 · A map of its own (`HospitalMap`, a GameMap) built from the plan: walls, floors, ceilings, stairs at true size, collision and navigation per floor
+- [x] 1.9.2.1 · A map of its own (`HospitalMap`, a GameMap) built from the plan: walls, floors, ceilings, stairs at true size, collision and navigation per floor ✅
 - [ ] 1.9.2.2 · The bought doors work: shut sections closed to players and zombies, opened by the host for points
-- [ ] 1.9.2.3 · The town only as backdrop past the windows and from the roof; the helipad on the roof
-- [ ] 1.9.2.4 · The mission on it: hold, then up to the roof to extract
+- [x] 1.9.2.3 · The town only as backdrop past the windows and from the roof; the helipad on the roof ✅
+- [x] 1.9.2.4 · The mission on it: hold, then up to the roof to extract ✅
+- Done (28 Nov 2026): `HospitalMap` (`scripts/world/hospital_map.gd`; `GameMap.create("city", "hospital")` and `--map=hospital`) builds the plan with `PlanBuilder` (`scripts/world/plan_builder.gd`, generic for the other four): every wall line classified by what lies either side (inner wall, outer wall with recessed windows, the court's wall with its gates, parapets, railings), floors and slabs, switchback stairs (ramps underfoot, steps drawn), the houses round it as solid masses with plinths, shuttered windows, cornices and shopfronts, one navigation grid per floor and each stair's own path between them (`nav_target`). Dressed from the library (`set_props`): gurneys, counters, seating, shelving, the genset and a plane tree in the court, lamps, bollards and barricades in the street, the helipad on the roof. Dark: night, a few ceiling panels lit, two shadow lamps (the canopy, a street lamp). The doors to buy are library doors opened by a right-click (PropPart, two leaves for a double door) until S324 prices them. The mission: hold the forecourt through three waves until the helicopter, then through the hospital to the roof. `tests/test_hospital_map.gd`.
+- Left: the doors' prices (S324).
 
 ### [ ] 1.9.3 · Hospital: the old Hôtel-Dieu
 > id: S204 | needs: S141, S157 | size: L | asset: complex | rounds: 4 | tags: #map #art | test: `tests/test_elements.gd` | see: `--prop-rack=hospital_old`

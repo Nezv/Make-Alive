@@ -7,7 +7,7 @@ const S := MissionRules.Status
 
 
 func _mission() -> Game:
-	var g := await new_game("city", "hospital")
+	var g := await new_game("town", "hospital") # the old set on the whole town; the mission's own map is HospitalMap
 	return g
 
 

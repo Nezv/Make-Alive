@@ -56,8 +56,10 @@ static func _placement(e: Dictionary, t: Transform3D) -> Dictionary:
 	elif float(o) > 0.0:
 		for part: String in Elements.ALL[e.name].parts:
 			open[part] = float(o)
+	var use: Variant = e.get("use", "")
+	var uses: Array = use if use is Array else ([] if String(use) == "" else [use])
 	return { "name": e.name, "state": e.get("state", ""), "t": t, "open": open,
-		"use": e.get("use", ""), "iid": int(e.get("iid", -1)), "solid": bool(e.get("solid", true)) }
+		"use": uses, "iid": int(e.get("iid", -1)), "solid": bool(e.get("solid", true)) }
 
 
 ## A copy every `every` metres along the line, the first half a step in, facing along it.
@@ -120,13 +122,13 @@ func build(placements: Array) -> Node3D:
 		if model == null:
 			continue
 		counts[p.name] = counts.get(p.name, 0) + 1
-		var at_rest: bool = (p.open as Dictionary).is_empty() and p.use == ""
+		var at_rest: bool = (p.open as Dictionary).is_empty() and (p.use as Array).is_empty()
 		if at_rest:
 			var key := "%s|%s" % [p.name, p.state]
 			if not groups.has(key):
 				groups[key] = []
 			(groups[key] as Array).append(p)
-		elif p.use != "":
+		elif not (p.use as Array).is_empty():
 			_part(model, p)
 		else:
 			_single(model, p)
@@ -161,7 +163,8 @@ func _part(model: PropModel, p: Dictionary) -> void:
 	root.add_child(it)
 	interactables.append(it)
 	var open := (p.open as Dictionary).duplicate()
-	open.erase(p.use)
+	for u: String in p.use:
+		open.erase(u)
 	for part: String in open:
 		PropModel.set_open(it.element, part, float(open[part]))
 	if p.solid:
@@ -187,10 +190,10 @@ func _many(model: PropModel, list: Array) -> void:
 
 ## Collision for one copy. At rest its middle LOD goes into the shared body; with parts open (or a
 ## part a player moves) each part of LOD 0 collides where it is, a moving one on its own node.
-func _collide(model: PropModel, t: Transform3D, node: Node3D, open: Dictionary, moving := "") -> void:
+func _collide(model: PropModel, t: Transform3D, node: Node3D, open: Dictionary, moving: Array = []) -> void:
 	if model.size().y < Config.PROP_COLLIDE_MIN:
 		return
-	if open.is_empty() and moving == "":
+	if open.is_empty() and moving.is_empty():
 		_shape(body, model.faces(mini(1, model.lods.size() - 1)), t)
 		return
 	for piece: Dictionary in model.lods[0]:
@@ -200,7 +203,7 @@ func _collide(model: PropModel, t: Transform3D, node: Node3D, open: Dictionary, 
 		var rest_inv := (piece.at as Transform3D).affine_inverse()
 		for v: Vector3 in model.faces(0, part):
 			faces.append(rest_inv * v) # in the part's own space
-		if part == moving:
+		if moving.has(part):
 			var own := StaticBody3D.new()
 			own.collision_layer = Config.LAYER_WORLD | Config.LAYER_INTERACT
 			own.collision_mask = 0

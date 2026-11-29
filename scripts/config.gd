@@ -354,6 +354,28 @@ const AREA_BUILD_MS := 30000        # an area map must build in less than this (
 const AREA_EDGE_IN := 3.0           # metres inside the edge a street's barricade stands
 const AREA_EDGE_WALL := 6.0         # height of the unseen wall along the edge behind the barricades and houses
 
+# --- Compact maps built from a plan (S325: MapPlan, PlanBuilder, HospitalMap) ---
+const PLAN_NAV_CELL := 0.5        # metres a navigation cell, one grid per floor
+const PLAN_NAV_MARGIN := 0.15     # walls close the cells this far round them (a 1 m doorway stays open)
+const PLAN_SLAB := 0.3            # floor slab thickness
+const PLAN_WALL := 0.2            # an inner wall
+const PLAN_WALL_OUT := 0.4        # an outer wall (the windows sit back in it)
+const PLAN_DOOR_H := 2.2          # a doorway's head
+const PLAN_DADO := 1.1            # the darker paint along the foot of an inside wall
+const PLAN_STAIR_BAND := 2.0      # the floor at a stair's front, at either level
+const PLAN_STAIR_LANDING := 1.4   # the half landing at its back
+const PLAN_STEP := 0.17           # the rise of a step (the flights are ramps underfoot)
+const PLAN_COURT_WALL := 3.6
+const PLAN_PARAPET := 1.1
+const PLAN_PAVEMENT := 2.5
+const PLAN_PLINTH := 0.6
+const PLAN_WINDOW_EVERY := 3.2
+const PLAN_WINDOW_W := 1.3
+const PLAN_WINDOW_H := 1.6
+const PLAN_WINDOW_SILL := 0.95
+const HOSPITAL_BUILD_MS := 8000   # the hospital map must build in less than this
+const HOSPITAL_LIGHTS := 10       # ceiling lights made at most (none cast shadows: the canopy and one street lamp do)
+
 # --- Placed elements (S247: map data `props` / `scatter`, scripts/world/prop_placer.gd, prop_part.gd) ---
 const PROP_MULTIMESH_FROM := 3      # this many copies of one element and state (all at rest) share MultiMeshes
 const PROP_CHUNK := 32.0            # metres: many copies are cut into squares this size, so each LOD band and culling works locally

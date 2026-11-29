@@ -5,126 +5,1243 @@
  "start": "A",
  "note": "x runs east along the street front (z = 0, the south facade), z north into the block; metres. A 48 x 20 m block, three levels: ground (0), wards (1), roof (2).",
  "sections": [
-  { "id": "A", "name": "Urgences", "holds": ["medkit on the triage desk", "pistol ammo"] },
-  { "id": "B", "name": "Radiologie", "holds": ["shotgun on the wall"] },
-  { "id": "C", "name": "La cour", "holds": ["generator", "ammo crate"] },
-  { "id": "D", "name": "Pharmacie et morgue", "holds": ["medkits and pills", "rifle in the morgue office"] },
-  { "id": "E", "name": "Service de médecine", "holds": ["ammo crate", "bandages"] },
-  { "id": "F", "name": "Le toit", "holds": ["helipad: the way out"] }
+  {
+   "id": "A",
+   "name": "Urgences",
+   "holds": [
+    "medkit on the triage desk",
+    "pistol ammo"
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Radiologie",
+   "holds": [
+    "shotgun on the wall"
+   ]
+  },
+  {
+   "id": "C",
+   "name": "La cour",
+   "holds": [
+    "generator",
+    "ammo crate"
+   ]
+  },
+  {
+   "id": "D",
+   "name": "Pharmacie et morgue",
+   "holds": [
+    "medkits and pills",
+    "rifle in the morgue office"
+   ]
+  },
+  {
+   "id": "E",
+   "name": "Service de médecine",
+   "holds": [
+    "ammo crate",
+    "bandages"
+   ]
+  },
+  {
+   "id": "F",
+   "name": "Le toit",
+   "holds": [
+    "helipad: the way out"
+   ]
+  }
  ],
  "rooms": [
-  { "id": "bay", "floor": 0, "section": "A", "kind": "yard", "name": "ambulance bay", "rect": [-6, -14, 20, 0] },
-  { "id": "lobby", "floor": 0, "section": "A", "kind": "lobby", "name": "accueil", "rect": [0, 0, 12, 8.6] },
-  { "id": "corr_a", "floor": 0, "section": "A", "kind": "corridor", "rect": [0, 8.6, 12, 11.4] },
-  { "id": "triage", "floor": 0, "section": "A", "kind": "ward", "name": "triage", "rect": [0, 11.4, 12, 20] },
-
-  { "id": "corr_b", "floor": 0, "section": "B", "kind": "corridor", "rect": [12, 8.6, 30, 11.4] },
-  { "id": "xray", "floor": 0, "section": "B", "kind": "room", "name": "radio", "rect": [12, 0, 20, 8.6] },
-  { "id": "scan", "floor": 0, "section": "B", "kind": "room", "name": "scanner", "rect": [20, 0, 30, 8.6] },
-  { "id": "waiting", "floor": 0, "section": "B", "kind": "lobby", "name": "salle d'attente", "rect": [12, 11.4, 24, 20] },
-  { "id": "stair_a0", "floor": 0, "section": "B", "kind": "stair", "name": "escalier A", "rect": [24, 11.4, 30, 20] },
-
-  { "id": "court", "floor": 0, "section": "C", "kind": "yard", "name": "cour", "rect": [-6, 20, 30, 38] },
-  { "id": "fire_0", "floor": 0, "section": "C", "kind": "stair", "name": "escalier de secours", "outdoor": true, "rect": [30, 20, 34, 26] },
-
-  { "id": "corr_d", "floor": 0, "section": "D", "kind": "corridor", "rect": [30, 8.6, 48, 11.4] },
-  { "id": "pharmacy", "floor": 0, "section": "D", "kind": "room", "name": "pharmacie", "rect": [30, 0, 40, 8.6] },
-  { "id": "stock", "floor": 0, "section": "D", "kind": "room", "name": "réserve", "rect": [40, 0, 48, 8.6] },
-  { "id": "morgue", "floor": 0, "section": "D", "kind": "room", "name": "morgue", "rect": [30, 11.4, 42, 20] },
-  { "id": "stair_b0", "floor": 0, "section": "D", "kind": "stair", "name": "escalier B", "rect": [42, 11.4, 48, 20] },
-
-  { "id": "corr_e", "floor": 1, "section": "E", "kind": "corridor", "rect": [0, 8.6, 48, 11.4] },
-  { "id": "ward1", "floor": 1, "section": "E", "kind": "ward", "name": "salle 1", "rect": [0, 0, 12, 8.6] },
-  { "id": "ward2", "floor": 1, "section": "E", "kind": "ward", "name": "salle 2", "rect": [12, 0, 24, 8.6] },
-  { "id": "ward3", "floor": 1, "section": "E", "kind": "ward", "name": "salle 3", "rect": [24, 0, 36, 8.6] },
-  { "id": "ward4", "floor": 1, "section": "E", "kind": "ward", "name": "salle 4", "rect": [36, 0, 48, 8.6] },
-  { "id": "dayroom", "floor": 1, "section": "E", "kind": "lobby", "name": "salle de jour", "rect": [0, 11.4, 14, 20] },
-  { "id": "nurses", "floor": 1, "section": "E", "kind": "room", "name": "poste infirmier", "rect": [14, 11.4, 24, 20] },
-  { "id": "stair_a1", "floor": 1, "section": "B", "kind": "stair", "name": "escalier A", "rect": [24, 11.4, 30, 20] },
-  { "id": "wc", "floor": 1, "section": "E", "kind": "room", "name": "sanitaires", "rect": [30, 11.4, 36, 20] },
-  { "id": "linen", "floor": 1, "section": "E", "kind": "room", "name": "lingerie", "rect": [36, 11.4, 42, 20] },
-  { "id": "stair_b1", "floor": 1, "section": "D", "kind": "stair", "name": "escalier B", "rect": [42, 11.4, 48, 20] },
-  { "id": "fire_1", "floor": 1, "section": "C", "kind": "stair", "name": "palier de secours", "outdoor": true, "rect": [30, 20, 34, 26] },
-
-  { "id": "roof", "floor": 2, "section": "F", "kind": "roof", "name": "toit", "rect": [0, 0, 42, 20] },
-  { "id": "roof_e", "floor": 2, "section": "F", "kind": "roof", "rect": [42, 0, 48, 11.4] },
-  { "id": "stair_b2", "floor": 2, "section": "D", "kind": "stair", "name": "édicule", "rect": [42, 11.4, 48, 20] }
+  {
+   "id": "bay",
+   "floor": 0,
+   "section": "A",
+   "kind": "yard",
+   "name": "forecourt and ambulance bay",
+   "rect": [
+    -6,
+    -14,
+    48,
+    0
+   ]
+  },
+  {
+   "id": "street",
+   "floor": 0,
+   "section": "A",
+   "kind": "yard",
+   "name": "rue de l'Hôpital",
+   "rect": [
+    -30,
+    -26,
+    78,
+    -14
+   ]
+  },
+  {
+   "id": "shop",
+   "floor": 0,
+   "section": "A",
+   "kind": "room",
+   "name": "tabac",
+   "rect": [
+    22,
+    -32,
+    30,
+    -26
+   ]
+  },
+  {
+   "id": "lobby",
+   "floor": 0,
+   "section": "A",
+   "kind": "lobby",
+   "name": "accueil",
+   "rect": [
+    0,
+    0,
+    12,
+    8.6
+   ]
+  },
+  {
+   "id": "corr_a",
+   "floor": 0,
+   "section": "A",
+   "kind": "corridor",
+   "rect": [
+    0,
+    8.6,
+    12,
+    11.4
+   ]
+  },
+  {
+   "id": "triage",
+   "floor": 0,
+   "section": "A",
+   "kind": "ward",
+   "name": "triage",
+   "rect": [
+    0,
+    11.4,
+    12,
+    20
+   ]
+  },
+  {
+   "id": "corr_b",
+   "floor": 0,
+   "section": "B",
+   "kind": "corridor",
+   "rect": [
+    12,
+    8.6,
+    30,
+    11.4
+   ]
+  },
+  {
+   "id": "xray",
+   "floor": 0,
+   "section": "B",
+   "kind": "room",
+   "name": "radio",
+   "rect": [
+    12,
+    0,
+    20,
+    8.6
+   ]
+  },
+  {
+   "id": "scan",
+   "floor": 0,
+   "section": "B",
+   "kind": "room",
+   "name": "scanner",
+   "rect": [
+    20,
+    0,
+    30,
+    8.6
+   ]
+  },
+  {
+   "id": "waiting",
+   "floor": 0,
+   "section": "B",
+   "kind": "lobby",
+   "name": "salle d'attente",
+   "rect": [
+    12,
+    11.4,
+    24,
+    20
+   ]
+  },
+  {
+   "id": "stair_a0",
+   "floor": 0,
+   "section": "B",
+   "kind": "stair",
+   "name": "escalier A",
+   "rect": [
+    24,
+    11.4,
+    30,
+    20
+   ]
+  },
+  {
+   "id": "court",
+   "floor": 0,
+   "section": "C",
+   "kind": "yard",
+   "name": "cour",
+   "rect": [
+    -6,
+    20,
+    30,
+    38
+   ]
+  },
+  {
+   "id": "fire_0",
+   "floor": 0,
+   "section": "C",
+   "kind": "stair",
+   "name": "escalier de secours",
+   "outdoor": true,
+   "rect": [
+    30,
+    20,
+    37,
+    24
+   ]
+  },
+  {
+   "id": "corr_d",
+   "floor": 0,
+   "section": "D",
+   "kind": "corridor",
+   "rect": [
+    30,
+    8.6,
+    48,
+    11.4
+   ]
+  },
+  {
+   "id": "pharmacy",
+   "floor": 0,
+   "section": "D",
+   "kind": "room",
+   "name": "pharmacie",
+   "rect": [
+    30,
+    0,
+    40,
+    8.6
+   ]
+  },
+  {
+   "id": "stock",
+   "floor": 0,
+   "section": "D",
+   "kind": "room",
+   "name": "réserve",
+   "rect": [
+    40,
+    0,
+    48,
+    8.6
+   ]
+  },
+  {
+   "id": "morgue",
+   "floor": 0,
+   "section": "D",
+   "kind": "room",
+   "name": "morgue",
+   "rect": [
+    30,
+    11.4,
+    42,
+    20
+   ]
+  },
+  {
+   "id": "stair_b0",
+   "floor": 0,
+   "section": "D",
+   "kind": "stair",
+   "name": "escalier B",
+   "rect": [
+    42,
+    11.4,
+    48,
+    20
+   ]
+  },
+  {
+   "id": "corr_e",
+   "floor": 1,
+   "section": "E",
+   "kind": "corridor",
+   "rect": [
+    0,
+    8.6,
+    48,
+    11.4
+   ]
+  },
+  {
+   "id": "ward1",
+   "floor": 1,
+   "section": "E",
+   "kind": "ward",
+   "name": "salle 1",
+   "rect": [
+    0,
+    0,
+    12,
+    8.6
+   ]
+  },
+  {
+   "id": "ward2",
+   "floor": 1,
+   "section": "E",
+   "kind": "ward",
+   "name": "salle 2",
+   "rect": [
+    12,
+    0,
+    24,
+    8.6
+   ]
+  },
+  {
+   "id": "ward3",
+   "floor": 1,
+   "section": "E",
+   "kind": "ward",
+   "name": "salle 3",
+   "rect": [
+    24,
+    0,
+    36,
+    8.6
+   ]
+  },
+  {
+   "id": "ward4",
+   "floor": 1,
+   "section": "E",
+   "kind": "ward",
+   "name": "salle 4",
+   "rect": [
+    36,
+    0,
+    48,
+    8.6
+   ]
+  },
+  {
+   "id": "dayroom",
+   "floor": 1,
+   "section": "E",
+   "kind": "lobby",
+   "name": "salle de jour",
+   "rect": [
+    0,
+    11.4,
+    14,
+    20
+   ]
+  },
+  {
+   "id": "nurses",
+   "floor": 1,
+   "section": "E",
+   "kind": "room",
+   "name": "poste infirmier",
+   "rect": [
+    14,
+    11.4,
+    24,
+    20
+   ]
+  },
+  {
+   "id": "stair_a1",
+   "floor": 1,
+   "section": "B",
+   "kind": "stair",
+   "name": "escalier A",
+   "rect": [
+    24,
+    11.4,
+    30,
+    20
+   ]
+  },
+  {
+   "id": "wc",
+   "floor": 1,
+   "section": "E",
+   "kind": "room",
+   "name": "sanitaires",
+   "rect": [
+    30,
+    11.4,
+    36,
+    20
+   ]
+  },
+  {
+   "id": "linen",
+   "floor": 1,
+   "section": "E",
+   "kind": "room",
+   "name": "lingerie",
+   "rect": [
+    36,
+    11.4,
+    42,
+    20
+   ]
+  },
+  {
+   "id": "stair_b1",
+   "floor": 1,
+   "section": "D",
+   "kind": "stair",
+   "name": "escalier B",
+   "rect": [
+    42,
+    11.4,
+    48,
+    20
+   ]
+  },
+  {
+   "id": "fire_1",
+   "floor": 1,
+   "section": "C",
+   "kind": "stair",
+   "name": "palier de secours",
+   "outdoor": true,
+   "rect": [
+    30,
+    20,
+    37,
+    24
+   ]
+  },
+  {
+   "id": "roof",
+   "floor": 2,
+   "section": "F",
+   "kind": "roof",
+   "name": "toit",
+   "rect": [
+    0,
+    0,
+    42,
+    20
+   ]
+  },
+  {
+   "id": "roof_e",
+   "floor": 2,
+   "section": "F",
+   "kind": "roof",
+   "rect": [
+    42,
+    0,
+    48,
+    11.4
+   ]
+  },
+  {
+   "id": "stair_b2",
+   "floor": 2,
+   "section": "D",
+   "kind": "stair",
+   "name": "édicule",
+   "rect": [
+    42,
+    11.4,
+    48,
+    20
+   ]
+  }
  ],
  "blocks": [
-  { "floor": 0, "name": "planter and generator", "rect": [6, 26, 18, 32] },
-  { "floor": 2, "name": "helipad", "rect": [13, 2, 29, 18], "walkable": true }
+  {
+   "floor": 0,
+   "name": "planter and generator",
+   "rect": [
+    6,
+    26,
+    18,
+    32
+   ]
+  },
+  {
+   "floor": 2,
+   "name": "helipad",
+   "rect": [
+    13,
+    2,
+    29,
+    18
+   ],
+   "walkable": true
+  }
  ],
  "openings": [
-  { "a": "bay", "b": "lobby", "at": [6, 0], "width": 2.4, "name": "the sliding doors" },
-  { "a": "lobby", "b": "corr_a", "at": [2.5, 8.6], "width": 1.2 },
-  { "a": "lobby", "b": "corr_a", "at": [9.5, 8.6], "width": 1.2 },
-  { "a": "corr_a", "b": "triage", "at": [6, 11.4], "width": 1.8 },
-
-  { "a": "corr_a", "b": "corr_b", "at": [12, 10], "width": 1.8, "price": 750, "name": "doors to radiology" },
-  { "a": "triage", "b": "court", "at": [6, 20], "width": 1.8, "price": 750, "name": "triage's back door" },
-
-  { "a": "corr_b", "b": "xray", "at": [16, 8.6], "width": 1.2 },
-  { "a": "corr_b", "b": "scan", "at": [27, 8.6], "width": 1.2 },
-  { "a": "xray", "b": "scan", "at": [20, 4], "width": 1.2 },
-  { "a": "corr_b", "b": "waiting", "at": [14, 11.4], "width": 1.8 },
-  { "a": "corr_b", "b": "waiting", "at": [22, 11.4], "width": 1.8 },
-  { "a": "corr_b", "b": "stair_a0", "at": [27, 11.4], "width": 1.2 },
-  { "a": "waiting", "b": "court", "at": [14, 20], "width": 1.8, "price": 1000, "name": "waiting room onto the court" },
-
-  { "a": "court", "b": "fire_0", "at": [30, 23], "width": 1.2 },
-
-  { "a": "corr_b", "b": "corr_d", "at": [30, 10], "width": 1.8, "price": 1250, "name": "doors to the east wing" },
-  { "a": "corr_d", "b": "pharmacy", "at": [35, 8.6], "width": 1.2 },
-  { "a": "corr_d", "b": "stock", "at": [44, 8.6], "width": 1.2 },
-  { "a": "pharmacy", "b": "stock", "at": [40, 4], "width": 1.2 },
-  { "a": "corr_d", "b": "morgue", "at": [32, 11.4], "width": 1.2 },
-  { "a": "corr_d", "b": "morgue", "at": [40, 11.4], "width": 1.2 },
-  { "a": "corr_d", "b": "stair_b0", "at": [45, 11.4], "width": 1.2 },
-
-  { "a": "corr_e", "b": "ward1", "at": [6, 8.6], "width": 1.2 },
-  { "a": "corr_e", "b": "ward2", "at": [18, 8.6], "width": 1.2 },
-  { "a": "corr_e", "b": "ward3", "at": [30, 8.6], "width": 1.2 },
-  { "a": "corr_e", "b": "ward4", "at": [42, 8.6], "width": 1.2 },
-  { "a": "ward1", "b": "ward2", "at": [12, 4], "width": 1.2 },
-  { "a": "ward3", "b": "ward4", "at": [36, 4], "width": 1.2 },
-  { "a": "corr_e", "b": "dayroom", "at": [2, 11.4], "width": 1.2 },
-  { "a": "corr_e", "b": "dayroom", "at": [12, 11.4], "width": 1.2 },
-  { "a": "corr_e", "b": "nurses", "at": [19, 11.4], "width": 1.2 },
-  { "a": "corr_e", "b": "wc", "at": [33, 11.4], "width": 1.2 },
-  { "a": "corr_e", "b": "linen", "at": [39, 11.4], "width": 1.2 },
-  { "a": "stair_a1", "b": "corr_e", "at": [27, 11.4], "width": 1.2, "price": 1250, "name": "stair A's landing door" },
-  { "a": "stair_b1", "b": "corr_e", "at": [45, 11.4], "width": 1.2, "price": 1000, "name": "stair B's landing door" },
-  { "a": "fire_1", "b": "wc", "at": [32, 20], "width": 1.2, "price": 1250, "name": "the fire door" },
-
-  { "a": "roof", "b": "roof_e", "at": [42, 5], "width": 6.0 },
-  { "a": "stair_b2", "b": "roof_e", "at": [45, 11.4], "width": 1.2, "price": 1500, "name": "the roof door" }
+  {
+   "a": "street",
+   "b": "bay",
+   "at": [
+    21,
+    -14
+   ],
+   "width": 54.0,
+   "name": "the forecourt, open to the street"
+  },
+  {
+   "a": "street",
+   "b": "shop",
+   "at": [
+    24,
+    -26
+   ],
+   "width": 1.2,
+   "name": "the tabac's door"
+  },
+  {
+   "a": "street",
+   "b": "shop",
+   "at": [
+    28,
+    -26
+   ],
+   "width": 2.0,
+   "name": "its smashed window"
+  },
+  {
+   "a": "bay",
+   "b": "lobby",
+   "at": [
+    6,
+    0
+   ],
+   "width": 2.4,
+   "name": "the sliding doors"
+  },
+  {
+   "a": "lobby",
+   "b": "corr_a",
+   "at": [
+    2.5,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "lobby",
+   "b": "corr_a",
+   "at": [
+    9.5,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_a",
+   "b": "triage",
+   "at": [
+    6,
+    11.4
+   ],
+   "width": 1.8
+  },
+  {
+   "a": "corr_a",
+   "b": "corr_b",
+   "at": [
+    12,
+    10
+   ],
+   "width": 1.8,
+   "price": 750,
+   "name": "doors to radiology"
+  },
+  {
+   "a": "triage",
+   "b": "court",
+   "at": [
+    6,
+    20
+   ],
+   "width": 1.8,
+   "price": 750,
+   "name": "triage's back door"
+  },
+  {
+   "a": "corr_b",
+   "b": "xray",
+   "at": [
+    16,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_b",
+   "b": "scan",
+   "at": [
+    27,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "xray",
+   "b": "scan",
+   "at": [
+    20,
+    4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_b",
+   "b": "waiting",
+   "at": [
+    14,
+    11.4
+   ],
+   "width": 1.8
+  },
+  {
+   "a": "corr_b",
+   "b": "waiting",
+   "at": [
+    22,
+    11.4
+   ],
+   "width": 1.8
+  },
+  {
+   "a": "corr_b",
+   "b": "stair_a0",
+   "at": [
+    27,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "waiting",
+   "b": "court",
+   "at": [
+    14,
+    20
+   ],
+   "width": 1.8,
+   "price": 1000,
+   "name": "waiting room onto the court"
+  },
+  {
+   "a": "court",
+   "b": "fire_0",
+   "at": [
+    30,
+    22
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_b",
+   "b": "corr_d",
+   "at": [
+    30,
+    10
+   ],
+   "width": 1.8,
+   "price": 1250,
+   "name": "doors to the east wing"
+  },
+  {
+   "a": "corr_d",
+   "b": "pharmacy",
+   "at": [
+    35,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_d",
+   "b": "stock",
+   "at": [
+    44,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "pharmacy",
+   "b": "stock",
+   "at": [
+    40,
+    4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_d",
+   "b": "morgue",
+   "at": [
+    32,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_d",
+   "b": "morgue",
+   "at": [
+    40,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_d",
+   "b": "stair_b0",
+   "at": [
+    45,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "ward1",
+   "at": [
+    6,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "ward2",
+   "at": [
+    18,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "ward3",
+   "at": [
+    30,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "ward4",
+   "at": [
+    42,
+    8.6
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "ward1",
+   "b": "ward2",
+   "at": [
+    12,
+    4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "ward3",
+   "b": "ward4",
+   "at": [
+    36,
+    4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "dayroom",
+   "at": [
+    2,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "dayroom",
+   "at": [
+    12,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "nurses",
+   "at": [
+    19,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "wc",
+   "at": [
+    33,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "corr_e",
+   "b": "linen",
+   "at": [
+    39,
+    11.4
+   ],
+   "width": 1.2
+  },
+  {
+   "a": "stair_a1",
+   "b": "corr_e",
+   "at": [
+    27,
+    11.4
+   ],
+   "width": 1.2,
+   "price": 1250,
+   "name": "stair A's landing door"
+  },
+  {
+   "a": "stair_b1",
+   "b": "corr_e",
+   "at": [
+    45,
+    11.4
+   ],
+   "width": 1.2,
+   "price": 1000,
+   "name": "stair B's landing door"
+  },
+  {
+   "a": "fire_1",
+   "b": "wc",
+   "at": [
+    31,
+    20
+   ],
+   "width": 1.2,
+   "price": 1250,
+   "name": "the fire door"
+  },
+  {
+   "a": "roof",
+   "b": "roof_e",
+   "at": [
+    42,
+    5
+   ],
+   "width": 6.0
+  },
+  {
+   "a": "stair_b2",
+   "b": "roof_e",
+   "at": [
+    45,
+    11.4
+   ],
+   "width": 1.2,
+   "price": 1500,
+   "name": "the roof door"
+  }
  ],
  "links": [
-  { "a": "stair_a0", "b": "stair_a1" },
-  { "a": "stair_b0", "b": "stair_b1" },
-  { "a": "stair_b1", "b": "stair_b2" },
-  { "a": "fire_0", "b": "fire_1" }
+  {
+   "a": "stair_a0",
+   "b": "stair_a1"
+  },
+  {
+   "a": "stair_b0",
+   "b": "stair_b1"
+  },
+  {
+   "a": "stair_b1",
+   "b": "stair_b2"
+  },
+  {
+   "a": "fire_0",
+   "b": "fire_1"
+  }
  ],
  "spawns": [
-  { "section": "A", "room": "bay", "at": [-6, -7], "kind": "gate" },
-  { "section": "A", "room": "bay", "at": [20, -7], "kind": "gate" },
-  { "section": "A", "room": "lobby", "at": [0, 4], "kind": "window" },
-  { "section": "A", "room": "triage", "at": [0, 13], "kind": "window" },
-  { "section": "B", "room": "xray", "at": [16, 0], "kind": "window" },
-  { "section": "B", "room": "scan", "at": [26, 0], "kind": "window" },
-  { "section": "B", "room": "waiting", "at": [23.5, 20], "kind": "window" },
-  { "section": "C", "room": "court", "at": [-6, 29], "kind": "gate" },
-  { "section": "C", "room": "court", "at": [12, 38], "kind": "gate" },
-  { "section": "C", "room": "court", "at": [26, 38], "kind": "gate" },
-  { "section": "D", "room": "pharmacy", "at": [35, 0], "kind": "window" },
-  { "section": "D", "room": "stock", "at": [48, 4], "kind": "window" },
-  { "section": "D", "room": "morgue", "at": [36, 20], "kind": "vent" },
-  { "section": "E", "room": "ward1", "at": [6, 0], "kind": "window" },
-  { "section": "E", "room": "ward3", "at": [30, 0], "kind": "window" },
-  { "section": "E", "room": "ward4", "at": [42, 0], "kind": "window" },
-  { "section": "E", "room": "dayroom", "at": [0, 16], "kind": "window" },
-  { "section": "F", "room": "roof", "at": [0, 10], "kind": "climb" },
-  { "section": "F", "room": "roof", "at": [24, 20], "kind": "climb" },
-  { "section": "F", "room": "roof_e", "at": [48, 2], "kind": "climb" }
+  {
+   "section": "A",
+   "room": "street",
+   "at": [
+    -30,
+    -20
+   ],
+   "kind": "gate"
+  },
+  {
+   "section": "A",
+   "room": "street",
+   "at": [
+    78,
+    -20
+   ],
+   "kind": "gate"
+  },
+  {
+   "section": "A",
+   "room": "bay",
+   "at": [
+    -6,
+    -7
+   ],
+   "kind": "door"
+  },
+  {
+   "section": "A",
+   "room": "bay",
+   "at": [
+    48,
+    -7
+   ],
+   "kind": "door"
+  },
+  {
+   "section": "A",
+   "room": "triage",
+   "at": [
+    0,
+    13
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "B",
+   "room": "xray",
+   "at": [
+    16,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "B",
+   "room": "scan",
+   "at": [
+    26,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "B",
+   "room": "waiting",
+   "at": [
+    23.5,
+    20
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "C",
+   "room": "court",
+   "at": [
+    -6,
+    29
+   ],
+   "kind": "gate"
+  },
+  {
+   "section": "C",
+   "room": "court",
+   "at": [
+    12,
+    38
+   ],
+   "kind": "gate"
+  },
+  {
+   "section": "C",
+   "room": "court",
+   "at": [
+    26,
+    38
+   ],
+   "kind": "gate"
+  },
+  {
+   "section": "D",
+   "room": "pharmacy",
+   "at": [
+    35,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "D",
+   "room": "stock",
+   "at": [
+    48,
+    4
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "D",
+   "room": "morgue",
+   "at": [
+    36,
+    20
+   ],
+   "kind": "vent"
+  },
+  {
+   "section": "E",
+   "room": "ward1",
+   "at": [
+    6,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "E",
+   "room": "ward3",
+   "at": [
+    30,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "E",
+   "room": "ward4",
+   "at": [
+    42,
+    0
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "E",
+   "room": "dayroom",
+   "at": [
+    0,
+    16
+   ],
+   "kind": "window"
+  },
+  {
+   "section": "F",
+   "room": "roof",
+   "at": [
+    0,
+    10
+   ],
+   "kind": "climb"
+  },
+  {
+   "section": "F",
+   "room": "roof",
+   "at": [
+    24,
+    20
+   ],
+   "kind": "climb"
+  },
+  {
+   "section": "F",
+   "room": "roof_e",
+   "at": [
+    48,
+    2
+   ],
+   "kind": "climb"
+  }
+ ],
+ "masses": [
+  {
+   "name": "west houses",
+   "rect": [
+    -30,
+    -14,
+    -6,
+    38
+   ],
+   "floors": 3,
+   "style": "house"
+  },
+  {
+   "name": "east houses",
+   "rect": [
+    48,
+    -14,
+    78,
+    38
+   ],
+   "floors": 3,
+   "style": "house"
+  },
+  {
+   "name": "garages",
+   "rect": [
+    30,
+    24,
+    48,
+    38
+   ],
+   "floors": 1,
+   "style": "annex"
+  },
+  {
+   "name": "garages",
+   "rect": [
+    37,
+    20,
+    48,
+    24
+   ],
+   "floors": 1,
+   "style": "annex"
+  },
+  {
+   "name": "behind the court",
+   "rect": [
+    -30,
+    40,
+    78,
+    52
+   ],
+   "floors": 4,
+   "style": "house"
+  },
+  {
+   "name": "across 1",
+   "rect": [
+    -30,
+    -40,
+    -12,
+    -26
+   ],
+   "floors": 3,
+   "style": "house",
+   "shop": true
+  },
+  {
+   "name": "across 2",
+   "rect": [
+    -12,
+    -40,
+    0,
+    -26
+   ],
+   "floors": 4,
+   "style": "house"
+  },
+  {
+   "name": "across 3",
+   "rect": [
+    0,
+    -40,
+    22,
+    -26
+   ],
+   "floors": 3,
+   "style": "house",
+   "shop": true
+  },
+  {
+   "name": "above the tabac",
+   "rect": [
+    22,
+    -32,
+    30,
+    -26
+   ],
+   "floors": 3,
+   "from_floor": 1,
+   "style": "house"
+  },
+  {
+   "name": "behind the tabac",
+   "rect": [
+    22,
+    -40,
+    30,
+    -32
+   ],
+   "floors": 3,
+   "style": "house"
+  },
+  {
+   "name": "across 4",
+   "rect": [
+    30,
+    -40,
+    46,
+    -26
+   ],
+   "floors": 2,
+   "style": "house",
+   "shop": true
+  },
+  {
+   "name": "across 5",
+   "rect": [
+    46,
+    -40,
+    60,
+    -26
+   ],
+   "floors": 4,
+   "style": "house"
+  },
+  {
+   "name": "across 6",
+   "rect": [
+    60,
+    -40,
+    78,
+    -26
+   ],
+   "floors": 3,
+   "style": "house",
+   "shop": true
+  }
  ]
 }

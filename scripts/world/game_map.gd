@@ -7,7 +7,7 @@ extends RefCounted
 ## ids, and only its own seeded RandomNumberGenerator (never randf) for scattered detail.
 
 ## "city" is a mission's area (S051: free play, the terminal's); "town" the whole town (tools, screenshots, the game modes).
-const NAMES := ["corridor", "city", "town"]
+const NAMES := ["corridor", "city", "town", "hospital"]
 
 var name := ""
 var root: Node3D             ## all geometry, lights and interactables
@@ -38,9 +38,12 @@ static func create(map_name: String, mission_ := "", mode := "") -> GameMap:
 	match map_name:
 		"corridor": return CorridorGameMap.new()
 		"town": return CityMap.new()
+		"hospital": return HospitalMap.new()
 		"city":
 			if mode != "":
 				return CityMap.new()
+			if mission_ == "hospital": # the first compact map (S325); the other four are still areas of the town
+				return HospitalMap.new()
 			return CityMap.new(true, PackedVector2Array(), mission_ if CityData.AREAS.has(mission_) else "terminal")
 	return null
 

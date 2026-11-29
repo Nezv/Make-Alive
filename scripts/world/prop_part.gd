@@ -7,14 +7,14 @@ extends Interactable
 
 var element: Node3D        ## the PropModel instance
 var elem := ""             ## which element
-var part_name := ""        ## the part that moves
+var parts: Array = []      ## the parts that move (a door's leaf, both leaves of a double door)
 var is_open := false
 var _t := 0.0              ## where the part is: 0 at rest, 1 fully open
 
 
-func setup(element_name: String, state: String, part: String) -> void:
+func setup(element_name: String, state: String, part: Variant) -> void:
 	elem = element_name
-	part_name = part
+	parts = part if part is Array else [part]
 	element = PropModel.load_model(element_name).instance(state)
 	add_child(element)
 
@@ -41,4 +41,5 @@ func _process(delta: float) -> void:
 	if _t == goal:
 		return
 	_t = move_toward(_t, goal, delta / Config.PROP_PART_TIME)
-	PropModel.set_open(element, part_name, _t)
+	for p: String in parts:
+		PropModel.set_open(element, p, _t)
