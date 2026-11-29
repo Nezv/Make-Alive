@@ -13,7 +13,7 @@ Wikimedia Commons, `references/elements/switch_socket/`.
 ## Measurements
 Plates 85 mm; the socket's 155 mm.
 
-- size (m): 0.16 x 2.47 x 0.02
+- size (m): 0.16 x 2.47 x 0.018 (the conduit, 18 mm)
 - switch at 1.10
 - socket at 0.30
 

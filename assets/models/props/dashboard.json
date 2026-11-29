@@ -1,0 +1,40 @@
+{
+ "name": "dashboard",
+ "family": "vehicle_kit",
+ "size": [
+  1.4,
+  0.61,
+  0.7880625416500757
+ ],
+ "min": [
+  -0.7,
+  0.30000000000000004,
+  -0.6000000000000001
+ ],
+ "states": [
+  "clean",
+  "abandoned",
+  "damaged",
+  "burnt"
+ ],
+ "parts": {
+  "body": {
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "tris": [
+  966,
+  566,
+  224
+ ],
+ "emission": true,
+ "close": [
+  -0.37,
+  0.8,
+  0.2
+ ]
+}

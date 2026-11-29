@@ -141,13 +141,30 @@ func test_the_rack_shows_it_from_every_review_view() -> void:
 		assert_true(rack.setup(elem, {"state": Elements.ALL[elem].states[-1], "part": "open"}), "%s on the rack" % elem)
 		var first := rack.element.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		assert_eq(first.material_override, rack.model.material(Elements.ALL[elem].states[-1]), "%s: --state" % elem)
-		var p := PropModel.part(rack.element, Elements.ALL[elem].parts[0])
-		assert_false(p.transform.is_equal_approx(p.get_meta(&"rest")), "%s: --part=open" % elem)
+		if not Elements.ALL[elem].parts.is_empty():
+			var p := PropModel.part(rack.element, Elements.ALL[elem].parts[0])
+			assert_false(p.transform.is_equal_approx(p.get_meta(&"rest")), "%s: --part=open" % elem)
 		var mid := Vector3(0, rack.model.size().y * 0.5, 0)
+		var box := _bounds(rack.element).grow(0.15)
 		for i in PropRack.VIEWS.size():
 			rack.look(i)
-			assert_true(rack.camera.is_position_in_frustum(mid), "%s: view %s sees it" % [elem, PropRack.VIEWS[i]])
+			if PropRack.VIEWS[i] == "close_1m":
+				# the close-up looks at a detail from 1 m (the element's `close`), not at the middle
+				var at := rack.camera.global_position - rack.camera.global_basis.z
+				assert_true(box.has_point(at), "%s: view close_1m looks at it from 1 m" % elem)
+			else:
+				assert_true(rack.camera.is_position_in_frustum(mid), "%s: view %s sees it" % [elem, PropRack.VIEWS[i]])
 		rack.free()
+
+
+func _bounds(node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var b := m.global_transform * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 
 ## The detail kit (S141): every helper of tools/models/shapes.py, surfaces.py, lettering.py and

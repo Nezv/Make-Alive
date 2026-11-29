@@ -13,7 +13,7 @@ Wikimedia Commons, `references/elements/emergency_light/`.
 ## Measurements
 0.33 x 0.12 x 0.07.
 
-- size (m): 0.33 x 0.67 x 0.07
+- size (m): 0.33 x 0.67 x 0.074 (the body 0.07, the exit pictogram 4 mm proud of it)
 - at 2.3 m
 
 ## Visible details

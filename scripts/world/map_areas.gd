@@ -94,6 +94,97 @@ static func mirante(map: CityMap) -> Dictionary:
 	}
 
 
+## The Terminal Central (RUN): start on the middle platform under the roof, out through the way in
+## onto Rua Nove de Março, north-east through the centre to a checkpoint halfway (the dead come
+## back there), then on to the Prefeitura and its pad on the south lawn to be lifted out.
+static func terminal(map: CityMap) -> Dictionary:
+	var lot: Transform3D = map.terminal.frame
+	var pad: Vector3 = map.prefeitura.pad
+	var free := func(world: Vector3) -> Vector3:
+		var p := map.nav.nearest_free(world)
+		p.y = map.ground_y(p) + 0.1
+		return p
+	var spawns := []
+	for row in 2: # two rows of four on the middle island, facing the way out
+		for i in 4:
+			var p: Vector3 = free.call(lot * Vector3(-3.6 + i * 2.4, 0, TerminalSet.ISLANDS[1] - 0.8 + row * 1.6))
+			p.y = lot.origin.y + TerminalSet.ISLAND_H + 0.1
+			spawns.append({ "at": p, "yaw": PI })
+	var gate: Vector3 = map.terminal.gate
+	var mid := GameModes.street_point(map, gate.lerp(pad, 0.5))
+	var to_out := Vector3(pad.x - mid.x, 0, pad.z - mid.z).normalized()
+	return {
+		"name": "terminal",
+		"respawn": "checkpoint",
+		"player_spawns": spawns,
+		"zombie_closets": [
+			{ "id": "west", "at": free.call(GameModes.street_point(map, CityData.to_world(Vector2(985, 520)))), "radius": 3.0 },
+			{ "id": "east", "at": free.call(GameModes.street_point(map, CityData.to_world(Vector2(1084, 540)))), "radius": 3.0 },
+			{ "id": "midway", "at": free.call(GameModes.street_point(map, mid + Vector3(40, 0, 40))), "radius": 3.0 },
+			{ "id": "avenue", "at": map.nav.nearest_free(CityData.to_world(Vector2(1169, 268))), "radius": 3.0 },
+		],
+		"zones": [
+			{ "id": "halfway", "kind": "checkpoint", "box": [mid + Vector3(0, 2.0, 0), Vector3(14, 8, 14)],
+				"look": { "at": mid + Vector3(3.0, 0, 3.0), "yaw": atan2(-to_out.x, -to_out.z), "kind": "tent" } },
+			{ "id": "pad", "kind": "extraction", "box": [pad + Vector3(0, 1.5, 0), Vector3(PrefeituraSet.PAD_R * 1.8, 3.0, PrefeituraSet.PAD_R * 1.8)] },
+		],
+		"objectives": [
+			{ "id": "halfway", "kind": "reach", "zone": "halfway", "text": "Out of the terminal and across the centre to the checkpoint" },
+			{ "id": "board", "kind": "extract", "zone": "pad", "seconds": 5.0, "text": "On to the Prefeitura: hold the pad on the south lawn" },
+		],
+	}
+
+## The 62º Batalhão (DEFEND): in through the gate onto the lawn, hold the parade ground through
+## three waves, then the helicopter comes down on the painted H at its middle.
+static func batalhao(map: CityMap) -> Dictionary:
+	var lot: Transform3D = map.batalhao.frame
+	var pad: Vector3 = map.batalhao.pad
+	var free := func(local: Vector3) -> Vector3:
+		var p := map.nav.nearest_free(lot * local)
+		p.y = map.ground_y(p) + 0.1
+		return p
+	var spawns := []
+	for row in 2: # two rows of four on the drive inside the gate, facing in
+		for i in 4:
+			spawns.append({ "at": free.call(Vector3(-3.6 + i * 2.4, 0, 6.0 + row * 1.6)), "yaw": BatalhaoSet.YAW + PI })
+	var gx := BatalhaoSet.GROUND_X
+	var gz := BatalhaoSet.GROUND_Z
+	var poly := []
+	for k: Vector3 in [Vector3(-gx, 0, gz.x), Vector3(gx, 0, gz.x), Vector3(gx, 0, gz.y), Vector3(-gx, 0, gz.y)]:
+		var w := lot * k
+		poly.append(Vector2(w.x, w.z))
+	var square := func(c: Vector3, r: float) -> Array:
+		var out := []
+		for k: Vector2 in [Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)]:
+			var w := lot * (c + Vector3(k.x, 0, k.y))
+			out.append(Vector2(w.x, w.z))
+		return out
+	return {
+		"name": "batalhao",
+		"player_spawns": spawns,
+		"zombie_closets": [
+			{ "id": "hq_back", "at": free.call(Vector3(0, 0, 192)), "radius": 3.0 },
+			{ "id": "gym", "at": free.call(Vector3(-92, 0, 196)), "radius": 3.0 },
+			{ "id": "east_yard", "at": free.call(Vector3(90, 0, 110)), "radius": 3.0 },
+			{ "id": "west_yard", "at": free.call(Vector3(-92, 0, 64)), "radius": 3.0 },
+		],
+		"zones": [
+			{ "id": "parade", "kind": "trigger", "polygon": poly, "y": [pad.y - 2.0, pad.y + 8.0] },
+			{ "id": "pad", "kind": "extraction", "polygon": square.call(BatalhaoSet.PAD, 6.0), "y": [pad.y - 2.0, pad.y + 4.0] },
+		],
+		# Coming down on the H, nose to the gate.
+		"heli": { "at": pad + Vector3(0, 0.7, 0), "yaw": BatalhaoSet.YAW, "floor": pad.y },
+		"objectives": [
+			{ "id": "hold", "kind": "survive", "zone": "parade", "text": "Hold the parade ground until the helicopter comes", "heli": 60.0,
+				"waves": [
+					{ "size": 12, "types": { "walker": 0.7, "runner": 0.3 }, "closets": ["hq_back", "gym"] },
+					{ "size": 16, "gap": 12.0, "types": { "walker": 0.55, "runner": 0.35, "leaper": 0.1 }, "closets": ["east_yard", "west_yard"] },
+					{ "size": 20, "gap": 12.0, "types": { "walker": 0.45, "runner": 0.4, "leaper": 0.15 } },
+				] },
+			{ "id": "board", "kind": "extract", "zone": "pad", "seconds": 5.0, "text": "To the H on the ground: board the helicopter" },
+		],
+	}
+
 ## The Hospital Dona Helena (EXTRACTION, up): start under the ambulance bay on Rua Blumenau, get
 ## round the tower to the yard behind (a checkpoint, the triage tent), hold it through three waves
 ## while the helicopter comes, then up the fire stair, ten floors, to board it on the roof.
