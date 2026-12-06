@@ -100,13 +100,13 @@ def clothes_mat(name, pat, build, wear, fab):
         return n.outputs[0]
     w = float(wear)
     cavity = M('SUBTRACT', 1.0, ao.outputs[0])
-    t = M('MULTIPLY', cavity, 1.6)
+    t = M('MULTIPLY', cavity, 1.4)
     t = M('ADD', t, M('MULTIPLY', sep.outputs[0], 0.9))
-    t = M('ADD', t, M('MULTIPLY', sep.outputs[1], 0.5))
-    t = M('ADD', t, M('MULTIPLY', nz.outputs[0], 0.55))
-    t = M('SUBTRACT', t, 0.7)
-    dirt = M('MINIMUM', M('MAXIMUM', M('MULTIPLY', t, w * 2.4), 0.0), 1.0)
-    stain = M('MULTIPLY', M('MINIMUM', M('MAXIMUM', M('MULTIPLY', M('SUBTRACT', nz2.outputs[0], 0.80 - 0.2 * w), 12.0), 0.0), 1.0),
+    t = M('ADD', t, M('MULTIPLY', sep.outputs[1], 0.25))
+    t = M('ADD', t, M('MULTIPLY', nz.outputs[0], 0.35))
+    t = M('SUBTRACT', t, 1.25 - 0.5 * w)
+    dirt = M('MINIMUM', M('MAXIMUM', M('MULTIPLY', t, w * 1.3), 0.0), 1.0)
+    stain = M('MULTIPLY', M('MINIMUM', M('MAXIMUM', M('MULTIPLY', M('SUBTRACT', nz2.outputs[0], 0.86 - 0.16 * w), 14.0), 0.0), 1.0),
               0.0 if w < 0.3 else min(0.8, (w - 0.3) * 1.2))
     fade = N(nt, 'ShaderNodeHueSaturation')
     fade.inputs['Saturation'].default_value = 1.0 - 0.45 * w

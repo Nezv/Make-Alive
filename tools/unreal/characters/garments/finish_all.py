@@ -19,7 +19,7 @@ BUILDS = {"woman": ("female", "regular"), "man": ("male", "regular"), "broad": (
 PATTERNS = ["tee", "shirt", "jeans", "skirt", "hoodie", "jacket_leather", "jacket_work", "boots"]
 SRC = os.path.join(ROOT, "models", "garments")
 FIN = os.path.join(SRC, "finished")
-PIC = os.path.join(ROOT, "library", "gated", "S100", "pairs")
+PIC = os.path.join(ROOT, "library", "gated", "S100", "clothes", "pairs")
 
 
 def bl(script, *args, env=None):

@@ -150,8 +150,9 @@ def tear_threshold(V, F, name, n=7):
     return t
 
 
-def load_img(name, px):
+def load_img(name, px, color=(0, 0, 0, 1)):
     im = bpy.data.images.new(name, px, px, alpha=False, float_buffer=False)
+    im.generated_color = color
     return im
 
 
@@ -176,7 +177,7 @@ def bake(high, low, kind, img, px, extra=None):
     bs.cage_extrusion = 0.012
     bs.max_ray_distance = 0.04
     bs.margin = 6
-    bs.use_clear = True
+    bs.use_clear = False
     bpy.ops.object.bake(type=kind)
     nt.nodes.remove(node)
 
@@ -248,7 +249,7 @@ def main():
         ob.data.materials.append(mt)
     maps = {}
     for kind, nm in (("NORMAL", "normal"), ("AO", "ao")):
-        img = load_img(f"{name}_{nm}", px)
+        img = load_img(f"{name}_{nm}", px, (0.5, 0.5, 1, 1) if kind == 'NORMAL' else (1, 1, 1, 1))
         bake(solid, game, kind, img, px)
         img.filepath_raw = os.path.join(outb, f"{name}_{nm}.png")
         img.file_format = 'PNG'
@@ -265,7 +266,7 @@ def main():
     outn = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(ca_n.outputs['Color'], em.inputs['Color'])
     nt.links.new(em.outputs['Emission'], outn.inputs['Surface'])
-    img = load_img(f"{name}_wear", px)
+    img = load_img(f"{name}_wear", px, (0, 0, 1, 1))
     node = nt.nodes.new('ShaderNodeTexImage')
     node.image = img
     nt.nodes.active = node
@@ -275,6 +276,7 @@ def main():
     bpy.context.view_layer.objects.active = game
     game.data.uv_layers.active = game.data.uv_layers["UV_atlas"]
     bpy.context.scene.render.bake.use_selected_to_active = False
+    bpy.context.scene.render.bake.use_clear = False
     bpy.context.scene.render.bake.margin = 6
     bpy.ops.object.bake(type='EMIT')
     img.filepath_raw = os.path.join(outb, f"{name}_wear.png")

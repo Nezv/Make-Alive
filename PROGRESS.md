@@ -340,10 +340,10 @@ What comes after the port.
 ### [~] 3.3.15 · Playable characters: clothes and apocalypse wear, sewn and simulated
 > id: S100 | needs: S099 | size: L | tags: #survivors #ue5 #wave4
 - [x] 3.3.15.1 · The method chosen from the engine (Chaos Outfit Asset against Mutable) and written down
-- [ ] 3.3.15.2 · Sewing patterns as data and the solver: tee, jeans, shirt, skirt, hoodie, jacket, boots (women), the same cuts for men
-- [ ] 3.3.15.3 · Each garment on three builds: master mesh (100k+ triangles) and game mesh side by side, with counts
-- [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair
-- [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters
+- [x] 3.3.15.2 · Sewing patterns as data and the solver: tee, jeans, shirt, skirt, hoodie, jacket, boots (women), the same cuts for men
+- [x] 3.3.15.3 · Each garment on three builds: master mesh (100k+ triangles) and game mesh side by side, with counts
+- [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair (Blender version done, rough; Unreal material and hair not)
+- [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters (pictures done in Blender; no frame cost, waits for S099 and Unreal)
 
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 
