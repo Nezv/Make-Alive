@@ -69,16 +69,29 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 - Never overwrite a shipped wave: build beside it until Nez passes the new one.
 - Every new item carries a wave tag, `#wave1` unless it improves something shipped.
 
-## One tree, and contracts
+## Work in the tree, play from main
 
-Nez · chat 2026-12-06: "it cannot exist more than a single tree in .worktrees, agents that are working on the same files
-should keep a contract between them."
+Nez · chat 2026-12-06: "The tree is where they work, main is where I execute to play and must be error-free, bug-free
+would be too much to ask since it's my task to verify functionality in-game." And: "it cannot exist more than a single
+tree in .worktrees, agents that are working on the same files should keep a contract between them." For Make Alive this
+replaces the workspace rule "create no worktrees".
 
-**One tree.** Edit only this folder, on `main`. Never run `git worktree add`, start an agent with worktree isolation,
-or copy the project (scratch Unreal projects included). The trees still in `.worktrees\` are old: never edit or build
-in them, and add none.
+**The tree.**
 
-**Contract.** Agents share this tree, so claim your files in `CONTRACTS.md` (project root, not in git) before editing:
+1. Work in one tree under `.worktrees\`, on a branch cut from `main`. If there is one already, join it; otherwise
+   `git worktree add .worktrees\work -b work main`. Never a second one, never a tree or project copy anywhere else.
+   The six older trees (`game`, `s029-*`, `s036-workflow`) do not count: leave them be.
+2. A new tree has none of the generated files: run `tools\buildings.ps1 -Street`, then `-Compile` and `-Build`.
+3. Already working on a `.worktrees\` branch? Finish there and commit the result to `main`.
+4. Task finished and tested: bring it into `main`, push `main`, then delete the tree and its branch. If another agent
+   still holds a claim in the tree, the last one out deletes it.
+
+**`main` is error-free.** Only finished work goes in. Before it does: `python tools\quick_check.py`, `-Compile` and
+`-Check` pass. After it does: `-Package`, from the main folder only (from a tree it would replace Nez's game with
+unfinished work). Whether it plays well is Nez's to judge.
+
+**Contract.** Agents share the tree, so claim your files before editing, in
+`C:\Users\Nez\Desktop\GitHub\Make Alive\CONTRACTS.md` (the main folder's file, from any tree; not in git):
 
 1. Read it. Add one line: `- <item id> · <who you are> · <files or folders> · <what you are changing>`.
 2. If a file you need is already claimed, do not edit it yet. Agree with that agent who changes which part, in what
@@ -87,9 +100,9 @@ in them, and add none.
 3. Keep to your claim. Need another file? Claim it first.
 4. Commit only your own changes (`git add <paths>`, never `-A`). In a shared file, never commit, revert or reformat
    the other agent's unfinished lines.
-5. Delete your line once your work is committed.
+5. Delete your line once your work is in `main`.
 
-One Unreal build at a time (`tools\night\turn.py --ue`); a build compiles everyone's edits, so a failure may not be yours.
+One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py --ue`, from any tree.
 
 ## Rules
 
@@ -98,7 +111,7 @@ One Unreal build at a time (`tools\night\turn.py --ue`); a build compiles everyo
 - **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The
   build never reads from `library\`, and from `models\` only what a script in git remakes.
 - `main` is public on GitHub (Nezv/Make-Alive) and holds source only; pushing it is fine (Nez · chat 2026-12-06).
-  Never push another branch or merge one into `main`: older branches hold the reference pictures. Bring a change over
-  with `git cherry-pick -n <commit>` and unstage any pictures.
+  Never push another branch. The older branches hold the reference pictures: never merge one into `main`; bring a
+  change over with `git cherry-pick -n <commit>` and unstage any pictures. A branch cut from today's `main` merges.
 - Files keep their bytes (`.gitattributes`: no line-ending conversion).
 - Older history of the project: `git\make-alive-all-branches.bundle`, on this PC only.
