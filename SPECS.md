@@ -82,6 +82,11 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.14** "I just moved to a fixed reference that is not very cartoonish or polygonal, either we achieve this level of
   quality now or in a month is unclear" (12-06) And: "it's quality ref not model." Bodies and clothes aim at
   the quality of `library/reference/ref_body_female_proportions_3.jpg`, not at copying that person or outfit.
+- **5.15** Faces come from the variant generator (S100), not hand-made one by one: "If that thread is trying to build a
+  "build_hero" function to provide us variants, doesn't creating a new model go completely against the flood? The
+  threads task is my spec and that's what we need." And: "Ensure whatever the agents produce is closer to the
+  reference." (12-06) Improvements go into the shared generator and picture scripts, judged on sheets beside the
+  reference.
 
 ## 6 · World and looks
 
