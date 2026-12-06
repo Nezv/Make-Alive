@@ -4,7 +4,7 @@ A zombie game in Unreal 5.8. The player is a group of survivors, State of Decay 
 at 60 FPS on Nez's laptop and is to be played with Nez's cousin over LAN.
 
 Draft from `PROGRESS.md`, 2026-12-06. Quotes are Nez's words, with the day said (month-day). Replaced decisions are
-left out; `PROGRESS.md` keeps the full history.
+left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 
 ## Decisions
 
@@ -19,6 +19,7 @@ left out; `PROGRESS.md` keeps the full history.
 - **1.6** "Map creation, not just a city." (12-05)
 - **1.7** Camera, first or third person: "Consider both." (12-05)
 - **1.8** "60 FPS is a must" (12-05)
+- **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
 
 ### 2 · Survivors
 
@@ -36,6 +37,7 @@ left out; `PROGRESS.md` keeps the full history.
 - **2.8** "we can right click them to start a conversation, they respond hi and we might either continue the
   conversation or go straight up follow me." (12-04)
 - **2.9** "Survivor dialogues, audio, voice lines, quests, interactions, groups, conflicts." (12-05)
+- **2.10** "Survivor names, shall not be Brazilian, should not even exist since I didn't specify." (12-05)
 
 ### 3 · Co-op
 
@@ -57,6 +59,7 @@ left out; `PROGRESS.md` keeps the full history.
 - **4.6** "Zombie variants + skeleton + skeleton underneath + wounds + clothing" (12-05)
 - **4.7** "Dismemberment, blood and gore." (12-05) Fresh start, nothing ported.
 - **4.8** "Player HUD, inventory, Minecraft style item swap." (12-05)
+- **4.9** "Zombie AI, hearing sounds." (12-05)
 
 ### 5 · Characters
 
@@ -72,6 +75,12 @@ left out; `PROGRESS.md` keeps the full history.
   reference." (12-05)
 - **5.9** Hair and beards "should use the scalp as a reference for placement and size, so we don't need to rework
   anything." (12-05)
+- **5.10** A "survivor standard face, which shall serve as a shell for all facial elements variance, hair, colour,
+  etc." (12-05)
+- **5.11** "We'll use level 1 for the game" (12-05, on the three detail levels)
+- **5.12** "Face sliders? None of that." (12-05)
+- **5.13** Clothes have real folds, seams and fabric, varied per character; worn, dirty, torn clothes and tired faces.
+  (12-06, as the agent noted it)
 
 ### 6 · World and looks
 
@@ -85,6 +94,8 @@ left out; `PROGRESS.md` keeps the full history.
 - **6.7** Fire escapes "should be to the sides of the buildings, not on top of doors, neither facing the street." (12-03)
 - **6.8** Shop name boards: "remove them all" (12-03)
 - **6.9** "we'll start physics and textures from scratch." No workarounds ported from the old engine. (12-05)
+- **6.10** "Lightning and reflections, NVidia support." (12-05)
+- **6.11** "some guns shall have metal parts, you'll have to guarantee a bit of reflection." (12-03)
 
 ### 7 · How the work goes
 
@@ -100,6 +111,7 @@ left out; `PROGRESS.md` keeps the full history.
 - **7.8** "I want a single tree." No worktrees. (12-05)
 - **7.9** "game assets must be in source code, game or assets" (12-06)
 - **7.10** "library/reference shall remain user only, not a dump for other stuff" (12-05)
+- **7.11** "Do not delete files from 5/12 and 6/12 though." (12-06, said of the clean-up of old folders)
 
 ## Questions for Nez
 
@@ -109,3 +121,7 @@ left out; `PROGRESS.md` keeps the full history.
   1.3 for characters? Picked meanwhile: yes, for playable characters only.
 - **8.2** Clothes: 5.8 asks for hard edges, 5.1 for the reference's level (the later clothing work has real folds and
   seams). Is 5.8 dropped? Picked meanwhile: yes, the newer one wins.
+- **8.3** The woman's head: by height the references' heads are not smaller than ours. Picked meanwhile: the size
+  stays.
+- **8.4** The woman's widths. Picked meanwhile: the reference's, measured from the front; the hips are a guess.
+- **8.5** Skin feel. Picked meanwhile: realistic detail; a smoother, stylised skin is possible on the same mesh.

@@ -71,6 +71,8 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 
 ## Rules
 
+- **Update `PROGRESS.md` on every task.** It is a checklist only: ticks, the `**Now:**` line, new items. Decisions and
+  Nez's words go in `SPECS.md`.
 - **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The
   build never reads from `library\`, and from `models\` only what a script in git remakes.
 - **One copy of the project** (Nez · chat 2026-12-06: "I'll have all agents merge their current work to main and stop
