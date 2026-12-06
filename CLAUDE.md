@@ -44,7 +44,7 @@ Nez · chat 2026-12-05: "we ought to carry different implementation waves, for e
 | `library/gated/` | Pictures waiting for Nez's verdict, one folder per item |
 | `references/` | Nez's raw inputs: never changed |
 | `models/`, `renders/` | Generated, not in git (`models/` also keeps old element cards and props, on this PC only). The game needs `models/street/` (`street.json`, `street_build.json`, one `.glb` per building) |
-| `scripts/`, `artifacts/`, `git/` | Backup of the previous project (README.md). Not part of the game |
+| `artifacts/`, `git/` | Backup of the previous project, on this PC only. `git/make-alive-all-branches.bundle` holds all its commits (`git clone <bundle> <folder>`); `git/uncommitted_worktrees/` its unsaved files |
 
 ## Commands
 

@@ -1,10 +1,14 @@
-# Make Alive backup, 1 Dec 2026 (copy only, nothing deleted from the original)
+# Make Alive
 
-- `scripts/`   tools (model generators, dashboard, verify page, director, renderers) + the game code that loads props
-- `artifacts/` Director, Dashboard, VERIFY pages and their .md sources, plus the evidence pictures (reviews, shots, 3d renders)
-- `models/`    individual props only (glb, textures, .json, .import), their design cards and reference notes
-- `references/` your raw pictures + sound licences (CREDITS)
-- `git/`       `make-alive-all-branches.bundle` = EVERYTHING committed on every branch (zombies, guns, HUD, city, POIs included);
-               restore with `git clone make-alive-all-branches.bundle <folder>`.
-               `uncommitted_worktrees/` = unsaved files found in the streets/loot worktrees (not in the bundle).
-Left out on purpose: zombie_* models, game scripts (HUD, guns, city...), .godot cache, _transfer tars, generated sounds.
+A single-player first-person game in Unreal 5.8: a street of generated buildings to walk into and climb, and guns, at night.
+Early work in progress.
+
+| Where | What |
+|---|---|
+| `unreal/` | The Unreal project: the game's C++ and its plugins |
+| `tools/` | The scripts that build the buildings, guns, characters and the packaged game |
+| `assets/` | Gun models and sounds (licences: `assets/sounds/CREDITS.md`) |
+
+Commands and how the code works: `CLAUDE.md`. The plan: `PROGRESS.md`.
+
+Generated files (`models/`, `unreal/Content/`) and the reference pictures are not in this repository.
