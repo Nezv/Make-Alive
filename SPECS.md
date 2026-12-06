@@ -82,8 +82,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.13** Clothes have real folds, seams and fabric, varied per character; worn, dirty, torn clothes and tired faces.
   (12-06, as the agent noted it)
 - **5.14** "I just moved to a fixed reference that is not very cartoonish or polygonal, either we achieve this level of
-  quality now or in a month is unclear" (12-06) Bodies and clothes aim at
-  `library/reference/ref_body_female_proportions_3.jpg`.
+  quality now or in a month is unclear" (12-06) And: "it's quality ref not model." Bodies and clothes aim at
+  the quality of `library/reference/ref_body_female_proportions_3.jpg`, not at copying that person or outfit.
 
 ### 6 · World and looks
 
