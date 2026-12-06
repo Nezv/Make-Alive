@@ -13,7 +13,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.1** "A zombie game." (12-04)
 - **1.2** "The game will definitely recycle a lot of other game mechanics, but shall have our owns, players survive,
   honestly don't worry I'll probably change my mind along the project." (12-05)
-- **1.3** "a semirealistic cartoonish set sounds about right." (12-05)
+- **1.3** "a semirealistic cartoonish set sounds about right." (12-05) Not for bodies and clothes: 5.14.
 - **1.4** "The game is set without a location for now, no Brazilian, no French" (12-05)
 - **1.5** A very large open world, loaded piece by piece around the player. (12-04, as the agent noted it)
 - **1.6** "Map creation, not just a city." (12-05)
@@ -72,7 +72,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.6** Bodies: "Consider smooth finish verified." (12-05)
 - **5.7** Faces: "Ship it this way, as a baseline" (12-05); "they ought to be just ready to use."
 - **5.8** "clothing models should fit body models and resize accordingly. I'd like them with hard edges like the male
-  reference." (12-05)
+  reference." (12-05) The hard edges are replaced by 5.14.
 - **5.9** Hair and beards "should use the scalp as a reference for placement and size, so we don't need to rework
   anything." (12-05)
 - **5.10** A "survivor standard face, which shall serve as a shell for all facial elements variance, hair, colour,
@@ -81,6 +81,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.12** "Face sliders? None of that." (12-05)
 - **5.13** Clothes have real folds, seams and fabric, varied per character; worn, dirty, torn clothes and tired faces.
   (12-06, as the agent noted it)
+- **5.14** "I just moved to a fixed reference that is not very cartoonish or polygonal, either we achieve this level of
+  quality now or in a month is unclear" (12-06) Bodies and clothes aim at
+  `library/reference/ref_body_female_proportions_3.jpg`.
 
 ### 6 · World and looks
 
@@ -124,10 +127,6 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 
 ### 8 · Open questions
 
-- **8.1** Look: 1.3 says "semirealistic cartoonish", 5.1 asks for the detail of a realistic reference. Does 5.1 replace
-  1.3 for characters? Picked meanwhile: yes, for playable characters only.
-- **8.2** Clothes: 5.8 asks for hard edges, 5.1 for the reference's level (the later clothing work has real folds and
-  seams). Is 5.8 dropped? Picked meanwhile: yes, the newer one wins.
 - **8.3** The woman's head: by height the references' heads are not smaller than ours. Picked meanwhile: the size
   stays.
 - **8.4** The woman's widths. Picked meanwhile: the reference's, measured from the front; the hips are a guess.
