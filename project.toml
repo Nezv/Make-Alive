@@ -27,9 +27,3 @@ check = ""     # optional: a command that checks the project
 
 [specs]
 decision_prefix = "D"
-
-# Generated folders git ignores that a thread's worktree needs: `ws worktree add <name>` copies
-# them from this folder (models/street: the street's buildings; .godot: the import cache, so the
-# first headless run doesn't import everything again).
-[worktree]
-copy = ["models/street", ".godot"]
