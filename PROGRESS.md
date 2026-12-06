@@ -3,7 +3,7 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:**` line when you start; the ticks when you finish; a new item for work
+**Update this file on every task:** the `**Now:** S099: MetaHuman waits for a sign-in inside Unreal (tried 2026-12-06: Login Failed). The MakeHuman base mesh is in models/makehuman/.
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
