@@ -23,4 +23,4 @@ the text at the sign-in (NOTES.md, "What Nez must do") and that decides. Until t
 ## Fabric textures (S100): ambientCG, CC0 (public domain), 1K JPG colour / normal GL / roughness
 Fabric060 (jersey), Fabric032 (poplin), Fabric077 (denim), Fabric028 (fleece), Fabric063 (canvas), Fabric036 (twill),
 Leather026 (leather). Source: https://ambientcg.com/get?file=<id>_1K-JPG.zip (6.8 to 10 MB each). Fetched by
-`garments/fetch_fabrics.py` into `library/reference/fabrics/` (not in git). The Body meshes are Blender Studio's Human Base Meshes (CC0), as S098.
+`garments/fetch_fabrics.py` into `models/garments/fabrics/` (not in git). The Body meshes are Blender Studio's Human Base Meshes (CC0), as S098.

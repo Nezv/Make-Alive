@@ -1,4 +1,4 @@
-"""Downloads the fabric texture sets (CC0, ambientCG, 1K JPG: colour, normal GL, roughness) into library/reference/fabrics/.
+"""Downloads the fabric texture sets (CC0, ambientCG, 1K JPG: colour, normal GL, roughness) into models/garments/fabrics/.
 
   python -I tools/unreal/characters/garments/fetch_fabrics.py
 
@@ -18,7 +18,7 @@ UA = {"User-Agent": "asset-tool/1.0"}
 def main():
     fab = json.load(open(os.path.join(HERE, "fabrics.json")))
     ids = sorted({v["texture"] for k, v in fab.items() if isinstance(v, dict) and "texture" in v})
-    dst = os.path.join(ROOT, "library", "reference", "fabrics")
+    dst = os.path.join(ROOT, "models", "garments", "fabrics")
     for i in ids:
         out = os.path.join(dst, i)
         if os.path.isdir(out) and len(os.listdir(out)) >= 3:

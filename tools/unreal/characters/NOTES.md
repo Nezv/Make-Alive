@@ -1,6 +1,6 @@
 # MetaHuman hero (S099): what was found, how it runs
 
-Method (Nez's brief, `library/reference/briefs/characters_A_metahuman_hero.md`): the playable woman is a MetaHuman Character
+Method (Nez's brief, `library/prompts/characters_A_metahuman_hero.md`): the playable woman is a MetaHuman Character
 made in Unreal 5.8 from a script and a parameter file. Nothing here moves a vertex by coordinates. The old Blender
 sculpts (`tools/standard_face`, `standard_survivor`, `body_head`, `wardrobe`, `agy_female_bust/`) stay as they are.
 
