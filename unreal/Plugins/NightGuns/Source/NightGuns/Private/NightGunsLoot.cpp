@@ -14,7 +14,7 @@ namespace
 {
 	// Which calibre each gun takes is Defs[].Ammo; the S081 models by calibre, in the order of Ammo[].
 	const TCHAR* BoxOf[8] = { TEXT("9x19"), TEXT("57x28"), TEXT("58x42"), TEXT("762x39"), TEXT("9x39"), TEXT("12ga"), TEXT("338"), TEXT("762x54r") };
-	constexpr float TakeWithin = 95.f; // cm
+	constexpr float TakeWithin = 40.f; // cm: the pieces lie 60 cm apart
 }
 
 /** Where the supply lies: two rows of silencers, then the eight boxes of ammo, a few metres ahead of the start. */
@@ -47,13 +47,13 @@ void UNightGunsComponent::SpawnLoot()
 	for (int32 Gun = 0; Gun < NumGuns; ++Gun)
 	{
 		if (!SilencerMeshes.IsValidIndex(Gun) || !SilencerMeshes[Gun]) { continue; }
-		const FVector At = Origin + FVector(-105.f + 30.f * (Column % 8), 0.f, 0.f);
+		const FVector At = Origin + FVector(-90.f + 60.f * (Column % 4), -60.f * (Column / 4), 0.f);
 		Lay(SilencerMeshes[Gun], At + FVector(0, 0, 2.f), 90.f, true, Gun);
 		++Column;
 	}
 	for (int32 Calibre = 0; Calibre < 8; ++Calibre)
 	{
-		Lay(AmmoBoxes.IsValidIndex(Calibre) ? AmmoBoxes[Calibre].Get() : nullptr, Origin + FVector(-105.f + 30.f * Calibre, -55.f, 0.f), 90.f, false, Calibre);
+		Lay(AmmoBoxes.IsValidIndex(Calibre) ? AmmoBoxes[Calibre].Get() : nullptr, Origin + FVector(-90.f + 60.f * (Calibre % 4), -60.f * (2 + Calibre / 4), 0.f), 90.f, false, Calibre);
 	}
 }
 

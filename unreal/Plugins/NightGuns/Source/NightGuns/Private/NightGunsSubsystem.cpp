@@ -235,8 +235,6 @@ void UNightGunsSubsystem::PlanCheck()
 		});
 		Wait(0.2f);
 	}
-	PlanKeys();
-	PlanCamera();
 	Wait(3.f);
 	Do([this, Events]()
 	{
@@ -254,6 +252,12 @@ void UNightGunsSubsystem::PlanCheck()
 		Check(Events->Count(ENightGunEvent::Shot) > 45 && Events->Count(ENightGunEvent::Impact) > 90 && Events->Count(ENightGunEvent::ReloadStart) == NumGuns && Events->Count(ENightGunEvent::ReloadEnd) == NumGuns,
 			FString::Printf(TEXT("events: %d shots, %d impacts, %d reloads started, %d ended, %d handling"), Events->Count(ENightGunEvent::Shot), Events->Count(ENightGunEvent::Impact),
 				Events->Count(ENightGunEvent::ReloadStart), Events->Count(ENightGunEvent::ReloadEnd), Events->Count(ENightGunEvent::Handling)));
+	});
+	// Then the real keys and the camera (they take guns and cases from the numbers above, so they come last).
+	PlanKeys();
+	PlanCamera();
+	Do([this]()
+	{
 		UE_LOG(LogNightGuns, Display, TEXT("CHECK DONE: %d failed of %d"), Failed, Failed + Passed);
 		FPlatformMisc::RequestExitWithStatus(false, Failed ? 1 : 0);
 	});
@@ -317,9 +321,9 @@ void UNightGunsSubsystem::PlanKeys()
 	// The wheel, one notch each way.
 	Do([this, Tap]() { Tap(EKeys::MouseScrollUp); });
 	Wait(0.9f);
-	Do([this, Tap]() { Check(Guns->GunIndex() == NumGuns - 1, TEXT("wheel up: the one before the first")); Tap(EKeys::MouseScrollDown); });
+	Do([this, Tap]() { Check(Guns->GunIndex() == NumGuns - 2, TEXT("wheel up: the one before the last")); Tap(EKeys::MouseScrollDown); });
 	Wait(0.9f);
-	Do([this]() { Check(Guns->GunIndex() == 0, TEXT("wheel down: back to the first")); });
+	Do([this]() { Check(Guns->GunIndex() == NumGuns - 1, TEXT("wheel down: back to the last")); });
 	// The AK: B, right mouse, left mouse, R.
 	TSharedRef<int32> Shots = MakeShared<int32>(0);
 	TSharedRef<int32> Rounds = MakeShared<int32>(0);
