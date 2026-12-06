@@ -3,7 +3,7 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** S099: MetaHuman waits for a sign-in inside Unreal (tried 2026-12-06: Login Failed). The MakeHuman base mesh is in models/makehuman/.
+**Update this file on every task:** the `**Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
@@ -335,7 +335,7 @@ What comes after the port.
 - [ ] 3.3.14.3 · Her in the game as the player's body, on the game's skeleton with its animations, game LODs and card hair
 - [ ] 3.3.14.4 · Sheet beside the reference (front, three-quarter, side, back) and the street at night and in rain
 - [ ] 3.3.14.5 · GPU frame time at close, mid and far LOD; the REPORT with what is missing against the reference
-- [ ] 3.3.14.6 · Nez signs in to Epic once (`tools\unreal.ps1 -HeroSignIn`); the rest of this item waits for it
+- [x] 3.3.14.6 · Nez signs in to Epic once (`tools\unreal.ps1 -HeroSignIn`)
 
 ### [~] 3.3.15 · Playable characters: clothes and apocalypse wear, sewn and simulated
 > id: S100 | needs: S099 | size: L | tags: #survivors #ue5 #wave4
