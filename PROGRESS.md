@@ -8,7 +8,7 @@ that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
-- New ids come from `ws progress --next-id` and never change. Every item has a wave tag.
+- A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
 **Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
 

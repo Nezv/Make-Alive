@@ -74,8 +74,7 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 
 Nez · chat 2026-12-06: "The tree is where they work, main is where I execute to play and must be error-free, bug-free
 would be too much to ask since it's my task to verify functionality in-game." And: "it cannot exist more than a single
-tree in .worktrees, agents that are working on the same files should keep a contract between them." For Make Alive this
-replaces the workspace rule "create no worktrees".
+tree in .worktrees, agents that are working on the same files should keep a contract between them."
 
 **The tree.**
 
@@ -107,6 +106,8 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
 
 ## Rules
 
+- **Make Alive stands alone.** `SPECS.md` and `PROGRESS.md` are plain files, edited by hand: no outside planning tools
+  (the `ws` / Workstation ones are deleted).
 - **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and
   prompts go in `library\prompts`, downloads in `models\`, pictures and reports in `library\gated\<item>`. `library\` is
   not in git, so from a tree use the main folder's.
