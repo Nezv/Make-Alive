@@ -106,6 +106,12 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
 
 ## Rules
 
+- **Unreal runs in a window Nez can watch** (Nez · chat 2026-12-06: "Edit CLAUDE.md to launch these kind of windows
+  so I can see it working."). Every editor run that executes a script, imports, builds content, checks or takes
+  pictures starts `UnrealEditor.exe`, never `UnrealEditor-Cmd.exe`, and without `-RenderOffScreen`, `-nullrhi` or
+  `-unattended`: its window shows the work as it happens. Still one at a time, through `turn.py --ue`. Pictures are
+  taken from the scene, not from the screen, so a covered or minimised window does not spoil them. Only compiling
+  and packaging have no editor window. A dialog that blocks a run is a bug: fix the script, don't hide the window.
 - **Make Alive stands alone.** `SPECS.md` and `PROGRESS.md` are plain files, edited by hand: no outside planning tools
   (the `ws` / Workstation ones are deleted).
 - **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and

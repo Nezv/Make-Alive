@@ -121,6 +121,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.14** "New trees stay in .worktree" "If you are working on a .worktrees subbranch you finish and commit to the
   game src code." "If you finished the task and it's tests, and they are in one of those branches, delete after
   pushing to the executable official main." (12-06)
+- **7.15** "Edit CLAUDE.md to launch these kind of windows so I can see it working." Unreal runs open the editor
+  window, so Nez can watch. (12-06)
 
 ## 8 · Open questions
 
