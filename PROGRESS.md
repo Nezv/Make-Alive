@@ -3,14 +3,14 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** S099: MetaHuman waits for a sign-in inside Unreal (tried 2026-12-06: Login Failed). The MakeHuman base mesh is in models/makehuman/.
+**Update this file on every task:** the `**Now:**` line when you start; the ticks when you finish; a new item for work
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
-- New ids come from `ws progress --next-id` and never change. Every item has a wave tag.
+- A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** S062 (the full port): the Godot game is removed from main; Godot itself, a few files other tools read and the 5-6 Dec worktrees are left. The grey game plays from the Desktop shortcut (S038).
+**Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -335,15 +335,15 @@ What comes after the port.
 - [ ] 3.3.14.3 · Her in the game as the player's body, on the game's skeleton with its animations, game LODs and card hair
 - [ ] 3.3.14.4 · Sheet beside the reference (front, three-quarter, side, back) and the street at night and in rain
 - [ ] 3.3.14.5 · GPU frame time at close, mid and far LOD; the REPORT with what is missing against the reference
-- [ ] 3.3.14.6 · Nez signs in to Epic once (`tools\unreal.ps1 -HeroSignIn`); the rest of this item waits for it
+- [x] 3.3.14.6 · Nez signs in to Epic once (`tools\unreal.ps1 -HeroSignIn`)
 
 ### [~] 3.3.15 · Playable characters: clothes and apocalypse wear, sewn and simulated
 > id: S100 | needs: S099 | size: L | tags: #survivors #ue5 #wave4
 - [x] 3.3.15.1 · The method chosen from the engine (Chaos Outfit Asset against Mutable) and written down
-- [ ] 3.3.15.2 · Sewing patterns as data and the solver: tee, jeans, shirt, skirt, hoodie, jacket, boots (women), the same cuts for men
-- [ ] 3.3.15.3 · Each garment on three builds: master mesh (100k+ triangles) and game mesh side by side, with counts
-- [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair
-- [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters
+- [x] 3.3.15.2 · Sewing patterns as data and the solver: tee, jeans, shirt, skirt, hoodie, jacket, boots (women), the same cuts for men
+- [x] 3.3.15.3 · Each garment on three builds: master mesh (100k+ triangles) and game mesh side by side, with counts
+- [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair (Blender version done, rough; Unreal material and hair not)
+- [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters (pictures done in Blender; no frame cost, waits for S099 and Unreal)
 
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 

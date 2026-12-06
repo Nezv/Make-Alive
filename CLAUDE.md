@@ -13,7 +13,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\unreal.ps1 -Build` | Deletes and regenerates `unreal\Content` from `models\street`, then does `-Survivors` and `-Night` |
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
-| `tools\unreal.ps1 -Check` | No window: walks every front door, stair and fire escape |
+| `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
 | `tools\unreal.ps1 -Render` | Pictures into `library\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
@@ -74,8 +74,7 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 
 Nez · chat 2026-12-06: "The tree is where they work, main is where I execute to play and must be error-free, bug-free
 would be too much to ask since it's my task to verify functionality in-game." And: "it cannot exist more than a single
-tree in .worktrees, agents that are working on the same files should keep a contract between them." For Make Alive this
-replaces the workspace rule "create no worktrees".
+tree in .worktrees, agents that are working on the same files should keep a contract between them."
 
 **The tree.**
 
@@ -107,6 +106,14 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
 
 ## Rules
 
+- **Unreal runs in a window Nez can watch** (Nez · chat 2026-12-06: "Edit CLAUDE.md to launch these kind of windows
+  so I can see it working."). Every editor run that executes a script, imports, builds content, checks or takes
+  pictures starts `UnrealEditor.exe`, never `UnrealEditor-Cmd.exe`, and without `-RenderOffScreen`, `-nullrhi` or
+  `-unattended`: its window shows the work as it happens. Still one at a time, through `turn.py --ue`. Pictures are
+  taken from the scene, not from the screen, so a covered or minimised window does not spoil them. Only compiling
+  and packaging have no editor window. A dialog that blocks a run is a bug: fix the script, don't hide the window.
+- **Make Alive stands alone.** `SPECS.md` and `PROGRESS.md` are plain files, edited by hand: no outside planning tools
+  (the `ws` / Workstation ones are deleted).
 - **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and
   prompts go in `library\prompts`, downloads in `models\`, pictures and reports in `library\gated\<item>`. `library\` is
   not in git, so from a tree use the main folder's.

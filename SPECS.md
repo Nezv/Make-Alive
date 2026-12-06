@@ -6,9 +6,7 @@ at 60 FPS on Nez's laptop and is to be played with Nez's cousin over LAN.
 Draft from `PROGRESS.md`, 2026-12-06. Quotes are Nez's words, with the day said (month-day). Replaced decisions are
 left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 
-## Decisions
-
-### 1 · The game
+## 1 · The game
 
 - **1.1** "A zombie game." (12-04)
 - **1.2** "The game will definitely recycle a lot of other game mechanics, but shall have our owns, players survive,
@@ -21,7 +19,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.8** "60 FPS is a must" (12-05)
 - **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
 
-### 2 · Survivors
+## 2 · Survivors
 
 - **2.1** "Players were survivors, and we could hire them, if you died? Your group lost a survivor, that's it." (12-04)
 - **2.2** A whole group dead: "Game is lost. For now nothing carries between sessions. But we'll mark that as tbd since
@@ -39,7 +37,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **2.9** "Survivor dialogues, audio, voice lines, quests, interactions, groups, conflicts." (12-05)
 - **2.10** "Survivor names, shall not be Brazilian, should not even exist since I didn't specify." (12-05)
 
-### 3 · Co-op
+## 3 · Co-op
 
 - **3.1** "playing with my cousin in LAN" (12-04)
 - **3.2** "We shall share the same group at first, and have blocks to assume a survivor the other is playing, those
@@ -47,7 +45,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **3.3** "it's basically enter a world with a group and join the other, we might have to push the group number to two,
   so they merge and become 4 playable survivors shared." (12-05)
 
-### 4 · Zombies and combat
+## 4 · Zombies and combat
 
 - **4.1** "hordes should be a thing, not huge huge though, maybe sound based, the more we shoot, the angrier they
   become, and more appear, let's aim at 20 zombies for now" (12-05)
@@ -61,7 +59,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **4.8** "Player HUD, inventory, Minecraft style item swap." (12-05)
 - **4.9** "Zombie AI, hearing sounds." (12-05)
 
-### 5 · Characters
+## 5 · Characters
 
 - **5.1** "I want to achieve ref_body_female_proportions_3.jpg level of detail for playable characters." (12-06)
 - **5.2** "Different faces. Different builds. Different clothing. All looking normal." (12-06)
@@ -84,8 +82,13 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.14** "I just moved to a fixed reference that is not very cartoonish or polygonal, either we achieve this level of
   quality now or in a month is unclear" (12-06) And: "it's quality ref not model." Bodies and clothes aim at
   the quality of `library/reference/ref_body_female_proportions_3.jpg`, not at copying that person or outfit.
+- **5.15** Faces come from the variant generator (S100), not hand-made one by one: "If that thread is trying to build a
+  "build_hero" function to provide us variants, doesn't creating a new model go completely against the flood? The
+  threads task is my spec and that's what we need." And: "Ensure whatever the agents produce is closer to the
+  reference." (12-06) Improvements go into the shared generator and picture scripts, judged on sheets beside the
+  reference.
 
-### 6 · World and looks
+## 6 · World and looks
 
 - **6.1** "I'll leave textures for the end, for now only grey 3D models" (12-05)
 - **6.2** "I'd like the game to launch at night, with lamps on, and fire the guns." (12-05)
@@ -100,7 +103,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.10** "Lightning and reflections, NVidia support." (12-05)
 - **6.11** "some guns shall have metal parts, you'll have to guarantee a bit of reflection." (12-03)
 
-### 7 · How the work goes
+## 7 · How the work goes
 
 - **7.1** "I'll always specify what's the next task" (12-05)
 - **7.2** "Work is not supposed to stall from now on, I'll be fully commanding it." (12-05)
@@ -123,10 +126,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.14** "New trees stay in .worktree" "If you are working on a .worktrees subbranch you finish and commit to the
   game src code." "If you finished the task and it's tests, and they are in one of those branches, delete after
   pushing to the executable official main." (12-06)
+- **7.15** "Edit CLAUDE.md to launch these kind of windows so I can see it working." Unreal runs open the editor
+  window, so Nez can watch. (12-06)
 
-## Questions for Nez
-
-### 8 · Open questions
+## 8 · Open questions
 
 - **8.3** The woman's head: by height the references' heads are not smaller than ours. Picked meanwhile: the size
   stays.
