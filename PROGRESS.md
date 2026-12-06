@@ -3,14 +3,14 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
+**Update this file on every task:** the `**Now:**` line when you start; the ticks when you finish; a new item for work
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - New ids come from `ws progress --next-id` and never change. Every item has a wave tag.
 
-**Now:** S062 (the full port): the Godot game is removed from main; Godot itself, a few files other tools read and the 5-6 Dec worktrees are left. The grey game plays from the Desktop shortcut (S038).
+**Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
