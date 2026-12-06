@@ -1,7 +1,0 @@
-# interiors only, for tuning
-shot street_night    night    0.0 1.7 3.2     0.0 3.5 -30.0    85
-shot mid_night       night   -3.0 1.7 -26.0   4.0 4.5 -52.0    85
-shot inside_noon     noon   -10.0 2.1 -1.4  -22.0 1.8 -0.5     90
-shot inside_night    night  -10.0 2.1 -1.4  -22.0 1.8 -0.5     90
-shot upper_noon      noon   -12.0 5.6 -3.0   -9.0 5.2 3.0      90
-shot upper_night     night  -12.0 5.6 -3.0   -9.0 5.2 3.0      90

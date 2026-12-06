@@ -18,7 +18,7 @@ verify = ".ws/verify.html"
 id_prefix = "S"
 id_width = 3
 tags = []      # the tag vocabulary; empty means any tag
-test = 'tools/check.ps1'      # the project's test command
+test = 'python tools/quick_check.py'      # the project's test command
 check = ""     # optional: a command that checks the project
 
 # Extra item keys, between `size` and `tags` on an item's data line, e.g.

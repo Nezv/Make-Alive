@@ -90,7 +90,7 @@ if SUIT:
     for o in dst.objects:
         bpy.context.scene.collection.objects.link(o)
     before = set(bpy.context.scene.objects)
-    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/library/gated/S029/standard_pair/male_smooth.glb")
+    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/assets/bodies/male_smooth.glb")
     for o in set(bpy.context.scene.objects) - before:
         if o.type == "MESH":
             paint(o, SKIN, "body")

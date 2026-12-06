@@ -12,7 +12,7 @@ import numpy as np
 from scipy import signal
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = Path(__file__).resolve().parent / "Plugin/StreetAcoustics/Resources/Dry"
+OUT = Path(__file__).resolve().parents[3] / "unreal/Plugins/StreetAcoustics/Resources/Dry"
 SR = 48000
 rng = np.random.default_rng(90)
 

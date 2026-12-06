@@ -27,7 +27,7 @@ sys.path[:0] = [os.path.join(ROOT, "tools", "standard_face", "wave2"), os.path.j
 import sculpt  # noqa: E402
 import sculpt_female  # noqa: E402
 
-S029 = os.path.join(ROOT, ".worktrees", "s029-standard", "models", "standard_body")
+S029 = os.path.join(ROOT, "models", "standard_body")
 PAIR = os.path.join(ROOT, "models", "standard_pair")
 
 # Nez's references, measured (top of the head, chin, the pit between the collarbones, soles; heads):

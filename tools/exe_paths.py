@@ -1,5 +1,5 @@
-"""Where Godot and Blender are, for the Python tools: the same answer tools/godot.ps1 and tools/blender.ps1 give.
-$env:GODOT / $env:BLENDER, else the path remembered in .ws/tools.json, else ask the PowerShell script (which
+"""Where Blender is, for the Python tools: the same answer tools/blender.ps1 gives.
+$env:BLENDER, else the path remembered in .ws/tools.json, else ask the PowerShell script (which
 searches once and remembers)."""
 import json
 import os
@@ -28,8 +28,3 @@ def _find(variable, key, script):
 
 def blender():
     return _find("BLENDER", "blender", "blender.ps1")
-
-
-def godot():
-    """The console exe, for headless runs."""
-    return _find("GODOT", "godot_console", "godot.ps1")

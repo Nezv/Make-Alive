@@ -2,7 +2,7 @@
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python tools/night/S090/simulate.py
 
-Writes into tools/night/S090/Plugin/StreetAcoustics/Resources/: IR/<space>.wav (stereo, wet only, 1.0 = the
+Writes into unreal/Plugins/StreetAcoustics/Resources/: IR/<space>.wav (stereo, wet only, 1.0 = the
 direct sound 1 m from the source), spots.json (where each space was measured; the demo in Unreal listens
 there). Coordinates in spots.json are Unreal's (cm, Z up).
 
@@ -23,7 +23,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[3]
 STREET = json.loads((ROOT / "models/street/street.json").read_text())
-OUT = Path(__file__).resolve().parent / "Plugin/StreetAcoustics/Resources"
+OUT = Path(__file__).resolve().parents[3] / "unreal/Plugins/StreetAcoustics/Resources"
 SR = 48000
 C = 343.0
 RAYS = 4000

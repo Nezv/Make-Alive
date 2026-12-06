@@ -44,7 +44,7 @@ For scale in your own tables (lock lengths, radii), write metres on the standard
 - **Faces:** `wave` is `"baseline"` (the standard), `1` or `2`; `path=` takes any face file of the same topology,
   `hs.read(obj, sex)` any such object already in the scene. A different topology (a merged head and body) is refused.
 - **On the body:** `at=` is where the face file's head sits: `HEAD_AT` in
-  `.worktrees/game/tools/unreal/survivors/rig.py`.
+  `tools/unreal/survivors/rig.py`.
 - The beard surface is the face's `beard` group less its nose and lips (the lips as wave two outlines them, so
   `models/standard_face/wave2/` must be there). The cheek, neck and back edges are `build.py`'s straight ones: shape your
   own line inside them with `at`.

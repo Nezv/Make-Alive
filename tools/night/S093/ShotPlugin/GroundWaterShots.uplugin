@@ -1,9 +1,0 @@
-{
-	"FileVersion": 3,
-	"Version": 1,
-	"VersionName": "1.0",
-	"FriendlyName": "Ground Water Shots",
-	"Description": "S093's picture and number run. Test project only, never in the game.",
-	"Modules": [ { "Name": "GroundWaterShots", "Type": "Runtime", "LoadingPhase": "Default" } ],
-	"Plugins": [ { "Name": "GroundWater", "Enabled": true } ]
-}

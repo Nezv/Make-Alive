@@ -7,7 +7,7 @@ Early work in progress.
 |---|---|
 | `unreal/` | The Unreal project: the game's C++ and its plugins |
 | `tools/` | The scripts that build the buildings, guns, characters and the packaged game |
-| `assets/` | Gun models and sounds (licences: `assets/sounds/CREDITS.md`) |
+| `assets/` | Gun and body models, sound licences (`assets/sounds/CREDITS.md`) |
 
 Commands and how the code works: `CLAUDE.md`. The plan: `PROGRESS.md`.
 

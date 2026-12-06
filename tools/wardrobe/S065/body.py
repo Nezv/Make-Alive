@@ -13,7 +13,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-BODY_GLB = os.path.join(ROOT, "library", "gated", "S029", "standard_pair", "female_smooth.glb")
+BODY_GLB = os.path.join(ROOT, "assets", "bodies", "female_smooth.glb")
 
 
 def first_there(*paths):
@@ -25,7 +25,7 @@ def first_there(*paths):
 
 
 def rig_numbers(sex="female"):
-    path = first_there("tools/unreal/survivors/rig.py", ".worktrees/game/tools/unreal/survivors/rig.py")
+    path = first_there("tools/unreal/survivors/rig.py")
     text = open(path, encoding="utf-8").read()
     joints = None
     for node in ast.parse(text).body:
@@ -37,7 +37,7 @@ def rig_numbers(sex="female"):
 
 def face_blend():
     return first_there("models/standard_face/baseline/female_face.blend",
-                       ".worktrees/game/models/standard_face/baseline/female_face.blend")
+                       "models/standard_face/baseline/female_face.blend")
 
 
 def normals_of(v, t):

@@ -12,9 +12,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-BODY = os.path.join(ROOT, "library", "gated", "S029", "standard_pair", "male_smooth.glb")
-RIG = os.path.join(ROOT, ".worktrees", "game", "tools", "unreal", "survivors", "rig.py")
-FACE = os.path.join(ROOT, ".worktrees", "game", "models", "standard_face", "baseline", "male_face.blend")
+BODY = os.path.join(ROOT, "assets", "bodies", "male_smooth.glb")
+RIG = os.path.join(ROOT, "tools", "unreal", "survivors", "rig.py")
+FACE = os.path.join(ROOT, "models", "standard_face", "baseline", "male_face.blend")
 STANDARD = np.array((0.606, 0.299, 1.596))            # width, depth, height of the standard body
 
 

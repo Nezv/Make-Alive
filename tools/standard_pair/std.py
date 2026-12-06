@@ -80,7 +80,7 @@ P=run(V,F,S,E,W,T,.065,
       [.05,.10,.30,.51,.70,.90],[1.0,1.08,1.11,1.07,1.07,1.045],(1.14,1.13,1.08),.89)
 np.savez_compressed("shaped_std.npz",V=P,F=d["F"])
 # male (his parked dense mesh)
-d=np.load("../s029-standard/models/standard_body/male_dense.npz"); V=d["verts"].astype(float); tr=d["tris"]
+d=np.load("../../models/standard_body/male_dense.npz"); V=d["verts"].astype(float); tr=d["tris"]
 P=run(V,tr.tolist(),(.208,.038,1.425),(.250,.048,1.152),(.272,-.024,.905),(.285,-.05,.76),.10,
       [.9,1.0,1.10,1.35,1.43,1.55,1.7],[.965,.96,.955,.94,.935,.93,.93],
       [.05,.10,.30,.49,.70,.88],[1.0,.95,.93,.95,.935,.955],(.90,.88,.93),.87,turn=False)

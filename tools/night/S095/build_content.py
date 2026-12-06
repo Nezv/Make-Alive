@@ -14,7 +14,7 @@ NAMES = ["p19", "p90", "type95", "ak47", "asval", "usas12", "spas12", "t5000", "
 MATS = "/NightGuns/Materials"
 GUNS = "/NightGuns/Guns"
 
-# The slots, as game/guns/gun_materials.gd.
+# The slots, as tools/guns/slots.json.
 SLOTS = {
     "metal": dict(Metallic=0.9, Rough=0.36, EdgeMetallic=1.0, EdgeRough=0.22, Edge=(0.62, 0.62, 0.64), Bare=1.0, Gain=1.0, Grime=0.45),
     "metal_worn": dict(Metallic=1.0, Rough=0.27, EdgeMetallic=1.0, EdgeRough=0.2, Edge=(0.85, 0.84, 0.82), Bare=1.0, Gain=1.0, Grime=0.35),

@@ -8,7 +8,7 @@ def add(name,V,F,sharp=None):
     if sharp:
         me.polygons.foreach_set("use_smooth",np.ones(len(me.polygons),bool)); me.set_sharp_from_angle(angle=math.radians(sharp))
     me.materials.append(m); o=bpy.data.objects.new(name,me); sc.collection.objects.link(o); return o
-d=np.load("../s029-standard/models/standard_body/male_dense.npz")
+d=np.load("../../models/standard_body/male_dense.npz")
 male=add("male",d["verts"],d["tris"].tolist(),float(d["sharp"]))
 d=np.load("body2.npz",allow_pickle=True)
 fem=add("female",d["V"],[list(map(int,f)) for f in d["F"]])

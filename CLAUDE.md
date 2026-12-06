@@ -1,8 +1,7 @@
-# Make Alive: how the code works
+# Make Alive
 
-A Godot 4.7 single-player FPS: one street of procedurally generated buildings to walk into and climb, zombies that
-wander it, nine guns on a wall. Godot loads; Blender builds the buildings. The plan is PROGRESS.md, repairs to finished work
-are FIXES.md (`F###`, outside the plan), what Nez must judge is VERIFY.md. There is no SPECS.md yet: decisions are the `Nez · chat` notes in PROGRESS.md.
+An Unreal Engine game in development.
+Godot loads;
 
 **The game is Unreal now (the Unreal section below); the Godot game was removed on 2026-12-06 (S062).** What the
 sections below say about `game/`, the `.gd` checks and shot scripts, and `assets/models`, `props`, `luts` is history:

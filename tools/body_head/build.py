@@ -22,7 +22,7 @@ from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-GAME = os.path.join(ROOT, ".worktrees", "game")
+GAME = ROOT
 GAME = GAME if os.path.isdir(GAME) else ROOT
 args = sys.argv[sys.argv.index("--") + 1:]
 MANNY, OUT = args[:2]
@@ -109,7 +109,7 @@ def smoothstep(x):
 # ---------------------------------------------------------------- the two parts, cut
 
 def load_body(sex, cap):
-    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/library/gated/S029/standard_pair/{sex}_smooth.glb")
+    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/assets/bodies/{sex}_smooth.glb")
     obj = bpy.context.selected_objects[0]
     only([obj])
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)

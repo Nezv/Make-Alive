@@ -1,7 +1,7 @@
 """The standard survivors as Unreal skeletal meshes (S029), inside Blender:
     blender -b --factory-startup --python tools/unreal/survivors/rig.py -- <manny.fbx> <out folder>
 
-In: the verified bodies (library/gated/S029/standard_pair/<sex>_smooth.glb), the baseline faces
+In: the verified bodies (assets/bodies/<sex>_smooth.glb), the baseline faces
 (models/standard_face/baseline/<sex>_face.blend, never changed) and Unreal's mannequin exported by export_manny.py.
 Out: SK_<sex>_body.fbx and SK_<sex>_head.fbx (head and body stay two models) on the mannequin's own bones, and
 <sex>.blend with both for pictures.
@@ -100,7 +100,7 @@ def material(name, rgb):
 
 
 def load_body(sex):
-    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/library/gated/S029/standard_pair/{sex}_smooth.glb")
+    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/assets/bodies/{sex}_smooth.glb")
     obj = bpy.context.selected_objects[0]
     only([obj])
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)

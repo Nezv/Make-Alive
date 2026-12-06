@@ -1,20 +1,16 @@
-"""The guns' Blender materials (S026), one per slot, made to match game/guns/gun_materials.gd: the same numbers
-(read from that file's SLOTS), the same wear from the vertex colour's alpha, the same tint, the same surface
-textures from the UV's u. Only the pictures use them; the game draws with its own shader."""
+"""The guns' Blender materials (S026), one per slot from slots.json: wear from the vertex colour's alpha, tint, surface
+textures from the UV's u. Only the pictures use them; Unreal builds its own."""
 import json
-import re
 from pathlib import Path
 
 import bpy
 
 ROOT = Path(__file__).resolve().parents[2]
-GD = ROOT / "game" / "guns" / "gun_materials.gd"
+SLOTS = ROOT / "tools" / "guns" / "slots.json"
 
 
 def slots():
-    text = GD.read_text(encoding="utf-8")
-    m = re.search(r"const SLOTS := (\{.*?\n\})", text, re.S)
-    return json.loads(m.group(1))
+    return json.loads(SLOTS.read_text(encoding="utf-8"))
 
 
 class _T:

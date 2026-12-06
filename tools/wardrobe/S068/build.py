@@ -3,7 +3,7 @@
         [--wave baseline|1|2] [--scale 1.0] [--keys jaw_wide=1,...] [--at x,y,z] [--only swept,boxed] [--out <folder>]
 Each piece is built on the standard head and placed on the chosen head through the head standard; -> <out>/
 male_hair_<name>.glb, male_beard_<name>.glb and hair.blend (the head with all six). --at is where the head file's
-origin sits: HEAD_AT of .worktrees/game/tools/unreal/survivors/rig.py unless given."""
+origin sits: HEAD_AT of tools/unreal/survivors/rig.py unless given."""
 import ast
 import os
 import re
@@ -24,7 +24,7 @@ BUDGET = {"hair": 2500, "beard": 1000}
 
 
 def head_at(sex="male"):
-    text = open(f"{ROOT}/.worktrees/game/tools/unreal/survivors/rig.py", encoding="utf-8").read()
+    text = open(f"{ROOT}/tools/unreal/survivors/rig.py", encoding="utf-8").read()
     table = re.search(r"HEAD_AT = \{(.*?)\}\n", text, re.S).group(1)
     return ast.literal_eval(re.search(rf'"{sex}": Vector\((\(.*?\))\)', table).group(1))
 

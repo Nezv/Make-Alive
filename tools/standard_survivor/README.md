@@ -23,7 +23,7 @@ From the project folder; `blender` is `tools\blender.ps1`'s Blender (`-b`, no wi
 5. `blender -b --factory-startup --python-exit-code 1 --python tools/standard_survivor/shots.py -- models/standard_survivor/<sex>.blend <absolute out prefix> <shot>...`: pictures (shots are `level:view:frame[:wire]`; the header lists them).
 6. `python tools/standard_survivor/sheet.py compare|gif ...`: the sheets in `library/gated/S098/`.
 
-`shape.py` reads S029's approved man from `.worktrees/s029-standard/models/standard_body/base_shaped.npz` and
+`shape.py` reads S029's approved man from `models/standard_body/base_shaped.npz` and
 S063's pair from `models/standard_pair/`, and the face sculpts from `tools/standard_face/`.
 
 ## Measures

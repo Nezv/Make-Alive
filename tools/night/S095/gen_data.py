@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-OUT = HERE / "Plugin/NightGuns/Source/NightGuns/Private/GunData.gen.h"
+OUT = HERE.parents[2] / "unreal/Plugins/NightGuns/Source/NightGuns/Private/GunData.gen.h"
 NAMES = ["p19", "p90", "type95", "ak47", "asval", "usas12", "spas12", "t5000", "dragunov"]
 ANCHORS = ["muzzle", "sight", "grip", "support", "mag_at", "port", "lens"]
 

@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from exe_paths import blender as _blender  # noqa: E402
 
 WORK = f"{ROOT}/models/body_head/S063"
-WAVE = {"wave one": f"{ROOT}/.worktrees/game/unreal/Source_models/survivors", "wave two": WORK}
+WAVE = {"wave one": f"{ROOT}/unreal/Source_models/survivors", "wave two": WORK}
 OUT = f"{ROOT}/library/gated/S063"
 os.makedirs(OUT, exist_ok=True)
 GOLD, CYAN, WHITE, BACK = (255, 196, 0), (60, 220, 255), (235, 235, 235), (22, 22, 24)

@@ -1,9 +1,9 @@
 # The one command for the procedural buildings (S011). No window opens: Blender runs in the background,
-# Godot headless.
+# a file check.
 #
 #   tools\buildings.ps1                        the sheet: 15 buildings across the categories on one block,
 #                                              exported to models\buildings\, rendered to
-#                                              library\gated\buildings\S011\, each .glb loaded by Godot
+#                                              library\gated\buildings\S011\, each .glb checked
 #   tools\buildings.ps1 -Seed 7                the same sheet from another seed (pictures in renders\buildings\)
 #   tools\buildings.ps1 -Seed 7 -Count 8       a block of 8 along one street
 #   tools\buildings.ps1 -Seed 7 -Count 1 -Sector old_town -Use mixed -Size 3     one building
@@ -14,7 +14,7 @@
 #                                              the seed, builds every building with its collision meshes and
 #                                              exports one .glb each to models\street\ (no pictures)
 #   tools\buildings.ps1 -Street -Check        the street built twice (same meshes?), the triangle budget, and
-#                                              every .glb loaded by Godot with its collision shapes. With -Seed:
+#                                              every .glb checked for its collision. With -Seed:
 #                                              that seed's street, else the one in models\street\street.json
 #                                              A building whose spec and module code are unchanged comes from the
 #                                              cache (.ws\cache\street, tools\buildings\street_cache.py);
@@ -59,64 +59,12 @@ function Invoke-Blender([string]$Name, [string[]]$Rest) {
     if ($LASTEXITCODE -ne 0) { throw "Blender stopped with code $LASTEXITCODE. The whole log: $log" }
 }
 
-# Opens every .glb in Godot with a script that only loads it and counts its nodes. A throwaway project,
-# so the game's own import cache is never touched.
+# Reads every .glb and counts its nodes; with -Collision each must carry walls, slabs, stairs and steps.
 function Test-GlbLoads([string[]]$Files, [switch]$Collision) {
-    $godot = & (Join-Path $PSScriptRoot 'godot.ps1')
-    $project = Join-Path $work 'loadcheck'
-    New-Item -ItemType Directory -Force $project | Out-Null
-    Set-Content -Encoding ascii (Join-Path $project 'project.godot') "config_version=5`n`n[application]`nconfig/name=`"loadcheck`""
-    Set-Content -Encoding ascii (Join-Path $project 'load.gd') @'
-extends SceneTree
-
-func _count(node: Node) -> int:
-    var n := 1
-    for child in node.get_children():
-        n += _count(child)
-    return n
-
-func _colliders(node: Node, out: Array) -> void:
-    if node is MeshInstance3D and String(node.name).ends_with("-colonly"):
-        var shape: ConcavePolygonShape3D = node.mesh.create_trimesh_shape() if node.mesh else null
-        if shape and shape.get_faces().size() > 0:
-            out.append([String(node.name), shape.get_faces().size() / 3])
-    for child in node.get_children():
-        _colliders(child, out)
-
-func _init() -> void:
-    var failed := 0
-    var files := OS.get_cmdline_user_args()
-    var need := files.size() > 0 and files[0] == "--collision"
-    if need:
-        files = files.slice(1)
-    for path in files:
-        var doc := GLTFDocument.new()
-        var state := GLTFState.new()
-        var err := doc.append_from_file(path, state)
-        var scene: Node = doc.generate_scene(state) if err == OK else null
-        if scene == null:
-            print("FAIL ", path.get_file(), " error ", err)
-            failed += 1
-            continue
-        var cols := []
-        _colliders(scene, cols)
-        var groups := cols.map(func(c: Array) -> String: return c[0].get_slice("_col_", 1).get_slice("-", 0))
-        var faces := 0
-        for c in cols:
-            faces += c[1]
-        print("LOADED ", path.get_file(), " nodes=", _count(scene), " collision=", ",".join(groups), " (", faces, " triangles)")
-        if need and not (groups.has("walls") and groups.has("slabs") and groups.has("stairs") and groups.has("steps")):
-            print("FAIL ", path.get_file(), " has no full collision")
-            failed += 1
-        scene.free()
-    print("GODOT loaded ", files.size() - failed, " of ", files.size())
-    quit(1 if failed else 0)
-'@
     $ErrorActionPreference = 'Continue'
     $pre = @()
     if ($Collision) { $pre = @('--collision') }
-    & $godot --headless --path $project --script res://load.gd -- @pre @Files |
-        Where-Object { $_ -match '^(LOADED|FAIL|GODOT|SCRIPT ERROR|ERROR)' } | ForEach-Object { Write-Host $_ }
+    python (Join-Path $PSScriptRoot 'buildings\glb_load.py') @pre @Files | ForEach-Object { Write-Host $_ }
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -164,7 +112,7 @@ if ($Street) {
         if ($differ.Count) { Write-Host ("FAIL same seed, different meshes: " + ($differ -join ', ')) }
         else { Write-Host "SAME  $($ids.Count) buildings built twice from seed ${Seed}: identical meshes" }
         $budget = Select-String -Path (Join-Path $work 'street_check2.log') -Pattern '^BUDGET' | Select-Object -First 1
-        Write-Host '== Godot, headless'
+        Write-Host '== The .glb files'
         $loads = Test-GlbLoads @(Get-ChildItem $glbs -Filter '*.glb' | ForEach-Object FullName) -Collision
         if ($differ.Count -or -not $loads -or -not $budget -or $budget.Line -match 'OVER') { Write-Host 'CHECK FAILED'; exit 1 }
         Write-Host 'CHECK PASSED'
@@ -185,10 +133,10 @@ if ($Street) {
     if ($todo) {
         $built = @($todo -split ',').Count
         Invoke-Blender 'street' ($sargs + @('--only', $todo, '--export', $stage, '--tag', 'street_build', '--hash', (Join-Path $stage 'hash.json')))
-        Write-Host '== Godot, headless'
+        Write-Host '== The .glb files'
         # only what was just built: the cached ones loaded when they were made
         $loads = Test-GlbLoads @($todo -split ',' | ForEach-Object { Join-Path $stage "$_.glb" }) -Collision
-        if (-not $loads) { Write-Host 'Godot could not load them: models\street is left as it was.'; exit 1 }
+        if (-not $loads) { Write-Host 'They failed the check: models\street is left as it was.'; exit 1 }
     }
     python -B $cache finish --work $stage --dest $streetDir
     if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -223,7 +171,7 @@ if ($Check) {
     if ($ids.Count -ne @($b.PSObject.Properties.Name).Count) { $differ += 'the number of buildings' }
     if ($differ.Count) { Write-Host ("FAIL same seed, different meshes: " + ($differ -join ', ')) }
     else { Write-Host "SAME  $($ids.Count) buildings built twice from seed ${Seed}: identical meshes" }
-    Write-Host '== Godot, headless'
+    Write-Host '== The .glb files'
     $loads = Test-GlbLoads @(Get-ChildItem $glbs -Filter '*.glb' | ForEach-Object FullName)
     if ($differ.Count -or -not $loads) { Write-Host 'CHECK FAILED'; exit 1 }
     Write-Host 'CHECK PASSED'
@@ -251,7 +199,7 @@ if (-not $NoRender) {
     python $render --compose $out
     if ($LASTEXITCODE -ne 0) { throw 'The sheet could not be put together (python with Pillow).' }
 }
-Write-Host '== Godot, headless'
+Write-Host '== The .glb files'
 $index = Get-Content (Join-Path $models "$tag.json") -Raw | ConvertFrom-Json
 $loads = Test-GlbLoads @($index.buildings | ForEach-Object { Join-Path $models $_.glb })
 $fell = Select-String -Path (Join-Path $work "$tag.log") -Pattern '^MODULE FAILURES|import failed'

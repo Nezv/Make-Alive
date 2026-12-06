@@ -7,5 +7,5 @@ Not re-run or rewired since: each reads and writes `.npz` files in the current f
 - Female: `dump.py` (base.npz) -> `shape.py` (shaped.npz) -> `std.py` (shaped_std.npz, male_std.npz) ->
   `cut_std.py` (std0..2.npz) -> `export_pair.py` (the two .glb).
 - Male: starts from `male_dense.npz`, made by `tools/standard_body.ps1`. `std.py` and `pair.py` read it at
-  `../s029-standard/models/standard_body/male_dense.npz`: change that to `male_dense.npz`.
+  `../../models/standard_body/male_dense.npz`: change that to `male_dense.npz`.
 - Base mesh (CC0): `models/base/human_base_meshes/human_base_meshes_bundle.blend`.

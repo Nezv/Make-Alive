@@ -220,7 +220,7 @@ def lens(mpc):
 
 # ---------------------------------------------------------------- gun metal and the other gun slots
 
-# The numbers are the Godot game's (game/guns/gun_materials.gd, SLOTS): metallic, roughness, the bare edge.
+# The numbers are tools/guns/slots.json's: metallic, roughness, the bare edge.
 # Vertex colour: rgb the finish, a the wear (0.5 flat, toward 1 convex edges, toward 0 creases). UV.x: the surface
 # texture (0 plain, 1 stipple, 2 checkering, 3 lines along, 4 lines across, 5 knurl).
 GUN = HASH + """

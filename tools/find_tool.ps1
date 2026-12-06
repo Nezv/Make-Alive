@@ -1,4 +1,4 @@
-# Where Godot and Blender are, found once. Used by godot.ps1 and blender.ps1, not run alone.
+# Where a tool is, found once. Used by blender.ps1, not run alone.
 #   1. $env:GODOT / $env:BLENDER, when it names a file that exists
 #   2. the path remembered in .ws\tools.json, while that file exists
 #   3. one search, whose result is remembered

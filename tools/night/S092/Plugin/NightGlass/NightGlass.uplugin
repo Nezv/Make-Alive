@@ -1,7 +1,0 @@
-{
-	"FileVersion": 3,
-	"FriendlyName": "NightGlass",
-	"Description": "Make Alive S092: window, shop-front and lens glass, gun metal, and the Lumen settings they need.",
-	"CanContainContent": true,
-	"Modules": [ { "Name": "NightGlass", "Type": "Runtime", "LoadingPhase": "Default" } ]
-}

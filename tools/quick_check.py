@@ -1,9 +1,9 @@
-"""Every check that needs neither Blender nor Godot, in seconds: tools/check.ps1 -Quick.
+"""Every check that needs no Blender, in seconds: python tools/quick_check.py.
 
     python tools/quick_check.py            run them side by side, one line each, then the total
     python tools/quick_check.py --full     the same checks at their own full number of seeds (minutes)
 
-Any tools/buildings/check_*.py that does not import bpy is picked up, and tools/check_workflow.py. The quick run asks the slow ones for fewer
+Any tools/buildings/check_*.py that does not import bpy is picked up. The quick run asks the slow ones for fewer
 seeds (QUICK below). A failing check prints the end of its output."""
 import subprocess
 import sys
@@ -27,7 +27,6 @@ def main(argv):
     full = "--full" in argv
     scripts = [p for p in sorted((HERE / "buildings").glob("check_*.py"))
                if "import bpy" not in p.read_text(encoding="utf-8")]
-    scripts.append(HERE / "check_workflow.py")   # the chore scripts (S036)
     started = time.time()
     failed = 0
     with ThreadPoolExecutor(len(scripts) or 1) as pool:

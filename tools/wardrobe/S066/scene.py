@@ -11,14 +11,14 @@ import hair
 import head_standard as hs
 
 ROOT = hs._root()
-BODY = os.path.join(ROOT, "library", "gated", "S029", "standard_pair", "female_smooth.glb")
+BODY = os.path.join(ROOT, "assets", "bodies", "female_smooth.glb")
 JACKET = os.path.join(ROOT, "models", "wardrobe", "S065", "upper_jacket.glb")
 S063_AT = (0.0, 0.008, 0.019)           # wave two's lower head (tools/body_head/INTEGRATE.md)
 
 
 def head_at():
     """Where the face file's head sits on this body: rig.py's HEAD_AT (read, never changed)."""
-    for p in ("tools/unreal/survivors/rig.py", ".worktrees/game/tools/unreal/survivors/rig.py"):
+    for p in ("tools/unreal/survivors/rig.py",):
         full = os.path.join(ROOT, p)
         if os.path.exists(full):
             found = re.search(r'HEAD_AT = \{.*?"female": Vector\(\((.*?)\)\)', open(full, encoding="utf-8").read())
