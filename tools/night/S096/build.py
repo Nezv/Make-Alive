@@ -1,4 +1,4 @@
-"""S096: every gun sound, into library/gated/S096/wav/<folder>/<name>_<n>.wav (48 kHz mono 16 bit).
+"""S096: every gun sound, into assets/sounds/weapons/<folder>/<name>_<n>.wav (48 kHz mono 16 bit).
 
     python -I tools/night/S096/build.py          (fetches the CC0 recordings first if they are not cached)
 
@@ -21,7 +21,7 @@ import sources  # noqa: E402
 
 ROOT = sources.ROOT
 OUT = ROOT / "library" / "gated" / "S096"
-WAV = OUT / "wav"
+WAV = ROOT / "assets" / "sounds" / "weapons"
 SR = 48000
 
 manifest = {}  # "folder/name" -> {"files": [...], "sources": [...]}

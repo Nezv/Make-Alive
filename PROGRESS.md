@@ -41,6 +41,8 @@ What the game is (Nez · chat 2026-12-04): "A zombie game."
   - "I'll just play and delegate. Work is not supposed to stall from now on, I'll be fully commanding it."
   - Nez · chat 2026-12-06: "There's no such a thing as Godot anymore."
     - note (Master): the game is the Unreal project; the play button starts it (F005). Godot's files are not deleted yet.
+  - Nez · chat 2026-12-06: "game assets must be in source code, game or assets"
+    - note (agent): whatever the game is built from lives in `assets/`, in git; nothing in `library/` or `models/` that a script cannot remake.
 
 **Now:** S062 (the full port): the Godot game is removed from main; Godot itself, a few files other tools read and the 5-6 Dec worktrees are left. The grey game plays from the Desktop shortcut (S038).
 
@@ -329,7 +331,7 @@ The player is a group of survivors, State of Decay 2's way: a new game rolls thr
 > id: S029 | needs: S043 | size: L | tags: #survivors #models #wave1
 - Nez · chat 2026-12-05, on the male and female side by side, in two finishes: "Consider smooth finish verified."
   - supersedes: "faceted low-poly" for the bodies' finish.
-  - note (agent): the verified pair is library/gated/S029/standard_pair/ (headless, no rig; 1.60 m and 1.46 m to the neck cut; male 232,000 triangles, female 17,000). Not yet done on it: a small striped patch under the male's arm; the male's hands are fists and the female's open; its build scripts are in tools/standard_pair/ and tools/standard_body/ (S062; not re-run since).
+  - note (agent): the verified pair is assets/bodies/<sex>_smooth.glb (headless, no rig; 1.60 m and 1.46 m to the neck cut; male 232,000 triangles, female 17,000). Not yet done on it: a small striped patch under the male's arm; the male's hands are fists and the female's open; its build scripts are in tools/standard_pair/ and tools/standard_body/ (S062; not re-run since).
 - Nez · chat 2026-12-05: "I want you to take the blender male face model [...] And attempt at creating our survivor standard face, which shall serve as a shell for all facial elements variance, hair, colour, etc." Reference: library/reference/ref_face_male.jpg.
   - note (agent): first attempt in models/standard_face/male_face.blend (tools/standard_face/); pictures in library/gated/S029/face/, check s029-face-male.
 - Nez · chat 2026-12-05, on that first attempt: "Perfect, mark as verified and approved."

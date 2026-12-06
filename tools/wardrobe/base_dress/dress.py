@@ -41,7 +41,7 @@ args = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]) if "--
 UPPER, BOTTOM, HAIR = args.get("upper", "jacket"), args.get("bottom", "leggings"), args.get("hair", "long")
 OUT = os.path.abspath(args.get("out", os.path.join(ROOT, "library", "gated", "S098", "dressed")))
 VIEWS = args.get("views", "front,quarter,side,back").split(",")
-BASE_HEAD = os.path.join(ROOT, "models", "standard_face", "baseline", "female_face.blend")
+BASE_HEAD = os.path.join(ROOT, "assets", "bodies", "female_face.blend")
 CUT = 1.42                       # the neck is cut across here (the face file's neck starts at 1.339)
 
 # The base's joints, measured on it (A pose, arms 22 degrees from vertical). Arm: shape.py's measure of this same

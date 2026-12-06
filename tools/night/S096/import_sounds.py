@@ -1,14 +1,14 @@
-"""Run inside the Unreal editor: imports library/gated/S096/wav into the plugin as /GunSounds/Audio.
+"""Run inside the Unreal editor: imports assets/sounds/weapons into the plugin as /GunSounds/Audio.
 
     UnrealEditor-Cmd.exe <project> -run=pythonscript -script="<repo>/tools/night/S096/import_sounds.py"
 
-library/gated/S096/wav/<folder>/<name>_<n>.wav -> /GunSounds/Audio/<folder>/SW_<name>_<n>. Safe to run again.
+assets/sounds/weapons/<folder>/<name>_<n>.wav -> /GunSounds/Audio/<folder>/SW_<name>_<n>. Safe to run again.
 """
 import pathlib
 
 import unreal
 
-WAV = pathlib.Path(__file__).resolve().parents[3] / "library" / "gated" / "S096" / "wav"
+WAV = pathlib.Path(__file__).resolve().parents[3] / "assets" / "sounds" / "weapons"
 
 files = sorted(WAV.rglob("*.wav"))
 tasks = []

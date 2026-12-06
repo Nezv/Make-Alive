@@ -10,7 +10,7 @@ The Godot version is gone: do not bring any of it back. There is no SPECS.md: Ne
 |---|---|
 | `tools\unreal.ps1 -Compile` | The C++ for the editor. Needed before `-Build`, `-Check`, `-Render` |
 | `tools\unreal.ps1 -Build` | Deletes and regenerates `unreal\Content` from `models\street`, then does `-Survivors` and `-Night` |
-| `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Needs `models\standard_face\baseline\` |
+| `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
 | `tools\unreal.ps1 -Check` | No window: walks every front door, stair and fire escape |
 | `tools\unreal.ps1 -Render` | Pictures into `library\gated\S039\` |
@@ -42,7 +42,7 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 | `tools\night\S0xx` | One folder per item. **Not scratch:** `-Night` runs content scripts from S089, S091-S096 |
 | `tools\buildings` | The generator: `spec.py`, `openings.py`, `exterior.py`, `interior.py`, `collision.py`, assembled by `build.py` |
 | `tools\standard_*`, `body_head`, `wardrobe` | The Blender bodies, faces and clothes (READMEs and `INTEGRATE.md` inside) |
-| `assets\` | Source models in git: bodies, guns, sound licences (`sounds\CREDITS.md`) |
+| `assets\` | Everything the game is built from that no script remakes, in git: bodies and faces, guns, sounds (`sounds\CREDITS.md`), the scope material |
 | `library\reference` | Nez's references and the item briefs. For Nez only: add no other files |
 | `library\gated\<item>` | Pictures, GIFs and reports for Nez |
 | `models\`, `renders\`, `unreal\Content` | Generated, not in git. Change the scripts, not the assets |
@@ -70,6 +70,8 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 
 ## Rules
 
+- **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The
+  build never reads from `library\`, and from `models\` only what a script in git remakes.
 - **One copy of the project** (Nez · chat 2026-12-06: "I'll have all agents merge their current work to main and stop
   creating those"): no worktrees or scratch copies. The folders in `.worktrees\` are leftovers.
 - Several agents share this folder: commit only your own files (`git add <paths>`, never `-A`). One Unreal build at a time.

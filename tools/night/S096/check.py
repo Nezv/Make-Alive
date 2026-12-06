@@ -9,7 +9,7 @@ import soundfile as sf
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / "library" / "gated" / "S096"
-WAV = OUT / "wav"
+WAV = ROOT / "assets" / "sounds" / "weapons"
 SR = 48000
 
 GUNS = list(json.loads((ROOT / "assets" / "guns" / "guns.json").read_text()))

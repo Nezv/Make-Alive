@@ -32,13 +32,8 @@ __pycache__/
 /unreal/Plugins/*/Content/
 
 # Kept on this PC, not in git (Nez · chat 2026-12-06: only the game's source): pictures, references, the old
-# project's pages. The one part of library/ the game is built from: the gun sounds.
+# project's pages. Nothing the game is built from lives here: that is in assets/.
 /references/
 /artifacts/
 /agy_female_bust/
-/library/*
-!/library/gated/
-/library/gated/*
-!/library/gated/S096/
-/library/gated/S096/*
-!/library/gated/S096/wav/
+/library/

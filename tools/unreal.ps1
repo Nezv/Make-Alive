@@ -77,7 +77,7 @@ if ($Build -or $Survivors) {
     $ErrorActionPreference = 'Continue' # Blender writes its deprecation warnings to stderr; only its exit code counts
     $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\survivors\rig.py') -- $manny $made 2>&1
     $ErrorActionPreference = 'Stop'
-    if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Rigging the survivors failed (their faces: models\standard_face\baseline)' }
+    if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Rigging the survivors failed (their faces: assets\bodies)' }
     $out | Select-String '^RIG '
     $script = (Join-Path $PSScriptRoot 'unreal\survivors\import_survivors.py') -replace '\\', '/'
     $old = Join-Path $root 'unreal\Content\Survivors'
@@ -99,7 +99,7 @@ if ($Build -or $Night) {
         # The scope's eyepiece material (S091), made in its scratch project by tools\night\S091\run.py content
         $scopeContent = Join-Path $plugins 'MakeAliveScope\Content'
         New-Item -ItemType Directory -Force $scopeContent | Out-Null
-        Copy-Item (Join-Path $PSScriptRoot 'night\S091\Plugin\Content\M_Scope.uasset') $scopeContent -Force
+        Copy-Item (Join-Path $root 'assets\scope\M_Scope.uasset') $scopeContent -Force
     }
     if (Test-Path (Join-Path $plugins 'GunSounds')) {
         $script = (Join-Path $PSScriptRoot 'night\S096\import_sounds.py') -replace '\\', '/'

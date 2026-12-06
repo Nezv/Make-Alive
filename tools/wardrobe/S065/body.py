@@ -36,8 +36,7 @@ def rig_numbers(sex="female"):
 
 
 def face_blend():
-    return first_there("models/standard_face/baseline/female_face.blend",
-                       "models/standard_face/baseline/female_face.blend")
+    return first_there("assets/bodies/female_face.blend")
 
 
 def normals_of(v, t):

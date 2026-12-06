@@ -24,7 +24,7 @@ def _root():
 def face_path(sex, wave="baseline"):
     """wave: "baseline" (the standard), 1 or 2 (tools/standard_face's own outputs)."""
     root = _root()
-    return {"baseline": f"{root}/models/standard_face/baseline/{sex}_face.blend",
+    return {"baseline": f"{root}/assets/bodies/{sex}_face.blend",
             1: f"{root}/models/standard_face/{sex}_face.blend",
             2: f"{root}/models/standard_face/wave2/{sex}_face.blend"}[wave]
 

@@ -130,7 +130,7 @@ def load_body(sex, cap):
 
 
 def face_file(sex):
-    for p in (f"{GAME}/models/standard_face/baseline/{sex}_face.blend",
+    for p in (f"{GAME}/assets/bodies/{sex}_face.blend",
               f"{ROOT}/models/standard_face/{sex}_face.blend"):
         if os.path.exists(p):
             return p

@@ -2,7 +2,7 @@
     blender -b --factory-startup --python tools/unreal/survivors/rig.py -- <manny.fbx> <out folder>
 
 In: the verified bodies (assets/bodies/<sex>_smooth.glb), the baseline faces
-(models/standard_face/baseline/<sex>_face.blend, never changed) and Unreal's mannequin exported by export_manny.py.
+(assets/bodies/<sex>_face.blend, never changed) and Unreal's mannequin exported by export_manny.py.
 Out: SK_<sex>_body.fbx and SK_<sex>_head.fbx (head and body stay two models) on the mannequin's own bones, and
 <sex>.blend with both for pictures.
 
@@ -122,7 +122,7 @@ def load_body(sex):
 def load_head(sex):
     """The face's head, simplified from its full surface, with the two eyes joined in. (Its variance sliders stay
     in the face's own file: a simplified mesh cannot carry them.)"""
-    with bpy.data.libraries.load(f"{ROOT}/models/standard_face/baseline/{sex}_face.blend") as (src, dst):
+    with bpy.data.libraries.load(f"{ROOT}/assets/bodies/{sex}_face.blend") as (src, dst):
         dst.objects = [f"face_{sex}_standard", f"face_{sex}_eye.L", f"face_{sex}_eye.R"]
     head, *eyes = dst.objects
     for o in dst.objects:
