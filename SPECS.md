@@ -1,0 +1,111 @@
+# Make Alive · Specs
+
+A zombie game in Unreal 5.8. The player is a group of survivors, State of Decay 2's way: whoever dies is gone. It runs
+at 60 FPS on Nez's laptop and is to be played with Nez's cousin over LAN.
+
+Draft from `PROGRESS.md`, 2026-12-06. Quotes are Nez's words, with the day said (month-day). Replaced decisions are
+left out; `PROGRESS.md` keeps the full history.
+
+## Decisions
+
+### 1 · The game
+
+- **1.1** "A zombie game." (12-04)
+- **1.2** "The game will definitely recycle a lot of other game mechanics, but shall have our owns, players survive,
+  honestly don't worry I'll probably change my mind along the project." (12-05)
+- **1.3** "a semirealistic cartoonish set sounds about right." (12-05)
+- **1.4** "The game is set without a location for now, no Brazilian, no French" (12-05)
+- **1.5** A very large open world, loaded piece by piece around the player. (12-04, as the agent noted it)
+- **1.6** "Map creation, not just a city." (12-05)
+- **1.7** Camera, first or third person: "Consider both." (12-05)
+- **1.8** "60 FPS is a must" (12-05)
+
+### 2 · Survivors
+
+- **2.1** "Players were survivors, and we could hire them, if you died? Your group lost a survivor, that's it." (12-04)
+- **2.2** A whole group dead: "Game is lost. For now nothing carries between sessions. But we'll mark that as tbd since
+  the game should have a reward." (12-05)
+- **2.3** "Start becomes New Game and Load Game buttons." (12-04)
+- **2.4** "New game will show 3 survivors in the screen, 3D model plus their stats. One dice in the bottom center, rolls
+  all 3 survivors." (12-04)
+- **2.5** "They may have the same survivor logic as SOD2 for now, the skills and etc." (12-04)
+- **2.6** "In-game control can be set to Q, clicking it should somehow display the other survivors and allow to switch.
+  Switching should have some animation." (12-04)
+- **2.7** "They need to be normal people and run full time. Space and zombies around the survivors are buffered. They'd
+  help killing nearby zombies if their stats allow." (12-04)
+- **2.8** "we can right click them to start a conversation, they respond hi and we might either continue the
+  conversation or go straight up follow me." (12-04)
+- **2.9** "Survivor dialogues, audio, voice lines, quests, interactions, groups, conflicts." (12-05)
+
+### 3 · Co-op
+
+- **3.1** "playing with my cousin in LAN" (12-04)
+- **3.2** "We shall share the same group at first, and have blocks to assume a survivor the other is playing, those
+  mechanics need some thought indeed" (12-05)
+- **3.3** "it's basically enter a world with a group and join the other, we might have to push the group number to two,
+  so they merge and become 4 playable survivors shared." (12-05)
+
+### 4 · Zombies and combat
+
+- **4.1** "hordes should be a thing, not huge huge though, maybe sound based, the more we shoot, the angrier they
+  become, and more appear, let's aim at 20 zombies for now" (12-05)
+- **4.2** "anger does cool down, they will search a bit and if we stop it's cleared, we might define these behaviours
+  with mathematical expressions later." (12-05)
+- **4.3** "Ammo will be scarce, we'll define loot places for ammo" (12-05)
+- **4.4** "Yes silencers, melee" (12-05)
+- **4.5** "Zombie models, will inherit the body model in production." (12-05)
+- **4.6** "Zombie variants + skeleton + skeleton underneath + wounds + clothing" (12-05)
+- **4.7** "Dismemberment, blood and gore." (12-05) Fresh start, nothing ported.
+- **4.8** "Player HUD, inventory, Minecraft style item swap." (12-05)
+
+### 5 · Characters
+
+- **5.1** "I want to achieve ref_body_female_proportions_3.jpg level of detail for playable characters." (12-06)
+- **5.2** "Different faces. Different builds. Different clothing. All looking normal." (12-06)
+- **5.3** "a bigger mesh that can be simplified later is better than a simple mesh that can't get more quality
+  later." (12-06)
+- **5.4** "I'm mainly worried with proportions and feel, also I might keep a higher level of detail for the game." (12-06)
+- **5.5** "the mesh should blend seaminglessly." (12-05)
+- **5.6** Bodies: "Consider smooth finish verified." (12-05)
+- **5.7** Faces: "Ship it this way, as a baseline" (12-05); "they ought to be just ready to use."
+- **5.8** "clothing models should fit body models and resize accordingly. I'd like them with hard edges like the male
+  reference." (12-05)
+- **5.9** Hair and beards "should use the scalp as a reference for placement and size, so we don't need to rework
+  anything." (12-05)
+
+### 6 · World and looks
+
+- **6.1** "I'll leave textures for the end, for now only grey 3D models" (12-05)
+- **6.2** "I'd like the game to launch at night, with lamps on, and fire the guns." (12-05)
+- **6.3** "we need at least winter, raining, sunny, dew, sunrise and sunshine." (12-03)
+- **6.4** "Vegetation, grass, trees, should be generated together with the city, but allow wind
+  movement/animation." (12-05)
+- **6.5** "City outskirts, mountains, forests, cabins in the woods." (12-05)
+- **6.6** "Beaches, sand, ocean, rivers." and "Farms, farm props, etc." (12-05)
+- **6.7** Fire escapes "should be to the sides of the buildings, not on top of doors, neither facing the street." (12-03)
+- **6.8** Shop name boards: "remove them all" (12-03)
+- **6.9** "we'll start physics and textures from scratch." No workarounds ported from the old engine. (12-05)
+
+### 7 · How the work goes
+
+- **7.1** "I'll always specify what's the next task" (12-05)
+- **7.2** "Work is not supposed to stall from now on, I'll be fully commanding it." (12-05)
+- **7.3** "many things will get ready before say textures, we might even play with everything grey if it means it's
+  good to play." The sequences are sketches, not a fixed order. (12-05)
+- **7.4** "walking around and feel UE for the first time, then implement the zombies with variants and bites, then some
+  more visual effects, then bring back guns." (12-05)
+- **7.5** "if something ships now it's wave one" A better version later is wave two. (12-05)
+- **7.6** "I'll mostly look at pictures and recordings" and "Playing is less often." No VERIFY checks. (12-05)
+- **7.7** "you'll run, build, and I just execute the shortcut or executable." (12-05)
+- **7.8** "I want a single tree." No worktrees. (12-05)
+- **7.9** "game assets must be in source code, game or assets" (12-06)
+- **7.10** "library/reference shall remain user only, not a dump for other stuff" (12-05)
+
+## Questions for Nez
+
+### 8 · Open questions
+
+- **8.1** Look: 1.3 says "semirealistic cartoonish", 5.1 asks for the detail of a realistic reference. Does 5.1 replace
+  1.3 for characters? Picked meanwhile: yes, for playable characters only.
+- **8.2** Clothes: 5.8 asks for hard edges, 5.1 for the reference's level (the later clothing work has real folds and
+  seams). Is 5.8 dropped? Picked meanwhile: yes, the newer one wins.

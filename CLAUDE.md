@@ -1,8 +1,9 @@
+@SPECS.md
+
 # Make Alive
 
 A zombie game in Unreal 5.8 (C++, no Blueprints so far), grey models first. Single-player now; LAN co-op is intended.
-The Godot version is gone: do not bring any of it back. There is no SPECS.md: Nez's decisions are at the top of
-`PROGRESS.md`.
+The Godot version is gone: do not bring any of it back. Nez's decisions are in `SPECS.md`.
 
 ## Commands
 
