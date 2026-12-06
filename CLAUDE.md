@@ -13,7 +13,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\unreal.ps1 -Build` | Deletes and regenerates `unreal\Content` from `models\street`, then does `-Survivors` and `-Night` |
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
-| `tools\unreal.ps1 -Check` | No window: walks every front door, stair and fire escape |
+| `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
 | `tools\unreal.ps1 -Render` | Pictures into `library\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
