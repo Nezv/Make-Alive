@@ -44,7 +44,8 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 | `tools\buildings` | The generator: `spec.py`, `openings.py`, `exterior.py`, `interior.py`, `collision.py`, assembled by `build.py` |
 | `tools\standard_*`, `body_head`, `wardrobe` | The Blender bodies, faces and clothes (READMEs and `INTEGRATE.md` inside) |
 | `assets\` | Everything the game is built from that no script remakes, in git: bodies and faces, guns, sounds (`sounds\CREDITS.md`), the scope material |
-| `library\reference` | Nez's references and the item briefs. For Nez only: add no other files |
+| `library\reference` | **Nez's only.** Agents read it and never add, move or change anything in it |
+| `library\prompts` | Item briefs and prompts written for agents. A new one goes here |
 | `library\gated\<item>` | Pictures, GIFs and reports for Nez |
 | `models\`, `renders\`, `unreal\Content` | Generated, not in git. Change the scripts, not the assets |
 
@@ -106,6 +107,9 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
 
 ## Rules
 
+- **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and
+  prompts go in `library\prompts`, downloads in `models\`, pictures and reports in `library\gated\<item>`. `library\` is
+  not in git, so from a tree use the main folder's.
 - **Update `PROGRESS.md` on every task.** It is a checklist only: ticks, the `**Now:**` line, new items. Decisions and
   Nez's words go in `SPECS.md`.
 - **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The
