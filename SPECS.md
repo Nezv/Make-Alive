@@ -112,6 +112,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.9** "game assets must be in source code, game or assets" (12-06)
 - **7.10** "library/reference shall remain user only, not a dump for other stuff" (12-05)
 - **7.11** "Do not delete files from 5/12 and 6/12 though." (12-06, said of the clean-up of old folders)
+- **7.12** "it cannot exist more than a single tree in .worktrees, agents that are working on the same files should
+  keep a contract between them." (12-06)
 
 ## Questions for Nez
 

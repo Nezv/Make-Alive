@@ -69,15 +69,34 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 - Never overwrite a shipped wave: build beside it until Nez passes the new one.
 - Every new item carries a wave tag, `#wave1` unless it improves something shipped.
 
+## One tree, and contracts
+
+Nez · chat 2026-12-06: "it cannot exist more than a single tree in .worktrees, agents that are working on the same files
+should keep a contract between them."
+
+**One tree.** Edit only this folder, on `main`. Never run `git worktree add`, start an agent with worktree isolation,
+or copy the project (scratch Unreal projects included). The trees still in `.worktrees\` are old: never edit or build
+in them, and add none.
+
+**Contract.** Agents share this tree, so claim your files in `CONTRACTS.md` (project root, not in git) before editing:
+
+1. Read it. Add one line: `- <item id> · <who you are> · <files or folders> · <what you are changing>`.
+2. If a file you need is already claimed, do not edit it yet. Agree with that agent who changes which part, in what
+   order, and what each side may rely on (function names, file formats, asset paths). Write the agreement under both
+   lines. No agreement, or no answer: leave the file alone, do your other work, and tell Nez.
+3. Keep to your claim. Need another file? Claim it first.
+4. Commit only your own changes (`git add <paths>`, never `-A`). In a shared file, never commit, revert or reformat
+   the other agent's unfinished lines.
+5. Delete your line once your work is committed.
+
+One Unreal build at a time (`tools\night\turn.py --ue`); a build compiles everyone's edits, so a failure may not be yours.
+
 ## Rules
 
 - **Update `PROGRESS.md` on every task.** It is a checklist only: ticks, the `**Now:**` line, new items. Decisions and
   Nez's words go in `SPECS.md`.
 - **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The
   build never reads from `library\`, and from `models\` only what a script in git remakes.
-- **One copy of the project** (Nez · chat 2026-12-06: "I'll have all agents merge their current work to main and stop
-  creating those"): no worktrees or scratch copies. The folders in `.worktrees\` are leftovers.
-- Several agents share this folder: commit only your own files (`git add <paths>`, never `-A`). One Unreal build at a time.
 - `main` is public on GitHub (Nezv/Make-Alive) and holds source only; pushing it is fine (Nez · chat 2026-12-06).
   Never push another branch or merge one into `main`: older branches hold the reference pictures. Bring a change over
   with `git cherry-pick -n <commit>` and unstage any pictures.

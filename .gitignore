@@ -7,7 +7,10 @@ Make Alive.html
 __pycache__/
 *.pyc
 
-# Parallel threads' worktrees
+# Which agent holds which files right now (CLAUDE.md)
+/CONTRACTS.md
+
+# Old worktrees
 .worktrees/
 
 # The old project's backup bundle and unsaved files (its own history, not this one's)

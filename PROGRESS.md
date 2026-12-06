@@ -29,7 +29,6 @@ What is on the PC, and how the agents work.
 > id: S018 | needs: none | size: S | tags: #tooling #wave1
 - [ ] 1.2.1.1 · The Unreal project in git with a first commit; generated output ignored, library/gated/ kept
 - [ ] 1.2.1.2 · Files a run rewrites by itself are undone with one git command
-- [ ] 1.2.1.3 · .worktrees/ ignored and ready: parallel threads each get a worktree on their own branch
 
 ### [ ] 1.2.2 · Find Unreal and Blender once
 > id: S019 | needs: S018 | size: S | tags: #tooling #wave1
