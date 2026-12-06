@@ -1,0 +1,8 @@
+{
+  "id": "fx_tower", "seed": 505, "use": "commercial", "size": 5, "sector": "centre",
+  "lot": { "w": 28.0, "d": 28.0 }, "placement": { "x": 44.0, "y": 0.0, "rot": 0.0 },
+  "footprint": [[2.0, 3.0], [26.0, 3.0], [26.0, 26.0], [2.0, 26.0]], "street_edges": [0, 1],
+  "floors": 12, "ground_h": 4.8, "floor_h": 3.5, "wall_t": 0.3,
+  "roof": { "kind": "setback", "parapet_h": 1.1 },
+  "core": { "x": 11.0, "y": 11.5, "w": 6.0, "d": 6.0 }, "style": {}
+}

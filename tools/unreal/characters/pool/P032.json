@@ -1,0 +1,99 @@
+{
+ "_about": "Pool member P032 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P032",
+ "package": "/Game/Characters/Pool",
+ "id": "P032",
+ "sex": "male",
+ "age": 42,
+ "face": {
+  "presets": {
+   "Omari": 0.557,
+   "Trey": 0.244,
+   "Bo": 0.198
+  },
+  "head_scale": 0.995
+ },
+ "body": {
+  "constraints": {
+   "Height": 176.0,
+   "Inseam": 78.8,
+   "Chest": 106.2,
+   "Waist": 92.1,
+   "Hip": 105.5,
+   "Thigh": 60.3,
+   "Neck": 39.7,
+   "Fat": 1.18,
+   "Masculine/Feminine": -1.44,
+   "Muscularity": 0.04
+  },
+  "bmi": 27.2
+ },
+ "skin": {
+  "u": 0.67,
+  "v": 0.866,
+  "roughness": 1.035,
+  "face_texture_index": 1,
+  "body_texture_index": 1,
+  "freckles": {
+   "density": 0.0,
+   "strength": 0.0,
+   "saturation": 0.0,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    0.04,
+    0.19,
+    0.36
+   ],
+   "lips": [
+    0.0,
+    0.3,
+    0.4
+   ],
+   "under_eye": [
+    -0.07,
+    0.16,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS008",
+  "primary_color_u": 0.489,
+  "primary_color_v": 0.592,
+  "limbal_ring_size": 0.53,
+  "sclera_vascularity_intensity": 0.09
+ },
+ "head_model": {
+  "eyelashes_type": "LONG_SLIGHT_CURL",
+  "eyelashes_melanin": 0.962,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_M_SideSweptFringe",
+  "eyebrows": "WI_Eyebrows_M_Wide",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.962,
+   "Redness": 0.0,
+   "Whiteness": 0.36,
+   "Roughness": 0.73,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 0.992,
+   "Redness": 0.0,
+   "Whiteness": 0.25
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P032",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

@@ -1,0 +1,147 @@
+// Silencers and ammo (S081 joined, F007): the pieces lie on the street near the start; walk onto one to take it.
+// A silencer taken is fitted or taken off with X; fitted, a shot is the quiet one, with no flash.
+#include "NightGunsComponent.h"
+
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Pawn.h"
+#include "GunRules.h"
+
+using namespace NightGuns;
+
+namespace
+{
+	// Which calibre each gun takes is Defs[].Ammo; the S081 models by calibre, in the order of Ammo[].
+	const TCHAR* BoxOf[8] = { TEXT("9x19"), TEXT("57x28"), TEXT("58x42"), TEXT("762x39"), TEXT("9x39"), TEXT("12ga"), TEXT("338"), TEXT("762x54r") };
+	constexpr float TakeWithin = 95.f; // cm
+}
+
+/** Where the supply lies: two rows of silencers, then the eight boxes of ammo, a few metres ahead of the start. */
+void UNightGunsComponent::SpawnLoot()
+{
+	if (!GetWorld()->GetName().Contains(TEXT("Street")))
+	{
+		return;
+	}
+	const FVector Origin(0.f, 80.f, 0.f);
+	auto Lay = [&](UStaticMesh* Mesh, const FVector& At, float Yaw, bool bSilencer, int32 Index)
+	{
+		if (!Mesh) { return; }
+		FHitResult Ground;
+		FVector Spot = At;
+		if (GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 400), At - FVector(0, 0, 400), ECC_Visibility))
+		{
+			Spot.Z = Ground.ImpactPoint.Z;
+		}
+		AStaticMeshActor* Piece = GetWorld()->SpawnActor<AStaticMeshActor>(Spot, FRotator(0.f, Yaw, 0.f));
+		UStaticMeshComponent* Draw = Piece->GetStaticMeshComponent();
+		Draw->SetMobility(EComponentMobility::Movable);
+		Draw->SetStaticMesh(Mesh);
+		Draw->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Draw->SetCastShadow(true);
+		Loot.Add({ Piece, bSilencer, Index });
+	};
+	// The silencers lie on their sides, the boxes flat. Mesh bottoms rest on the ground, so a silencer is lifted by its radius.
+	int32 Column = 0;
+	for (int32 Gun = 0; Gun < NumGuns; ++Gun)
+	{
+		if (!SilencerMeshes.IsValidIndex(Gun) || !SilencerMeshes[Gun]) { continue; }
+		const FVector At = Origin + FVector(-105.f + 30.f * (Column % 8), 0.f, 0.f);
+		Lay(SilencerMeshes[Gun], At + FVector(0, 0, 2.f), 90.f, true, Gun);
+		++Column;
+	}
+	for (int32 Calibre = 0; Calibre < 8; ++Calibre)
+	{
+		Lay(AmmoBoxes.IsValidIndex(Calibre) ? AmmoBoxes[Calibre].Get() : nullptr, Origin + FVector(-105.f + 30.f * Calibre, -55.f, 0.f), 90.f, false, Calibre);
+	}
+}
+
+void UNightGunsComponent::TickLoot(float Dt)
+{
+	if ((NoticeLeft -= Dt) < 0.f) { NoticeLeft = 0.f; }
+	const AActor* Who = GetOwner();
+	for (int32 i = Loot.Num() - 1; i >= 0; --i)
+	{
+		AActor* Piece = Loot[i].Piece.Get();
+		if (!Piece) { Loot.RemoveAtSwap(i); continue; }
+		const FVector D = Piece->GetActorLocation() - Who->GetActorLocation();
+		if (FVector(D.X, D.Y, 0.f).Size() > TakeWithin || FMath::Abs(D.Z) > 160.f)
+		{
+			continue;
+		}
+		if (Loot[i].bSilencer)
+		{
+			GiveSilencer(Loot[i].Index);
+		}
+		else
+		{
+			const FAmmoDef& A = Ammo[Loot[i].Index];
+			AddAmmo(Loot[i].Index, FMath::Max(1, A.Start / 3));
+		}
+		Piece->Destroy();
+		Loot.RemoveAtSwap(i);
+	}
+}
+
+bool UNightGunsComponent::LootInfo(int32 Which, FVector& At, bool& bSilencer, int32& Index) const
+{
+	if (!Loot.IsValidIndex(Which) || !Loot[Which].Piece.IsValid()) { return false; }
+	At = Loot[Which].Piece->GetActorLocation();
+	bSilencer = Loot[Which].bSilencer;
+	Index = Loot[Which].Index;
+	return true;
+}
+
+void UNightGunsComponent::AddAmmo(int32 Calibre, int32 Rounds)
+{
+	if (Calibre < 0 || Calibre >= 8) { return; }
+	const int32 Before = State->Reserve[Calibre];
+	State->Reserve[Calibre] = FMath::Min(Ammo[Calibre].Max, Before + Rounds);
+	Notice(FString::Printf(TEXT("+%d  %s"), State->Reserve[Calibre] - Before, Ammo[Calibre].Name));
+	Send(ENightGunEvent::Handling, Pivot->GetComponentTransform(), TEXT("mag_slap"));
+}
+
+void UNightGunsComponent::GiveSilencer(int32 Gun)
+{
+	if (Gun < 0 || Gun >= NumGuns || Defs[Gun].Flash == EFlash::None) { return; } // the AS Val is built with one
+	bOwnSilencer[Gun] = true;
+	Notice(FString::Printf(TEXT("%s silencer: X fits it"), Defs[Gun].Name));
+	Send(ENightGunEvent::Handling, Pivot->GetComponentTransform(), TEXT("draw"));
+}
+
+void UNightGunsComponent::ToggleSilencer()
+{
+	const int32 Id = State->Current;
+	if (!bOwnSilencer[Id] || State->IsReloading() || State->DrawLeft > 0.f) { return; }
+	bFitted[Id] = !bFitted[Id];
+	ShowSilencer();
+	Send(ENightGunEvent::Handling, Pivot->GetComponentTransform(), TEXT("draw"));
+	Notice(bFitted[Id] ? TEXT("silencer fitted") : TEXT("silencer off"));
+}
+
+void UNightGunsComponent::ShowSilencer()
+{
+	const bool bOn = bFitted[Shown < 0 ? State->Current : Shown] && SilencerMeshes.IsValidIndex(Shown) && SilencerMeshes[Shown];
+	if (!SilenceMesh) { return; }
+	SilenceMesh->SetStaticMesh(bOn ? SilencerMeshes[Shown].Get() : nullptr);
+	SilenceMesh->SetVisibility(bOn);
+	if (bOn)
+	{
+		SilenceMesh->SetRelativeLocation(GunAnchors[Shown].Muzzle);
+		SilencerLength = SilencerMeshes[Shown]->GetBounds().BoxExtent.GetMax() * 2.f;
+	}
+	else
+	{
+		SilencerLength = 0.f;
+	}
+}
+
+bool UNightGunsComponent::HasSilencer(int32 Gun) const { return Gun >= 0 && Gun < NumGuns && bOwnSilencer[Gun]; }
+bool UNightGunsComponent::IsSilenced() const { return State->Current >= 0 && bFitted[State->Current] && SilencerLength > 0.f; }
+
+void UNightGunsComponent::Notice(const FString& Text)
+{
+	NoticeText = Text;
+	NoticeLeft = 3.f;
+}

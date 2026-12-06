@@ -1,0 +1,1812 @@
+{
+ "Ada": {
+  "body": {
+   "Height": 173.45,
+   "Chest": 87.09,
+   "Bust Span": 18.87,
+   "Underbust": 72.55,
+   "Waist": 66.85,
+   "Rise": 72.45,
+   "Inseam": 75.54,
+   "Hip": 98.76,
+   "High Hip": 84.92,
+   "Neck Base": 33.72,
+   "Neck": 30.47,
+   "Thigh": 53.97,
+   "Knee": 33.35,
+   "Calf": 34.26,
+   "Front Interscye Length": 32.06,
+   "Upper Arm Length": 33.94,
+   "Lower Arm Length": 25.56,
+   "Bicep": 26.7,
+   "Elbow": 23.29,
+   "Wrist": 14.07,
+   "Neck to Waist": 34.82,
+   "Across Shoulder": 30.1,
+   "Shoulder Height": 147.2,
+   "Shoulder to Apex": 27.05,
+   "Neck Length": 9.7,
+   "Forearm": 21.39,
+   "Hand Circumference": 19.91,
+   "Fat": -0.38,
+   "Masculine/Feminine": 0.64,
+   "Muscularity": -0.62
+  },
+  "body_active": [
+   "Height",
+   "High Hip",
+   "Knee"
+  ],
+  "skin": {
+   "u": 0.7870813608169556,
+   "v": 1.0,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 16,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS003: 2>",
+   "primary_color_u": 0.7775119543075562,
+   "primary_color_v": 0.04427051544189453,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyelashes:WI_Eyelashes_L_SlightCurl",
+   "Hair:WI_Hair_S_Coil",
+   "Eyebrows:WI_Eyebrows_M_SlightArch",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Ada"
+  ]
+ },
+ "Aera": {
+  "body": {
+   "Height": 173.21,
+   "Chest": 81.07,
+   "Bust Span": 18.79,
+   "Underbust": 73.46,
+   "Waist": 66.71,
+   "Rise": 75.23,
+   "Inseam": 76.11,
+   "Hip": 95.58,
+   "High Hip": 82.06,
+   "Neck Base": 34.92,
+   "Neck": 30.78,
+   "Thigh": 51.78,
+   "Knee": 33.14,
+   "Calf": 33.68,
+   "Front Interscye Length": 32.61,
+   "Upper Arm Length": 33.38,
+   "Lower Arm Length": 25.49,
+   "Bicep": 23.61,
+   "Elbow": 21.32,
+   "Wrist": 14.88,
+   "Neck to Waist": 33.63,
+   "Across Shoulder": 30.25,
+   "Shoulder Height": 149.14,
+   "Shoulder to Apex": 24.2,
+   "Neck Length": 8.51,
+   "Forearm": 21.57,
+   "Hand Circumference": 18.42,
+   "Fat": -0.6,
+   "Masculine/Feminine": 0.45,
+   "Muscularity": -0.83
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.2033492773771286,
+   "v": 0.0,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 34,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS007: 6>",
+   "primary_color_u": 0.8716108202934265,
+   "primary_color_v": 0.0859375,
+   "limbal_ring_size": 0.7750000357627869
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Eyebrows:WI_Eyebrows_L_Shaded",
+   "Eyelashes:WI_Eyelashes_L_SlightCurl",
+   "Hair:WI_Hair_M_BobMessy",
+   "Character:Aera"
+  ]
+ },
+ "Aoi": {
+  "body": {
+   "Height": 177.93,
+   "Chest": 99.68,
+   "Bust Span": 20.16,
+   "Underbust": 95.97,
+   "Waist": 91.59,
+   "Rise": 87.71,
+   "Inseam": 72.83,
+   "Hip": 101.09,
+   "High Hip": 91.09,
+   "Neck Base": 43.69,
+   "Neck": 38.44,
+   "Thigh": 52.55,
+   "Knee": 35.19,
+   "Calf": 37.2,
+   "Front Interscye Length": 35.28,
+   "Upper Arm Length": 36.07,
+   "Lower Arm Length": 25.06,
+   "Bicep": 30.8,
+   "Elbow": 26.79,
+   "Wrist": 16.65,
+   "Neck to Waist": 35.0,
+   "Across Shoulder": 35.85,
+   "Shoulder Height": 153.8,
+   "Shoulder to Apex": 26.69,
+   "Neck Length": 7.12,
+   "Forearm": 27.19,
+   "Hand Circumference": 22.46,
+   "Fat": 0.23,
+   "Masculine/Feminine": -0.59,
+   "Muscularity": -0.45
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.3149920105934143,
+   "v": 0.018229246139526367,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 8,
+   "body_texture_index": 7
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.8476874828338623,
+   "primary_color_v": 0.0390625,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Beard:WI_Beard_L_Full",
+   "Hair:WI_Hair_S_UpdoBuns",
+   "Eyebrows:WI_Eyebrows_M_Messy",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Mustache:WI_Mustache_L_Full",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Aoi"
+  ]
+ },
+ "Asha": {
+  "body": {
+   "Height": 170.47,
+   "Chest": 87.51,
+   "Bust Span": 17.57,
+   "Underbust": 75.36,
+   "Waist": 73.59,
+   "Rise": 74.61,
+   "Inseam": 69.29,
+   "Hip": 99.31,
+   "High Hip": 88.51,
+   "Neck Base": 34.45,
+   "Neck": 31.39,
+   "Thigh": 55.42,
+   "Knee": 36.87,
+   "Calf": 36.17,
+   "Front Interscye Length": 29.12,
+   "Upper Arm Length": 34.49,
+   "Lower Arm Length": 26.58,
+   "Bicep": 29.06,
+   "Elbow": 25.69,
+   "Wrist": 17.77,
+   "Neck to Waist": 35.74,
+   "Across Shoulder": 27.39,
+   "Shoulder Height": 144.36,
+   "Shoulder to Apex": 24.43,
+   "Neck Length": 7.56,
+   "Forearm": 24.28,
+   "Hand Circumference": 19.94,
+   "Fat": 0.31,
+   "Masculine/Feminine": -0.13,
+   "Muscularity": -1.67
+  },
+  "body_active": [
+   "Chest",
+   "Neck Base",
+   "Elbow",
+   "Shoulder to Apex",
+   "Neck Length"
+  ],
+  "skin": {
+   "u": 0.8157894611358643,
+   "v": 0.3046875,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 128,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.27377429604530334
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_M_Thick",
+   "Hair:WI_Hair_S_Cornrows",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_Curl",
+   "Outfits:WI_DefaultGarment",
+   "Character:Asha"
+  ]
+ },
+ "Bo": {
+  "body": {
+   "Height": 181.08,
+   "Chest": 125.39,
+   "Bust Span": 26.91,
+   "Underbust": 116.67,
+   "Waist": 115.3,
+   "Rise": 95.76,
+   "Inseam": 72.75,
+   "Hip": 121.47,
+   "High Hip": 115.9,
+   "Neck Base": 47.44,
+   "Neck": 48.61,
+   "Thigh": 74.06,
+   "Knee": 41.51,
+   "Calf": 44.64,
+   "Front Interscye Length": 42.58,
+   "Upper Arm Length": 35.1,
+   "Lower Arm Length": 25.34,
+   "Bicep": 45.89,
+   "Elbow": 33.9,
+   "Wrist": 22.55,
+   "Neck to Waist": 39.55,
+   "Across Shoulder": 40.45,
+   "Shoulder Height": 156.14,
+   "Shoulder to Apex": 32.43,
+   "Neck Length": 5.89,
+   "Forearm": 34.78,
+   "Hand Circumference": 25.15,
+   "Fat": 0.78,
+   "Masculine/Feminine": -1.17,
+   "Muscularity": 1.17
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.29585325717926025,
+   "v": 0.6171875,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 23,
+   "body_texture_index": 5
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS005: 4>",
+   "primary_color_u": 1.0,
+   "primary_color_v": 0.0,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyebrows:WI_Eyebrows_M_Wide",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Outfits:WI_DefaultGarment",
+   "Hair:WI_Hair_S_SideSweptFringe",
+   "Character:Bo"
+  ]
+ },
+ "Bruce": {
+  "body": {
+   "Height": 193.86,
+   "Chest": 122.61,
+   "Bust Span": 27.1,
+   "Underbust": 113.06,
+   "Waist": 102.65,
+   "Rise": 96.53,
+   "Inseam": 81.37,
+   "Hip": 117.21,
+   "High Hip": 106.09,
+   "Neck Base": 49.36,
+   "Neck": 47.18,
+   "Thigh": 66.75,
+   "Knee": 41.56,
+   "Calf": 43.71,
+   "Front Interscye Length": 43.17,
+   "Upper Arm Length": 38.54,
+   "Lower Arm Length": 28.81,
+   "Bicep": 43.3,
+   "Elbow": 33.42,
+   "Wrist": 20.22,
+   "Neck to Waist": 39.99,
+   "Across Shoulder": 41.19,
+   "Shoulder Height": 167.44,
+   "Shoulder to Apex": 32.07,
+   "Neck Length": 7.7,
+   "Forearm": 33.24,
+   "Hand Circumference": 24.98,
+   "Fat": -0.45,
+   "Masculine/Feminine": -1.51,
+   "Muscularity": 0.69
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.3596489429473877,
+   "v": 0.8307292461395264,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 13,
+   "body_texture_index": 6
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.6435406804084778,
+   "primary_color_v": 0.09114599227905273,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Outfits:WI_DefaultGarment",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Mustache:WI_Mustache_S_Horseshoe",
+   "Hair:WI_Hair_S_Casual",
+   "Beard:WI_Beard_M_MuttonChops",
+   "Character:Bruce"
+  ]
+ },
+ "Cameron": {
+  "body": {
+   "Height": 185.62,
+   "Chest": 98.77,
+   "Bust Span": 21.34,
+   "Underbust": 93.99,
+   "Waist": 84.37,
+   "Rise": 89.9,
+   "Inseam": 78.0,
+   "Hip": 99.3,
+   "High Hip": 84.15,
+   "Neck Base": 40.6,
+   "Neck": 39.04,
+   "Thigh": 56.04,
+   "Knee": 34.81,
+   "Calf": 38.35,
+   "Front Interscye Length": 38.68,
+   "Upper Arm Length": 37.29,
+   "Lower Arm Length": 27.97,
+   "Bicep": 33.82,
+   "Elbow": 28.37,
+   "Wrist": 16.95,
+   "Neck to Waist": 35.43,
+   "Across Shoulder": 36.06,
+   "Shoulder Height": 159.83,
+   "Shoulder to Apex": 28.0,
+   "Neck Length": 8.29,
+   "Forearm": 28.09,
+   "Hand Circumference": 22.98,
+   "Fat": -1.49,
+   "Masculine/Feminine": -1.35,
+   "Muscularity": 0.09
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.8684210777282715,
+   "v": 1.0,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 94,
+   "body_texture_index": 2
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS004: 3>",
+   "primary_color_u": 0.8620414137840271,
+   "primary_color_v": 0.1015625,
+   "limbal_ring_size": 0.7750000357627869
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_M_TwistedBraids",
+   "Eyelashes:WI_Eyelashes_S_Fine",
+   "Eyebrows:WI_Eyebrows_M_Slit",
+   "Outfits:WI_DefaultGarment",
+   "Character:Cameron"
+  ]
+ },
+ "Celeste": {
+  "body": {
+   "Height": 177.6,
+   "Chest": 87.81,
+   "Bust Span": 19.18,
+   "Underbust": 73.52,
+   "Waist": 66.85,
+   "Rise": 78.37,
+   "Inseam": 77.21,
+   "Hip": 104.33,
+   "High Hip": 84.95,
+   "Neck Base": 34.21,
+   "Neck": 33.4,
+   "Thigh": 53.7,
+   "Knee": 34.35,
+   "Calf": 35.14,
+   "Front Interscye Length": 32.25,
+   "Upper Arm Length": 34.36,
+   "Lower Arm Length": 26.35,
+   "Bicep": 26.05,
+   "Elbow": 23.2,
+   "Wrist": 14.59,
+   "Neck to Waist": 34.91,
+   "Across Shoulder": 29.15,
+   "Shoulder Height": 151.97,
+   "Shoulder to Apex": 26.66,
+   "Neck Length": 7.7,
+   "Forearm": 22.51,
+   "Hand Circumference": 20.49,
+   "Fat": -0.43,
+   "Masculine/Feminine": 0.48,
+   "Muscularity": -0.67
+  },
+  "body_active": [
+   "Neck Base",
+   "Neck",
+   "Neck Length"
+  ],
+  "skin": {
+   "u": 0.3006381392478943,
+   "v": 0.6640625,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 99,
+   "body_texture_index": 3
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS007: 6>",
+   "primary_color_u": 0.9274322390556335,
+   "primary_color_v": 0.2421875,
+   "limbal_ring_size": 0.7625000476837158
+  },
+  "sel": [
+   "Outfits:WI_DefaultGarment",
+   "Eyebrows:WI_Eyebrows_M_SlightArch",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_ThickCurl",
+   "Hair:WI_Hair_L_StraightBangs",
+   "Character:Celeste"
+  ]
+ },
+ "Dominic": {
+  "body": {
+   "Height": 177.67,
+   "Chest": 118.0,
+   "Bust Span": 25.16,
+   "Underbust": 112.7,
+   "Waist": 113.66,
+   "Rise": 96.01,
+   "Inseam": 69.6,
+   "Hip": 108.39,
+   "High Hip": 103.78,
+   "Neck Base": 49.99,
+   "Neck": 46.42,
+   "Thigh": 60.88,
+   "Knee": 38.32,
+   "Calf": 41.76,
+   "Front Interscye Length": 40.97,
+   "Upper Arm Length": 36.48,
+   "Lower Arm Length": 26.15,
+   "Bicep": 35.74,
+   "Elbow": 29.87,
+   "Wrist": 18.38,
+   "Neck to Waist": 36.8,
+   "Across Shoulder": 40.1,
+   "Shoulder Height": 153.48,
+   "Shoulder to Apex": 29.21,
+   "Neck Length": 5.7,
+   "Forearm": 30.79,
+   "Hand Circumference": 21.68,
+   "Fat": 0.28,
+   "Masculine/Feminine": -1.44,
+   "Muscularity": 0.05
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.7559808492660522,
+   "v": 0.859375,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 137,
+   "body_texture_index": 5
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Beard:WI_Beard_S_PencilThin",
+   "Mustache:WI_Mustache_S_PencilThin",
+   "Outfits:WI_DefaultGarment",
+   "Hair:WI_Hair_S_PulledBack",
+   "Character:Dominic"
+  ]
+ },
+ "Etta": {
+  "body": {
+   "Height": 174.95,
+   "Chest": 86.91,
+   "Bust Span": 18.15,
+   "Underbust": 75.17,
+   "Waist": 71.26,
+   "Rise": 78.19,
+   "Inseam": 74.84,
+   "Hip": 103.3,
+   "High Hip": 88.81,
+   "Neck Base": 35.57,
+   "Neck": 34.62,
+   "Thigh": 55.65,
+   "Knee": 34.29,
+   "Calf": 35.09,
+   "Front Interscye Length": 31.49,
+   "Upper Arm Length": 34.28,
+   "Lower Arm Length": 25.69,
+   "Bicep": 26.7,
+   "Elbow": 23.55,
+   "Wrist": 16.25,
+   "Neck to Waist": 34.82,
+   "Across Shoulder": 29.41,
+   "Shoulder Height": 149.54,
+   "Shoulder to Apex": 26.67,
+   "Neck Length": 8.64,
+   "Forearm": 21.75,
+   "Hand Circumference": 20.33,
+   "Fat": -0.35,
+   "Masculine/Feminine": 0.51,
+   "Muscularity": -0.53
+  },
+  "body_active": [
+   "Bust Span",
+   "Underbust",
+   "Neck",
+   "Elbow"
+  ],
+  "skin": {
+   "u": 0.5765550136566162,
+   "v": 0.6171875,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 56,
+   "body_texture_index": 3
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.9617224931716919,
+   "primary_color_v": 0.6328125,
+   "limbal_ring_size": 0.7965283989906311
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_M_Thin",
+   "Hair:WI_Hair_S_CoilBuzzCut",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Etta"
+  ]
+ },
+ "Grace": {
+  "body": {
+   "Height": 156.26,
+   "Chest": 84.75,
+   "Bust Span": 18.51,
+   "Underbust": 72.42,
+   "Waist": 66.94,
+   "Rise": 72.77,
+   "Inseam": 64.0,
+   "Hip": 92.0,
+   "High Hip": 82.29,
+   "Neck Base": 43.52,
+   "Neck": 30.45,
+   "Thigh": 47.52,
+   "Knee": 33.39,
+   "Calf": 32.84,
+   "Front Interscye Length": 29.81,
+   "Upper Arm Length": 31.12,
+   "Lower Arm Length": 22.79,
+   "Bicep": 24.31,
+   "Elbow": 21.41,
+   "Wrist": 15.04,
+   "Neck to Waist": 30.25,
+   "Across Shoulder": 26.21,
+   "Shoulder Height": 132.54,
+   "Shoulder to Apex": 25.05,
+   "Neck Length": 6.84,
+   "Forearm": 22.12,
+   "Hand Circumference": 17.7,
+   "Fat": -0.22,
+   "Masculine/Feminine": 1.07,
+   "Muscularity": -0.89
+  },
+  "body_active": [
+   "Height",
+   "Waist",
+   "Inseam",
+   "Thigh",
+   "Front Interscye Length",
+   "Neck to Waist",
+   "Across Shoulder"
+  ],
+  "skin": {
+   "u": 0.4114832580089569,
+   "v": 0.640625,
+   "roughness": 0.9610000252723694,
+   "face_texture_index": 121,
+   "body_texture_index": 8
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Outfits:WI_DefaultGarment",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyebrows:WI_Eyebrows_M_Messy",
+   "Hair:WI_Hair_S_BobLayered",
+   "Character:Grace"
+  ]
+ },
+ "Isaiah": {
+  "body": {
+   "Height": 184.06,
+   "Chest": 101.03,
+   "Bust Span": 21.76,
+   "Underbust": 98.95,
+   "Waist": 93.62,
+   "Rise": 88.62,
+   "Inseam": 76.93,
+   "Hip": 102.39,
+   "High Hip": 93.87,
+   "Neck Base": 40.24,
+   "Neck": 40.63,
+   "Thigh": 53.88,
+   "Knee": 35.95,
+   "Calf": 38.08,
+   "Front Interscye Length": 36.41,
+   "Upper Arm Length": 37.06,
+   "Lower Arm Length": 26.78,
+   "Bicep": 31.96,
+   "Elbow": 27.94,
+   "Wrist": 17.91,
+   "Neck to Waist": 36.89,
+   "Across Shoulder": 36.88,
+   "Shoulder Height": 158.63,
+   "Shoulder to Apex": 27.71,
+   "Neck Length": 8.36,
+   "Forearm": 28.12,
+   "Hand Circumference": 22.36,
+   "Fat": -0.14,
+   "Masculine/Feminine": -0.98,
+   "Muscularity": -0.38
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.9234449863433838,
+   "v": 0.6640625,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 77,
+   "body_texture_index": 5
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS008: 7>",
+   "primary_color_u": 0.616427481174469,
+   "primary_color_v": 0.48697900772094727,
+   "limbal_ring_size": 0.7750000357627869
+  },
+  "sel": [
+   "Mustache:WI_Mustache_S_Curly",
+   "Hair:WI_Hair_S_360Waves",
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Beard:WI_Beard_S_Curly",
+   "Eyelashes:WI_Eyelashes_L_SlightCurl",
+   "Character:Isaiah"
+  ]
+ },
+ "Jelena": {
+  "body": {
+   "Height": 167.98,
+   "Chest": 81.01,
+   "Bust Span": 16.47,
+   "Underbust": 73.71,
+   "Waist": 66.55,
+   "Rise": 77.9,
+   "Inseam": 72.33,
+   "Hip": 96.09,
+   "High Hip": 81.78,
+   "Neck Base": 32.9,
+   "Neck": 31.23,
+   "Thigh": 50.07,
+   "Knee": 31.22,
+   "Calf": 32.53,
+   "Front Interscye Length": 31.2,
+   "Upper Arm Length": 33.73,
+   "Lower Arm Length": 24.4,
+   "Bicep": 24.44,
+   "Elbow": 21.31,
+   "Wrist": 13.59,
+   "Neck to Waist": 31.67,
+   "Across Shoulder": 28.26,
+   "Shoulder Height": 144.2,
+   "Shoulder to Apex": 23.56,
+   "Neck Length": 8.47,
+   "Forearm": 21.39,
+   "Hand Circumference": 18.27,
+   "Fat": -0.73,
+   "Masculine/Feminine": 0.38,
+   "Muscularity": -0.64
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.21291865408420563,
+   "v": 0.5755209922790527,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 58,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS007: 6>",
+   "primary_color_u": 0.895534336566925,
+   "primary_color_v": 0.1015625,
+   "limbal_ring_size": 0.7750000357627869
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_L_Shaded",
+   "Hair:WI_Hair_S_UpdoBraids",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_ThickCurl",
+   "Outfits:WI_DefaultGarment",
+   "Character:Jelena"
+  ]
+ },
+ "Jorge": {
+  "body": {
+   "Height": 186.11,
+   "Chest": 135.91,
+   "Bust Span": 30.58,
+   "Underbust": 132.6,
+   "Waist": 132.08,
+   "Rise": 99.94,
+   "Inseam": 72.94,
+   "Hip": 127.11,
+   "High Hip": 136.27,
+   "Neck Base": 50.44,
+   "Neck": 49.96,
+   "Thigh": 70.83,
+   "Knee": 44.54,
+   "Calf": 44.74,
+   "Front Interscye Length": 44.29,
+   "Upper Arm Length": 38.39,
+   "Lower Arm Length": 27.1,
+   "Bicep": 41.77,
+   "Elbow": 32.78,
+   "Wrist": 20.96,
+   "Neck to Waist": 43.75,
+   "Across Shoulder": 44.66,
+   "Shoulder Height": 161.68,
+   "Shoulder to Apex": 34.24,
+   "Neck Length": 5.75,
+   "Forearm": 33.32,
+   "Hand Circumference": 23.43,
+   "Fat": 1.65,
+   "Masculine/Feminine": -0.95,
+   "Muscularity": -0.48
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.5861244201660156,
+   "v": 0.8984375,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 137,
+   "body_texture_index": 3
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS009: 8>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_S_HairLoss",
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Outfits:WI_DefaultGarment",
+   "Character:Jorge"
+  ]
+ },
+ "Kelvin": {
+  "body": {
+   "Height": 179.68,
+   "Chest": 95.66,
+   "Bust Span": 21.88,
+   "Underbust": 88.69,
+   "Waist": 80.22,
+   "Rise": 84.0,
+   "Inseam": 73.89,
+   "Hip": 103.58,
+   "High Hip": 88.61,
+   "Neck Base": 43.79,
+   "Neck": 36.97,
+   "Thigh": 59.95,
+   "Knee": 34.88,
+   "Calf": 37.99,
+   "Front Interscye Length": 38.18,
+   "Upper Arm Length": 35.01,
+   "Lower Arm Length": 24.2,
+   "Bicep": 32.79,
+   "Elbow": 26.62,
+   "Wrist": 17.62,
+   "Neck to Waist": 35.86,
+   "Across Shoulder": 34.7,
+   "Shoulder Height": 152.9,
+   "Shoulder to Apex": 30.14,
+   "Neck Length": 9.29,
+   "Forearm": 28.11,
+   "Hand Circumference": 21.51,
+   "Fat": -0.82,
+   "Masculine/Feminine": -0.4,
+   "Muscularity": 0.83
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.3054226338863373,
+   "v": 0.20052075386047363,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 27,
+   "body_texture_index": 2
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.17000000178813934
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.9003190994262695,
+   "primary_color_v": 0.07552051544189453,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Hair:WI_Hair_S_CurlyFade",
+   "Eyebrows:WI_Eyebrows_M_Wide",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Beard:WI_Goatee_S_ChinStrap",
+   "Mustache:WI_Mustache_S_Curly",
+   "Outfits:WI_DefaultGarment",
+   "Character:Kelvin"
+  ]
+ },
+ "Lani": {
+  "body": {
+   "Height": 163.34,
+   "Chest": 92.84,
+   "Bust Span": 17.58,
+   "Underbust": 83.04,
+   "Waist": 85.03,
+   "Rise": 74.03,
+   "Inseam": 67.55,
+   "Hip": 103.08,
+   "High Hip": 99.62,
+   "Neck Base": 35.12,
+   "Neck": 32.93,
+   "Thigh": 57.2,
+   "Knee": 34.31,
+   "Calf": 35.87,
+   "Front Interscye Length": 32.82,
+   "Upper Arm Length": 33.06,
+   "Lower Arm Length": 24.82,
+   "Bicep": 29.36,
+   "Elbow": 24.86,
+   "Wrist": 16.02,
+   "Neck to Waist": 35.6,
+   "Across Shoulder": 30.53,
+   "Shoulder Height": 139.04,
+   "Shoulder to Apex": 27.42,
+   "Neck Length": 6.32,
+   "Forearm": 24.4,
+   "Hand Circumference": 19.72,
+   "Fat": -0.01,
+   "Masculine/Feminine": 0.49,
+   "Muscularity": -0.29
+  },
+  "body_active": [
+   "Chest",
+   "Hip",
+   "Front Interscye Length",
+   "Across Shoulder"
+  ],
+  "skin": {
+   "u": 0.6148325204849243,
+   "v": 0.6119790077209473,
+   "roughness": 1.069000005722046,
+   "face_texture_index": 151,
+   "body_texture_index": 7
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS005: 4>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Hair:WI_Hair_S_Pixie",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyebrows:WI_Eyebrows_M_Wide",
+   "Outfits:WI_DefaultGarment",
+   "Character:Lani"
+  ]
+ },
+ "Lorenzo": {
+  "body": {
+   "Height": 181.7,
+   "Chest": 94.67,
+   "Bust Span": 21.45,
+   "Underbust": 88.07,
+   "Waist": 83.25,
+   "Rise": 83.86,
+   "Inseam": 78.04,
+   "Hip": 92.92,
+   "High Hip": 87.57,
+   "Neck Base": 40.9,
+   "Neck": 38.16,
+   "Thigh": 48.39,
+   "Knee": 38.64,
+   "Calf": 34.89,
+   "Front Interscye Length": 34.84,
+   "Upper Arm Length": 38.15,
+   "Lower Arm Length": 26.81,
+   "Bicep": 27.47,
+   "Elbow": 25.6,
+   "Wrist": 17.28,
+   "Neck to Waist": 34.65,
+   "Across Shoulder": 32.55,
+   "Shoulder Height": 156.32,
+   "Shoulder to Apex": 28.99,
+   "Neck Length": 6.16,
+   "Forearm": 25.44,
+   "Hand Circumference": 21.37,
+   "Fat": -1.0,
+   "Masculine/Feminine": -1.39,
+   "Muscularity": -1.51
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.39952152967453003,
+   "v": 0.4505208730697632,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 151,
+   "body_texture_index": 7
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.8299999833106995,
+   "primary_color_v": 0.5,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Hair:WI_Hair_M_Layered",
+   "Beard:WI_Goatee_S_SoulpatchStrip",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Mustache:WI_Mustache_M_Gunslinger",
+   "Eyebrows:WI_Eyebrows_M_Dense",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Character:Lorenzo"
+  ]
+ },
+ "Mateo": {
+  "body": {
+   "Height": 187.84,
+   "Chest": 92.39,
+   "Bust Span": 19.45,
+   "Underbust": 82.29,
+   "Waist": 72.7,
+   "Rise": 85.67,
+   "Inseam": 78.22,
+   "Hip": 96.62,
+   "High Hip": 84.03,
+   "Neck Base": 38.53,
+   "Neck": 39.55,
+   "Thigh": 49.95,
+   "Knee": 35.09,
+   "Calf": 35.76,
+   "Front Interscye Length": 35.62,
+   "Upper Arm Length": 38.27,
+   "Lower Arm Length": 27.49,
+   "Bicep": 27.54,
+   "Elbow": 25.2,
+   "Wrist": 16.5,
+   "Neck to Waist": 38.25,
+   "Across Shoulder": 33.26,
+   "Shoulder Height": 160.28,
+   "Shoulder to Apex": 27.02,
+   "Neck Length": 10.27,
+   "Forearm": 25.39,
+   "Hand Circumference": 20.47,
+   "Fat": -1.02,
+   "Masculine/Feminine": -1.25,
+   "Muscularity": -1.2
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.7559808492660522,
+   "v": 0.7578125,
+   "roughness": 1.1289647817611694,
+   "face_texture_index": 36,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.15000000596046448
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Mustache:WI_Mustache_L_Stubble",
+   "Outfits:WI_DefaultGarment",
+   "Eyebrows:WI_Eyebrows_M_Wide",
+   "Beard:WI_Beard_S_Stubble",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_SlightCurl",
+   "Hair:WI_Hair_M_SideSweptFringe",
+   "Character:Mateo"
+  ]
+ },
+ "Mikel": {
+  "body": {
+   "Height": 181.83,
+   "Chest": 92.34,
+   "Bust Span": 21.22,
+   "Underbust": 86.81,
+   "Waist": 80.89,
+   "Rise": 85.99,
+   "Inseam": 75.05,
+   "Hip": 93.95,
+   "High Hip": 85.3,
+   "Neck Base": 41.73,
+   "Neck": 37.1,
+   "Thigh": 53.52,
+   "Knee": 35.95,
+   "Calf": 35.92,
+   "Front Interscye Length": 35.71,
+   "Upper Arm Length": 37.15,
+   "Lower Arm Length": 28.48,
+   "Bicep": 32.87,
+   "Elbow": 28.47,
+   "Wrist": 17.45,
+   "Neck to Waist": 34.4,
+   "Across Shoulder": 33.61,
+   "Shoulder Height": 154.27,
+   "Shoulder to Apex": 27.57,
+   "Neck Length": 8.88,
+   "Forearm": 26.98,
+   "Hand Circumference": 21.13,
+   "Fat": -0.73,
+   "Masculine/Feminine": -1.11,
+   "Muscularity": -0.64
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.9521530866622925,
+   "v": 0.796875,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 37,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Hair:WI_Hair_S_CoilBuzzCut",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Mikel"
+  ]
+ },
+ "Omari": {
+  "body": {
+   "Height": 184.48,
+   "Chest": 112.0,
+   "Bust Span": 25.02,
+   "Underbust": 103.85,
+   "Waist": 93.77,
+   "Rise": 91.28,
+   "Inseam": 74.56,
+   "Hip": 106.66,
+   "High Hip": 91.52,
+   "Neck Base": 47.77,
+   "Neck": 42.28,
+   "Thigh": 61.21,
+   "Knee": 37.03,
+   "Calf": 39.81,
+   "Front Interscye Length": 40.23,
+   "Upper Arm Length": 36.21,
+   "Lower Arm Length": 28.33,
+   "Bicep": 38.16,
+   "Elbow": 30.7,
+   "Wrist": 16.61,
+   "Neck to Waist": 36.88,
+   "Across Shoulder": 39.89,
+   "Shoulder Height": 157.01,
+   "Shoulder to Apex": 29.17,
+   "Neck Length": 9.8,
+   "Forearm": 30.95,
+   "Hand Circumference": 22.79,
+   "Fat": -0.71,
+   "Masculine/Feminine": -0.99,
+   "Muscularity": 0.51
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.8444976210594177,
+   "v": 0.9375,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 94,
+   "body_texture_index": 5
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS003: 2>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Mustache:WI_Mustache_S_Curly",
+   "Eyebrows:WI_Eyebrows_M_Wide",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Beard:WI_Beard_S_PencilThin",
+   "Hair:WI_Hair_S_CurlyFade",
+   "Outfits:WI_DefaultGarment",
+   "Character:Omari"
+  ]
+ },
+ "Orlando": {
+  "body": {
+   "Height": 189.66,
+   "Chest": 108.92,
+   "Bust Span": 24.68,
+   "Underbust": 101.17,
+   "Waist": 87.89,
+   "Rise": 84.28,
+   "Inseam": 82.85,
+   "Hip": 102.1,
+   "High Hip": 87.08,
+   "Neck Base": 43.48,
+   "Neck": 42.25,
+   "Thigh": 58.58,
+   "Knee": 37.42,
+   "Calf": 40.77,
+   "Front Interscye Length": 39.04,
+   "Upper Arm Length": 36.74,
+   "Lower Arm Length": 27.24,
+   "Bicep": 35.44,
+   "Elbow": 29.11,
+   "Wrist": 17.6,
+   "Neck to Waist": 37.84,
+   "Across Shoulder": 38.26,
+   "Shoulder Height": 163.85,
+   "Shoulder to Apex": 29.34,
+   "Neck Length": 9.55,
+   "Forearm": 28.86,
+   "Hand Circumference": 23.06,
+   "Fat": -0.72,
+   "Masculine/Feminine": -1.16,
+   "Muscularity": 0.21
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.386762410402298,
+   "v": 0.41927075386047363,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 85,
+   "body_texture_index": 2
+  },
+  "freckles": {
+   "density": 0.30000001192092896,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS008: 7>",
+   "primary_color_u": 0.4540671110153198,
+   "primary_color_v": 0.6015625,
+   "limbal_ring_size": 0.8062191009521484
+  },
+  "sel": [
+   "Hair:WI_Hair_S_SweptUp",
+   "Mustache:WI_Mustache_M_Curly",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Outfits:WI_DefaultGarment",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Beard:WI_Beard_M_Stubble",
+   "Eyebrows:WI_Eyebrows_M_FlatThick",
+   "Character:Orlando"
+  ]
+ },
+ "Sook-ja": {
+  "body": {
+   "Height": 157.34,
+   "Chest": 78.24,
+   "Bust Span": 16.64,
+   "Underbust": 71.34,
+   "Waist": 65.36,
+   "Rise": 70.64,
+   "Inseam": 65.88,
+   "Hip": 85.97,
+   "High Hip": 77.95,
+   "Neck Base": 31.86,
+   "Neck": 28.33,
+   "Thigh": 43.62,
+   "Knee": 29.42,
+   "Calf": 30.34,
+   "Front Interscye Length": 29.18,
+   "Upper Arm Length": 31.22,
+   "Lower Arm Length": 23.19,
+   "Bicep": 22.19,
+   "Elbow": 19.24,
+   "Wrist": 13.52,
+   "Neck to Waist": 30.03,
+   "Across Shoulder": 26.05,
+   "Shoulder Height": 132.69,
+   "Shoulder to Apex": 22.29,
+   "Neck Length": 7.88,
+   "Forearm": 19.04,
+   "Hand Circumference": 16.72,
+   "Fat": -0.42,
+   "Masculine/Feminine": 0.79,
+   "Muscularity": -1.21
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.2591705918312073,
+   "v": 0.1640625,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 47,
+   "body_texture_index": 8
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS008: 7>",
+   "primary_color_u": 0.7264752984046936,
+   "primary_color_v": 0.7213544845581055,
+   "limbal_ring_size": 0.7750000357627869
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_S_BuzzCut",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Eyebrows:WI_Eyebrows_S_FlatThin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Sook-ja"
+  ]
+ },
+ "Sunita": {
+  "body": {
+   "Height": 174.9,
+   "Chest": 88.82,
+   "Bust Span": 19.11,
+   "Underbust": 75.38,
+   "Waist": 70.71,
+   "Rise": 76.5,
+   "Inseam": 75.0,
+   "Hip": 104.62,
+   "High Hip": 86.14,
+   "Neck Base": 33.63,
+   "Neck": 30.35,
+   "Thigh": 56.04,
+   "Knee": 35.44,
+   "Calf": 36.59,
+   "Front Interscye Length": 32.88,
+   "Upper Arm Length": 34.19,
+   "Lower Arm Length": 25.73,
+   "Bicep": 27.47,
+   "Elbow": 23.63,
+   "Wrist": 14.32,
+   "Neck to Waist": 35.55,
+   "Across Shoulder": 30.88,
+   "Shoulder Height": 148.42,
+   "Shoulder to Apex": 26.96,
+   "Neck Length": 9.41,
+   "Forearm": 21.87,
+   "Hand Circumference": 20.03,
+   "Fat": -0.35,
+   "Masculine/Feminine": 0.61,
+   "Muscularity": -0.36
+  },
+  "body_active": [
+   "Underbust",
+   "Thigh",
+   "Neck to Waist",
+   "Shoulder to Apex"
+  ],
+  "skin": {
+   "u": 0.6435406804084778,
+   "v": 0.7994790077209473,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 80,
+   "body_texture_index": 3
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS006: 5>",
+   "primary_color_u": 0.6818182468414307,
+   "primary_color_v": 0.12760400772094727,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Hair:WI_Hair_S_LowPonytail",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_ThickCurl",
+   "Eyebrows:WI_Eyebrows_M_Thick",
+   "Outfits:WI_DefaultGarment",
+   "Character:Sunita"
+  ]
+ },
+ "Tuya": {
+  "body": {
+   "Height": 162.77,
+   "Chest": 83.12,
+   "Bust Span": 17.23,
+   "Underbust": 73.42,
+   "Waist": 67.1,
+   "Rise": 71.57,
+   "Inseam": 69.33,
+   "Hip": 88.83,
+   "High Hip": 74.3,
+   "Neck Base": 33.47,
+   "Neck": 30.69,
+   "Thigh": 48.74,
+   "Knee": 31.29,
+   "Calf": 32.97,
+   "Front Interscye Length": 29.64,
+   "Upper Arm Length": 31.99,
+   "Lower Arm Length": 24.82,
+   "Bicep": 25.44,
+   "Elbow": 21.83,
+   "Wrist": 14.15,
+   "Neck to Waist": 31.12,
+   "Across Shoulder": 26.32,
+   "Shoulder Height": 137.89,
+   "Shoulder to Apex": 23.35,
+   "Neck Length": 8.18,
+   "Forearm": 22.45,
+   "Hand Circumference": 19.02,
+   "Fat": -1.2,
+   "Masculine/Feminine": 0.34,
+   "Muscularity": -0.18
+  },
+  "body_active": [
+   "Elbow"
+  ],
+  "skin": {
+   "u": 0.5813397169113159,
+   "v": 0.609375,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 92,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.20000000298023224,
+   "strength": 0.18000000715255737
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.8999999761581421,
+   "primary_color_v": 0.5600000023841858,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Outfits:WI_DefaultGarment",
+   "Eyebrows:WI_Eyebrows_L_Shaded",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Eyelashes:WI_Eyelashes_L_SlightCurl",
+   "Hair:WI_Hair_M_BobCurly",
+   "Character:Tuya"
+  ]
+ },
+ "Trey": {
+  "body": {
+   "Height": 185.3,
+   "Chest": 98.11,
+   "Bust Span": 21.27,
+   "Underbust": 89.77,
+   "Waist": 81.77,
+   "Rise": 87.58,
+   "Inseam": 79.32,
+   "Hip": 103.11,
+   "High Hip": 86.76,
+   "Neck Base": 39.34,
+   "Neck": 36.81,
+   "Thigh": 56.81,
+   "Knee": 35.2,
+   "Calf": 36.62,
+   "Front Interscye Length": 35.71,
+   "Upper Arm Length": 37.39,
+   "Lower Arm Length": 29.06,
+   "Bicep": 33.24,
+   "Elbow": 29.12,
+   "Wrist": 16.43,
+   "Neck to Waist": 34.84,
+   "Across Shoulder": 34.23,
+   "Shoulder Height": 159.29,
+   "Shoulder to Apex": 26.73,
+   "Neck Length": 8.74,
+   "Forearm": 27.18,
+   "Hand Circumference": 21.71,
+   "Fat": -1.4,
+   "Masculine/Feminine": -1.07,
+   "Muscularity": -0.02
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.6467304229736328,
+   "v": 0.6432290077209473,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 37,
+   "body_texture_index": 2
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.90031898021698,
+   "primary_color_v": 0.03385448455810547,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyelashes:WI_Eyelashes_S_Fine",
+   "Hair:WI_Hair_S_AfroFade",
+   "Eyebrows:WI_Eyebrows_M_Unruly",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Beard:WI_Beard_M_Curly",
+   "Mustache:WI_Mustache_S_Full",
+   "Outfits:WI_DefaultGarment",
+   "Character:Trey"
+  ]
+ },
+ "Victor": {
+  "body": {
+   "Height": 187.46,
+   "Chest": 101.04,
+   "Bust Span": 23.06,
+   "Underbust": 90.22,
+   "Waist": 79.53,
+   "Rise": 88.33,
+   "Inseam": 76.5,
+   "Hip": 104.23,
+   "High Hip": 91.64,
+   "Neck Base": 41.94,
+   "Neck": 40.12,
+   "Thigh": 57.16,
+   "Knee": 35.73,
+   "Calf": 37.44,
+   "Front Interscye Length": 38.24,
+   "Upper Arm Length": 38.24,
+   "Lower Arm Length": 26.82,
+   "Bicep": 31.72,
+   "Elbow": 27.29,
+   "Wrist": 18.07,
+   "Neck to Waist": 38.82,
+   "Across Shoulder": 36.54,
+   "Shoulder Height": 160.32,
+   "Shoulder to Apex": 30.45,
+   "Neck Length": 10.07,
+   "Forearm": 28.4,
+   "Hand Circumference": 21.82,
+   "Fat": -0.9,
+   "Masculine/Feminine": -0.99,
+   "Muscularity": 0.18
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.3261566758155823,
+   "v": 0.4140625,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 28,
+   "body_texture_index": 2
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS001: 0>",
+   "primary_color_u": 0.842902660369873,
+   "primary_color_v": 0.29947900772094727,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Beard:WI_Goatee_M_Soulpatch",
+   "Eyebrows:WI_Eyebrows_M_Dense",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_S_BrushCut",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Mustache:WI_Mustache_M_Curly",
+   "Outfits:WI_DefaultGarment",
+   "Character:Victor"
+  ]
+ },
+ "Vivian": {
+  "body": {
+   "Height": 179.55,
+   "Chest": 88.28,
+   "Bust Span": 18.93,
+   "Underbust": 74.9,
+   "Waist": 68.24,
+   "Rise": 77.23,
+   "Inseam": 78.69,
+   "Hip": 99.44,
+   "High Hip": 80.87,
+   "Neck Base": 35.84,
+   "Neck": 31.38,
+   "Thigh": 53.0,
+   "Knee": 34.83,
+   "Calf": 35.45,
+   "Front Interscye Length": 32.51,
+   "Upper Arm Length": 34.93,
+   "Lower Arm Length": 24.81,
+   "Bicep": 25.72,
+   "Elbow": 23.38,
+   "Wrist": 15.44,
+   "Neck to Waist": 32.86,
+   "Across Shoulder": 30.18,
+   "Shoulder Height": 152.64,
+   "Shoulder to Apex": 26.08,
+   "Neck Length": 9.78,
+   "Forearm": 22.23,
+   "Hand Circumference": 20.03,
+   "Fat": -0.5,
+   "Masculine/Feminine": 0.33,
+   "Muscularity": -0.55
+  },
+  "body_active": [
+   "Hip",
+   "Knee"
+  ],
+  "skin": {
+   "u": 0.2065390944480896,
+   "v": 0.41927075386047363,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 17,
+   "body_texture_index": 1
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS003: 2>",
+   "primary_color_u": 0.7121212482452393,
+   "primary_color_v": 0.6796875,
+   "limbal_ring_size": 0.8062191009521484
+  },
+  "sel": [
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_S_BobLayered",
+   "Eyebrows:WI_Eyebrows_M_SlightArch",
+   "Outfits:WI_DefaultGarment",
+   "Eyelashes:WI_Eyelashes_L_ThickCurl",
+   "Character:Vivian"
+  ]
+ },
+ "Walter": {
+  "body": {
+   "Height": 178.03,
+   "Chest": 96.65,
+   "Bust Span": 20.82,
+   "Underbust": 88.87,
+   "Waist": 90.17,
+   "Rise": 81.48,
+   "Inseam": 74.47,
+   "Hip": 93.79,
+   "High Hip": 93.6,
+   "Neck Base": 38.3,
+   "Neck": 36.36,
+   "Thigh": 48.18,
+   "Knee": 37.86,
+   "Calf": 35.52,
+   "Front Interscye Length": 33.23,
+   "Upper Arm Length": 34.91,
+   "Lower Arm Length": 26.37,
+   "Bicep": 29.31,
+   "Elbow": 25.83,
+   "Wrist": 17.36,
+   "Neck to Waist": 37.4,
+   "Across Shoulder": 31.73,
+   "Shoulder Height": 152.56,
+   "Shoulder to Apex": 25.72,
+   "Neck Length": 6.82,
+   "Forearm": 24.51,
+   "Hand Circumference": 21.57,
+   "Fat": -0.09,
+   "Masculine/Feminine": -1.07,
+   "Muscularity": -1.72
+  },
+  "body_active": [
+   "Chest",
+   "Neck Base",
+   "Front Interscye Length"
+  ],
+  "skin": {
+   "u": 0.5,
+   "v": 0.5,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 121,
+   "body_texture_index": 8
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS008: 7>",
+   "primary_color_u": 0.3444976210594177,
+   "primary_color_v": 0.7890625,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Mustache:WI_Mustache_L_Wavy",
+   "Hair:WI_Hair_S_BobLayered",
+   "Eyebrows:WI_Eyebrows_M_Messy",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Beard:WI_Goatee_L_Wavy",
+   "Eyelashes:WI_Eyelashes_S_Sparse",
+   "Outfits:WI_DefaultGarment",
+   "Character:Walter"
+  ]
+ },
+ "Zuri": {
+  "body": {
+   "Height": 180.09,
+   "Chest": 95.04,
+   "Bust Span": 21.08,
+   "Underbust": 79.78,
+   "Waist": 73.51,
+   "Rise": 79.53,
+   "Inseam": 77.38,
+   "Hip": 104.47,
+   "High Hip": 88.74,
+   "Neck Base": 36.83,
+   "Neck": 31.71,
+   "Thigh": 56.12,
+   "Knee": 34.79,
+   "Calf": 35.73,
+   "Front Interscye Length": 34.56,
+   "Upper Arm Length": 35.56,
+   "Lower Arm Length": 25.57,
+   "Bicep": 27.93,
+   "Elbow": 24.23,
+   "Wrist": 16.48,
+   "Neck to Waist": 35.44,
+   "Across Shoulder": 32.54,
+   "Shoulder Height": 153.87,
+   "Shoulder to Apex": 28.12,
+   "Neck Length": 9.42,
+   "Forearm": 23.01,
+   "Hand Circumference": 20.17,
+   "Fat": -0.39,
+   "Masculine/Feminine": 0.45,
+   "Muscularity": -0.52
+  },
+  "body_active": [],
+  "skin": {
+   "u": 0.9529505968093872,
+   "v": 0.9453125,
+   "roughness": 1.059999942779541,
+   "face_texture_index": 56,
+   "body_texture_index": 3
+  },
+  "freckles": {
+   "density": 0.5,
+   "strength": 0.20000000298023224
+  },
+  "eye": {
+   "pattern": "<MetaHumanCharacterEyesIrisPattern.IRIS008: 7>",
+   "primary_color_u": 0.720095694065094,
+   "primary_color_v": 0.0,
+   "limbal_ring_size": 0.7799999713897705
+  },
+  "sel": [
+   "Eyebrows:WI_Eyebrows_S_FlatThin",
+   "Peachfuzz:WI_Peachfuzz_M_Thin",
+   "Hair:WI_Hair_S_CoilBuzzCut",
+   "Eyelashes:WI_Eyelashes_S_Thin",
+   "Outfits:WI_DefaultGarment",
+   "Character:Zuri"
+  ]
+ }
+}

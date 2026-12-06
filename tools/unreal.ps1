@@ -1,0 +1,188 @@
+# The grey street in Unreal. No window opens.
+#   tools\unreal.ps1 -Build    prepare the building models, then rebuild unreal\Content from models\street
+#   tools\unreal.ps1 -Render   pictures into library\gated\S039\
+#   tools\unreal.ps1 -Survivors  rig the survivors and bring them into unreal\Content (also part of -Build)
+#   tools\unreal.ps1 -Play     the game in a window, from the editor's files (Nez presses it; agents never run it)
+#   tools\unreal.ps1 -Compile  the game's code, for the editor (needed before -Build, -Check, -Render)
+#   tools\unreal.ps1 -Check    no window: Start, then walk through every front door and into a wall
+#   tools\unreal.ps1 -Package  the standalone game into %LOCALAPPDATA%\Programs\MakeAlive, checked, and the
+#                              Desktop shortcut "Make Alive". The old one is replaced only if everything passes
+# Unreal is $env:UNREAL (the engine's folder) or the Epic Games default for 5.8.
+#   tools\unreal.ps1 -Hero     the hero woman (S099) built from tools\unreal\characters\hero_female.json, no window. Needs the Epic sign-in below
+#              -HeroRender  with -HeroScript pool_sheet.py: the pictures of S100's generated people (needs the editor's ticks)
+#              -HeroScript <file>  runs another script of tools\unreal\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
+#   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
+#   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$project = Join-Path $root 'unreal\MakeAlive.uproject'
+$engine = if ($env:UNREAL) { $env:UNREAL } else { 'C:\Program Files\Epic Games\UE_5.8' }
+$editor = Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+if (-not (Test-Path $editor)) { throw "Unreal not found at $engine (set `$env:UNREAL)" }
+$log = Join-Path $root 'unreal\Saved\Logs\MakeAlive.log'
+
+function Invoke-Unreal([string[]]$more, [string]$proof) {
+    $p = Start-Process -FilePath $editor -ArgumentList (@("`"$project`"") + $more + @('-unattended', '-nosplash', '-nopause', '-NoSound')) -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $root 'unreal\Saved\run.out')
+    $null = $p.Handle
+    $p.WaitForExit() # not -Wait: that also waits for helpers Unreal leaves running (its cache server)
+    $lines = Get-Content $log
+    $lines | Where-Object { $_ -match 'STREET |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+    if (-not ($lines -match $proof)) { throw "Unreal run failed (exit $($p.ExitCode)); log: $log" }
+}
+
+New-Item -ItemType Directory -Force (Join-Path $root 'unreal\Saved') | Out-Null
+if ($Play) {
+    if (-not (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) { throw 'No street yet: tools\unreal.ps1 -Build' }
+    Start-Process -FilePath (Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList "`"$project`"", '-game', '-windowed', '-ResX=1600', '-ResY=900'
+}
+$streetJson = Join-Path $root 'models\street\street.json'
+
+function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile) {
+    $more = $first + @("-MakeAliveCheck=`"$streetJson`"", '-nullrhi', '-benchmark', '-fps=60', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
+    $p = Start-Process -FilePath $exe -ArgumentList $more -PassThru -WindowStyle Hidden
+    $null = $p.Handle
+    if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "Check hung; log: $logFile" }
+    $lines = Get-Content $logFile
+    $lines | Where-Object { $_ -match 'CHECK |Fatal error' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
+    if (-not ($lines -match 'CHECK DONE: 0 failed')) { throw "Check failed; log: $logFile" }
+}
+
+if ($Compile) {
+    & (Join-Path $engine 'Engine\Build\BatchFiles\Build.bat') MakeAliveEditor Win64 Development "-Project=$project" -WaitMutex -NoUBA   # UBA opens a port to the network: Windows would ask
+    if ($LASTEXITCODE) { throw "Compile failed ($LASTEXITCODE)" }
+}
+if ($Build) {
+    $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
+    & $blender -b --factory-startup --python (Join-Path $PSScriptRoot 'unreal\prep.py') -- (Join-Path $root 'models\street') (Join-Path $root 'unreal\Source_models') | Select-String '^PREP done|Error'
+    $content = Join-Path $root 'unreal\Content'
+    if (Test-Path $content) { Remove-Item -Recurse -Force $content }
+    $script = (Join-Path $PSScriptRoot 'unreal\build_street.py') -replace '\\', '/'
+    Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'STREET built'
+}
+if ($Build -or $Survivors) {
+    # The survivors on the engine's own mannequin skeleton and animations (they ship with Unreal, in its Templates).
+    $mannequins = Join-Path $root 'unreal\Content\Characters\Mannequins'
+    if (-not (Test-Path $mannequins)) {
+        New-Item -ItemType Directory -Force (Split-Path $mannequins) | Out-Null
+        Copy-Item -Recurse (Join-Path $engine 'Templates\TemplateResources\High\Characters\Content\Mannequins') $mannequins
+    }
+    $made = Join-Path $root 'unreal\Source_models\survivors'
+    $manny = Join-Path $made 'manny.fbx'
+    if (-not (Test-Path $manny)) {
+        $script = (Join-Path $PSScriptRoot 'unreal\survivors\export_manny.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering') 'MANNY exported' # exporting a skinned mesh needs the renderer
+    }
+    $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
+    $ErrorActionPreference = 'Continue' # Blender writes its deprecation warnings to stderr; only its exit code counts
+    $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\survivors\rig.py') -- $manny $made 2>&1
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Rigging the survivors failed (their faces: models\standard_face\baseline)' }
+    $out | Select-String '^RIG '
+    $script = (Join-Path $PSScriptRoot 'unreal\survivors\import_survivors.py') -replace '\\', '/'
+    $old = Join-Path $root 'unreal\Content\Survivors'
+    if (Test-Path $old) { Remove-Item -Recurse -Force $old }
+    Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'SURVIVOR built'
+}
+if ($Build -or $Night) {
+    # The night's plugins (unreal\Plugins): the guns' models and materials, the gun sounds, and the lighting rig
+    # placed in the Street map (that needs the full editor, drawn off screen, and a start-up script).
+    $env:NIGHTGUNS_ROOT = $root
+    $env:MA_STREET = Join-Path $root 'models\street'
+    $plugins = Join-Path $root 'unreal\Plugins'
+    if (Test-Path (Join-Path $plugins 'NightGuns')) {
+        Remove-Item -Recurse -Force (Join-Path $plugins 'NightGuns\Content') -ErrorAction SilentlyContinue
+        $script = (Join-Path $PSScriptRoot 'night\S095\build_content.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'NG CONTENT built'
+    }
+    if (Test-Path (Join-Path $plugins 'MakeAliveScope')) {
+        # The scope's eyepiece material (S091), made in its scratch project by tools\night\S091\run.py content
+        $scopeContent = Join-Path $plugins 'MakeAliveScope\Content'
+        New-Item -ItemType Directory -Force $scopeContent | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot 'night\S091\Plugin\Content\M_Scope.uasset') $scopeContent -Force
+    }
+    if (Test-Path (Join-Path $plugins 'GunSounds')) {
+        $script = (Join-Path $PSScriptRoot 'night\S096\import_sounds.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'GUNSOUND IMPORT DONE'
+    }
+    if (Test-Path (Join-Path $plugins 'GroundWater')) {
+        # Ground water (S093): the materials, the parameter collection and the two maps the water is written into
+        Remove-Item -Recurse -Force (Join-Path $plugins 'GroundWater\Content') -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force (Join-Path $plugins 'GroundWater\Content') | Out-Null # the plugin's content mounts only if the folder exists at start
+        $script = (Join-Path $PSScriptRoot 'night\S093\build_assets.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering') 'GW assets built'
+    }
+    if (Test-Path (Join-Path $plugins 'NightRain')) {
+        # Rain (S094): its materials, parameter collection and the cover map's render target
+        New-Item -ItemType Directory -Force (Join-Path $plugins 'NightRain\Content') | Out-Null # the plugin's content mounts only if the folder exists at start
+        $script = (Join-Path $PSScriptRoot 'night\S094\assets.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering') 'RAINASSETS done'
+    }
+    if (Test-Path (Join-Path $plugins 'NightGlass')) {
+        # Glass (S092): the panes of windows and shop fronts (its gun materials stay unused in the game: NightGlass.Guns 0)
+        Remove-Item -Recurse -Force (Join-Path $plugins 'NightGlass\Content') -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force (Join-Path $plugins 'NightGlass\Content') | Out-Null
+        $script = (Join-Path $PSScriptRoot 'night\S092\build_assets.py') -replace '\\', '/'
+        Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen') 'NGBUILD done'
+    }
+    if ((Test-Path (Join-Path $plugins 'MALighting')) -and (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) {
+        $py = Join-Path $root 'unreal\Content\Python'
+        New-Item -ItemType Directory -Force $py | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot 'night\S089\init_unreal.py') $py -Force
+        $env:MA_JOB = Join-Path $PSScriptRoot 'night\S089\place.py'
+        try { Invoke-Unreal @('-RenderOffScreen') 'MAPLACE done' } finally { Remove-Item Env:MA_JOB; Remove-Item -Recurse -Force $py }
+    }
+}
+if ($Check) {
+    Invoke-Check $editor @("`"$project`"", '-game') (Join-Path $root 'unreal\Saved\check.log')
+}
+if ($Render) {
+    $script = (Join-Path $PSScriptRoot 'unreal\render.py') -replace '\\', '/'
+    Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen') 'SHOT 5_overview'
+}
+if ($Package) {
+    $home_ = Join-Path $env:LOCALAPPDATA 'Programs\MakeAlive'
+    $next = "$home_.next"
+    if (Test-Path $next) { Remove-Item -Recurse -Force $next }
+    & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$project" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$next" -nodebuginfo -unattended -ubtargs=-NoUBA -utf8output
+    if ($LASTEXITCODE) { throw "Packaging failed ($LASTEXITCODE)" }
+    $exe = Join-Path $next 'Windows\MakeAlive\Binaries\Win64\MakeAlive.exe'
+    Invoke-Check $exe @() (Join-Path $root 'unreal\Saved\check_packaged.log')
+    # The game as Nez will see it, drawn off screen: the menu and the first view.
+    $shots = Join-Path $root 'library\gated\S038'
+    New-Item -ItemType Directory -Force $shots | Out-Null
+    $p = Start-Process -FilePath $exe -ArgumentList "-MakeAliveShots=`"$shots`"", '-RenderOffScreen', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$(Join-Path $root 'unreal\Saved\shots.log')`"" -PassThru
+    if (-not $p.WaitForExit(600000)) { $p.Kill(); throw 'The pictures run hung' }
+    Get-Content (Join-Path $root 'unreal\Saved\shots.log') | Where-Object { $_ -match 'SHOT ' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
+    $close = Join-Path $root 'library\gated\S029\ingame'
+    New-Item -ItemType Directory -Force $close | Out-Null
+    Get-ChildItem $shots -Filter 'survivors_*.png' | Move-Item -Destination $close -Force
+    $mine = Join-Path $root 'library\gated\S064'
+    New-Item -ItemType Directory -Force $mine | Out-Null
+    Get-ChildItem $shots -Filter 'player_*.png' | Move-Item -Destination $mine -Force
+    if (Get-Process MakeAlive -ErrorAction SilentlyContinue) { throw "Make Alive is running: close it, then rename $next to $home_" }
+    if (Test-Path $home_) { Remove-Item -Recurse -Force $home_ }
+    Rename-Item $next $home_
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Make Alive.lnk'))
+    $link.TargetPath = Join-Path $home_ 'Windows\MakeAlive.exe'
+    $link.WorkingDirectory = Join-Path $home_ 'Windows'
+    $link.Save()
+    "Packaged: $home_ and the Desktop shortcut"
+}
+if ($HeroSignIn) {
+    $script = (Join-Path $PSScriptRoot 'unreal\characters\signin.py') -replace '\\', '/'
+    $p = Start-Process -FilePath (Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList "`"$project`"", "-ExecutePythonScript=`"$script`"", '-nosplash' -PassThru
+    $null = $p.Handle
+    $p.WaitForExit()
+    Get-Content $log | Where-Object { $_ -match 'LogMetaHumanAuth|HERO |Error: .*(Login|Auto-Rigging)' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+}
+if ($Hero) {
+    # With no saved sign-in the run fails at once (-NoMetaHumanAccountPortalLoginFallback) instead of opening a browser page.
+    $script = (Join-Path $PSScriptRoot "unreal\characters\$HeroScript") -replace '\\', '/'
+    if ($HeroRender) {   # a script that draws (pool_sheet.py): needs the editor's ticks, not the commandlet's
+        Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen', '-NoMetaHumanAccountPortalLoginFallback') 'SHEET done'
+    } else {
+    Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering', '-NoMetaHumanAccountPortalLoginFallback') 'HERO done'
+    }
+}

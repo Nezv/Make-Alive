@@ -1,0 +1,100 @@
+{
+ "_about": "Pool member P050 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P050",
+ "package": "/Game/Characters/Pool",
+ "id": "P050",
+ "sex": "female",
+ "age": 30,
+ "face": {
+  "presets": {
+   "Jelena": 0.609,
+   "Aera": 0.215,
+   "Celeste": 0.176
+  },
+  "head_scale": 1.008
+ },
+ "body": {
+  "constraints": {
+   "Height": 156.9,
+   "Inseam": 76.3,
+   "Chest": 86.4,
+   "Underbust": 73.3,
+   "Waist": 67.2,
+   "Hip": 92.3,
+   "Thigh": 53.5,
+   "Neck": 31.2,
+   "Fat": 0.37,
+   "Masculine/Feminine": 0.82,
+   "Muscularity": -0.5
+  },
+  "bmi": 24.0
+ },
+ "skin": {
+  "u": 0.236,
+  "v": 0.411,
+  "roughness": 1.079,
+  "face_texture_index": 0,
+  "body_texture_index": 2,
+  "freckles": {
+   "density": 0.3,
+   "strength": 0.25,
+   "saturation": 0.38,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    0.05,
+    0.24,
+    0.35
+   ],
+   "lips": [
+    0.0,
+    0.39,
+    0.4
+   ],
+   "under_eye": [
+    -0.05,
+    0.1,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS006",
+  "primary_color_u": 0.888,
+  "primary_color_v": 0.579,
+  "limbal_ring_size": 0.43,
+  "sclera_vascularity_intensity": 0.16
+ },
+ "head_model": {
+  "eyelashes_type": "LONG_CURL",
+  "eyelashes_melanin": 0.983,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_S_UpdoBuns",
+  "eyebrows": "WI_Eyebrows_S_FlatThin",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.983,
+   "Redness": 0.0,
+   "Whiteness": 0.0,
+   "Roughness": 0.66,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 1,
+   "Redness": 0.0,
+   "Whiteness": 0.0
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P050",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

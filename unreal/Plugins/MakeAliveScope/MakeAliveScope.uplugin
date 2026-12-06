@@ -1,0 +1,15 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Make Alive: scopes",
+	"Description": "Picture-in-picture rifle scopes (S091): eyepiece, reticles, tube ring, slower look.",
+	"Category": "Make Alive",
+	"CanContainContent": true,
+	"Modules": [
+		{ "Name": "MakeAliveScope", "Type": "Runtime", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "EnhancedInput", "Enabled": true }
+	]
+}

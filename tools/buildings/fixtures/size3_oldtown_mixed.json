@@ -1,0 +1,8 @@
+{
+  "id": "fx_walkup", "seed": 303, "use": "mixed", "size": 3, "sector": "old_town",
+  "lot": { "w": 16.0, "d": 20.0 }, "placement": { "x": 20.0, "y": 0.0, "rot": 0.0 },
+  "footprint": [[1.5, 2.5], [14.5, 2.5], [14.5, 18.0], [8.0, 18.0], [8.0, 12.0], [1.5, 12.0]], "street_edges": [0],
+  "floors": 5, "ground_h": 3.8, "floor_h": 3.1, "wall_t": 0.35,
+  "roof": { "kind": "parapet_rail", "parapet_h": 1.0 },
+  "core": { "x": 9.0, "y": 12.5, "w": 2.8, "d": 5.0 }, "style": {}
+}

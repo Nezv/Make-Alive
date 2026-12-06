@@ -1,0 +1,100 @@
+{
+ "_about": "Pool member P002 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P002",
+ "package": "/Game/Characters/Pool",
+ "id": "P002",
+ "sex": "female",
+ "age": 43,
+ "face": {
+  "presets": {
+   "Aera": 0.739,
+   "Tuya": 0.144,
+   "Grace": 0.117
+  },
+  "head_scale": 0.993
+ },
+ "body": {
+  "constraints": {
+   "Height": 166.6,
+   "Inseam": 77.4,
+   "Chest": 96.2,
+   "Underbust": 82.2,
+   "Waist": 77.9,
+   "Hip": 105.6,
+   "Thigh": 60.5,
+   "Neck": 33.8,
+   "Fat": 1.39,
+   "Masculine/Feminine": 0.71,
+   "Muscularity": -0.02
+  },
+  "bmi": 28.1
+ },
+ "skin": {
+  "u": 0.362,
+  "v": 0.083,
+  "roughness": 0.968,
+  "face_texture_index": 0,
+  "body_texture_index": 6,
+  "freckles": {
+   "density": 0.0,
+   "strength": 0.0,
+   "saturation": 0.0,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    -0.03,
+    0.2,
+    0.48
+   ],
+   "lips": [
+    0.0,
+    0.28,
+    0.4
+   ],
+   "under_eye": [
+    -0.13,
+    0.17,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS002",
+  "primary_color_u": 0.932,
+  "primary_color_v": 0.548,
+  "limbal_ring_size": 0.57,
+  "sclera_vascularity_intensity": 0.07
+ },
+ "head_model": {
+  "eyelashes_type": "LONG_THICK_CURL",
+  "eyelashes_melanin": 0.971,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_S_LowPonytail",
+  "eyebrows": "WI_Eyebrows_M_Natural",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.971,
+   "Redness": 0.0,
+   "Whiteness": 0.19,
+   "Roughness": 0.7,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 1,
+   "Redness": 0.0,
+   "Whiteness": 0.13
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P002",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

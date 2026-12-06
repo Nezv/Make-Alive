@@ -1,0 +1,169 @@
+{
+ "extends": "tee",
+ "name": "jacket_work",
+ "fabric": "canvas",
+ "doc": "Work jacket, open front, long sleeves, boxy.",
+ "vars": {
+  "ease": 0.17,
+  "z_hem": "hip - 0.02",
+  "sleeve_len": "arm_len - ua - 0.02",
+  "Hh": "wrist_g + 0.09",
+  "C": "upper_arm_girth + 0.08",
+  "waist_k": 0.24,
+  "hem_k": "(hip_girth + 0.16) / 4",
+  "nkd": 0.1,
+  "capH": 0.13
+ },
+ "panels": {
+  "front": {
+   "wrap": {
+    "type": "trunk",
+    "face": "front"
+   },
+   "instances": [
+    "R",
+    "L"
+   ],
+   "flip": true,
+   "edges": [
+    {
+     "name": "neck",
+     "pts": [
+      [
+       0,
+       "z_neck - 0.12"
+      ],
+      [
+       "xneck * 0.55",
+       "z_neck - 0.12 * 0.45"
+      ],
+      [
+       "xneck",
+       "z_neck"
+      ]
+     ]
+    },
+    {
+     "name": "shoulder",
+     "pts": [
+      [
+       "xneck",
+       "z_neck"
+      ],
+      [
+       "xsh",
+       "z_sh"
+      ]
+     ]
+    },
+    {
+     "name": "armhole",
+     "pts": [
+      [
+       "xsh",
+       "z_sh"
+      ],
+      [
+       "xu + 0.004",
+       "z_sh - 0.07"
+      ],
+      [
+       "hw",
+       "z_ua"
+      ]
+     ]
+    },
+    {
+     "name": "side",
+     "pts": [
+      [
+       "hw",
+       "z_ua"
+      ],
+      [
+       "(waist_girth + waist_k) / 4",
+       "waist + 0.02"
+      ],
+      [
+       "hem_k",
+       "z_hem"
+      ]
+     ]
+    },
+    {
+     "name": "hem",
+     "pts": [
+      [
+       "hem_k",
+       "z_hem"
+      ],
+      [
+       0,
+       "z_hem"
+      ]
+     ]
+    },
+    {
+     "name": "cf",
+     "pts": [
+      [
+       0,
+       "z_hem"
+      ],
+      [
+       0,
+       "z_neck - 0.12"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "seams": [
+  [
+   "front.R.shoulder",
+   "back.shoulder.R"
+  ],
+  [
+   "front.L.shoulder",
+   "back.shoulder.L",
+   "rev"
+  ],
+  [
+   "front.R.side",
+   "back.side.R"
+  ],
+  [
+   "front.L.side",
+   "back.side.L",
+   "rev"
+  ],
+  [
+   "front.R.armhole",
+   "sleeve.R.capF"
+  ],
+  [
+   "back.armhole.R",
+   "sleeve.R.capB",
+   "rev"
+  ],
+  [
+   "front.L.armhole",
+   "sleeve.L.capF"
+  ],
+  [
+   "back.armhole.L",
+   "sleeve.L.capB"
+  ],
+  [
+   "sleeve.R.underF",
+   "sleeve.R.underB",
+   "rev"
+  ],
+  [
+   "sleeve.L.underF",
+   "sleeve.L.underB",
+   "rev"
+  ]
+ ]
+}

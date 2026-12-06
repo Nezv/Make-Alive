@@ -1,0 +1,109 @@
+{
+ "_about": "Pool member P037 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P037",
+ "package": "/Game/Characters/Pool",
+ "id": "P037",
+ "sex": "male",
+ "age": 26,
+ "face": {
+  "presets": {
+   "Orlando": 0.407,
+   "Cameron": 0.312,
+   "Mateo": 0.281
+  },
+  "head_scale": 1.005
+ },
+ "body": {
+  "constraints": {
+   "Height": 172.8,
+   "Inseam": 79.6,
+   "Chest": 106.5,
+   "Waist": 90.0,
+   "Hip": 102.1,
+   "Thigh": 60.1,
+   "Neck": 39.7,
+   "Fat": 1.08,
+   "Masculine/Feminine": -1.13,
+   "Muscularity": 0.48
+  },
+  "bmi": 26.8
+ },
+ "skin": {
+  "u": 0.749,
+  "v": 0.657,
+  "roughness": 1.014,
+  "face_texture_index": 0,
+  "body_texture_index": 2,
+  "freckles": {
+   "density": 0.0,
+   "strength": 0.0,
+   "saturation": 0.0,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    0.02,
+    0.34,
+    0.45
+   ],
+   "lips": [
+    0.0,
+    0.27,
+    0.4
+   ],
+   "under_eye": [
+    -0.05,
+    0.1,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS007",
+  "primary_color_u": 0.953,
+  "primary_color_v": 0.58,
+  "limbal_ring_size": 0.66,
+  "sclera_vascularity_intensity": 0.25
+ },
+ "head_model": {
+  "eyelashes_type": "SHORT_SPARSE",
+  "eyelashes_melanin": 0.957,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_S_CoilBuzzCut",
+  "eyebrows": "WI_Eyebrows_M_Natural",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.957,
+   "Redness": 0.0,
+   "Whiteness": 0.0,
+   "Roughness": 0.79,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 0.987,
+   "Redness": 0.0,
+   "Whiteness": 0.0
+  },
+  "beard": {
+   "slot": "Beards",
+   "item": "WI_Beard_M_Stubble",
+   "params": {
+    "Melanin": 0.957,
+    "Redness": 0.0,
+    "Whiteness": 0.0,
+    "Roughness": 0.6
+   }
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P037",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

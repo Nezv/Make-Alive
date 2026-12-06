@@ -1,0 +1,82 @@
+{
+ "p19": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 6072,
+   "mag": 516,
+   "action": 8716
+  },
+  "total": 15304
+ },
+ "p90": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 10663,
+   "mag": 860,
+   "action": 560
+  },
+  "total": 12083
+ },
+ "type95": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 10764,
+   "mag": 1232,
+   "action": 384
+  },
+  "total": 12380
+ },
+ "ak47": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 13302,
+   "mag": 1468,
+   "action": 712
+  },
+  "total": 15482
+ },
+ "asval": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 10354,
+   "mag": 1232,
+   "action": 712
+  },
+  "total": 12298
+ },
+ "usas12": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 12864,
+   "mag": 816,
+   "action": 712
+  },
+  "total": 14392
+ },
+ "spas12": {
+  "lens_radius": 0.0,
+  "triangles": {
+   "body": 13678,
+   "action": 3380
+  },
+  "total": 17058
+ },
+ "t5000": {
+  "lens_radius": 0.0165,
+  "triangles": {
+   "body": 25508,
+   "mag": 488,
+   "action": 652
+  },
+  "total": 26648
+ },
+ "dragunov": {
+  "lens_radius": 0.0135,
+  "triangles": {
+   "body": 18134,
+   "mag": 1208,
+   "action": 712
+  },
+  "total": 20054
+ }
+}

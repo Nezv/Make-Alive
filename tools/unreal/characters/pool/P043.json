@@ -1,0 +1,100 @@
+{
+ "_about": "Pool member P043 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P043",
+ "package": "/Game/Characters/Pool",
+ "id": "P043",
+ "sex": "female",
+ "age": 31,
+ "face": {
+  "presets": {
+   "Etta": 0.401,
+   "Sook-ja": 0.341,
+   "Grace": 0.258
+  },
+  "head_scale": 0.996
+ },
+ "body": {
+  "constraints": {
+   "Height": 154.5,
+   "Inseam": 71.5,
+   "Chest": 88.6,
+   "Underbust": 75.4,
+   "Waist": 72.6,
+   "Hip": 101.0,
+   "Thigh": 55.3,
+   "Neck": 31.5,
+   "Fat": 0.85,
+   "Masculine/Feminine": 0.74,
+   "Muscularity": 0.09
+  },
+  "bmi": 25.9
+ },
+ "skin": {
+  "u": 0.402,
+  "v": 0.519,
+  "roughness": 0.993,
+  "face_texture_index": 0,
+  "body_texture_index": 2,
+  "freckles": {
+   "density": 0.56,
+   "strength": 0.51,
+   "saturation": 0.43,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    0.07,
+    0.36,
+    0.39
+   ],
+   "lips": [
+    0.0,
+    0.25,
+    0.4
+   ],
+   "under_eye": [
+    -0.06,
+    0.11,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS006",
+  "primary_color_u": 0.943,
+  "primary_color_v": 0.629,
+  "limbal_ring_size": 0.46,
+  "sclera_vascularity_intensity": 0.23
+ },
+ "head_model": {
+  "eyelashes_type": "LONG_CURL",
+  "eyelashes_melanin": 0.53,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_M_SideSweptFringe",
+  "eyebrows": "WI_Eyebrows_M_Natural",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.53,
+   "Redness": 0.0,
+   "Whiteness": 0.0,
+   "Roughness": 0.61,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 0.56,
+   "Redness": 0.0,
+   "Whiteness": 0.0
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P043",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

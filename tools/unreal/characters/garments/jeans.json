@@ -1,0 +1,46 @@
+{
+  "name": "jeans",
+  "fabric": "denim",
+  "doc": "Straight jeans: per leg a front and a back panel (column wrap), sewn along the outseam, the inseam and, above the crotch, the centre front and centre back seams. Widths are the body's girths plus ease, so any build gets its own size.",
+  "vars": {
+    "z_top": "waist - 0.01",
+    "z_topb": "waist + 0.025",
+    "z_hem": "ankle_z + 0.03",
+    "hw_top": "(waist_girth + 0.02) / 8",
+    "hw_hip": "(hip_girth + 0.05) / 8",
+    "hw_th": "(thigh_girth + 0.07) / 4",
+    "hw_kn": "(knee_girth + 0.07) / 4",
+    "hw_hem": "(calf_girth + 0.05) / 4",
+    "hw_cr": "hw_th * 1.04"
+  },
+  "panels": {
+    "front": {
+      "wrap": {"type": "column", "face": "front"}, "instances": ["R", "L"], "flip": true,
+      "edges": [
+        {"name": "outer",  "pts": [["hw_top", "z_top"], ["hw_hip", "hip"], ["hw_th", "thigh_z"], ["hw_kn", "knee_z"], ["hw_hem", "z_hem"]]},
+        {"name": "hem",    "pts": [["hw_hem", "z_hem"], ["-hw_hem", "z_hem"]]},
+        {"name": "inseam", "pts": [["-hw_hem", "z_hem"], ["-hw_kn", "knee_z"], ["-hw_th", "thigh_z"], ["-hw_cr", "crotch"]]},
+        {"name": "cf",     "pts": [["-hw_cr", "crotch"], ["-hw_hip", "hip"], ["-hw_top", "z_top"]]},
+        {"name": "waist",  "pts": [["-hw_top", "z_top"], ["hw_top", "z_top"]]}
+      ]
+    },
+    "back": {
+      "wrap": {"type": "column", "face": "back"}, "instances": ["R", "L"], "flip": true,
+      "edges": [
+        {"name": "outer",  "pts": [["hw_top", "z_topb"], ["hw_hip * 1.04", "hip"], ["hw_th * 1.02", "thigh_z"], ["hw_kn", "knee_z"], ["hw_hem", "z_hem"]]},
+        {"name": "hem",    "pts": [["hw_hem", "z_hem"], ["-hw_hem", "z_hem"]]},
+        {"name": "inseam", "pts": [["-hw_hem", "z_hem"], ["-hw_kn", "knee_z"], ["-hw_th * 1.02", "thigh_z"], ["-hw_cr * 1.06", "crotch"]]},
+        {"name": "cb",     "pts": [["-hw_cr * 1.06", "crotch"], ["-hw_hip * 1.04", "hip"], ["-hw_top", "z_topb"]]},
+        {"name": "waist",  "pts": [["-hw_top", "z_topb"], ["hw_top", "z_topb"]]}
+      ]
+    }
+  },
+  "seams": [
+    ["front.R.outer", "back.R.outer"],
+    ["front.L.outer", "back.L.outer"],
+    ["front.R.inseam", "back.R.inseam"],
+    ["front.L.inseam", "back.L.inseam"],
+    ["front.R.cf", "front.L.cf"],
+    ["back.R.cb", "back.L.cb"]
+  ]
+}

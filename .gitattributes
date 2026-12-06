@@ -1,0 +1,2 @@
+# Bytes are stored as they are: Godot rewrites .import files with LF, so no line-ending conversion.
+* -text

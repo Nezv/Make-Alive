@@ -1,0 +1,47 @@
+{
+  "_about": "The hero woman (S099), read by build_hero.py. Everything the character is lives here: nothing in the script is a number about her. Reference: library/reference/ref_body_female_proportions_3.jpg (a young woman, black shoulder-length bob with fringe, pale warm skin, brown eyes, slim, about 1.70 m).",
+  "name": "HeroFemale",
+  "package": "/Game/Characters/Hero",
+  "face": {
+    "_about": "Shipped MetaHuman presets blended by weight; their face-model coefficients are mixed linearly. Weights are normalised.",
+    "presets": { "Aoi": 0.45, "Sook-ja": 0.35, "Tuya": 0.20 },
+    "head_scale": 1.0
+  },
+  "body": {
+    "_about": "Parametric body constraints, centimetres (Fat, Masculine/Feminine and Muscularity are unit-less). Names are the editor's.",
+    "constraints": {
+      "Height": 170.0,
+      "Chest": 84.0,
+      "Underbust": 72.0,
+      "Waist": 64.0,
+      "Hip": 90.0,
+      "Thigh": 51.0,
+      "Neck": 31.5,
+      "Fat": -0.4,
+      "Masculine/Feminine": 0.6,
+      "Muscularity": -0.3
+    }
+  },
+  "skin": {
+    "u": 0.35, "v": 0.85, "roughness": 1.0,
+    "face_texture_index": 0, "body_texture_index": 0,
+    "freckles": { "density": 0.0, "strength": 0.0, "saturation": 0.0, "tone_shift": 0.0 },
+    "accents": { "cheeks": [0.05, 0.25, 0.4], "lips": [0.0, 0.3, 0.4], "under_eye": [-0.1, 0.1, 0.3] }
+  },
+  "eyes": {
+    "iris_pattern": "IRIS002", "primary_color_u": 0.25, "primary_color_v": 0.35, "limbal_ring_size": 0.5,
+    "sclera_vascularity_intensity": 0.15
+  },
+  "head_model": {
+    "eyelashes_type": "LONG_THICK_CURL", "eyelashes_melanin": 0.95, "eyelashes_enable_grooms": true
+  },
+  "makeup": { "_about": "none: she is a person in the street", "lips_opacity": 0.0 },
+  "groom": {
+    "hair": "WI_Hair_M_BobBangs",
+    "eyebrows": "WI_Eyebrows_M_Natural",
+    "peachfuzz": "WI_Peachfuzz_M_Thin",
+    "hair_params": { "Melanin": 0.97, "Redness": 0.0, "Whiteness": 0.0, "Roughness": 0.6, "Lightness": 0.0 },
+    "eyebrow_params": { "Melanin": 0.97, "Redness": 0.0 }
+  },
+  "build": { "pipeline": "OPTIMIZED", "quality": "MEDIUM", "path": "/Game/Characters/Hero/MetaHumans", "common": "/Game/Characters/Hero/MetaHumans/Common" }
+}

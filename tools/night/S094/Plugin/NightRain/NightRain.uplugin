@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Night Rain",
+	"Description": "S094: falling rain, splashes, drips off edges, dry under cover, lightning, a wetness value.",
+	"Category": "Make Alive",
+	"CanContainContent": true,
+	"EnabledByDefault": true,
+	"Modules": [
+		{ "Name": "NightRain", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}

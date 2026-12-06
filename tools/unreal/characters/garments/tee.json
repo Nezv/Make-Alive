@@ -1,0 +1,68 @@
+{
+  "name": "tee",
+  "fabric": "jersey",
+  "doc": "Short-sleeved t-shirt: front and back panels with set-in sleeves. Sizes: chest/waist/hip from the body plus ease.",
+  "vars": {
+    "ease": 0.07,
+    "hw": "(chest_girth + ease) / 4",
+    "xu": "hw",
+    "z_hem": "hip + 0.06",
+    "z_neck": "nk_z + 0.012",
+    "xneck": "neck_hw + 0.012",
+    "nkd": 0.075,
+    "waist_k": 0.13,
+    "hem_k": "(hip_girth + ease) / 4",
+    "xsh": "shoulder_x - 0.02",
+    "z_sh": "sh_z + 0.012",
+    "z_ua": "underarm + 0.005",
+    "hwh": "(hip_girth + ease) / 4",
+    "sleeve_len": 0.13,
+    "capH": 0.12,
+    "C": "(upper_arm_girth + 0.045) ",
+    "Hh": "(upper_arm_girth + 0.02) * 0.95"
+  },
+  "panels": {
+    "front": {
+      "wrap": {"type": "trunk", "face": "front"}, "mirror": true,
+      "edges": [
+        {"name": "neck",     "pts": [[0, "z_neck - nkd"], [0.045, "z_neck - nkd * 0.77"], ["xneck", "z_neck"]]},
+        {"name": "shoulder", "pts": [["xneck", "z_neck"], ["xsh", "z_sh"]]},
+        {"name": "armhole",  "pts": [["xsh", "z_sh"], ["xu + 0.004", "z_sh - 0.07"], ["hw", "z_ua"]]},
+        {"name": "side",     "pts": [["hw", "z_ua"], ["(waist_girth + waist_k) / 4", "waist + 0.02"], ["hem_k", "z_hem"]]},
+        {"name": "hem",      "pts": [["hem_k", "z_hem"], [0, "z_hem"]]}
+      ]
+    },
+    "back": {
+      "wrap": {"type": "trunk", "face": "back"}, "mirror": true,
+      "edges": [
+        {"name": "neck",     "pts": [[0, "z_neck - 0.018"], [0.045, "z_neck - 0.012"], ["xneck", "z_neck"]]},
+        {"name": "shoulder", "pts": [["xneck", "z_neck"], ["xsh", "z_sh"]]},
+        {"name": "armhole",  "pts": [["xsh", "z_sh"], ["xu + 0.004", "z_sh - 0.065"], ["hw", "z_ua"]]},
+        {"name": "side",     "pts": [["hw", "z_ua"], ["(waist_girth + waist_k) / 4", "waist + 0.02"], ["hem_k", "z_hem"]]},
+        {"name": "hem",      "pts": [["hem_k", "z_hem"], [0, "z_hem"]]}
+      ]
+    },
+    "sleeve": {
+      "wrap": {"type": "arm"}, "instances": ["R", "L"],
+      "edges": [
+        {"name": "capB",   "pts": [["-C/2", "ua"], ["-C/2*0.8", "ua - capH*0.4"], ["-C/2*0.4", "ua - capH*0.85"], [0, "ua - capH"]]},
+        {"name": "capF",   "pts": [[0, "ua - capH"], ["C/2*0.4", "ua - capH*0.8"], ["C/2*0.8", "ua - capH*0.35"], ["C/2", "ua"]]},
+        {"name": "underF", "pts": [["C/2", "ua"], ["Hh/2", "ua + sleeve_len"]]},
+        {"name": "hem",    "pts": [["Hh/2", "ua + sleeve_len"], ["-Hh/2", "ua + sleeve_len"]]},
+        {"name": "underB", "pts": [["-Hh/2", "ua + sleeve_len"], ["-C/2", "ua"]]}
+      ]
+    }
+  },
+  "seams": [
+    ["front.shoulder.R", "back.shoulder.R"],
+    ["front.shoulder.L", "back.shoulder.L"],
+    ["front.side.R", "back.side.R"],
+    ["front.side.L", "back.side.L"],
+    ["front.armhole.R", "sleeve.R.capF"],
+    ["back.armhole.R", "sleeve.R.capB", "rev"],
+    ["front.armhole.L", "sleeve.L.capF", "rev"],
+    ["back.armhole.L", "sleeve.L.capB"],
+    ["sleeve.R.underF", "sleeve.R.underB", "rev"],
+    ["sleeve.L.underF", "sleeve.L.underB", "rev"]
+  ]
+}

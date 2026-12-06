@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Make Alive lighting",
+	"Description": "Noon, sunrise and night with one switch, street lamps, lit windows, readable interiors, exposure (S089).",
+	"CanContainContent": true,
+	"Modules": [
+		{ "Name": "MALightingShaders", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
+		{ "Name": "MALighting", "Type": "Runtime", "LoadingPhase": "Default" }
+	],
+	"Plugins": [ { "Name": "ProceduralMeshComponent", "Enabled": true } ]
+}

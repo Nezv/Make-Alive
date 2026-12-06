@@ -1,0 +1,99 @@
+{
+ "_about": "Pool member P044 of seed 7 (S100). Made by generate.py: change the ranges there, not this file.",
+ "name": "Pool_P044",
+ "package": "/Game/Characters/Pool",
+ "id": "P044",
+ "sex": "male",
+ "age": 53,
+ "face": {
+  "presets": {
+   "Mikel": 0.399,
+   "Jorge": 0.331,
+   "Mateo": 0.27
+  },
+  "head_scale": 0.995
+ },
+ "body": {
+  "constraints": {
+   "Height": 173.8,
+   "Inseam": 80.7,
+   "Chest": 108.3,
+   "Waist": 91.7,
+   "Hip": 102.1,
+   "Thigh": 61.3,
+   "Neck": 40.2,
+   "Fat": 1.43,
+   "Masculine/Feminine": -0.8,
+   "Muscularity": 0.26
+  },
+  "bmi": 28.2
+ },
+ "skin": {
+  "u": 0.792,
+  "v": 0.866,
+  "roughness": 1.071,
+  "face_texture_index": 1,
+  "body_texture_index": 4,
+  "freckles": {
+   "density": 0.0,
+   "strength": 0.0,
+   "saturation": 0.0,
+   "tone_shift": 0.0
+  },
+  "accents": {
+   "cheeks": [
+    0.0,
+    0.27,
+    0.35
+   ],
+   "lips": [
+    0.0,
+    0.3,
+    0.4
+   ],
+   "under_eye": [
+    -0.07,
+    0.22,
+    0.3
+   ]
+  }
+ },
+ "eyes": {
+  "iris_pattern": "IRIS009",
+  "primary_color_u": 0.89,
+  "primary_color_v": 0.552,
+  "limbal_ring_size": 0.38,
+  "sclera_vascularity_intensity": 0.27
+ },
+ "head_model": {
+  "eyelashes_type": "SHORT_FINE",
+  "eyelashes_melanin": 0.976,
+  "eyelashes_enable_grooms": true
+ },
+ "makeup": {
+  "lips_opacity": 0.0
+ },
+ "groom": {
+  "hair": "WI_Hair_S_BuzzCut",
+  "eyebrows": "WI_Eyebrows_M_FlatThick",
+  "peachfuzz": "WI_Peachfuzz_M_Thin",
+  "hair_params": {
+   "Melanin": 0.976,
+   "Redness": 0.0,
+   "Whiteness": 0.95,
+   "Roughness": 0.53,
+   "Lightness": 0.0
+  },
+  "eyebrow_params": {
+   "Melanin": 1,
+   "Redness": 0.0,
+   "Whiteness": 0.66
+  }
+ },
+ "build": {
+  "pipeline": "OPTIMIZED",
+  "quality": "MEDIUM",
+  "path": "/Game/Characters/Pool/Built/P044",
+  "common": "/Game/Characters/Pool/Built/Common"
+ }
+}

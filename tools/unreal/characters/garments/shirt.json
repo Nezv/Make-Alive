@@ -1,0 +1,14 @@
+{
+ "extends": "tee",
+ "name": "shirt",
+ "fabric": "poplin",
+ "doc": "Short-sleeved shirt, poplin, a deeper neck, longer than the tee. The collar and the buttons are part of the texture work (wave two: a collar panel).",
+ "vars": {
+  "ease": 0.08,
+  "z_hem": "hip + 0.03",
+  "sleeve_len": 0.105,
+  "nkd": 0.115,
+  "waist_k": 0.1,
+  "hem_k": "(hip_girth + 0.07) / 4"
+ }
+}

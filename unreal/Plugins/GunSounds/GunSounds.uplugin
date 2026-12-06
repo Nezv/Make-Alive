@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Gun Sounds",
+	"Description": "S096: the nine guns' shot, dry click, reload and handling sounds, casings and impacts, played on the gun events.",
+	"Category": "Audio",
+	"CanContainContent": true,
+	"EnabledByDefault": true,
+	"Modules": [
+		{ "Name": "GunSounds", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}

@@ -1,0 +1,14 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Ground Water",
+	"Description": "Wet road and pavement, puddles that fill and dry in the hollows, ripples, gutter water, dry under cover (S093).",
+	"Category": "Make Alive",
+	"CanContainContent": true,
+	"EnabledByDefault": true,
+	"Modules": [
+		{ "Name": "GroundWaterShaders", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
+		{ "Name": "GroundWater", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}

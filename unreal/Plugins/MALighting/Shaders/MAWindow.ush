@@ -1,0 +1,178 @@
+// Make Alive (F006): the room behind a lit window. A box seen through a flat card (interior mapping): walls, floor and
+// ceiling in the room's own colours, lit by one lamp and falling dark away from it; a piece of furniture; curtains or a
+// blind in the window itself. Nothing but the window's size and two hashes goes in: no textures.
+#pragma once
+
+float WHash(float2 P)
+{
+	float3 Q = frac(float3(P.xyx) * 0.1031);
+	Q += dot(Q, Q.yzx + 33.33);
+	return frac((Q.x + Q.y) * Q.z);
+}
+
+float WNoise(float2 P)
+{
+	float2 I = floor(P), F = frac(P);
+	float2 U = F * F * (3 - 2 * F);
+	return lerp(lerp(WHash(I), WHash(I + float2(1, 0)), U.x), lerp(WHash(I + float2(0, 1)), WHash(I + 1), U.x), U.y);
+}
+
+float3 WPalette(float K)
+{
+	// wallpapers and paints of the rooms: cream, ochre, sage, dusty blue, rose, grey
+	if (K < 0.18) return float3(0.62, 0.54, 0.40);
+	if (K < 0.36) return float3(0.62, 0.45, 0.20);
+	if (K < 0.52) return float3(0.40, 0.48, 0.36);
+	if (K < 0.68) return float3(0.34, 0.42, 0.52);
+	if (K < 0.84) return float3(0.56, 0.36, 0.34);
+	return float3(0.46, 0.46, 0.44);
+}
+
+// Where a ray from O along D leaves the box [Lo, Hi]; which wall (0 x, 1 y, 2 z) and its sign.
+float WBoxExit(float3 O, float3 D, float3 Lo, float3 Hi, out float Axis, out float Sign)
+{
+	float3 Inv = 1.0 / (step(0, D) * 2 - 1) / max(abs(D), 1e-4);
+	float3 T1 = (Lo - O) * Inv, T2 = (Hi - O) * Inv;
+	float3 Far = max(T1, T2);
+	float T = min(Far.x, min(Far.y, Far.z));
+	Axis = (T == Far.x) ? 0 : (T == Far.y ? 1 : 2);
+	Sign = (Axis == 0 ? D.x : Axis == 1 ? D.y : D.z) > 0 ? 1 : -1;
+	return T;
+}
+
+// Where a ray from O along D enters the box [Lo, Hi]; -1 for a miss. Axis of the face it enters by.
+float WBoxEnter(float3 O, float3 D, float3 Lo, float3 Hi, out float3 Normal)
+{
+	float3 Inv = 1.0 / (step(0, D) * 2 - 1) / max(abs(D), 1e-4);
+	float3 T1 = (Lo - O) * Inv, T2 = (Hi - O) * Inv;
+	float3 Near = min(T1, T2), Far = max(T1, T2);
+	float TN = max(Near.x, max(Near.y, Near.z));
+	float TF = min(Far.x, min(Far.y, Far.z));
+	Normal = 0;
+	if (TF < max(TN, 0.0)) return -1;
+	if (TN == Near.x) Normal = float3(-sign(D.x), 0, 0);
+	else if (TN == Near.y) Normal = float3(0, -sign(D.y), 0);
+	else Normal = float3(0, 0, -sign(D.z));
+	return TN;
+}
+
+// UV: 0..1 across the window (u across, v up). Roll: .x which windows are lit, .y the dressing. Size: the window's
+// width and height in cm. Hash: two numbers of this window. Tint: the lamp's colour (rgb) and strength (a).
+// Out: the window's outward normal (world). CamVec: from the pixel to the eye. Returns the light that leaves it.
+float3 MAWindowRoom(float2 UV, float2 Roll, float2 Size, float2 Hash, float4 Tint, float3 Out, float3 CamVec, float Gain)
+{
+	float3 N = normalize(Out);
+	float3 Across = normalize(cross(float3(0, 0, 1), N));
+	float3 Up = cross(N, Across);
+	float3 Dir = -normalize(CamVec);
+	float3 D = float3(dot(Dir, Across), dot(Dir, Up), dot(Dir, -N)); // x across, y up, z into the room
+	D.z = max(D.z, 0.03);
+	D = normalize(D);
+
+	float W = Size.x, H = Size.y;
+	float3 O = float3((UV.x - 0.5) * W, (UV.y - 0.5) * H, 0);
+
+	// The room: a window to the street in one wall of a box.
+	float Depth = 300 + 260 * Hash.x;
+	float RoomW = max(W + 140, 330 + 280 * Hash.y);
+	float Shift = (Hash.x * 2 - 1) * (RoomW - W) * 0.42;
+	float XL = -(RoomW * 0.5 + Shift), XR = RoomW * 0.5 - Shift;
+	float Sill = H > 230 ? 4 : 75 + 30 * Hash.y;
+	float Floor = -(H * 0.5 + Sill);
+	float Ceil = Floor + max(275, H + 40);
+	float3 Lo = float3(XL, Floor, 0), Hi = float3(XR, Ceil, Depth);
+
+	float Axis, Sign;
+	float T = WBoxExit(O, D, Lo, Hi, Axis, Sign);
+	float3 Hit = O + D * T;
+	float3 Normal = float3(Axis == 0 ? -Sign : 0, Axis == 1 ? -Sign : 0, Axis == 2 ? -Sign : 0);
+
+	float3 Wall = WPalette(Hash.x * 7.31 - floor(Hash.x * 7.31));
+	float3 Surface;
+	float2 Spot; // where on the wall, in cm
+	if (Axis == 1 && Sign < 0) // floor: boards, or tiles in a big room
+	{
+		float Board = floor(Hit.x / 12.0);
+		Surface = lerp(float3(0.30, 0.17, 0.08), float3(0.20, 0.11, 0.06), WHash(float2(Board, 3.0))) * (0.8 + 0.4 * WNoise(float2(Hit.x * 0.02, Hit.z * 0.6)));
+	}
+	else if (Axis == 1) // ceiling
+	{
+		Surface = float3(0.60, 0.58, 0.54);
+	}
+	else
+	{
+		Spot = Axis == 0 ? float2(Hit.z, Hit.y) : float2(Hit.x, Hit.y);
+		Surface = Wall * (0.85 + 0.2 * WNoise(Spot * 0.03));
+		float Stripe = step(0.5, frac(Spot.x / 14.0));
+		Surface *= lerp(1.0, 0.9 + 0.1 * Stripe, step(0.55, frac(Hash.y * 3.7))); // some are papered in stripes
+		Surface = lerp(Surface, Surface * 0.62, 1.0 - smoothstep(Floor + 8, Floor + 12, Hit.y)); // skirting
+		if (Axis == 2) // the back wall: a door or a picture, on some
+		{
+			float K = frac(Hash.x * 13.7);
+			float Door = step(abs(Hit.x - (XL + XR) * 0.5 - 90 * (K - 0.5)), 45) * step(Hit.y, Floor + 205) * step(K, 0.35);
+			float Frame = step(abs(Hit.x - (XL + XR) * 0.5 + 120 * (K - 0.5)), 35) * step(abs(Hit.y - (Floor + 150)), 25) * step(0.6, K);
+			Surface = lerp(Surface, float3(0.22, 0.13, 0.07), Door);
+			Surface = lerp(Surface, float3(0.12, 0.18, 0.2) * 1.4, Frame);
+		}
+	}
+
+	// A piece of furniture on the floor, on most: a bed, a table or a wardrobe, against the back wall.
+	float3 BoxNormal = 0;
+	float K2 = frac(Hash.y * 17.3 + Hash.x * 5.1);
+	float BW = 90 + 110 * frac(K2 * 9.1), BD = 45 + 60 * frac(K2 * 3.7), BH = K2 < 0.33 ? 55 : K2 < 0.66 ? 75 : 190;
+	float BX = lerp(XL + BW * 0.5 + 10, XR - BW * 0.5 - 10, frac(K2 * 6.3));
+	float3 BLo = float3(BX - BW * 0.5, Floor, Depth - BD), BHi = float3(BX + BW * 0.5, Floor + BH, Depth - 2);
+	float TB = WBoxEnter(O, D, BLo, BHi, BoxNormal);
+	if (TB > 0 && TB < T && K2 < 0.88)
+	{
+		T = TB;
+		Hit = O + D * T;
+		Normal = BoxNormal;
+		Surface = (K2 < 0.33 ? float3(0.30, 0.26, 0.32) : float3(0.22, 0.13, 0.07)) * (0.85 + 0.3 * WNoise(Hit.xy * 0.2));
+	}
+
+	// One lamp in the middle of the ceiling (or, on a few, a screen glowing in the dark).
+	bool bScreen = Tint.b > Tint.r;
+	float3 Lamp = float3((XL + XR) * 0.5 + 40 * (Hash.y - 0.5), Ceil - 22, Depth * 0.45);
+	if (bScreen) Lamp = float3(BX, Floor + BH * 0.6, Depth - BD - 30);
+	float3 ToLamp = Lamp - Hit;
+	float Dist = length(ToLamp);
+	float Facing = saturate(dot(Normal, ToLamp / Dist) * 0.7 + 0.3);
+	float Reach = bScreen ? 260.0 : 420.0 + 120.0 * Hash.x;
+	float Falloff = 1.0 / (1.0 + Dist * Dist / (Reach * Reach));
+	float Ambient = bScreen ? 0.015 : 0.10;
+	float3 Light = Tint.rgb * (Ambient + (bScreen ? 0.5 : 1.15) * Facing * Falloff);
+	float3 Colour = Surface * Light;
+	if (!bScreen) // the lamp itself, seen when the eye looks up at the ceiling
+	{
+		float3 Close = O + D * dot(Lamp - O, D);
+		float Glare = saturate(1.0 - length(Close - Lamp) / 26.0);
+		Colour += Tint.rgb * Glare * Glare * 1.4;
+	}
+
+	// The window's own dressing: a blind let half down (slats), or curtains drawn to the sides.
+	float C = Roll.y;
+	float Cover = 0, Fabric = 0;
+	float3 Cloth = lerp(float3(0.78, 0.66, 0.50), float3(0.55, 0.30, 0.28), frac(Hash.x * 4.1));
+	if (C < 0.22)
+	{
+		float Down = 0.18 + C * 2.2; // how much of the top the blind covers
+		Cover = smoothstep(1.0 - Down, 1.0 - Down + 0.01, UV.y);
+		float Slat = step(0.35, frac(UV.y * H / 3.5));
+		Fabric = Cover * lerp(0.35, 1.0, Slat);
+		Cloth = float3(0.80, 0.72, 0.58);
+	}
+	else if (C > 0.55)
+	{
+		float Side = 0.16 + (C - 0.55) * 0.9;
+		float Edge = abs(UV.x - 0.5) * 2.0;
+		Cover = smoothstep(1.0 - Side, 1.0 - Side + 0.02, Edge);
+		float Fold = 0.65 + 0.35 * sin(UV.x * W * 0.35);
+		Fabric = Cover * Fold;
+	}
+	// Backlit cloth is brighter than the wall it hangs in front of, and not see-through.
+	float3 CloudLight = Tint.rgb * (0.30 + 0.55 * saturate(1.0 - Falloff * 0.3));
+	Colour = lerp(Colour, Cloth * CloudLight * Fabric * 1.6, Cover);
+
+	return Colour * Tint.a * Gain;
+}

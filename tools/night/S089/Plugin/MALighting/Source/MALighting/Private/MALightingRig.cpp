@@ -1,0 +1,594 @@
+#include "MALightingRig.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureCube.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "InputCoreTypes.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "MALightingShots.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "ProceduralMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogMALighting, Log, All);
+
+namespace
+{
+	bool ParseTime(const FString& Word, EMATime& Out)
+	{
+		if (Word.Equals(TEXT("noon"), ESearchCase::IgnoreCase) || Word.Equals(TEXT("day"), ESearchCase::IgnoreCase))
+		{
+			Out = EMATime::Noon;
+		}
+		else if (Word.Equals(TEXT("sunrise"), ESearchCase::IgnoreCase))
+		{
+			Out = EMATime::Sunrise;
+		}
+		else if (Word.Equals(TEXT("night"), ESearchCase::IgnoreCase))
+		{
+			Out = EMATime::Night;
+		}
+		else
+		{
+			return false;
+		}
+		return true;
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs TimeCommand(
+		TEXT("MA.Time"), TEXT("MA.Time noon|sunrise|night [seconds]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			EMATime Time;
+			if (!World || Args.Num() < 1 || !ParseTime(Args[0], Time))
+			{
+				return;
+			}
+			for (TActorIterator<AMALightingRig> It(World); It; ++It)
+			{
+				It->SetTime(Time, Args.Num() > 1 ? FCString::Atof(*Args[1]) : 2.5f);
+			}
+		}));
+
+	/** Toward the sun, from the street data's elevation and azimuth (its axes are x, z, y here). */
+	FVector TowardSky(float Elevation, float Azimuth)
+	{
+		const float El = FMath::DegreesToRadians(Elevation), Az = FMath::DegreesToRadians(Azimuth);
+		return FVector(FMath::Sin(Az) * FMath::Cos(El), -FMath::Cos(Az) * FMath::Cos(El), FMath::Sin(El));
+	}
+
+	float Hash01(int32 Seed, int32 Salt)
+	{
+		return (HashCombine(GetTypeHash(Seed), GetTypeHash(Salt * 7919 + 17)) % 10007) / 10007.f;
+	}
+}
+
+AMALightingRig::AMALightingRig()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Movable);
+	SetRootComponent(Root);
+
+	auto Directional = [this, Root](const TCHAR* Name, int32 Index)
+	{
+		UDirectionalLightComponent* Light = CreateDefaultSubobject<UDirectionalLightComponent>(Name);
+		Light->SetupAttachment(Root);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->bAtmosphereSunLight = true;
+		Light->AtmosphereSunLightIndex = Index;
+		Light->LightSourceAngle = 0.54f;
+		Light->DynamicShadowDistanceMovableLight = 12000.f;
+		return Light;
+	};
+	Sun = Directional(TEXT("Sun"), 0);
+	Moon = Directional(TEXT("Moon"), 1);
+	Moon->LightColor = FColor(150, 175, 230);
+	Moon->ForwardShadingPriority = 0;
+	Sun->ForwardShadingPriority = 1;
+
+	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
+	Atmosphere->SetupAttachment(Root);
+
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
+	SkyLight->SetupAttachment(Root);
+	SkyLight->SetMobility(EComponentMobility::Movable);
+	SkyLight->bRealTimeCapture = true;
+	SkyLight->bLowerHemisphereIsBlack = false;
+
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog->SetupAttachment(Root);
+	Fog->bEnableVolumetricFog = true;
+	Fog->FogHeightFalloff = 0.05f;
+	Fog->VolumetricFogDistance = 6000.f;
+
+	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post"));
+	Post->SetupAttachment(Root);
+	Post->bUnbound = true;
+	Post->Priority = 1.f;
+
+	static ConstructorHelpers::FObjectFinder<UTextureCube> CubeMap(TEXT("/Engine/EngineResources/GrayLightTextureCube"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere"));
+	AmbientCube = CubeMap.Object;
+	Cylinder = CylinderMesh.Object;
+	Cube = CubeMesh.Object;
+	Sphere = SphereMesh.Object;
+
+	Now = From = Preset(EMATime::Noon);
+}
+
+FMASky AMALightingRig::Preset(EMATime T)
+{
+	switch (T)
+	{
+	case EMATime::Sunrise:
+		return { 9.f, 82.f, 3.2f, FLinearColor(1.f, 0.62f, 0.38f), 0.f, 1.5f, FLinearColor(0.10f, 0.08f, 0.09f),
+			0.022f, FLinearColor(0.09f, 0.055f, 0.05f), 0.45f, 2.2f, 0.05f, 0.35f, 0.10f, 0.9f };
+	case EMATime::Night:
+		return { -25.f, 285.f, 0.f, FLinearColor(1.f, 0.6f, 0.35f), 0.07f, 1.0f, FLinearColor(0.012f, 0.012f, 0.016f),
+			0.018f, FLinearColor(0.0035f, 0.0045f, 0.008f), 0.085f, 2.1f, 0.07f, 1.f, 0.30f, 0.55f };
+	default:
+		return { 46.f, 215.f, 6.f, FLinearColor(1.f, 0.945f, 0.86f), 0.f, 1.4f, FLinearColor(0.18f, 0.17f, 0.16f),
+			0.006f, FLinearColor(0.02f, 0.03f, 0.045f), 1.0f, 3.2f, 0.10f, 0.f, 0.f, 0.f };
+	}
+}
+
+FMASky AMALightingRig::Blend(const FMASky& A, const FMASky& B, float T)
+{
+	auto L = [T](float X, float Y) { return FMath::Lerp(X, Y, T); };
+	auto C = [T](const FLinearColor& X, const FLinearColor& Y) { return FMath::Lerp(X, Y, T); };
+	// Exposure is a ratio: blend it in stops.
+	return { L(A.SunElevation, B.SunElevation), L(A.SunAzimuth, B.SunAzimuth), L(A.SunLux, B.SunLux), C(A.SunColor, B.SunColor),
+		L(A.MoonLux, B.MoonLux), L(A.SkyIntensity, B.SkyIntensity), C(A.LowerHemisphere, B.LowerHemisphere),
+		L(A.FogDensity, B.FogDensity), C(A.FogColor, B.FogColor), FMath::Pow(2.f, L(FMath::Log2(A.Exposure), FMath::Log2(B.Exposure))),
+		L(A.IndoorStops, B.IndoorStops), L(A.IndoorAmbient, B.IndoorAmbient), L(A.Lamps, B.Lamps),
+		L(A.WindowsLit, B.WindowsLit), L(A.WindowGlow, B.WindowGlow) };
+}
+
+void AMALightingRig::RemoveLevelSky()
+{
+	// The grey street comes with its own sun, sky and exposure: this rig replaces them.
+	TArray<AActor*> Old;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		AActor* A = *It;
+		if (A != this && (A->IsA<ADirectionalLight>() || A->IsA<ASkyLight>() || A->IsA<APostProcessVolume>()
+			|| A->FindComponentByClass<USkyAtmosphereComponent>()))
+		{
+			Old.Add(A);
+		}
+	}
+	for (AActor* A : Old)
+	{
+		A->Destroy();
+	}
+	if (Old.Num())
+	{
+		Atmosphere->MarkRenderStateDirty();
+		SkyLight->MarkRenderStateDirty();
+		Sun->MarkRenderStateDirty();
+	}
+}
+
+void AMALightingRig::BeginPlay()
+{
+	Super::BeginPlay();
+	RemoveLevelSky();
+	const IConsoleVariable* Extended = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange"));
+	bLuminanceIsEV = Extended && Extended->GetInt() != 0;
+	BuildLamps();
+	BuildWindows();
+
+	EMATime Start = Time;
+	FString Word;
+	if (FParse::Value(FCommandLine::Get(), TEXT("MATime="), Word))
+	{
+		ParseTime(Word, Start);
+	}
+	SetTime(Start, 0.f);
+	UE_LOG(LogMALighting, Display, TEXT("MALIGHT %d lamps, %d windows (%d lit at this time), %d buildings, exposure in %s"),
+		LampSpots.Num(), Windows.Num(), CountLitWindows(), Buildings.Num(), bLuminanceIsEV ? TEXT("EV") : TEXT("luminance"));
+
+	const FString Shots = FPlatformMisc::GetEnvironmentVariable(TEXT("MA_SHOTS")); // reports only
+	if (!Shots.IsEmpty())
+	{
+		AMALightingShots* Runner = GetWorld()->SpawnActor<AMALightingShots>();
+		Runner->Rig = this;
+		Runner->Folder = Shots;
+	}
+}
+
+void AMALightingRig::BuildLamps()
+{
+	if (LampGlowMaterial)
+	{
+		LampMid = UMaterialInstanceDynamic::Create(LampGlowMaterial, this);
+		FlickerMid = UMaterialInstanceDynamic::Create(LampGlowMaterial, this);
+	}
+	auto Part = [this](const FTransform& Post_, UStaticMesh* Mesh, const FVector& At, const FVector& Size,
+		const FRotator& Turn, UMaterialInterface* Material, bool bSolid)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+		C->SetStaticMesh(Mesh);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(GetRootComponent());
+		C->SetWorldTransform(FTransform(Turn, At, Size / 100.f) * Post_); // the basic shapes are 100 cm
+		C->SetCollisionProfileName(bSolid ? TEXT("BlockAll") : TEXT("NoCollision"));
+		if (Material)
+		{
+			C->SetMaterial(0, Material);
+		}
+		C->RegisterComponent();
+		return C;
+	};
+	int32 Number = 0;
+	for (const FTransform& P : LampPosts)
+	{
+		Part(P, Cylinder, FVector(0, 0, 20), FVector(26, 26, 40), FRotator::ZeroRotator, PoleMaterial, true);
+		Part(P, Cylinder, FVector(0, 0, 200), FVector(11, 11, 400), FRotator::ZeroRotator, PoleMaterial, true);
+		Part(P, Cube, FVector(42, 0, 397), FVector(90, 6, 7), FRotator::ZeroRotator, PoleMaterial, false);
+		Part(P, Cube, FVector(88, 0, 396), FVector(46, 30, 14), FRotator::ZeroRotator, PoleMaterial, false);
+		UMaterialInstanceDynamic* Mid = Number == FlickerLamp ? FlickerMid : LampMid;
+		// The glowing glass under the hood casts no shadow: the light is inside it.
+		Part(P, Cube, FVector(88, 0, 386), FVector(36, 22, 7), FRotator::ZeroRotator, Mid, false)->SetCastShadow(false);
+
+		const FVector Bulb = P.TransformPosition(FVector(88, 0, 378));
+		USpotLightComponent* Spot = NewObject<USpotLightComponent>(this);
+		Spot->SetMobility(EComponentMobility::Movable);
+		Spot->SetupAttachment(GetRootComponent());
+		Spot->SetWorldLocationAndRotation(Bulb, FRotator(-90.f, P.Rotator().Yaw, 0.f));
+		Spot->IntensityUnits = ELightUnits::Candelas;
+		Spot->AttenuationRadius = 1500.f;
+		Spot->InnerConeAngle = 35.f;
+		Spot->OuterConeAngle = 78.f;
+		Spot->SourceRadius = 9.f;
+		Spot->LightColor = FColor(255, 196, 128);
+		Spot->VolumetricScatteringIntensity = 1.6f;
+		Spot->MaxDrawDistance = 9000.f;
+		Spot->MaxDistanceFadeRange = 1000.f;
+		Spot->RegisterComponent();
+		LampSpots.Add(Spot);
+
+		// What the hood's glass throws sideways: walls and the post itself catch a little.
+		UPointLightComponent* Halo = NewObject<UPointLightComponent>(this);
+		Halo->SetMobility(EComponentMobility::Movable);
+		Halo->SetupAttachment(GetRootComponent());
+		Halo->SetWorldLocation(Bulb - FVector(0, 0, 12));
+		Halo->IntensityUnits = ELightUnits::Candelas;
+		Halo->AttenuationRadius = 900.f;
+		Halo->LightColor = FColor(255, 196, 128);
+		Halo->CastShadows = false;
+		Halo->VolumetricScatteringIntensity = 0.5f;
+		Halo->MaxDrawDistance = 6000.f;
+		Halo->MaxDistanceFadeRange = 1000.f;
+		Halo->RegisterComponent();
+		LampHalos.Add(Halo);
+		++Number;
+	}
+}
+
+float AMALightingRig::WindowRoll(const FMAWindow& W) const
+{
+	return Hash01(W.Seed, 1);
+}
+
+void AMALightingRig::BuildWindows()
+{
+	if (!WindowMaterial || Windows.Num() == 0)
+	{
+		return;
+	}
+	WindowGlowMid = UMaterialInstanceDynamic::Create(WindowMaterial, this);
+	WindowMesh = NewObject<UProceduralMeshComponent>(this);
+	WindowMesh->SetMobility(EComponentMobility::Movable);
+	WindowMesh->SetupAttachment(GetRootComponent());
+	WindowMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	WindowMesh->SetCastShadow(false);
+	WindowMesh->bAffectDistanceFieldLighting = false;
+	WindowMesh->RegisterComponent();
+	WindowMesh->SetWorldTransform(FTransform::Identity);
+
+	const FLinearColor Colours[] = {
+		FLinearColor(1.00f, 0.60f, 0.26f), FLinearColor(1.00f, 0.72f, 0.42f), FLinearColor(1.00f, 0.52f, 0.20f),
+		FLinearColor(0.96f, 0.82f, 0.60f), FLinearColor(0.45f, 0.62f, 1.00f) /* a screen */ };
+
+	TArray<FVector> Verts, Normals;
+	TArray<int32> Tris;
+	TArray<FVector2D> UV0, UV1;
+	TArray<FLinearColor> Tints;
+	for (const FMAWindow& W : Windows)
+	{
+		const FVector Across = FVector::CrossProduct(FVector::UpVector, W.Out).GetSafeNormal();
+		float MinU = 1e9f, MaxU = -1e9f, MinV = 1e9f, MaxV = -1e9f;
+		for (const FVector& P : W.Tris)
+		{
+			const float U = FVector::DotProduct(P - W.Centre, Across), V = P.Z - W.Centre.Z;
+			MinU = FMath::Min(MinU, U); MaxU = FMath::Max(MaxU, U);
+			MinV = FMath::Min(MinV, V); MaxV = FMath::Max(MaxV, V);
+		}
+		const float Pick = Hash01(W.Seed, 2);
+		const FLinearColor Tint = Colours[Pick < 0.34f ? 0 : Pick < 0.60f ? 1 : Pick < 0.78f ? 2 : Pick < 0.94f ? 3 : 4];
+		const float Roll = WindowRoll(W), Strength = 0.45f + 0.75f * Hash01(W.Seed, 3), Curtain = Hash01(W.Seed, 4);
+		for (int32 i = 0; i + 2 < W.Tris.Num(); i += 3)
+		{
+			FVector A = W.Tris[i], B = W.Tris[i + 1], C = W.Tris[i + 2];
+			// Unreal's front face: (C - A) x (B - A) points out.
+			if (FVector::DotProduct(FVector::CrossProduct(C - A, B - A), W.Out) < 0)
+			{
+				Swap(B, C);
+			}
+			for (const FVector& P : { A, B, C })
+			{
+				Tris.Add(Verts.Num());
+				Verts.Add(P + W.Out * 0.4f);
+				Normals.Add(W.Out);
+				const float U = FVector::DotProduct(P - W.Centre, Across), V = P.Z - W.Centre.Z;
+				UV0.Add(FVector2D((U - MinU) / FMath::Max(MaxU - MinU, 1.f), (V - MinV) / FMath::Max(MaxV - MinV, 1.f)));
+				UV1.Add(FVector2D(Roll, Curtain));
+				Tints.Add(FLinearColor(Tint.R, Tint.G, Tint.B, Strength / 1.2f));
+			}
+		}
+	}
+	const TArray<FVector2D> None;
+	WindowMesh->CreateMeshSection_LinearColor(0, Verts, Tris, Normals, UV0, UV1, None, None, Tints,
+		TArray<FProcMeshTangent>(), false, false);
+	WindowMesh->SetMaterial(0, WindowGlowMid);
+
+	for (int32 i = 0; i < RoomLightCount; ++i)
+	{
+		UPointLightComponent* Room = NewObject<UPointLightComponent>(this);
+		Room->SetMobility(EComponentMobility::Movable);
+		Room->SetupAttachment(GetRootComponent());
+		Room->IntensityUnits = ELightUnits::Candelas;
+		Room->AttenuationRadius = 650.f;
+		Room->SourceRadius = 20.f;
+		Room->VolumetricScatteringIntensity = 0.f;
+		Room->RegisterComponent();
+		Room->SetVisibility(false);
+		Rooms.Add(Room);
+	}
+
+	Fill = NewObject<UPointLightComponent>(this);
+	Fill->SetMobility(EComponentMobility::Movable);
+	Fill->SetupAttachment(GetRootComponent());
+	Fill->IntensityUnits = ELightUnits::Candelas;
+	Fill->AttenuationRadius = 900.f;
+	Fill->SourceRadius = 30.f;
+	Fill->SetCastShadows(false);
+	Fill->VolumetricScatteringIntensity = 0.f;
+	Fill->SetLightColor(FLinearColor(0.55f, 0.66f, 1.f));
+	Fill->RegisterComponent();
+	Fill->SetVisibility(false);
+}
+
+int32 AMALightingRig::CountLitWindows() const
+{
+	int32 N = 0;
+	for (const FMAWindow& W : Windows)
+	{
+		N += WindowRoll(W) < Now.WindowsLit ? 1 : 0;
+	}
+	return N;
+}
+
+/** The rooms behind the lit windows nearest the eye get a real light, so they are lit from inside. */
+void AMALightingRig::TickRooms(const FVector& Eye)
+{
+	if (Rooms.Num() == 0)
+	{
+		return;
+	}
+	TArray<TPair<float, int32>> Near;
+	if (Now.WindowGlow > 0.01f)
+	{
+		for (int32 i = 0; i < Windows.Num(); ++i)
+		{
+			const float D = FVector::DistSquared(Windows[i].Centre, Eye);
+			if (WindowRoll(Windows[i]) < Now.WindowsLit && D < FMath::Square(3000.f))
+			{
+				Near.Emplace(D, i);
+			}
+		}
+		Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
+	}
+	for (int32 i = 0; i < Rooms.Num(); ++i)
+	{
+		const bool bOn = i < Near.Num();
+		Rooms[i]->SetVisibility(bOn);
+		if (bOn)
+		{
+			const FMAWindow& W = Windows[Near[i].Value];
+			const float Pick = Hash01(W.Seed, 2);
+			Rooms[i]->SetWorldLocation(W.Centre - W.Out * 140.f + FVector(0, 0, 40));
+			Rooms[i]->SetLightColor(Pick < 0.94f ? FLinearColor(1.f, 0.62f, 0.32f) : FLinearColor(0.45f, 0.62f, 1.f));
+			Rooms[i]->SetIntensity(RoomCandelas * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)));
+		}
+	}
+}
+
+void AMALightingRig::TickLamps()
+{
+	const float T = GetWorld()->GetTimeSeconds();
+	// One lamp on failing power: mostly on, with a buzz of dips now and then.
+	float Flicker = 1.f;
+	if (Hash01(FMath::FloorToInt(T * 0.6f), 11) < 0.22f)
+	{
+		Flicker = Hash01(FMath::FloorToInt(T * 11.f), 12) < 0.5f ? 0.12f : 0.85f;
+	}
+	for (int32 i = 0; i < LampSpots.Num(); ++i)
+	{
+		const float K = Now.Lamps * (i == FlickerLamp ? Flicker : 1.f);
+		LampSpots[i]->SetIntensity(LampCandelas * K);
+		LampSpots[i]->SetVisibility(K > 0.001f);
+		LampHalos[i]->SetIntensity(LampCandelas * 0.12f * K);
+		LampHalos[i]->SetVisibility(K > 0.001f);
+	}
+	if (LampMid)
+	{
+		LampMid->SetScalarParameterValue(TEXT("Glow"), Now.Lamps);
+		FlickerMid->SetScalarParameterValue(TEXT("Glow"), Now.Lamps * Flicker);
+	}
+}
+
+void AMALightingRig::Apply(const FMASky& S)
+{
+	const FVector ToSun = TowardSky(S.SunElevation, S.SunAzimuth);
+	Sun->SetWorldRotation((-ToSun).Rotation());
+	Sun->SetIntensity(S.SunLux);
+	Sun->SetLightColor(S.SunColor);
+	Sun->SetVisibility(S.SunLux > 0.005f);
+	Moon->SetWorldRotation((-TowardSky(38.f, 135.f)).Rotation());
+	Moon->SetIntensity(S.MoonLux);
+	Moon->SetVisibility(S.MoonLux > 0.001f);
+
+	SkyLight->SetIntensity(S.SkyIntensity);
+	SkyLight->SetLowerHemisphereColor(S.LowerHemisphere);
+	Fog->SetFogDensity(S.FogDensity);
+	Fog->SetFogInscatteringColor(S.FogColor);
+
+	FPostProcessSettings& P = Post->Settings;
+	const float Open = FMath::Pow(2.f, -S.IndoorStops * Indoors);
+	auto Units = [this](float Luminance) { return bLuminanceIsEV ? FMath::Log2(Luminance / 1.2f) : Luminance; };
+	P.bOverride_AutoExposureMethod = true;
+	P.AutoExposureMethod = AEM_Histogram;
+	P.bOverride_AutoExposureMinBrightness = true;
+	P.bOverride_AutoExposureMaxBrightness = true;
+	// Outdoors the eye holds still; indoors it may open up, as far as the room is dark.
+	P.AutoExposureMinBrightness = Units(S.Exposure * Open);
+	P.AutoExposureMaxBrightness = Units(S.Exposure * FMath::Pow(2.f, -0.35f * S.IndoorStops * Indoors));
+	P.bOverride_AutoExposureSpeedUp = true;
+	P.bOverride_AutoExposureSpeedDown = true;
+	P.AutoExposureSpeedUp = 2.5f;
+	P.AutoExposureSpeedDown = 1.2f;
+	P.bOverride_AutoExposureBias = true;
+	P.AutoExposureBias = 0.f;
+	P.bOverride_AmbientCubemapIntensity = true;
+	P.bOverride_AmbientCubemapTint = true;
+	P.AmbientCubemapIntensity = S.IndoorAmbient * Indoors;
+	P.AmbientCubemapTint = FLinearColor(0.82f, 0.88f, 1.f);
+	P.AmbientCubemap = AmbientCube;
+	P.bOverride_BloomIntensity = true;
+	P.BloomIntensity = 0.5f;
+	P.bOverride_BloomThreshold = true;
+	P.BloomThreshold = 0.5f;
+	P.bOverride_VignetteIntensity = true;
+	P.VignetteIntensity = 0.3f;
+	P.bOverride_LumenSceneLightingQuality = true;
+	P.LumenSceneLightingQuality = 1.f;
+	P.bOverride_LumenFinalGatherLightingUpdateSpeed = true;
+	P.LumenFinalGatherLightingUpdateSpeed = 2.f;
+
+	if (WindowGlowMid)
+	{
+		WindowGlowMid->SetScalarParameterValue(TEXT("LitShare"), S.WindowsLit);
+		WindowGlowMid->SetScalarParameterValue(TEXT("Glow"), S.WindowGlow);
+		WindowMesh->SetVisibility(S.WindowGlow > 0.01f);
+	}
+}
+
+float AMALightingRig::GetNightAmount() const
+{
+	return Now.Lamps;
+}
+
+void AMALightingRig::SetTime(EMATime NewTime, float Seconds)
+{
+	Time = NewTime;
+	From = Now;
+	BlendSeconds = Seconds;
+	Alpha = Seconds > 0.f ? 0.f : 1.f;
+	if (Alpha >= 1.f)
+	{
+		Now = Preset(Time);
+		Apply(Now);
+		TickLamps();
+		RoomClock = 0.f;
+	}
+	OnTimeChanged.Broadcast(Time, Preset(Time).Lamps);
+}
+
+void AMALightingRig::ToggleNight()
+{
+	SetTime(Time == EMATime::Night ? EMATime::Noon : EMATime::Night);
+}
+
+bool AMALightingRig::IsIndoors(const FVector& At) const
+{
+	for (const FMABuilding& B : Buildings)
+	{
+		if (At.Z < B.Bottom || At.Z > B.Top)
+		{
+			continue;
+		}
+		bool bIn = false;
+		for (int32 i = 0, j = B.Footprint.Num() - 1; i < B.Footprint.Num(); j = i++)
+		{
+			const FVector2D& A = B.Footprint[i];
+			const FVector2D& C = B.Footprint[j];
+			if ((A.Y > At.Y) != (C.Y > At.Y) && At.X < (C.X - A.X) * (At.Y - A.Y) / (C.Y - A.Y) + A.X)
+			{
+				bIn = !bIn;
+			}
+		}
+		if (bIn)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void AMALightingRig::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Player && Player->WasInputKeyJustPressed(EKeys::N))
+	{
+		ToggleNight();
+	}
+	if (Alpha < 1.f)
+	{
+		Alpha = FMath::Min(1.f, Alpha + DeltaSeconds / BlendSeconds);
+		Now = Blend(From, Preset(Time), FMath::SmoothStep(0.f, 1.f, Alpha));
+		RoomClock = 0.f;
+	}
+	FVector Eye = FVector::ZeroVector;
+	FRotator Look;
+	if (Player)
+	{
+		Player->GetPlayerViewPoint(Eye, Look);
+	}
+	Indoors = FMath::FInterpConstantTo(Indoors, IsIndoors(Eye) ? 1.f : 0.f, DeltaSeconds, 1.6f);
+	Apply(Now);
+	TickLamps();
+	if (Fill)
+	{
+		const float Strength = FillCandelas * Indoors * Now.Lamps; // indoors, at night (and a little at sunrise)
+		Fill->SetVisibility(Strength > 0.01f);
+		Fill->SetIntensity(Strength);
+		Fill->SetWorldLocation(Eye);
+	}
+	RoomClock -= DeltaSeconds;
+	if (RoomClock <= 0.f)
+	{
+		RoomClock = 0.25f;
+		TickRooms(Eye);
+	}
+}

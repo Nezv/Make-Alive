@@ -1,0 +1,4 @@
+Plugin/Binaries/
+Plugin/Intermediate/
+Plugin/Content/
+__pycache__/

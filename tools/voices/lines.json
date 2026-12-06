@@ -1,0 +1,12 @@
+{
+  "voices": {
+    "woman": "A woman around thirty, low warm voice, plain American English, tired but steady.",
+    "man": "A man in his fifties, deep rough voice, American English, speaks slowly.",
+    "kid": "A young man of nineteen, light quick voice, American English, nervous energy."
+  },
+  "lines": {
+    "hi": ["Hey. Didn't think I'd see another living face today.", "Said quietly, relieved and a little wary."],
+    "follow": ["Alright, I'm with you. Lead the way.", "Said firmly and calmly."],
+    "warning": ["Behind you! They're coming up the street, move!", "Shouted in urgent alarm."]
+  }
+}

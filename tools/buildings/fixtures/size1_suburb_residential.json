@@ -1,0 +1,8 @@
+{
+  "id": "fx_small", "seed": 101, "use": "residential", "size": 1, "sector": "suburb",
+  "lot": { "w": 12.0, "d": 16.0 }, "placement": { "x": 0.0, "y": 0.0, "rot": 0.0 },
+  "footprint": [[2.0, 3.0], [10.0, 3.0], [10.0, 13.0], [2.0, 13.0]], "street_edges": [0],
+  "floors": 2, "ground_h": 3.0, "floor_h": 2.9, "wall_t": 0.3,
+  "roof": { "kind": "hip", "parapet_h": 0.0 },
+  "core": { "x": 7.2, "y": 8.0, "w": 2.4, "d": 4.6 }, "style": {}
+}

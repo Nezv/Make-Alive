@@ -1,0 +1,128 @@
+{
+ "name": "skirt",
+ "fabric": "twill",
+ "doc": "A-line skirt, four gores (front and back, mirrored), side seams. The kick pleat is wave two.",
+ "vars": {
+  "z_top": "waist - 0.02",
+  "z_hem": "crotch - 0.17",
+  "hw_top": "(waist_girth + 0.035) / 4",
+  "hw_hip": "(hip_girth + 0.05) / 4",
+  "hw_hem": "(hip_girth + 0.34) / 4"
+ },
+ "panels": {
+  "front": {
+   "wrap": {
+    "type": "trunk",
+    "face": "front"
+   },
+   "mirror": true,
+   "edges": [
+    {
+     "name": "waist",
+     "pts": [
+      [
+       0,
+       "z_top"
+      ],
+      [
+       "hw_top",
+       "z_top"
+      ]
+     ]
+    },
+    {
+     "name": "side",
+     "pts": [
+      [
+       "hw_top",
+       "z_top"
+      ],
+      [
+       "hw_hip",
+       "hip"
+      ],
+      [
+       "hw_hem",
+       "z_hem"
+      ]
+     ]
+    },
+    {
+     "name": "hem",
+     "pts": [
+      [
+       "hw_hem",
+       "z_hem"
+      ],
+      [
+       0,
+       "z_hem"
+      ]
+     ]
+    }
+   ]
+  },
+  "back": {
+   "wrap": {
+    "type": "trunk",
+    "face": "back"
+   },
+   "mirror": true,
+   "edges": [
+    {
+     "name": "waist",
+     "pts": [
+      [
+       0,
+       "z_top"
+      ],
+      [
+       "hw_top",
+       "z_top"
+      ]
+     ]
+    },
+    {
+     "name": "side",
+     "pts": [
+      [
+       "hw_top",
+       "z_top"
+      ],
+      [
+       "hw_hip * 1.03",
+       "hip"
+      ],
+      [
+       "hw_hem",
+       "z_hem"
+      ]
+     ]
+    },
+    {
+     "name": "hem",
+     "pts": [
+      [
+       "hw_hem",
+       "z_hem"
+      ],
+      [
+       0,
+       "z_hem"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "seams": [
+  [
+   "front.side.R",
+   "back.side.R"
+  ],
+  [
+   "front.side.L",
+   "back.side.L"
+  ]
+ ]
+}

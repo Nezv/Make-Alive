@@ -1,0 +1,127 @@
+{
+ "open_street": {
+  "source": [
+   0.0,
+   -4000.0,
+   170.0
+  ],
+  "ear": [
+   77.6,
+   -4289.8,
+   170.0
+  ],
+  "rt60": 0.732,
+  "seconds": 0.758,
+  "scale": 1.0,
+  "wet_db": -12.42,
+  "mirrors": 5,
+  "probe": {
+   "roofed": 0.0,
+   "sky": 0.833,
+   "near_median": 14.849,
+   "near_quarter": 9.713,
+   "slanted": 0.0,
+   "floor_z": -0.02
+  }
+ },
+ "between_buildings": {
+  "source": [
+   2876.3,
+   -8507.1,
+   180.0
+  ],
+  "ear": [
+   2576.3,
+   -8507.1,
+   180.0
+  ],
+  "rt60": 0.352,
+  "seconds": 0.578,
+  "scale": 1.0,
+  "wet_db": -6.76,
+  "mirrors": 3,
+  "probe": {
+   "roofed": 0.208,
+   "sky": 0.708,
+   "near_median": 2.211,
+   "near_quarter": 1.311,
+   "slanted": 0.0,
+   "floor_z": -0.02
+  }
+ },
+ "room": {
+  "source": [
+   1551.8,
+   -6173.7,
+   607.0
+  ],
+  "ear": [
+   1851.8,
+   -6173.7,
+   607.0
+  ],
+  "rt60": 0.365,
+  "seconds": 0.568,
+  "scale": 1.0,
+  "wet_db": -3.27,
+  "mirrors": 3,
+  "probe": {
+   "roofed": 1.0,
+   "sky": 0.0,
+   "near_median": 3.827,
+   "near_quarter": 3.005,
+   "slanted": 0.0,
+   "floor_z": 4.47
+  }
+ },
+ "stairwell": {
+  "source": [
+   -1969.5,
+   225.5,
+   575.0
+  ],
+  "ear": [
+   -1669.5,
+   225.5,
+   575.0
+  ],
+  "rt60": 0.7,
+  "seconds": 0.85,
+  "scale": 1.0,
+  "wet_db": -2.6,
+  "mirrors": 3,
+  "probe": {
+   "roofed": 1.0,
+   "sky": 0.0,
+   "near_median": 1.938,
+   "near_quarter": 1.616,
+   "slanted": 0.312,
+   "floor_z": 0.42
+  }
+ },
+ "roof": {
+  "source": [
+   -1238.6,
+   -2957.5,
+   1859.0
+  ],
+  "ear": [
+   -938.6,
+   -2957.5,
+   1859.0
+  ],
+  "rt60": 0.169,
+  "seconds": 0.591,
+  "scale": 1.0,
+  "wet_db": -12.73,
+  "mirrors": 1,
+  "probe": {
+   "roofed": 0.0,
+   "sky": 1.0,
+   "near_median": 40.0,
+   "near_quarter": 27.417,
+   "slanted": 0.0,
+   "floor_z": 16.79
+  }
+ }
+}

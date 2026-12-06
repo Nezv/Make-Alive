@@ -1,0 +1,354 @@
+// Make Alive (F006): what the buildings are made of. Included by the custom node of M_MABuilding.
+// Everything is drawn from the world position (the building meshes have no UVs): patterns in metres on the plane of
+// the face, bumps as a world-space normal. One function for plaster, brick, stone, concrete, wood, painted and bare
+// metal, roof tiles, sheet metal and tar.
+#pragma once
+
+float MAHash(float2 P)
+{
+	float3 Q = frac(float3(P.xyx) * 0.1031);
+	Q += dot(Q, Q.yzx + 33.33);
+	return frac((Q.x + Q.y) * Q.z);
+}
+
+float2 MAHash2(float2 P)
+{
+	float3 Q = frac(float3(P.xyx) * float3(0.1031, 0.1030, 0.0973));
+	Q += dot(Q, Q.yzx + 33.33);
+	return frac((Q.xx + Q.yz) * Q.zy);
+}
+
+float MANoise(float2 P)
+{
+	float2 I = floor(P), F = frac(P);
+	float2 U = F * F * (3 - 2 * F);
+	return lerp(lerp(MAHash(I), MAHash(I + float2(1, 0)), U.x), lerp(MAHash(I + float2(0, 1)), MAHash(I + 1), U.x), U.y);
+}
+
+float MAFbm(float2 P)
+{
+	float Sum = 0, Amp = 0.5;
+	for (int i = 0; i < 4; ++i)
+	{
+		Sum += Amp * MANoise(P);
+		P = P * 2.03 + 11.7;
+		Amp *= 0.5;
+	}
+	return Sum;
+}
+
+// What one pattern gives at a point of the face: the surface height (0..1, in the pattern's own units), the
+// colour of the stuff there, and its roughness. Joint is 1 in mortar, seams, gaps.
+void MAPattern(int Pattern, int Variant, float2 P, float3 C1, float3 C2, float Age, float Seed,
+	out float H, out float3 Albedo, out float Rough, out float Joint)
+{
+	H = 0.5;
+	Albedo = C1;
+	Rough = 0.85;
+	Joint = 0;
+	float2 Q = P + Seed * 3.7;
+
+	if (Pattern == 0) // plaster: render with a grain, paint that wears through to the render under it
+	{
+		float Fine = MANoise(Q * 38.0), Mid = MAFbm(Q * 2.2), Coarse = MAFbm(Q * 0.45);
+		H = Variant == 1 ? Fine * 0.6 + Mid * 0.4 : Variant == 2 ? Mid * 0.25 + Fine * 0.1 : Fine * 0.3 + Mid * 0.3;
+		float Worn = smoothstep(0.55 - 0.25 * Age, 0.95, Coarse * 1.4 + Mid * 0.3) * Age;
+		if (Variant == 2)
+		{
+			Albedo = lerp(C1, C2, saturate(Worn * 1.4));
+		}
+		else
+		{
+			Albedo = lerp(C1, C2, saturate(Worn * 0.55));
+		}
+		Albedo *= 0.92 + 0.16 * Mid;
+		Rough = Variant == 2 ? 0.72 : 0.92;
+	}
+	else if (Pattern == 1) // brick: courses 7.5 cm, stretchers 21.5 cm, headers 10.2 cm, joints 1 cm
+	{
+		const float RowH = 0.075, Stretch = 0.225, Head = 0.112;
+		float Row = floor(P.y / RowH);
+		float FV = P.y - Row * RowH;
+		float Odd = fmod(abs(Row), 2.0);
+		float X, Width, Id;
+		if (Variant == 0)
+		{
+			X = P.x + Odd * Stretch * 0.5;
+			Id = floor(X / Stretch);
+			X -= Id * Stretch;
+			Width = Stretch;
+		}
+		else if (Variant == 1) // Flemish: a stretcher and a header in turn
+		{
+			const float Period = Stretch + Head;
+			X = P.x + Odd * Period * 0.5;
+			Id = floor(X / Period);
+			X -= Id * Period;
+			if (X < Stretch) { Width = Stretch; }
+			else { X -= Stretch; Width = Head; Id += 0.5; }
+		}
+		else // English: a course of stretchers, a course of headers
+		{
+			if (Odd < 0.5)
+			{
+				Id = floor(P.x / Stretch);
+				X = P.x - Id * Stretch;
+				Width = Stretch;
+			}
+			else
+			{
+				X = P.x + Head * 0.5;
+				Id = floor(X / Head);
+				X -= Id * Head;
+				Width = Head;
+			}
+		}
+		float Edge = min(min(X, Width - X), min(FV, RowH - FV));
+		float Brick = smoothstep(0.004, 0.0105, Edge);
+		float R1 = MAHash(float2(Id, Row)), R2 = MAHash(float2(Id + 31.0, Row + 7.0));
+		float3 Tint = C1 * (0.74 + 0.5 * R1);
+		Tint = lerp(Tint, Tint * float3(0.62, 0.56, 0.58), step(0.93, R2) * 0.8); // a few burnt ones
+		Tint = lerp(Tint, Tint * float3(1.12, 1.04, 0.95), step(R2, 0.08));
+		float Dirt = MAFbm(Q * 1.6);
+		Albedo = lerp(C2 * (0.8 + 0.3 * Dirt), Tint * (0.9 + 0.2 * MANoise(Q * 60.0)), Brick);
+		H = Brick * (0.82 + 0.18 * MANoise(Q * 70.0));
+		Joint = 1 - Brick;
+		Rough = lerp(0.95, 0.86, Brick);
+	}
+	else if (Pattern == 2) // ashlar: courses of dressed stone
+	{
+		const float Course = 0.52;
+		float Row = floor(P.y / Course);
+		float FV = P.y - Row * Course;
+		float Width = 0.8 + 0.5 * MAHash(float2(Row, 3.0));
+		float X = P.x + MAHash(float2(Row, 9.0)) * 3.0;
+		float Id = floor(X / Width);
+		float FX = X - Id * Width;
+		float Edge = min(min(FX, Width - FX), min(FV, Course - FV));
+		float Block = smoothstep(0.003, 0.012, Edge);
+		float R1 = MAHash(float2(Id, Row + 40.0));
+		float3 Tint = C1 * (0.84 + 0.3 * R1) * (0.94 + 0.12 * MAFbm(Q * 5.0));
+		Albedo = lerp(C2, Tint, Block);
+		H = Block * (0.7 + 0.3 * MAFbm(Q * 14.0));
+		Joint = 1 - Block;
+		Rough = 0.82;
+	}
+	else if (Pattern == 3) // rubble: irregular stones, cell by cell
+	{
+		float2 Cell = Q * 3.0;
+		float2 Base = floor(Cell);
+		float Best = 9, Second = 9, Id = 0;
+		for (int j = -1; j <= 1; ++j)
+		{
+			for (int i = -1; i <= 1; ++i)
+			{
+				float2 Corner = Base + float2(i, j);
+				float2 At = Corner + MAHash2(Corner) * 0.8 + 0.1;
+				float D = length(Cell - At);
+				if (D < Best) { Second = Best; Best = D; Id = MAHash(Corner); }
+				else if (D < Second) { Second = D; }
+			}
+		}
+		float Edge = Second - Best;
+		float Stone = smoothstep(0.02, 0.11, Edge);
+		float3 Tint = C1 * (0.7 + 0.55 * Id) * (0.95 + 0.1 * MANoise(Q * 25.0));
+		Albedo = lerp(C2 * 0.8, Tint, Stone);
+		H = Stone * (0.55 + 0.45 * saturate(Edge * 2.0));
+		Joint = 1 - Stone;
+		Rough = 0.9;
+	}
+	else if (Pattern == 4) // concrete: panel joints, or board marks, and stains
+	{
+		float Stain = MAFbm(Q * float2(1.3, 0.35) + 4.0);
+		float Pit = MANoise(Q * 55.0);
+		H = Pit * 0.5 + 0.25;
+		Albedo = C1 * (0.86 + 0.28 * Stain) * (0.97 + 0.06 * Pit);
+		if (Variant == 1)
+		{
+			float Board = frac(P.y / 0.15);
+			float Gap = 1.0 - smoothstep(0.0, 0.02, min(Board, 1.0 - Board));
+			float Grain = MANoise(float2(P.x * 3.0, floor(P.y / 0.15) * 7.0 + P.x * 0.7) * 6.0);
+			Albedo *= 0.9 + 0.2 * Grain;
+			Albedo = lerp(Albedo, C2, Gap * 0.6);
+			Joint = Gap;
+			H = lerp(H, 0.0, Gap);
+		}
+		else
+		{
+			float2 Panel = float2(1.5, 2.4);
+			float2 F = frac(P / Panel) * Panel;
+			float Edge = min(min(F.x, Panel.x - F.x), min(F.y, Panel.y - F.y));
+			float Gap = 1.0 - smoothstep(0.004, 0.016, Edge);
+			Albedo = lerp(Albedo, C2, Gap * 0.8);
+			Joint = Gap;
+			H = lerp(H, 0.0, Gap);
+		}
+		Rough = 0.88;
+	}
+	else if (Pattern == 5) // wood: planks (0, 1) or lap siding (2)
+	{
+		if (Variant == 2)
+		{
+			const float Lap = 0.18;
+			float Row = floor(P.y / Lap);
+			float F = frac(P.y / Lap);
+			H = F; // each board slopes out and stops at a shadow line
+			float Shadow = 1.0 - smoothstep(0.0, 0.1, F);
+			float Grain = MANoise(float2(P.x * 1.4 + Row * 5.0, P.y * 90.0));
+			Albedo = C1 * (0.9 + 0.18 * MAHash(float2(Row, 1.0))) * (0.95 + 0.1 * Grain);
+			Albedo = lerp(Albedo, C2 * 0.6, Shadow * 0.5);
+			Joint = Shadow;
+			Rough = 0.7;
+		}
+		else
+		{
+			const float Plank = 0.14;
+			float Id = floor(P.x / Plank);
+			float F = P.x - Id * Plank;
+			float Gap = 1.0 - smoothstep(0.0015, 0.006, min(F, Plank - F));
+			float Grain = MAFbm(float2(P.x * 40.0 + Id * 9.0, P.y * 1.6 + Id * 3.0));
+			float3 Wood = lerp(C2, C2 * 0.7, Grain) * (0.85 + 0.3 * MAHash(float2(Id, 5.0)));
+			float Worn = smoothstep(0.62 - 0.3 * Age, 0.9, MAFbm(Q * 3.0 + 5.0)) * (Variant == 1 ? Age : 1.0);
+			Albedo = Variant == 1 ? lerp(C1 * (0.94 + 0.1 * Grain), Wood, saturate(Worn * 1.5)) : Wood;
+			Albedo = lerp(Albedo, Albedo * 0.35, Gap);
+			H = 1 - Gap;
+			Joint = Gap;
+			Rough = Variant == 1 ? 0.55 : 0.78;
+		}
+	}
+	else if (Pattern == 6) // metal: painted (chips and rust) or bare (brushed)
+	{
+		float Streak = MANoise(float2(P.x * 90.0, P.y * 2.0));
+		float Chip = smoothstep(0.7 - 0.2 * Age, 0.85, MAFbm(Q * 9.0)) * saturate(Age + 0.15);
+		if (Variant == 1)
+		{
+			Albedo = C1 * (0.85 + 0.3 * Streak);
+			Rough = 0.28 + 0.2 * Streak;
+		}
+		else
+		{
+			Albedo = lerp(C1 * (0.95 + 0.1 * Streak), C2, Chip);
+			Rough = lerp(0.5, 0.7, Chip);
+		}
+		H = 0.4 + 0.2 * Streak;
+	}
+	else if (Pattern == 7) // roof tiles: clay (0) or slate (1), in staggered rows
+	{
+		float RowH = Variant == 0 ? 0.3 : 0.26, W = Variant == 0 ? 0.2 : 0.34;
+		float Row = floor(P.y / RowH);
+		float FV = P.y / RowH - Row;
+		float X = P.x / W + (fmod(abs(Row), 2.0) < 0.5 ? 0 : 0.5);
+		float Id = floor(X);
+		float FX = X - Id;
+		float R1 = MAHash(float2(Id, Row));
+		float Gap = 1.0 - smoothstep(0.0, 0.03, min(FX, 1.0 - FX));
+		float Lip = smoothstep(0.0, 0.18, FV); // the lower edge of a tile stands proud
+		float Round = Variant == 0 ? 0.5 + 0.5 * cos(FX * 6.2832) : 1.0;
+		H = lerp(0.2, 1.0, Lip) * (0.7 + 0.3 * Round) * (1.0 - 0.7 * Gap);
+		float3 Tint = C1 * (0.72 + 0.5 * R1) * (0.9 + 0.2 * MAFbm(Q * 8.0));
+		Albedo = lerp(Tint, Tint * 0.45, Gap * 0.8 + (1.0 - Lip) * 0.3);
+		Joint = Gap;
+		Rough = Variant == 0 ? 0.8 : 0.55;
+	}
+	else if (Pattern == 8) // sheet metal: corrugated (0), standing seam (1)
+	{
+		if (Variant == 0)
+		{
+			H = 0.5 + 0.5 * sin(P.x * 6.2832 / 0.076);
+		}
+		else
+		{
+			float F = frac(P.x / 0.46);
+			H = 1.0 - smoothstep(0.0, 0.035, min(F, 1.0 - F) * 0.46 * 4.0);
+		}
+		float Rust = smoothstep(0.5, 0.9, MAFbm(Q * 3.5)) * Age;
+		float Streak = MANoise(float2(P.x * 30.0, P.y * 0.8));
+		Albedo = lerp(C1 * (0.88 + 0.24 * Streak), float3(0.22, 0.1, 0.05), saturate(Rust * 1.2));
+		Rough = lerp(0.42, 0.8, Rust);
+	}
+	else if (Pattern == 9) // tar and gravel: roofs
+	{
+		float Grit = MANoise(Q * 95.0), Patch = MAFbm(Q * 1.2);
+		H = Grit;
+		Albedo = C1 * (0.7 + 0.5 * Grit) * (0.85 + 0.3 * Patch);
+		Rough = 0.93;
+	}
+	else // plain: the rooms' own walls and floors
+	{
+		float Mid = MAFbm(Q * 1.5);
+		Albedo = C1 * (0.93 + 0.14 * Mid);
+		H = 0.5;
+		Rough = 0.85;
+	}
+}
+
+// The face's own axes: u runs along a wall, v up it; on a roof or a floor it is x and y.
+void MAAxes(float3 N, out float3 TU, out float3 TV)
+{
+	float Flat = abs(N.z);
+	if (Flat > 0.72)
+	{
+		TU = float3(1, 0, 0);
+		TV = float3(0, 1, 0);
+	}
+	else
+	{
+		float2 Along = normalize(float2(-N.y, N.x) + float2(1e-5, 0));
+		TU = float3(Along, 0);
+		TV = float3(0, 0, 1);
+	}
+}
+
+// P in centimetres (the world), N the face's normal (world). Returns the albedo; NormalOut is world-space.
+float3 MABuildingSurface(float3 P, float3 N, int Pattern, int Variant, float3 C1, float3 C2, float Age, float Scale,
+	float Relief, float Seed, float GroundZ, out float RoughOut, out float3 NormalOut, out float AoOut)
+{
+	N = normalize(N);
+	float3 TU, TV;
+	MAAxes(N, TU, TV);
+	float3 M = P * 0.01; // metres
+	float2 UV;
+	if (abs(N.z) > 0.72)
+	{
+		UV = M.xy;
+	}
+	else
+	{
+		UV = float2(dot(M.xy, TU.xy), M.z);
+	}
+	UV *= Scale;
+
+	// How big a pixel is on the wall, in metres: far away the fine pattern turns into its average.
+	float Pixel = 0.01;
+#if PIXELSHADER
+	Pixel = max(length(ddx(M)), length(ddy(M))) * Scale;
+#endif
+	float Detail = 1.0 - smoothstep(0.012, 0.05, Pixel);
+	float Bump = 1.0 - smoothstep(0.02, 0.09, Pixel);
+
+	float H0, H1, H2, Rough, Joint;
+	float3 A0, A1, A2;
+	float E = 0.004;
+	MAPattern(Pattern, Variant, UV, C1, C2, Age, Seed, H0, A0, Rough, Joint);
+	MAPattern(Pattern, Variant, UV + float2(E, 0), C1, C2, Age, Seed, H1, A1, Rough, Joint);
+	MAPattern(Pattern, Variant, UV + float2(0, E), C1, C2, Age, Seed, H2, A2, Rough, Joint);
+
+	float2 Grad = float2(H1 - H0, H2 - H0) / E; // per metre of the pattern
+	float Depth = 0.0042 * Relief * Bump; // metres of relief the pattern stands for
+	float3 Slope = (Grad.x * TU + Grad.y * TV) * Depth / Scale;
+	NormalOut = normalize(N - Slope);
+
+	// Soot and rain: darker toward the street, dark streaks running down from sills and ledges.
+	float Height = (P.z - GroundZ) * 0.01;
+	float Splash = (1.0 - smoothstep(0.1, 1.6, Height)) * (0.25 + 0.4 * MANoise(UV * 6.0 + 3.0));
+	float Streak = smoothstep(0.58, 0.86, MAFbm(float2(UV.x * 3.4, UV.y * 0.22) + Seed));
+	float Macro = MAFbm(UV * 0.18 + Seed * 1.3);
+	float Dirt = saturate(Age * (0.45 * Splash + 0.5 * Streak) + 0.18 * Age * Macro);
+	float3 Mean = lerp(C1, C2, 0.07);
+	float3 Albedo = lerp(Mean, A0, Detail);
+	Albedo *= 1.0 - 0.55 * Dirt;
+	Albedo *= 0.94 + 0.12 * Macro;
+	RoughOut = saturate(lerp(Rough, 0.97, Dirt * 0.5));
+	AoOut = 1.0 - 0.45 * Joint * Detail;
+	return Albedo;
+}

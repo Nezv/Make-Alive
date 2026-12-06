@@ -1,0 +1,15 @@
+{
+ "extends": "jacket_work",
+ "name": "jacket_leather",
+ "fabric": "leather",
+ "doc": "Cropped leather jacket, open front, fitted.",
+ "vars": {
+  "ease": 0.07,
+  "z_hem": "waist - 0.05",
+  "waist_k": 0.08,
+  "hem_k": "(waist_girth + 0.10) / 4",
+  "Hh": "wrist_g + 0.05",
+  "C": "upper_arm_girth + 0.05",
+  "nkd": 0.09
+ }
+}

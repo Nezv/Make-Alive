@@ -1,0 +1,163 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "MALightingRig.generated.h"
+
+class UDirectionalLightComponent;
+class UExponentialHeightFogComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UPointLightComponent;
+class UPostProcessComponent;
+class UVolumetricCloudComponent;
+class UProceduralMeshComponent;
+class USkyAtmosphereComponent;
+class USkyLightComponent;
+class USpotLightComponent;
+class UStaticMesh;
+class UTextureCube;
+
+UENUM(BlueprintType)
+enum class EMATime : uint8
+{
+	Noon,
+	Sunrise,
+	Night
+};
+
+/** One window of the street: the outward face of its glass, in world space. */
+USTRUCT(BlueprintType)
+struct MALIGHTING_API FMAWindow
+{
+	GENERATED_BODY()
+
+	/** Three points a triangle. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FVector> Tris;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") FVector Centre = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") FVector Out = FVector::ForwardVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") int32 Floor = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") int32 Seed = 0;
+};
+
+/** A building's footprint, to know when the camera is indoors. */
+USTRUCT(BlueprintType)
+struct MALIGHTING_API FMABuilding
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FVector2D> Footprint;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") float Bottom = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") float Top = 0.f;
+};
+
+/** Everything one time of day sets. Blended number by number during a switch. */
+struct FMASky
+{
+	float SunElevation, SunAzimuth;   // degrees, the street data's convention
+	float SunLux;
+	FLinearColor SunColor;
+	float MoonLux;
+	float SkyIntensity;
+	FLinearColor LowerHemisphere;
+	float FogDensity;
+	FLinearColor FogColor;
+	float Exposure;                   // average scene luminance the eye settles for, outdoors
+	float IndoorStops;                // how many stops the eye may open up indoors
+	float IndoorAmbient;
+	float Lamps;                      // 0 off, 1 full
+	float WindowsLit;                 // share of windows with a light on
+	float WindowGlow;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FMATimeChanged, EMATime, Time, float, NightAmount);
+
+/**
+ * The street's whole light: sun, moon, sky, fog, exposure, street lamps, lit windows.
+ * N switches between day and night. Console: MA.Time noon|sunrise|night [seconds]. Command line: -MATime=night.
+ */
+UCLASS()
+class MALIGHTING_API AMALightingRig : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AMALightingRig();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Seconds 0 switches at once. */
+	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetTime(EMATime NewTime, float Seconds = 2.5f);
+	/** The one switch: day (noon) to night and back. */
+	UFUNCTION(BlueprintCallable, Category = "Lighting") void ToggleNight();
+	UFUNCTION(BlueprintPure, Category = "Lighting") EMATime GetTime() const { return Time; }
+	/** 0 in daylight, 1 at night; what rain, water or sounds may read. */
+	UFUNCTION(BlueprintPure, Category = "Lighting") float GetNightAmount() const;
+	UPROPERTY(BlueprintAssignable, Category = "Lighting") FMATimeChanged OnTimeChanged;
+	/** How hard it rains, 0..1 (the rain's own actor says: Source/MakeAlive/WeatherJoin): the sky closes, the fog thickens. */
+	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetRainAmount(float Amount) { RainAmount = FMath::Clamp(Amount, 0.f, 1.f); }
+
+	// Filled by place.py.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FMAWindow> Windows;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FMABuilding> Buildings;
+	/** A post's foot, its arm reaching along +X. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FTransform> LampPosts;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> WindowMaterial;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> LampGlowMaterial;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> PoleMaterial;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float LampCandelas = 26.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomCandelas = 3.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 RoomLightCount = 6;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 FlickerLamp = 2;
+	/** A faint, shadowless fill at the eye indoors at night, so a dark room stays readable (0 for none). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float FillCandelas = 0.5f;
+	/** A warm lamp with shadows at the ceiling near the eye, indoors at night: rooms read as lit by a lamp, falling dark away from it (0 for none). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float IndoorLampCandelas = 7.f;
+
+	/** 0..1, a window's place in the order the lit ones come in (a window is lit when this is below the time's share). */
+	float LitRoll(const FMAWindow& W) const { return WindowRoll(W); }
+	int32 CountLitWindows() const;
+	int32 CountLamps() const { return LampSpots.Num(); }
+	bool IsIndoors(const FVector& At) const;
+
+private:
+	static FMASky Preset(EMATime T);
+	static FMASky Blend(const FMASky& A, const FMASky& B, float T);
+	void Apply(const FMASky& Sky);
+	void BuildLamps();
+	void BuildWindows();
+	void TickRooms(const FVector& Eye);
+	void TickLamps();
+	void RemoveLevelSky();
+	float WindowRoll(const FMAWindow& W) const;
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UDirectionalLightComponent> Sun;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UDirectionalLightComponent> Moon;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USkyAtmosphereComponent> Atmosphere;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USkyLightComponent> SkyLight;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UExponentialHeightFogComponent> Fog;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPostProcessComponent> Post;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UVolumetricCloudComponent> Clouds;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> WindowMesh;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WindowGlowMid;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LampMid;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FlickerMid;
+	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> LampSpots;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LampHalos;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Rooms;
+	UPROPERTY() TObjectPtr<UPointLightComponent> Fill;
+	UPROPERTY() TObjectPtr<UPointLightComponent> IndoorLamp;
+	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;
+	UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;
+	UPROPERTY() TObjectPtr<UStaticMesh> Cube;
+	UPROPERTY() TObjectPtr<UStaticMesh> Sphere;
+
+	EMATime Time = EMATime::Noon;
+	FMASky From, Now;
+	float Alpha = 1.f, BlendSeconds = 0.f;
+	float Indoors = 0.f;
+	float RainAmount = 0.f;
+	float RoomClock = 0.f;
+	bool bLuminanceIsEV = false;
+};
