@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "make-alive": {
+      "command": "python",
+      "args": ["tools/mcp/ma_mcp.py"]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // The test pictures, drawn by the game itself with no window (-RenderOffScreen -NightGlassShots=<shots.json>).
 // Does nothing without that switch.
+#include "NightGlassShots.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -27,7 +28,6 @@
 #include "Serialization/JsonSerializer.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UnrealClient.h"
-#include "NightGlassShots.h"
 #include "TimerManager.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -82,7 +82,7 @@ void UNightGlassShots::OnWorldBeginPlay(UWorld& World)
 	Exposure = World.SpawnActor<APostProcessVolume>();
 	Exposure->bUnbound = true;
 	Exposure->Priority = 10.f;
-	if (Sun) { SunWas = Sun->GetComponent()->Intensity; SunColorWas = Sun->GetComponent()->GetLightColor(); }
+	if (Sun) { SunWas = Sun->GetLightComponent()->Intensity; SunColorWas = Sun->GetLightComponent()->GetLightColor(); }
 	if (Sky) { SkyWas = Sky->GetLightComponent()->Intensity; }
 }
 
@@ -185,8 +185,8 @@ void UNightGlassShots::Next()
 	const bool bNight = Shot->HasField(TEXT("night")) && Shot->GetBoolField(TEXT("night"));
 	if (Sun)
 	{
-		Sun->GetComponent()->SetIntensity(bNight ? 0.03f : SunWas);
-		Sun->GetComponent()->SetLightColor(bNight ? FLinearColor(0.45f, 0.6f, 1.f) : SunColorWas);
+		Sun->GetLightComponent()->SetIntensity(bNight ? 0.03f : SunWas);
+		Sun->GetLightComponent()->SetLightColor(bNight ? FLinearColor(0.45f, 0.6f, 1.f) : SunColorWas);
 	}
 	if (Sky) { Sky->GetLightComponent()->SetIntensity(bNight ? 1.f : SkyWas); }
 	const float Brightness = float(Num(Shot, TEXT("exposure"), bNight ? 0.25 : 1.0));
