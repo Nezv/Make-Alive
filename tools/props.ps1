@@ -3,7 +3,7 @@
 #   tools\props.ps1 -Only cabinet,armchair   just those (a group or an id)
 #   tools\props.ps1 -Sheet                   and the latest batch's pictures into renders\props\, its sheets into
 #                                            library\gated\S107\ (-Batch 1 for an earlier batch)
-param([string]$Only = "", [switch]$Sheet, [ValidateSet(1, 2)][int]$Batch = 2)
+param([string]$Only = "", [switch]$Sheet, [ValidateSet(1, 2, 3)][int]$Batch = 3)
 $root = Split-Path -Parent $PSScriptRoot
 # library\ is not in git and the Blender slots are shared: both are the main folder's, from any tree
 $main = Split-Path -Parent (git -C $root rev-parse --path-format=absolute --git-common-dir)
@@ -19,7 +19,8 @@ python (Join-Path $root 'tools\props\check.py')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Sheet) {
     $close = @{ 1 = 'cabinet_closed,cabinet_open,shelf_full,armchair'
-                2 = 'drawers_closed,drawers_open,desk_closed,desk_open,office_chair' }[$Batch]
+                2 = 'drawers_closed,drawers_open,desk_closed,desk_open,office_chair'
+                3 = 'sideboard_closed,sideboard_open,sofa,coffee_table' }[$Batch]
     python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\pictures.py') -- --batch $Batch |
         Where-Object { $_ -match '^rendered |Error|Traceback|^  File ' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

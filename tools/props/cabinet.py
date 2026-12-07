@@ -93,19 +93,20 @@ def shelves(p):
                 p.add(name, kit.cyl(0.0035, x0, x1, (y - 0.0035, z), "x", 8, slot="metal", bev=0))
 
 
-def door(p, name, s):
-    """s -1: the left door, 1: the right. Drawn shut, front face at z 0.192."""
-    inner, outer = GAP / 2, OX - GAP
+def door(p, name, s, ox=OX, oy0=OY0, oy1=OY1, hinges=HINGE_YS, mid=0.93, handle=(1.045, 1.175), key=0.985):
+    """s -1: the left door, 1: the right. Drawn shut, front face at z 0.192. The sideboard hangs lower, wider doors with
+    one panel each (mid None)."""
+    inner, outer = GAP / 2, ox - GAP
     x0, x1 = sorted((s * inner, s * outer))
-    y0, y1 = OY0 + GAP, OY1 - GAP
+    y0, y1 = oy0 + GAP, oy1 - GAP
     zb, zf = 0.170, 0.192
     stile, rail = 0.066, 0.078
-    mid = 0.93
     for a in (x0, x1 - stile):
         p.add(name, c.box(a, a + stile, y0, y1, zb, zf, bev=0.0016))
-    for ra, rb in ((y0, y0 + rail), (mid - 0.036, mid + 0.036), (y1 - rail, y1)):
+    middle = [] if mid is None else [(mid - 0.036, mid + 0.036)]
+    for ra, rb in [(y0, y0 + rail), *middle, (y1 - rail, y1)]:
         p.add(name, c.box(x0 + stile - 0.001, x1 - stile + 0.001, ra, rb, zb + 0.0004, zf - 0.0003, bev=0.0012, seg=1))
-    for ya, yb in ((y0 + rail, mid - 0.036), (mid + 0.036, y1 - rail)):
+    for ya, yb in [(y0 + rail, y1 - rail)] if mid is None else [(y0 + rail, mid - 0.036), (mid + 0.036, y1 - rail)]:
         a, b = x0 + stile, x1 - stile
         # the moulding round the opening, front and back
         p.add(name, c.frame_loft(a, b, ya, yb, [(0.0, zf - 0.010), (0.0, zf - 0.001), (0.004, zf + 0.0005),
@@ -117,24 +118,25 @@ def door(p, name, s):
         p.add(name, c.frame_loft(a + 0.028, b - 0.028, ya + 0.028, yb - 0.028,
                                  [(0.0, zf - 0.011), (0.022, zf - 0.002), (0.024, zf - 0.002)], cap=True, bev=0.0008))
     # leaves of the butt hinges, let into the back of the hanging stile
-    for y in HINGE_YS:
+    for y in hinges:
         a, b = sorted((s * (outer - 0.026), s * (outer - 0.001)))
         p.add(name, c.box(a, b, y - 0.034, y + 0.034, zb - 0.0012, zb + 0.001, slot="metal", bev=0.0005, seg=1))
         for dy in (-0.022, 0.022):
             p.add(name, c.disc((s * (outer - 0.013), y + dy, zb - 0.0014), "-z", 0.004, 8, slot="plastic"))
     # a bar handle on two bosses by the meeting edge
     hx = s * (inner + stile / 2)
-    for y in (1.045, 1.175):
+    for y in handle:
         p.add(name, kit.lathe([(zf, 0.0115), (zf + 0.003, 0.0105), (zf + 0.005, 0.0065), (zf + 0.007, 0.0055)],
                               (hx, y, 0), "z", 12, slot="metal", bev=0))
-    p.add(name, kit.sweep([(zf + 0.004, 1.045), (zf + 0.024, 1.050), (zf + 0.024, 1.170), (zf + 0.004, 1.175)],
+    p.add(name, kit.sweep([(zf + 0.004, handle[0]), (zf + 0.024, handle[0] + 0.005), (zf + 0.024, handle[1] - 0.005),
+                           (zf + 0.004, handle[1])],
                           0.0095, 0.0095, x=hx, round_=True, n=10, path_r=0.012, slot="metal", bev=0))
     # keyhole escutcheon under the right handle
     if s > 0:
-        p.add(name, kit.lathe([(zf - 0.001, 0.015), (zf + 0.002, 0.0145), (zf + 0.0035, 0.011)], (hx, 0.985, 0), "z",
+        p.add(name, kit.lathe([(zf - 0.001, 0.015), (zf + 0.002, 0.0145), (zf + 0.0035, 0.011)], (hx, key, 0), "z",
                               16, slot="metal", bev=0))
-        p.add(name, c.disc((hx, 0.9885, zf + 0.0038), "+z", 0.0038, 8, slot="plastic"))
-        p.add(name, c.box(hx - 0.0016, hx + 0.0016, 0.977, 0.987, zf + 0.0030, zf + 0.0038, slot="plastic", bev=0))
+        p.add(name, c.disc((hx, key + 0.0035, zf + 0.0038), "+z", 0.0038, 8, slot="plastic"))
+        p.add(name, c.box(hx - 0.0016, hx + 0.0016, key - 0.008, key + 0.002, zf + 0.0030, zf + 0.0038, slot="plastic", bev=0))
 
 
 def cabinet(state):

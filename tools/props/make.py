@@ -16,15 +16,19 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import armchair  # noqa: E402
 import cabinet  # noqa: E402
+import coffee_table  # noqa: E402
 import common  # noqa: E402
 import desk  # noqa: E402
 import drawers  # noqa: E402
 import office_chair  # noqa: E402
 import shelf  # noqa: E402
+import sideboard  # noqa: E402
+import sofa  # noqa: E402
 
 ROOT = HERE.parents[1]
 BUILDERS = {**cabinet.BUILDERS, **shelf.BUILDERS, **armchair.BUILDERS,
-            **drawers.BUILDERS, **desk.BUILDERS, **office_chair.BUILDERS}
+            **drawers.BUILDERS, **desk.BUILDERS, **office_chair.BUILDERS,
+            **sofa.BUILDERS, **coffee_table.BUILDERS, **sideboard.BUILDERS}
 
 
 def args():

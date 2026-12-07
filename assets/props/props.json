@@ -195,5 +195,81 @@
    "plastic",
    "wood"
   ]
+ },
+ {
+  "id": "sofa",
+  "file": "sofa.glb",
+  "group": "sofa",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.65,
+   0.95,
+   0.9
+  ],
+  "triangles": 19962,
+  "slots": [
+   "fabric",
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "coffee_table",
+  "file": "coffee_table.glb",
+  "group": "coffee_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.1,
+   0.45,
+   0.6
+  ],
+  "triangles": 6692,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "sideboard_closed",
+  "file": "sideboard_closed.glb",
+  "group": "sideboard",
+  "lootable": true,
+  "state": "closed",
+  "pair": "sideboard_open",
+  "size_m": [
+   1.2,
+   0.85,
+   0.45
+  ],
+  "triangles": 7346,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "sideboard_open",
+  "file": "sideboard_open.glb",
+  "group": "sideboard",
+  "lootable": true,
+  "state": "open",
+  "pair": "sideboard_closed",
+  "size_m": [
+   1.2,
+   0.85,
+   0.45
+  ],
+  "triangles": 7346,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
  }
 ]
