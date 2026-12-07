@@ -140,6 +140,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   arms' own fills stay: they sit on their own lighting channels and light nothing but the gun and the arms.
 - **6.17** Flicker for survivors' rooms: "Failing, not all rooms or lamps though." (12-07) The `failing` profile (mostly on, a
   buzz of dips), on some rooms and some lamps, not on every one.
+- **6.18** "With it is, this is lightning verification wave 1, we might carry wave two but for now it's fine." (12-07) The
+  night interiors, flashlight, windows, rain and gun lighting as they stand are lighting wave 1, passed, including the warm
+  street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`, `tools/unreal/views_window_spill.txt`). Anything
+  better is a `#wave2` item that names this one and builds beside it (CLAUDE.md, Waves).
 
 ## 7 · How the work goes
 

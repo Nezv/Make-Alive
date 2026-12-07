@@ -426,7 +426,7 @@ What comes after the port.
 - [ ] 3.6.3.1 · Lamp posts and street furniture placed from the lots' pavement aprons, never in a doorway
 - [ ] 3.6.3.2 · At night some windows glow (by seed), shop signs light up as before
 
-### [ ] 3.6.4 · Flashlight and night interiors (SPECS 6.12, 6.14)
+### [ ] 3.6.4 · Flashlight and night interiors (SPECS 6.12, 6.14, 6.18: lighting wave 1 passed by Nez 12-07, better is #wave2)
 > id: S105 | needs: S049 | size: M | tags: #render #ue5 #wave1
 - [x] 3.6.4.1 · The beam in the lighting rig: key F, `MA.Flashlight`, tuned (22 cd, 5 to 18 degrees) so the dark rooms measure inside the 6.12 numbers (`tools/night/F006/measure.py`)
 - [x] 3.6.4.2 · The model with the guns' kit in black, olive and orange (`tools/flashlight/`, `assets/flashlight/`, sheet in `library/gated/S105`)
