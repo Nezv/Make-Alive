@@ -345,6 +345,12 @@ What comes after the port.
 - [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair (Blender version done, rough; Unreal material and hair not)
 - [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters (pictures done in Blender; no frame cost, waits for S099 and Unreal)
 
+### [ ] 3.3.16 · Rolling a survivor at runtime: what can change when the dice is pressed
+> id: S104 | needs: S099 | size: M | tags: #survivors #ue5 #wave1
+- [ ] 3.3.16.1 · The hero changed at runtime, one part at a time: height, weight, skin, eyes, hair and beard, clothes, jaw, nose and eye spacing, each marked works at runtime, works only in the editor, or does not work, with its limits
+- [ ] 3.3.16.2 · A sheet per part and a sheet of 8 rolled people from the one hero, beside the reference
+- [ ] 3.3.16.3 · Frame time and disk size with the changes on; the REPORT recommends how many built bases and which parts are rolled on top
+
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 
 ### [ ] 3.4.1 · Zombie variants, skeleton, wounds, clothing

@@ -87,6 +87,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   threads task is my spec and that's what we need." And: "Ensure whatever the agents produce is closer to the
   reference." (12-06) Improvements go into the shared generator and picture scripts, judged on sheets beside the
   reference.
+- **5.16** Characters are rolled in the game, not picked from a fixed pool: "why can't we roll, and change I don't know,
+  their height/weight/colour/hair/clothes/jaw size, you know, random parts, that stay within some range, and all
+  similar to our almighty reference". (12-06) S104 tests what can change at runtime.
 
 ## 6 · World and looks
 
