@@ -163,6 +163,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.16** "We'll maintain a single chat until Wednesday or something, my sub account is near the weekly." (12-07) Until
   about Wednesday 12-09 the work runs in this one chat: no worker threads, no extra sessions.
 
+- **7.17** "Keep all routines Nx2." (12-07) Every view routine's picture is N columns by two rows (levels 3x2, ambience 4x2,
+  window 3x2). And on the window routine: "You may turn off internal light for that room." The window views set the rig's
+  room lamps to 0 (`IndoorLampCandelas`, `FillCandelas`, `RoomCandelas`), so only the street lights it.
+
 ## 8 · Open questions
 
 - **8.3** The woman's head: by height the references' heads are not smaller than ours. Picked meanwhile: the size
