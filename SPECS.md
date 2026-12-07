@@ -90,6 +90,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.16** Characters are rolled in the game, not picked from a fixed pool: "why can't we roll, and change I don't know,
   their height/weight/colour/hair/clothes/jaw size, you know, random parts, that stay within some range, and all
   similar to our almighty reference". (12-06) S104 tests what can change at runtime.
+- **5.17** "we'll halt all of this face/body thing going on." (12-06) The face and body variants (S100 pool, S103
+  generator work, the runtime-roll test S104) are paused until Nez says to go on. Street and guns come first.
 
 ## 6 · World and looks
 
