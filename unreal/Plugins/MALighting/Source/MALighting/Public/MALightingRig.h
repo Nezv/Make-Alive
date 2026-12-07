@@ -115,6 +115,23 @@ public:
 	/** A warm lamp with shadows at the ceiling near the eye, indoors at night: rooms read as lit by a lamp, falling dark away from it (0 for none). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float IndoorLampCandelas = 3.f;
 
+	/** How little light reaches the room the eye is in, 0..1: 0 is a lamp and the moon through the windows, 0.65 nearly
+	 *  nothing, 1 none at all (a power cut, boarded windows). Only inside a building; the console's `MA.Set DarkLevel 0.65`. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkLevel = 0.f;
+
+	/** The player's flashlight (key F, or the console's MA.Flashlight 0|1): a narrow beam from the eye, a bright pool and a fast falloff. */
+	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetFlashlight(bool bOn) { bFlashlight = bOn; }
+	UFUNCTION(BlueprintPure, Category = "Lighting") bool GetFlashlight() const { return bFlashlight; }
+	/** Presses F the way the window does (into the viewport) and logs "FLASHLIGHT KEY PASS" when the flashlight changed. */
+	void StartKeyTest();
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightCandelas = 22.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightInnerCone = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightOuterCone = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightRadius = 2200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightVolumetric = 1.5f;
+	/** 0..1: how cold the beam is (0 a warm bulb, 1 a white LED). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightCold = 0.35f;
+
 	/** 0..1, a window's place in the order the lit ones come in (a window is lit when this is below the time's share). */
 	float LitRoll(const FMAWindow& W) const { return WindowRoll(W); }
 	int32 CountLitWindows() const;
@@ -148,6 +165,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Rooms;
 	UPROPERTY() TObjectPtr<UPointLightComponent> Fill;
 	UPROPERTY() TObjectPtr<UPointLightComponent> IndoorLamp;
+	UPROPERTY() TObjectPtr<USpotLightComponent> Flash;
 	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;
 	UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;
 	UPROPERTY() TObjectPtr<UStaticMesh> Cube;
@@ -157,6 +175,9 @@ private:
 	FMASky From, Now;
 	float Alpha = 1.f, BlendSeconds = 0.f;
 	float Indoors = 0.f;
+	bool bFlashlight = false;
+	int32 KeyTestTicks = -1;
+	bool bKeyBefore = false;
 	float RainAmount = 0.f;
 	float RoomClock = 0.f;
 	bool bLuminanceIsEV = false;

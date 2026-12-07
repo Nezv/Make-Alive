@@ -15,6 +15,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformMisc.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -39,11 +40,18 @@ void UNightRainSubsystem::OnWorldBeginPlay(UWorld& World)
 	const bool bPlan = FParse::Value(FCommandLine::Get(), TEXT("NightRainPlan="), Plan);
 	if (!bPlan && !FParse::Param(FCommandLine::Get(), TEXT("NightRain")))
 	{
-		// In the game (S097 join): the street has its rain actor, dry until -MARain=<0..1> or the console's
-		// NightRain.Rain <0..1> says otherwise.
+		// In the game (S097 join): the street has its rain actor. It rains when the game starts (Nez, 12-07: "rain on
+		// for now"); -MARain=<0..1> or the console's NightRain.Rain <0..1> says otherwise. The checks and the
+		// picture runs of the reports (MA_SHOTS) start dry, so their pictures stay comparable.
 		if (World.GetName().Contains(TEXT("Street")) && !ANightRain::Find(&World))
 		{
-			float Amount = 0.f;
+			float Amount = 1.f;
+			FString StreetJson;
+			if (!FPlatformMisc::GetEnvironmentVariable(TEXT("MA_SHOTS")).IsEmpty()
+				|| FParse::Value(FCommandLine::Get(), TEXT("MakeAliveCheck="), StreetJson))
+			{
+				Amount = 0.f;
+			}
 			FParse::Value(FCommandLine::Get(), TEXT("MARain="), Amount);
 			ANightRain* Made = World.SpawnActor<ANightRain>();
 			Made->SetRain(Amount);

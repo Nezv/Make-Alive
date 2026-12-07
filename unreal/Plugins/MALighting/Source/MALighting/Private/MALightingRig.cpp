@@ -11,6 +11,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
@@ -20,12 +21,16 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MALightingShots.h"
+#include "Math/RotationMatrix.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UnrealClient.h"
+#include "UObject/UnrealType.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMALighting, Log, All);
 
@@ -65,6 +70,43 @@ namespace
 			{
 				It->SetTime(Time, Args.Num() > 1 ? FCString::Atof(*Args[1]) : 2.5f);
 			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs FlashlightCommand(
+		TEXT("MA.Flashlight"), TEXT("MA.Flashlight 0|1: the player's flashlight"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			for (TActorIterator<AMALightingRig> It(World); World && It; ++It)
+			{
+				It->SetFlashlight(Args.Num() == 0 ? !It->GetFlashlight() : FCString::Atoi(*Args[0]) != 0);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs KeyTestCommand(
+		TEXT("MA.FlashlightKeyTest"), TEXT("Presses F through the viewport and logs whether the flashlight changed"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			for (TActorIterator<AMALightingRig> It(World); World && It; ++It)
+			{
+				It->StartKeyTest();
+			}
+		}));
+
+	/** Tuning without a compile: MA.Set <Property> <number>, any float property of the rig (FillCandelas, FlashlightCandelas, ...). */
+	FAutoConsoleCommandWithWorldAndArgs SetCommand(
+		TEXT("MA.Set"), TEXT("MA.Set <Property> <number>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 2)
+			{
+				return;
+			}
+			const FFloatProperty* Property = FindFProperty<FFloatProperty>(AMALightingRig::StaticClass(), *Args[0]);
+			for (TActorIterator<AMALightingRig> It(World); Property && It; ++It)
+			{
+				Property->SetPropertyValue_InContainer(*It, FCString::Atof(*Args[1]));
+			}
+			UE_LOG(LogTemp, Display, TEXT("MA.Set %s %s %s"), *Args[0], *Args[1], Property ? TEXT("ok") : TEXT("no such float property"));
 		}));
 
 	/** Toward the sun, from the street data's elevation and azimuth (its axes are x, z, y here). */
@@ -407,6 +449,15 @@ void AMALightingRig::BuildWindows()
 	IndoorLamp->SetLightColor(FLinearColor(1.f, 0.70f, 0.40f));
 	IndoorLamp->RegisterComponent();
 	IndoorLamp->SetVisibility(false);
+
+	Flash = NewObject<USpotLightComponent>(this);
+	Flash->SetMobility(EComponentMobility::Movable);
+	Flash->SetupAttachment(GetRootComponent());
+	Flash->IntensityUnits = ELightUnits::Candelas;
+	Flash->SourceRadius = 2.5f;
+	Flash->SetCastShadows(true);
+	Flash->RegisterComponent();
+	Flash->SetVisibility(false);
 }
 
 int32 AMALightingRig::CountLitWindows() const
@@ -449,7 +500,7 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 			const float Pick = Hash01(W.Seed, 2);
 			Rooms[i]->SetWorldLocation(W.Centre - W.Out * 140.f + FVector(0, 0, 40));
 			Rooms[i]->SetLightColor(Pick < 0.94f ? FLinearColor(1.f, 0.62f, 0.32f) : FLinearColor(0.45f, 0.62f, 1.f));
-			Rooms[i]->SetIntensity(RoomCandelas * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)));
+			Rooms[i]->SetIntensity(RoomCandelas * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)) * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors));
 		}
 	}
 }
@@ -483,14 +534,15 @@ void AMALightingRig::Apply(const FMASky& S)
 	const FVector ToSun = TowardSky(S.SunElevation, S.SunAzimuth);
 	Sun->SetWorldRotation((-ToSun).Rotation());
 	const float Closed = 1.f - 0.65f * RainAmount; // under a rain cloud the sun is a glow, not a light
-	Sun->SetIntensity(S.SunLux * Closed);
+	const float Dim = 1.f - 0.97f * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
+	Sun->SetIntensity(S.SunLux * Closed * Dim);
 	Sun->SetLightColor(S.SunColor);
 	Sun->SetVisibility(S.SunLux > 0.005f);
 	Moon->SetWorldRotation((-TowardSky(38.f, 135.f)).Rotation());
-	Moon->SetIntensity(S.MoonLux * (1.f - 0.5f * RainAmount));
+	Moon->SetIntensity(S.MoonLux * (1.f - 0.5f * RainAmount) * Dim);
 	Moon->SetVisibility(S.MoonLux > 0.001f);
 
-	SkyLight->SetIntensity(S.SkyIntensity * (1.f - 0.3f * RainAmount));
+	SkyLight->SetIntensity(S.SkyIntensity * (1.f - 0.3f * RainAmount) * Dim);
 	SkyLight->SetLowerHemisphereColor(S.LowerHemisphere);
 	Fog->SetFogDensity(S.FogDensity * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors)); // no blue haze inside a room
 	Fog->SetFogInscatteringColor(S.FogColor);
@@ -513,7 +565,7 @@ void AMALightingRig::Apply(const FMASky& S)
 	P.AutoExposureBias = 0.f;
 	P.bOverride_AmbientCubemapIntensity = true;
 	P.bOverride_AmbientCubemapTint = true;
-	P.AmbientCubemapIntensity = S.IndoorAmbient * Indoors;
+	P.AmbientCubemapIntensity = S.IndoorAmbient * Indoors * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f));
 	P.AmbientCubemapTint = FLinearColor(1.f, 0.84f, 0.66f); // rooms: the colour of a lamp's bounce, not a blue box
 	P.AmbientCubemap = AmbientCube;
 	P.bOverride_BloomIntensity = true;
@@ -587,13 +639,55 @@ bool AMALightingRig::IsIndoors(const FVector& At) const
 	return false;
 }
 
+void AMALightingRig::StartKeyTest()
+{
+	bKeyBefore = bFlashlight;
+	KeyTestTicks = 0;
+	UGameViewportClient* Client = GetWorld()->GetGameViewport();
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const FInputKeyEventArgs Args(Client ? Client->Viewport : nullptr, FInputDeviceId::CreateFromInternalId(0), EKeys::F,
+		IE_Pressed, FPlatformTime::Cycles64());
+	if (Client)
+	{
+		Client->InputKey(Args);
+	}
+	else if (Player)
+	{
+		Player->InputKey(Args);
+	}
+}
+
 void AMALightingRig::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (KeyTestTicks >= 0)
+	{
+		++KeyTestTicks;
+		UGameViewportClient* Client = GetWorld()->GetGameViewport();
+		if (KeyTestTicks == 2) // the key goes up two frames after it went down
+		{
+			const FInputKeyEventArgs Up(Client ? Client->Viewport : nullptr, FInputDeviceId::CreateFromInternalId(0), EKeys::F,
+				IE_Released, FPlatformTime::Cycles64());
+			if (Client)
+			{
+				Client->InputKey(Up);
+			}
+		}
+		else if (KeyTestTicks >= 5)
+		{
+			UE_LOG(LogMALighting, Display, TEXT("FLASHLIGHT KEY %s: F pressed, the flashlight went from %d to %d"),
+				bFlashlight != bKeyBefore ? TEXT("PASS") : TEXT("FAIL"), bKeyBefore, bFlashlight);
+			KeyTestTicks = -1;
+		}
+	}
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->WasInputKeyJustPressed(EKeys::N))
 	{
 		ToggleNight();
+	}
+	if (Player && Player->WasInputKeyJustPressed(EKeys::F))
+	{
+		bFlashlight = !bFlashlight;
 	}
 	if (Alpha < 1.f)
 	{
@@ -602,7 +696,7 @@ void AMALightingRig::Tick(float DeltaSeconds)
 		RoomClock = 0.f;
 	}
 	FVector Eye = FVector::ZeroVector;
-	FRotator Look;
+	FRotator Look = FRotator::ZeroRotator;
 	if (Player)
 	{
 		Player->GetPlayerViewPoint(Eye, Look);
@@ -612,7 +706,7 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	TickLamps();
 	if (Fill)
 	{
-		const float Strength = FillCandelas * Indoors * Now.Lamps; // indoors, at night (and a little at sunrise)
+		const float Strength = FillCandelas * Indoors * Now.Lamps * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f)); // indoors, at night (and a little at sunrise)
 		Fill->SetVisibility(Strength > 0.01f);
 		Fill->SetIntensity(Strength);
 		Fill->SetWorldLocation(Eye);
@@ -620,7 +714,7 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	if (IndoorLamp)
 	{
 		// A lamp in the ceiling of whatever room the eye is in: a little ahead and up, pulled back from any wall it would sit in.
-		const float Strength = IndoorLampCandelas * Indoors * Now.Lamps;
+		const float Strength = IndoorLampCandelas * Indoors * Now.Lamps * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f));
 		IndoorLamp->SetVisibility(Strength > 0.01f);
 		if (Strength > 0.01f)
 		{
@@ -633,6 +727,23 @@ void AMALightingRig::Tick(float DeltaSeconds)
 			}
 			IndoorLamp->SetWorldLocation(Where);
 			IndoorLamp->SetIntensity(Strength);
+		}
+	}
+	if (Flash)
+	{
+		// From the hand, a little right of and below the eye, along the view.
+		Flash->SetVisibility(bFlashlight);
+		if (bFlashlight)
+		{
+			const FVector Forward = Look.Vector();
+			const FVector Right = FRotationMatrix(Look).GetScaledAxis(EAxis::Y);
+			Flash->SetWorldLocationAndRotation(Eye + Right * 14.f - FVector(0, 0, 12.f) + Forward * 12.f, Look);
+			Flash->SetIntensity(FlashlightCandelas);
+			Flash->SetInnerConeAngle(FlashlightInnerCone);
+			Flash->SetOuterConeAngle(FlashlightOuterCone);
+			Flash->SetAttenuationRadius(FlashlightRadius);
+			Flash->SetVolumetricScatteringIntensity(FlashlightVolumetric);
+			Flash->SetLightColor(FLinearColor::LerpUsingHSV(FLinearColor(1.f, 0.82f, 0.58f), FLinearColor(0.82f, 0.9f, 1.f), FlashlightCold));
 		}
 	}
 	RoomClock -= DeltaSeconds;

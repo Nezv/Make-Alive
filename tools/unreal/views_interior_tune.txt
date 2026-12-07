@@ -1,0 +1,17 @@
+# Three flashlight settings, two views each (MA.Set needs no compile). Pick the one that measures inside the 6.12 spec.
+cmd MA.Flashlight 1
+cmd MA.Set FlashlightCandelas 22
+cmd MA.Set FlashlightInnerCone 5
+cmd MA.Set FlashlightOuterCone 18
+shot A22_view1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot A22_view2  night  -10.0 2.1 -1.4  -14.0 1.5  6.0   90
+cmd MA.Set FlashlightCandelas 12
+cmd MA.Set FlashlightInnerCone 4
+cmd MA.Set FlashlightOuterCone 14
+shot B12_view1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot B12_view2  night  -10.0 2.1 -1.4  -14.0 1.5  6.0   90
+cmd MA.Set FlashlightCandelas 7
+cmd MA.Set FlashlightInnerCone 6
+cmd MA.Set FlashlightOuterCone 22
+shot C07_view1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot C07_view2  night  -10.0 2.1 -1.4  -14.0 1.5  6.0   90

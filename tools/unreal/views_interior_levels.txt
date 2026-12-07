@@ -1,0 +1,22 @@
+# Three levels of darkness in one room, flashlight off and on (S105). "On" is switched by pressing F through the viewport
+# (MA.FlashlightKeyTest), so the pictures also prove the key works (log: FLASHLIGHT KEY PASS).
+# python tools/unreal/shots.py tools/unreal/views_interior_levels.txt library/gated/S105/levels 1920 1080
+# python tools/night/F006/levels_sheet.py library/gated/S105/levels library/gated/S105/interior_levels.png
+cmd MA.Set DarkLevel 0
+cmd MA.Flashlight 0
+shot lvl1_off  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+cmd MA.Flashlight 0
+cmd MA.FlashlightKeyTest
+shot lvl1_on   night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+cmd MA.Set DarkLevel 0.65
+cmd MA.Flashlight 0
+shot lvl2_off  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+cmd MA.Flashlight 0
+cmd MA.FlashlightKeyTest
+shot lvl2_on   night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+cmd MA.Set DarkLevel 1
+cmd MA.Flashlight 0
+shot lvl3_off  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+cmd MA.Flashlight 0
+cmd MA.FlashlightKeyTest
+shot lvl3_on   night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90

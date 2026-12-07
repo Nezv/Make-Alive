@@ -1,0 +1,38 @@
+{
+ "black": {
+  "triangles": {
+   "body": 8226,
+   "action": 480
+  },
+  "total": 8706,
+  "muzzle": [
+   0,
+   0,
+   -0.0985
+  ]
+ },
+ "olive": {
+  "triangles": {
+   "body": 8226,
+   "action": 480
+  },
+  "total": 8706,
+  "muzzle": [
+   0,
+   0,
+   -0.0985
+  ]
+ },
+ "orange": {
+  "triangles": {
+   "body": 8226,
+   "action": 480
+  },
+  "total": 8706,
+  "muzzle": [
+   0,
+   0,
+   -0.0985
+  ]
+ }
+}

@@ -118,6 +118,14 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   falling through windows, grimy surfaces. Measured on the two references: median brightness 0.03 and 0.06 (of 1), 62 to
   80% of pixels under 0.1, 5 to 14% over 0.5.
 
+- **6.13** Rain at the start: "When I start the game right, rain on for now." (12-07) The street starts with rain at 1.0;
+  `-MARain=<0..1>` or the console's `NightRain.Rain <0..1>` change it. The checks and the picture runs of the reports start
+  dry, so their pictures stay comparable.
+- **6.14** The flashlight: "try to match flashlight references, we'll need a flashlight model too in the same style as the
+  guns, 3 colours though." (12-07) The references are 6.12's two interior pictures: a narrow beam, a bright pool, the rest
+  of the room near black. Key F (console `MA.Flashlight 0|1`) lights it; the model is built with the guns' kit in black,
+  olive and orange (`tools/flashlight/`). Beam tuned to the 6.12 numbers with `tools/night/F006/measure.py`.
+
 ## 7 · How the work goes
 
 - **7.1** "I'll always specify what's the next task" (12-05)
@@ -143,6 +151,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   pushing to the executable official main." (12-06)
 - **7.15** "Edit CLAUDE.md to launch these kind of windows so I can see it working." Unreal runs open the editor
   window, so Nez can watch. (12-06)
+
+- **7.16** "We'll maintain a single chat until Wednesday or something, my sub account is near the weekly." (12-07) Until
+  about Wednesday 12-09 the work runs in this one chat: no worker threads, no extra sessions.
 
 ## 8 · Open questions
 

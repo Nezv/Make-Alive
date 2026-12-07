@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** Rain fixed (S094: the HLSL word `Pass`, the overwrite dialog, the cover-map read; pictures in `library/gated/S094/rain`); rain is off until `NightRain.Rain 1`. S099: the hero is rigged, textured and assembled on this PC. Next: her look matched to the reference, then the outfit as an Outfit Asset.
+**Now:** One chat until about 12-09 (7.16). Rain fixed and on at the start (S094, 6.13). Night interiors: flashlight beam in the rig and the flashlight model in three colours (S105, 6.14). S099: the hero is rigged, textured and assembled on this PC; her look and the outfit wait.
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -420,6 +420,13 @@ What comes after the port.
 > id: S016 | needs: S048 | size: S | tags: #render #world #wave1
 - [ ] 3.6.3.1 · Lamp posts and street furniture placed from the lots' pavement aprons, never in a doorway
 - [ ] 3.6.3.2 · At night some windows glow (by seed), shop signs light up as before
+
+### [ ] 3.6.4 · Flashlight and night interiors (SPECS 6.12, 6.14)
+> id: S105 | needs: S049 | size: M | tags: #render #ue5 #wave1
+- [x] 3.6.4.1 · The beam in the lighting rig: key F, `MA.Flashlight`, tuned (22 cd, 5 to 18 degrees) so the dark rooms measure inside the 6.12 numbers (`tools/night/F006/measure.py`)
+- [x] 3.6.4.2 · The model with the guns' kit in black, olive and orange (`tools/flashlight/`, `assets/flashlight/`, sheet in `library/gated/S105`)
+- [ ] 3.6.4.3 · The flashlight as an item in the game: in the hand (first and third person), the model in Unreal, a click on the switch, picked up in the world
+- [ ] 3.6.4.4 · Grimy walls and furniture so the lit pool reads like the references (the rooms are bare and clean now)
 
 ## 3.7 · Fog, particles, water
 
