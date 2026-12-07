@@ -7,13 +7,15 @@
 #   tools\unreal.ps1 -Check    no window: Start, then walk through every front door and into a wall
 #   tools\unreal.ps1 -Package  the standalone game into %LOCALAPPDATA%\Programs\MakeAlive, checked, and the
 #                              Desktop shortcut "Make Alive". The old one is replaced only if everything passes
+#   tools\unreal.ps1 -Dice     the new-game screen's content (S104): clothes sewn on the MetaHuman woman, hairstyles,
+#                              dirt. After -Hero, in the editor kept open; about 15 min the first time
 # Unreal is $env:UNREAL (the engine's folder) or the Epic Games default for 5.8.
 #   tools\unreal.ps1 -Hero     the hero woman (S099) built from tools\unreal\characters\hero_female.json, no window. Needs the Epic sign-in below
 #              -HeroRender  with -HeroScript pool_sheet.py: the pictures of S100's generated people (needs the editor's ticks)
 #              -HeroScript <file>  runs another script of tools\unreal\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
 #   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
 #   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
-param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender)
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
@@ -166,6 +168,9 @@ if ($Package) {
     $mine = Join-Path $root 'library\gated\S064'
     New-Item -ItemType Directory -Force $mine | Out-Null
     Get-ChildItem $shots -Filter 'player_*.png' | Move-Item -Destination $mine -Force
+    $new = Join-Path $root 'library\gated\S104'
+    New-Item -ItemType Directory -Force $new | Out-Null
+    Get-ChildItem $shots -Filter 'dice.png' | Move-Item -Destination $new -Force
     if (Get-Process MakeAlive -ErrorAction SilentlyContinue) { throw "Make Alive is running: close it, then rename $next to $home_" }
     if (Test-Path $home_) { Remove-Item -Recurse -Force $home_ }
     Rename-Item $next $home_
@@ -175,6 +180,22 @@ if ($Package) {
     $link.WorkingDirectory = Join-Path $home_ 'Windows'
     $link.Save()
     "Packaged: $home_ and the Desktop shortcut"
+}
+if ($Dice) {
+    $live = Join-Path $PSScriptRoot 'unreal\live.py'
+    $dice = Join-Path $PSScriptRoot 'unreal\characters\dice'
+    & python $live run (Join-Path $dice 'export_hero.py')
+    if ($LASTEXITCODE) { throw 'Her export failed (is she built: -Hero?)' }
+    & python (Join-Path $dice 'sew.py')
+    if ($LASTEXITCODE) { throw 'Sewing her clothes failed' }
+    $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
+    $ErrorActionPreference = 'Continue'
+    $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $dice 'dress.py') -- (Join-Path $root 'models\dice') (Join-Path $root 'unreal\Source_models\dice') 2>&1
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Weighting her clothes failed' }
+    $out | Select-String '^DRESS '
+    & python $live run (Join-Path $dice 'setup.py')
+    if ($LASTEXITCODE) { throw 'Putting the content into the game failed' }
 }
 if ($HeroSignIn) {
     $script = (Join-Path $PSScriptRoot 'unreal\characters\signin.py') -replace '\\', '/'

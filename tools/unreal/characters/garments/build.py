@@ -23,7 +23,7 @@ def main():
     close = int(a[4]) if len(a) > 4 else 300
     drape = int(a[5]) if len(a) > 5 else 500
     refine = int(a[6]) if len(a) > 6 else 0
-    bd = B.Body.load(os.path.join(ROOT, "models", "standard_survivor", f"{sex}.blend"), 1, sex)
+    bd = B.Body.load(os.environ.get("GARMENT_BODY") or os.path.join(ROOT, "models", "standard_survivor", f"{sex}.blend"), 1, sex)
     fit = arrange.Fit(bd)
     import panels as P
     pattern = P.load_pattern(os.path.join(HERE, pat + ".json"))

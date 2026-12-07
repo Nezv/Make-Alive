@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dice.h"
 #include "GameFramework/GameModeBase.h"
 #include "RouteCheck.h"
 #include "Modes.generated.h"
@@ -8,9 +9,11 @@
 class ACameraActor;
 class AWalkingSurvivor;
 class SBorder;
+class SBox;
 class SWidget;
 
-/** The launch menu: black, one Start button in the middle. Esc closes the game. */
+/** The launch menu: black, New Game in the middle; Esc closes the game. New Game is the three survivors and the die
+ *  (S030, S104): R or the die rolls them, Enter or Start goes to the street, Esc goes back. */
 UCLASS()
 class AMenuMode : public AGameModeBase
 {
@@ -24,10 +27,23 @@ public:
 
 private:
 	void Start();
+	void Put(const TSharedRef<SWidget>& Screen);
+	void ShowTitle();
+	void ShowDice();
+	void Roll(int32 WithSeed);
+	void CheckDice();
+	void TickSheet(float DeltaSeconds);
 
 	TSharedPtr<SWidget> Menu;
-	float Age = 0.f;
-	bool bShot = false;
+	TSharedPtr<SBox> Cards[3];
+	TSharedPtr<SBox> Die;
+	UPROPERTY() TObjectPtr<ADiceStage> Stage;
+	TArray<FRolledSurvivor> Group;
+	int32 Seed = 0;
+	bool bDice = false;
+	float Age = 0.f, SheetAge = 0.f, Timed = 0.f;
+	int32 SheetStep = -1, Frames = 0;
+	bool bShot = false, bDiceShot = false;
 };
 
 /** The street. With -MakeAliveCheck=<street.json> it walks every front door by itself and quits with the result;

@@ -36,6 +36,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   conversation or go straight up follow me." (12-04)
 - **2.9** "Survivor dialogues, audio, voice lines, quests, interactions, groups, conflicts." (12-05)
 - **2.10** "Survivor names, shall not be Brazilian, should not even exist since I didn't specify." (12-05)
+- **2.11** "Unpause 104 and make the New Game button take us to the dice group role, let it run 3 characters, we'll have to
+  think on how to balance multiplayer later." (12-07)
 
 ## 3 · Co-op
 
@@ -103,6 +105,13 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   the preview, we'll keep them at 200k triangles." (12-07) The reference for her face and body is
   `ref_body_female_proportions_3.jpg` alone ("Refer to prop 3"), compared from the same camera, never stretched. Of the face blends he
   picked "U6" (MetaHuman Tuya 0.7, Etta 0.3).
+
+- **5.20** "We'll design shape controls for the doubtful ones in characters wave 2. Get the dice going for the others." (12-07)
+  The doubtful ones are weight, jaw, nose and eye spacing (S108). The others, rolled now: height, skin tone and dirt, eye
+  colour, hair and clothes, swapped and recoloured (S104). The rest of 5.17 stays paused (S100, S103).
+- **5.21** "Oh hair... the enemy of fast workflow... After the dice screen is running and working, find a way of building faster
+  variants for hair, maybe a mesh that responds to lenght, it cannot be blocky, not static, neither too detailed." (12-07)
+  S109, after S104's screen works.
 
 ## 6 · World and looks
 
@@ -201,3 +210,4 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   stays.
 - **8.4** The woman's widths. Picked meanwhile: the reference's, measured from the front; the hips are a guess.
 - **8.5** Skin feel. Picked meanwhile: realistic detail; a smoother, stylised skin is possible on the same mesh.
+- **8.6** The group of three in co-op: how to balance it (2.11, 3.2, 3.3). Later.

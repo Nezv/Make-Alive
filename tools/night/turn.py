@@ -74,5 +74,7 @@ while True:
         sys.exit(run_watched() if watch else subprocess.call(cmd))
     if name == "ue" and not asked:   # an editor kept open (tools/unreal/live.py) gives way to a run that waits
         asked = True
-        subprocess.call([sys.executable, str(root / "tools" / "unreal" / "live.py"), "stop"])
+        for home in [root, *root.glob(".worktrees/*")]:   # the editor may have been opened from the tree
+            if (home / "tools/unreal/live.py").exists():
+                subprocess.call([sys.executable, str(home / "tools/unreal/live.py"), "stop"])
     time.sleep(3)

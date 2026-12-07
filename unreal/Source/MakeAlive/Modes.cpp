@@ -24,6 +24,10 @@
 #include "Walker.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
@@ -42,6 +46,69 @@ namespace
 		FString Ignored;
 		return FParse::Value(FCommandLine::Get(), TEXT("MakeAliveCheck="), Ignored);
 	}
+
+	/** -MADiceSheet=<folder>: the pictures of S104, then quit. */
+	FString SheetFolder()
+	{
+		FString Folder;
+		FParse::Value(FCommandLine::Get(), TEXT("MADiceSheet="), Folder);
+		return Folder;
+	}
+
+	TSharedRef<STextBlock> Words(const FString& Text, int32 Size, const FLinearColor& Colour, const char* Weight = "Regular")
+	{
+		return SNew(STextBlock).Text(FText::FromString(Text)).Font(FCoreStyle::GetDefaultFontStyle(Weight, Size)).ColorAndOpacity(Colour);
+	}
+
+	TSharedRef<SWidget> Square(float Side, const FLinearColor& Colour)
+	{
+		return SNew(SBox).WidthOverride(Side).HeightOverride(Side)
+			[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Colour)];
+	}
+
+	TSharedRef<SWidget> Button(const FString& Text, TFunction<void()> Press, int32 Size = 20)
+	{
+		return SNew(SButton)
+			.ContentPadding(FMargin(Size * 2.f, Size * 0.55f))
+			.OnClicked_Lambda([Press]() { Press(); return FReply::Handled(); })
+			[Words(Text, Size, FLinearColor::Black, "Bold")];
+	}
+
+	/** One survivor's card: the age and the four skills, each with five squares. No names (SPECS 2.10). */
+	TSharedRef<SWidget> Card(const FRolledSurvivor& Who)
+	{
+		const FLinearColor Pale(0.75f, 0.75f, 0.75f);
+		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+		Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)
+			[Words(FString::Printf(TEXT("Age %d  -  %.2f m"), Who.Age, Who.Height / 100.f), 14, FLinearColor::White, "Bold")];
+		const TPair<const TCHAR*, int32> Skills[] = {
+			{ TEXT("Cardio"), Who.Cardio }, { TEXT("Wits"), Who.Wits }, { TEXT("Fighting"), Who.Fighting }, { TEXT("Shooting"), Who.Shooting } };
+		for (const TPair<const TCHAR*, int32>& Skill : Skills)
+		{
+			TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
+			Line->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[Words(Skill.Key, 13, Pale)]];
+			for (int32 Star = 0; Star < 5; ++Star)
+			{
+				Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(2, 0)
+					[Square(12, Star < Skill.Value ? FLinearColor(1.f, 0.62f, 0.08f) : FLinearColor(0.08f, 0.08f, 0.08f))];
+			}
+			Rows->AddSlot().AutoHeight().Padding(0, 2)[Line];
+		}
+		return Rows;
+	}
+
+	/** A die face: nine places, the pips of 1 to 6. */
+	TSharedRef<SWidget> Face(int32 Number)
+	{
+		static const int32 Pips[6] = { 0x010, 0x044, 0x054, 0x145, 0x155, 0x16D };
+		TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(4));
+		for (int32 Place = 0; Place < 9; ++Place)
+		{
+			const bool bPip = (Pips[Number - 1] >> Place) & 1;
+			Grid->AddSlot(Place % 3, Place / 3)[Square(11, bPip ? FLinearColor::Black : FLinearColor::Transparent)];
+		}
+		return Grid;
+	}
 }
 
 AMenuMode::AMenuMode()
@@ -57,28 +124,231 @@ void AMenuMode::BeginPlay()
 	{
 		return;
 	}
-	SAssignNew(Menu, SBorder)
+	ShowTitle();
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	{
+		Player->SetInputMode(FInputModeGameAndUI());
+		Player->bShowMouseCursor = true;
+	}
+}
+
+void AMenuMode::Put(const TSharedRef<SWidget>& Screen)
+{
+	if (!GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	if (Menu)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
+	}
+	Menu = Screen;
+	GEngine->GameViewport->AddViewportWidgetContent(Screen);
+}
+
+void AMenuMode::ShowTitle()
+{
+	bDice = false;
+	Put(SNew(SBorder)
 		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 		.BorderBackgroundColor(FLinearColor::Black)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
-			SNew(SButton)
-			.ContentPadding(FMargin(64, 18))
-			.OnClicked_Lambda([this]() { Start(); return FReply::Handled(); })
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(TEXT("Start")))
-				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 32))
-				.ColorAndOpacity(FLinearColor::Black)
-			]
-		];
-	GEngine->GameViewport->AddViewportWidgetContent(Menu.ToSharedRef());
-	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+			Button(TEXT("New Game"), [this]() { ShowDice(); }, 32)
+		]);
+}
+
+void AMenuMode::ShowDice()
+{
+	bDice = true;
+	if (!Stage)
 	{
-		Player->SetInputMode(FInputModeGameAndUI());
-		Player->bShowMouseCursor = true;
+		Stage = GetWorld()->SpawnActor<ADiceStage>();
+		if (Stage && !Stage->Build())
+		{
+			Stage->Destroy();
+			Stage = nullptr;
+		}
+	}
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Stage)
+	{
+		Player->SetViewTarget(Stage->Camera());
+	}
+	TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
+	auto At = [&Canvas](float X, float Y, const FMargin& Offset, const TSharedRef<SWidget>& What)
+	{
+		Canvas->AddSlot().Anchors(FAnchors(X, Y)).Alignment(FVector2D(0.5f, 1.f)).Offset(Offset).AutoSize(true)[What];
+	};
+	// The three stand at a quarter, the middle and three quarters of the way across: their cards under their feet.
+	for (int32 I = 0; I < 3; ++I)
+	{
+		At(0.27f + 0.23f * I, 1.f, FMargin(0, -108), SAssignNew(Cards[I], SBox));
+	}
+	At(0.5f, 1.f, FMargin(0, -18), SNew(SButton)
+		.ContentPadding(FMargin(8))
+		.ToolTipText(FText::FromString(TEXT("Roll all three (R)")))
+		.OnClicked_Lambda([this]() { Roll(FMath::Rand()); return FReply::Handled(); })
+		[SAssignNew(Die, SBox)]);
+	At(0.88f, 1.f, FMargin(0, -30), Button(TEXT("Start"), [this]() { Start(); }));
+	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowTitle(); }));
+	if (!Stage)
+	{
+		At(0.5f, 0.5f, FMargin(0), Words(TEXT("Her model is not in this build."), 18, FLinearColor::Gray));
+	}
+	Put(Canvas);
+	int32 Asked = 0;
+	Roll(FParse::Value(FCommandLine::Get(), TEXT("MASeed="), Asked) ? Asked : static_cast<int32>(FPlatformTime::Cycles()));
+}
+
+void AMenuMode::Roll(int32 WithSeed)
+{
+	Seed = WithSeed;
+	Group = Dice::RollGroup(Seed);
+	if (Stage)
+	{
+		Stage->Show(Group);
+	}
+	for (int32 I = 0; I < 3; ++I)
+	{
+		if (Cards[I])
+		{
+			Cards[I]->SetContent(Card(Group[I]));
+		}
+	}
+	if (Die)
+	{
+		Die->SetContent(Face(1 + static_cast<int32>(static_cast<uint32>(Seed) % 6)));
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE rolled with seed %d"), Seed);
+}
+
+/** The runs without a player: New Game must build, and a seed must always give the same three. */
+void AMenuMode::CheckDice()
+{
+	ShowDice();
+	const TArray<FRolledSurvivor> First = Dice::RollGroup(7), Again = Dice::RollGroup(7), Other = Dice::RollGroup(8);
+	bool bSame = First.Num() == 3 && Again.Num() == 3 && Other.Num() == 3;
+	bool bDiffers = false;
+	for (int32 I = 0; bSame && I < 3; ++I)
+	{
+		bSame = First[I].Height == Again[I].Height && First[I].Hair == Again[I].Hair && First[I].Cardio == Again[I].Cardio;
+		bDiffers |= First[I].Height != Other[I].Height;
+	}
+	Roll(7);
+	const bool bOk = bSame && bDiffers;
+	UE_LOG(LogMakeAlive, Display, TEXT("CHECK %s: New Game rolls three, a seed always the same ones (models %s)"),
+		bOk ? TEXT("PASS") : TEXT("FAIL"), Stage ? TEXT("on screen") : TEXT("not in this build"));
+	if (!bOk)
+	{
+		FPlatformMisc::RequestExitWithStatus(false, 1);
+	}
+}
+
+/** S104's pictures: each part that changes, low to high with all else alike, then people as the die rolls them. */
+void AMenuMode::TickSheet(float DeltaSeconds)
+{
+	const FString Folder = SheetFolder();
+	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; };
+	static TArray<FShot> Shots;
+	if (SheetStep < 0)
+	{
+		ShowDice();
+		Shots.Reset();
+		FRolledSurvivor Plain;
+		Plain.Top = 0;
+		Plain.TopColour = 7;
+		auto Three = [&Plain](TFunction<void(FRolledSurvivor&, int32)> Change)
+		{
+			TArray<FRolledSurvivor> Of;
+			for (int32 I = 0; I < 3; ++I)
+			{
+				Of.Add(Plain);
+				Change(Of.Last(), I);
+			}
+			return Of;
+		};
+		auto Add = [](const FString& Name, const TArray<FRolledSurvivor>& Of, bool bFaces)
+		{
+			if (!bFaces)
+			{
+				Shots.Add({ Name, Of, -1 });
+				return;
+			}
+			for (int32 I = 0; I < 3; ++I)
+			{
+				Shots.Add({ FString::Printf(TEXT("%s_%d"), *Name, I), Of, I });
+			}
+		};
+		Add(TEXT("height"), Three([](FRolledSurvivor& W, int32 I) { W.Height = FMath::Lerp(Dice::Shortest, Dice::Tallest, I / 2.f); }), false);
+		Add(TEXT("skin"), Three([](FRolledSurvivor& W, int32 I) { static const int32 Of[] = { 0, 2, 5 }; W.Skin = Of[I]; }), true);
+		Add(TEXT("dirt"), Three([](FRolledSurvivor& W, int32 I) { W.Dirt = I / 2.f; }), true);
+		Add(TEXT("eyes"), Three([](FRolledSurvivor& W, int32 I) { static const int32 Of[] = { 1, 2, 3 }; W.Eyes = Of[I]; }), true);
+		Add(TEXT("haircolour"), Three([](FRolledSurvivor& W, int32 I) { static const int32 Of[] = { 0, 4, 6 }; W.HairColour = Of[I]; W.Hair = 4; }), true);
+		for (int32 First = 0; First < Dice::Hairs; First += 3)
+		{
+			Add(FString::Printf(TEXT("hair%d"), First / 3), Three([First](FRolledSurvivor& W, int32 I) { W.Hair = (First + I) % Dice::Hairs; W.HairColour = 2; }), true);
+		}
+		Add(TEXT("clothes0"), Three([](FRolledSurvivor& W, int32 I) { W.Top = I; W.TopColour = 5 - I * 2; W.BottomColour = I; }), false);
+		Add(TEXT("clothes1"), Three([](FRolledSurvivor& W, int32 I) { W.Top = (3 + I) % Dice::Tops; W.TopColour = I * 3; W.Bottom = I == 2; W.BootColour = I; }), false);
+		for (int32 With = 1; With <= 4; ++With)
+		{
+			Add(FString::Printf(TEXT("rolled%d"), With), Dice::RollGroup(With), false);
+			Add(FString::Printf(TEXT("rolled%d_face"), With), Dice::RollGroup(With), true);
+		}
+		int32 Only = 0; // -MADiceShots=<n>: the first n, for a quick look
+		if (FParse::Value(FCommandLine::Get(), TEXT("MADiceShots="), Only) && Only > 0 && Only < Shots.Num())
+		{
+			Shots.SetNum(Only);
+		}
+		SheetStep = 0;
+		SheetAge = -8.f; // the first one waits for textures and hair to arrive
+		return;
+	}
+	SheetAge += DeltaSeconds;
+	if (!Stage || SheetStep >= Shots.Num())
+	{
+		if (SheetAge > 2.f)
+		{
+			UE_LOG(LogMakeAlive, Display, TEXT("DICE sheet done: %d pictures, %.1f ms a frame with three on screen"),
+				Stage ? SheetStep : 0, Frames ? 1000.f * Timed / Frames : 0.f);
+			FPlatformMisc::RequestExit(false);
+		}
+		return;
+	}
+	const FShot& Now = Shots[SheetStep];
+	if (!bShot)
+	{
+		Stage->Show(Now.Three);
+		Stage->Look(Now.Close);
+		if (Menu)
+		{
+			Menu->SetVisibility(EVisibility::Hidden);
+		}
+		bShot = true;
+	}
+	if (Now.Close < 0 && SheetAge > 0.5f)
+	{
+		Timed += FApp::GetDeltaTime();
+		++Frames;
+	}
+	// Not while shaders or textures are still on their way (a minute at the most).
+	if (SheetAge > 2.f && !bDiceShot)
+	{
+		if (!MALightingWorldReady() && SheetAge < 60.f)
+		{
+			return;
+		}
+		bDiceShot = true;
+		SheetAge = 2.f;
+		FScreenshotRequest::RequestScreenshot(Folder / (Now.Name + TEXT(".png")), false, false);
+	}
+	if (SheetAge > 2.5f)
+	{
+		++SheetStep;
+		SheetAge = 0.f;
+		bShot = bDiceShot = false;
 	}
 }
 
@@ -101,19 +371,55 @@ void AMenuMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
+	if (!SheetFolder().IsEmpty())
+	{
+		if (Age > 0.5f)
+		{
+			TickSheet(DeltaSeconds);
+		}
+		return;
+	}
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->WasInputKeyJustPressed(EKeys::Escape))
 	{
-		UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+		if (bDice)
+		{
+			ShowTitle();
+		}
+		else
+		{
+			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+		}
 	}
-	// The runs without a player: picture the menu, then press Start.
+	else if (Player && bDice && Player->WasInputKeyJustPressed(EKeys::R))
+	{
+		Roll(FMath::Rand());
+	}
+	else if (Player && bDice && Player->WasInputKeyJustPressed(EKeys::Enter))
+	{
+		Start();
+	}
+	// The runs without a player: picture the menu and the new-game screen, or check it, then press Start.
 	const FString Shots = ShotsFolder();
 	if (!Shots.IsEmpty() && Age > 2.f && !bShot)
 	{
 		bShot = true;
 		FScreenshotRequest::RequestScreenshot(Shots / TEXT("menu.png"), true, false);
 	}
-	if ((Checking() && Age > 0.5f) || (!Shots.IsEmpty() && Age > 3.f))
+	if (!Shots.IsEmpty() && Age > 3.f && !bDice)
+	{
+		ShowDice();
+	}
+	if (!Shots.IsEmpty() && Age > 11.f && !bDiceShot)
+	{
+		bDiceShot = true;
+		FScreenshotRequest::RequestScreenshot(Shots / TEXT("dice.png"), true, false);
+	}
+	if (Checking() && Age > 0.5f && !bDice)
+	{
+		CheckDice();
+	}
+	if ((Checking() && Age > 1.5f) || (!Shots.IsEmpty() && Age > 12.f))
 	{
 		Start();
 	}

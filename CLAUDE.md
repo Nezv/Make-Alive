@@ -17,6 +17,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\unreal.ps1 -Render` | Pictures into `library\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
+| `tools\unreal.ps1 -Dice` | The new-game screen's content (S104): her clothes, hairstyles and dirt. After `-Hero` |
 | `tools\buildings.ps1 -Street` | The street's buildings into `models\street\` (cached; `-Only <id>`, `-Fresh`, `-Check`) |
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
@@ -39,7 +40,7 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 
 | Where | What |
 |---|---|
-| `unreal\Source\MakeAlive` | `Modes` (Start menu, the street, check and picture runs), `Walker` (player, first and third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
+| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Modes` (title menu, the street, check and picture runs), `Walker` (player, first and third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
 | `unreal\Plugins` | `MALighting`, `NightGuns`, `GunSounds`, `MakeAliveScope`, `NightRain`, `GroundWater`, `NightGlass`, `StreetAcoustics` (not joined to the game) |
 | `tools\unreal` | Street and survivor import (`prep.py`, `build_street.py`, `routes.py`, `survivors\`), MetaHumans and garments (`characters\`) |
 | `tools\night\S0xx` | One folder per item. **Not scratch:** `-Night` runs content scripts from S089, S091-S096 |

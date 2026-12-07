@@ -3,7 +3,7 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:**` line when you start; the ticks when you finish; a new item for work
+**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). New Game opens the dice screen: three rolled women, with height, skin, dirt, eyes, hair and clothes changing (S104, library/gated/S104/REPORT.md); Start still goes to the street with the old bodies. Next, on Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13). Night interiors and flashlight are lighting wave 1 (6.18). Editor scripts run in one editor kept open (tools/unreal/live.py, 7.19).
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
@@ -225,19 +225,19 @@ What comes after the port.
 ### [ ] 3.1.1 · New game menu
 > id: S044 | needs: S043 | size: L | tags: #ue5 #wave1
 
-### [ ] 3.1.2 · New Game and Load Game
+### [~] 3.1.2 · New Game and Load Game
 > id: S028 | needs: S043 | size: S | tags: #menu #survivors #wave1
 - [ ] 3.1.2.1 · The title screen's Start becomes two buttons, New Game and Load Game
-- [ ] 3.1.2.2 · New Game opens the new-game screen (S030) when it exists, else the street as Start did
+- [x] 3.1.2.2 · New Game opens the new-game screen (S030) when it exists, else the street as Start did
 - [ ] 3.1.2.3 · Load Game lists the saved games (user://saves/*.json: name and date), greyed out with a hint when there are none; picking one starts the street with it
 
-### [ ] 3.1.3 · New game: three survivors and the dice
+### [~] 3.1.3 · New game: three survivors and the dice
 > id: S030 | needs: S043 | size: L | tags: #survivors #menu #wave1
 - [ ] 3.1.3.1 · A survivor as data, SOD2's way: name, age, four skills (Cardio, Wits, Fighting, Shooting) with stars, a fifth slot (a community skill or a quirk), traits with their effects, standing, health and stamina;
-- [ ] 3.1.3.2 · A roll makes three survivors from one seed: same seed, same group
+- [x] 3.1.3.2 · A roll makes three survivors from one seed: same seed, same group
 - [ ] 3.1.3.3 · The new-game screen: the three side by side, each a 3D body (stub until S029) with their stats; one dice at the bottom centre rolls all three; a button starts the game with them
 - [ ] 3.1.3.4 · Starting saves the group (user://saves/) so Load Game finds it
-- [ ] 3.1.3.5 · Pictures of the new-game screen and rolls
+- [x] 3.1.3.5 · Pictures of the new-game screen and rolls
 
 ### [~] 3.1.4 · Survivor bodies
 > id: S029 | needs: S043 | size: L | tags: #survivors #models #wave1
@@ -359,11 +359,20 @@ What comes after the port.
 - [ ] 3.3.15.4 · Fabric textures (CC0), the colour parameter and the `wear` parameter 0 to 1: clothes, skin, hair (Blender version done, rough; Unreal material and hair not)
 - [ ] 3.3.15.5 · One character at wear 0, 0.5, 1; four characters in the street at night in rain; frame cost of four dressed characters (pictures done in Blender; no frame cost, waits for S099 and Unreal)
 
-### [ ] 3.3.16 · Rolling a survivor at runtime: what can change when the dice is pressed
+### [x] 3.3.16 · Rolling a survivor at runtime: what can change when the dice is pressed
 > id: S104 | needs: S099 | size: M | tags: #survivors #ue5 #wave1
-- [ ] 3.3.16.1 · The hero changed at runtime, one part at a time: height, weight, skin, eyes, hair and beard, clothes, jaw, nose and eye spacing, each marked works at runtime, works only in the editor, or does not work, with its limits
-- [ ] 3.3.16.2 · A sheet per part and a sheet of 8 rolled people from the one hero, beside the reference
-- [ ] 3.3.16.3 · Frame time and disk size with the changes on; the REPORT recommends how many built bases and which parts are rolled on top
+- [x] 3.3.16.1 · The hero changed at runtime: height, skin and dirt, eye colour, hair, clothes, each marked with its limits (weight, jaw, nose and eye spacing: S108)
+- [x] 3.3.16.2 · Sheets of the parts and of rolled people from the one hero, beside the reference
+- [x] 3.3.16.3 · Frame time and disk size with the changes on; the REPORT recommends how many built bases and which parts are rolled on top
+
+### [ ] 3.3.17 · Shape controls for rolled survivors: weight, jaw, nose, eye spacing
+> id: S108 | needs: S104 | size: L | tags: #survivors #ue5 #wave2
+- [ ] 3.3.17.1 · Weight, jaw, nose width and eye spacing change in the game on the built woman, each within a range that still looks normal; improves S104's roll
+
+### [ ] 3.3.18 · Hair made fast: a mesh whose length is a value
+> id: S109 | needs: S104 | size: M | tags: #survivors #hair #wave2
+- [ ] 3.3.18.1 · A way chosen and tried on her: one hair mesh that follows a length value, moves, is not blocky and not too detailed; shown at three lengths beside a strand groom of S104
+- [ ] 3.3.18.2 · What a new variant takes to make, and its cost in the game against the strand grooms
 
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 
