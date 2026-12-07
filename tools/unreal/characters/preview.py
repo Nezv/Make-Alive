@@ -1,19 +1,23 @@
 """Draws the hero as the MetaHuman editor sees her BEFORE the cloud steps (no rig, grey default skin): her face, build and
 hair, so the shapes can be judged while the Epic sign-in is waiting. Run with -RenderOffScreen (no window); pictures into
 library/gated/S099/preview/."""
+import time
 import traceback
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/S099/preview"
+import os
+OUT = ROOT / os.environ.get("PREVIEW_OUT", "library/gated/S099/preview")
 OUT.mkdir(parents=True, exist_ok=True)
-WARMUP, SETTLE = 1200, 60  # hair is a groom binding built against her head: it appears only when that build has finished
+WARMUP, SETTLE = 1200, 60
+WARM_S = float(os.environ.get("PREVIEW_WARM_S", "150"))  # the hair builds in the background in wall-clock time: ticks alone run too fast off screen  # hair is a groom binding built against her head: it appears only when that build has finished
 # name: eye (cm, from her feet), look-at, fov
 # she faces +Y
 VIEWS = [("front", (0, 330, 100), (0, 0, 95), 30), ("three_quarter", (230, 230, 100), (0, 0, 95), 30),
-         ("side", (330, 0, 100), (0, 0, 95), 30), ("back", (0, -330, 100), (0, 0, 95), 30),
+         ("side", (330, 0, 100), (0, 0, 95), 30), ("back", (0, 330, 100), (0, 0, 95), 30),  # "back": drawn from the front with her turned round, so the light stays on her
+        
          ("face", (0, 90, 152), (0, 0, 152), 28)]
 
 
@@ -49,7 +53,7 @@ class Shoot:
         self.comp.set_editor_property("capture_every_frame", False)
         self.comp.set_editor_property("capture_on_movement", False)
         self.cap = cap
-        self.view, self.ticks = 0, -WARMUP
+        self.view, self.ticks, self.t0 = 0, -WARMUP, time.time()
         self.aim()
         self.handle = unreal.register_slate_post_tick_callback(self.tick)
 
@@ -58,12 +62,13 @@ class Shoot:
         s, e = unreal.Vector(*eye), unreal.Vector(*look)
         self.cap.set_actor_location_and_rotation(s, unreal.MathLibrary.find_look_at_rotation(s, e), False, False)
         self.comp.set_editor_property("fov_angle", float(fov))
+        self.hero.set_actor_rotation(unreal.Rotator(0, 0, 180 if VIEWS[self.view][0] == "back" else 0), False)
 
     def tick(self, _dt):
         try:
             self.ticks += 1
             self.comp.capture_scene()
-            if self.ticks < SETTLE:
+            if self.ticks < SETTLE or (self.view == 0 and time.time() - self.t0 < WARM_S):
                 return
             name = VIEWS[self.view][0]
             unreal.RenderingLibrary.export_render_target(self.world, self.target, str(OUT), name + ".png")

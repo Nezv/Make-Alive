@@ -190,6 +190,10 @@ def stage_build(ch):
     bp.absolute_build_path, bp.common_folder_path = b['path'], b['common']
     bp.enable_wardrobe_item_validation = False
     sub.build_meta_human(character=ch, params=bp)
+    # (the last build's folder is deleted on disk before the run, by the one who runs it: deleting 234 loaded packages in the editor crashed it)
+    # the build makes its assets in memory; a commandlet leaves without saving them, so the next picture run found the old files
+    unreal.EditorAssetLibrary.save_directory(b['path'], only_if_is_dirty=False, recursive=True)
+    unreal.EditorAssetLibrary.save_directory(b['common'], only_if_is_dirty=False, recursive=True)
     log('built into', b['path'])
 
 

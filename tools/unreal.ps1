@@ -21,6 +21,10 @@ $engine = if ($env:UNREAL) { $env:UNREAL } else { 'C:\Program Files\Epic Games\U
 $editor = Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 if (-not (Test-Path $editor)) { throw "Unreal not found at $engine (set `$env:UNREAL)" }
 $log = Join-Path $root 'unreal\Saved\Logs\MakeAlive.log'
+if (-not $Play) {   # the editor kept open (tools\unreal\live.py) closes: one Unreal at a time
+    & python (Join-Path $PSScriptRoot 'unreal\live.py') stop
+    if ($LASTEXITCODE) { throw 'The editor kept open would not close' }
+}
 
 function Invoke-Unreal([string[]]$more, [string]$proof) {
     $p = Start-Process -FilePath $editor -ArgumentList (@("`"$project`"") + $more + @('-unattended', '-nosplash', '-nopause', '-NoSound')) -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $root 'unreal\Saved\run.out')

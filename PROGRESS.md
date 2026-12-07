@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). Rain fixed and on at the start (S094, 6.13). Night interiors: flashlight beam in the rig and the flashlight model in three colours (S105, 6.14). S099: the hero is rigged, textured and assembled on this PC; her look and the outfit wait.
+**Now:** One chat until about 12-09 (7.16). Rain fixed and on at the start (S094, 6.13). Night interiors: flashlight beam in the rig and the flashlight model in three colours (S105, 6.14). S099: the hero is built at High quality (124k triangles) and drawn beside prop 3 from its camera; her face, hair and the outfit wait. Editor scripts and pictures run in one editor kept open (tools/unreal/live.py, 7.19).
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -345,7 +345,7 @@ What comes after the port.
 ### [~] 3.3.14 · Playable characters, new pipeline: one MetaHuman hero at the reference's level
 > id: S099 | needs: none | size: L | tags: #survivors #ue5 #wave4
 - [x] 3.3.14.1 · The engine's MetaHuman plugins enabled in the project; their Python API found and written down
-- [ ] 3.3.14.2 · The hero's parameter file and the script that builds her from it (face blend, body, skin, eyes, groom)
+- [x] 3.3.14.2 · The hero's parameter file and the script that builds her from it (face blend, body, skin, eyes, groom)
 - [ ] 3.3.14.3 · Her in the game as the player's body, on the game's skeleton with its animations, game LODs and card hair
 - [ ] 3.3.14.4 · Sheet beside the reference (front, three-quarter, side, back) and the street at night and in rain
 - [ ] 3.3.14.5 · GPU frame time at close, mid and far LOD; the REPORT with what is missing against the reference

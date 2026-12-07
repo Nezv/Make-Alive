@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import live
+
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
 EDITOR = ENGINE / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
@@ -34,6 +36,7 @@ def main():
     views, folder = Path(args[0]).resolve(), Path(args[1]).resolve()
     width, height = (int(args[2]), int(args[3])) if len(args) >= 4 else (1920, 1080)
     folder.mkdir(parents=True, exist_ok=True)
+    live.stop()  # the editor kept open (live.py) closes: one Unreal at a time
     if busy():
         sys.exit(f"Unreal is running ({', '.join(busy())}): wait for it")
     log = ROOT / "unreal/Saved/shots_f006.log"

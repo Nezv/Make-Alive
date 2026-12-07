@@ -21,6 +21,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
+| `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
 | `python tools\glb_info.py <glb...>` | Node, mesh and triangle counts |
 
@@ -112,6 +113,12 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
   `-unattended`: its window shows the work as it happens. Still one at a time, through `turn.py --ue`. Pictures are
   taken from the scene, not from the screen, so a covered or minimised window does not spoil them. Only compiling
   and packaging have no editor window. A dialog that blocks a run is a bug: fix the script, don't hide the window.
+- **The editor stays open** (Nez · chat 2026-12-07: "Do that, keep the editor open, change the routine so that is standard.").
+  Pictures, light tries and other editor scripts run through `tools\unreal\live.py`, not by starting Unreal each time;
+  leave it open when the work is done. A script run there never calls `quit_editor` and keeps what it built in
+  `LIVE.state` (`tools\unreal\live_editor.py`; example: `characters\preview_ref.py`). It holds the one Unreal slot and
+  gives way by itself to `turn.py --ue`, `unreal.ps1` and `shots.py`. A MetaHuman rebuild starts from a fresh one
+  (`live.py stop` first).
 - **Dynamic Flows are preferred** (Nez · chat 2026-12-07: "From now on you'll be able to spawn agents instead of
   talking to tabs."). Work that splits into parts (several checks, pictures, files or reviews) runs as a dynamic flow
   (the `Workflow` tool) or as subagents, not as long-lived chat tabs the Master has to message. One flow per task, small

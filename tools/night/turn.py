@@ -61,6 +61,7 @@ def run_watched():
             return 124
 
 
+asked = False
 while True:
     for i in range(count):
         f = open(slots / f"{name}{i}", "a+")
@@ -71,4 +72,7 @@ while True:
             f.close()
             continue
         sys.exit(run_watched() if watch else subprocess.call(cmd))
+    if name == "ue" and not asked:   # an editor kept open (tools/unreal/live.py) gives way to a run that waits
+        asked = True
+        subprocess.call([sys.executable, str(root / "tools" / "unreal" / "live.py"), "stop"])
     time.sleep(3)

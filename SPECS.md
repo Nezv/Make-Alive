@@ -99,6 +99,11 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   replaces "not copy" in 5.14 for this one character), wearing one outfit made as an Unreal Outfit Asset (OA). Variants,
   the pool and the roll wait (5.17).
 
+- **5.19** The woman: "Run the pipeline and get her very proximate to the reference, no clothes for now, get skin colour and texture on for
+  the preview, we'll keep them at 200k triangles." (12-07) The reference for her face and body is
+  `ref_body_female_proportions_3.jpg` alone ("Refer to prop 3"), compared from the same camera, never stretched. Of the face blends he
+  picked "U6" (MetaHuman Tuya 0.7, Etta 0.3).
+
 ## 6 · World and looks
 
 - **6.1** "I'll leave textures for the end, for now only grey 3D models" (12-05)
@@ -186,6 +191,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.18** "You may send like just 3 props now. [...] That account is low on weekly so we'll check how much it takes for the 3 props and send more 3
   until it completes a room set." (12-07) The props (S107) go to an agent on the sub account, Sonnet at xhigh, three props at a time; what a
   batch costs is checked before the next one is sent. This one agent is the exception to 7.16.
+
+- **7.19** "Do that, keep the editor open, change the routine so that is standard." (12-07) One Unreal editor stays open and
+  takes the picture and light scripts (`tools/unreal/live.py`), instead of a new start for each.
 
 ## 8 · Open questions
 
