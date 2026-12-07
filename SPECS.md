@@ -107,6 +107,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.9** "we'll start physics and textures from scratch." No workarounds ported from the old engine. (12-05)
 - **6.10** "Lightning and reflections, NVidia support." (12-05)
 - **6.11** "some guns shall have metal parts, you'll have to guarantee a bit of reflection." (12-03)
+- **6.12** Night interiors look like `library/reference/ref_ambience_night_inside_1.png` and `_2.png`: "Ensure it works until
+  it fills the interior spec for light levels." (12-06) Mostly black rooms, a few pools of light with a fast falloff, light
+  falling through windows, grimy surfaces. Measured on the two references: median brightness 0.03 and 0.06 (of 1), 62 to
+  80% of pixels under 0.1, 5 to 14% over 0.5.
 
 ## 7 · How the work goes
 
