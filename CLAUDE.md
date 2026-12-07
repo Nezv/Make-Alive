@@ -20,6 +20,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\buildings.ps1 -Street` | The street's buildings into `models\street\` (cached; `-Only <id>`, `-Fresh`, `-Check`) |
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
+| `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\props\check.py`) |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
 | `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
