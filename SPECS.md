@@ -130,6 +130,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   the black level lets in rays through the nearest windows; a room with no light at all is `DarkSkyLeak 0`,
   `DarkShaftCandelas 0` (`tools/unreal/views_corridor.txt`).
 
+- **6.15** "Put a task to tweak the corridor and door width by about 10-15% when we next touch the city render." (12-07)
+  Corridors (1.4 m) and doors change width by about 10 to 15%, at the next change to the city generator, not as a run of its own
+  (PROGRESS 2.2.10). The direction was not said.
+
 ## 7 · How the work goes
 
 - **7.1** "I'll always specify what's the next task" (12-05)

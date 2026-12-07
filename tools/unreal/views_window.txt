@@ -1,0 +1,18 @@
+﻿# The window routine (S105): a street-facing window of the dark bedroom r1_4, the street's lamps on outside. The player walks up
+# to it from inside (3.8 m, 2.5, 1.5, 0.7 m, touching the glass), then looks through it down the street.
+# Building b2611080, first floor: the window u 12.572 of edge 0 (plan x 16.54) -> street z -7.43, centre height 6.57, on the
+# west wall (the last view stands at the glass on the up-street side of the opening, as the wall around it hides the street from further along; outer face x 10.5, inner face about 10.8); the street runs along -z, to the west of it.
+# python tools/unreal/shots.py tools/unreal/views_window.txt library/gated/S105/window 1920 1080
+# python tools/night/F006/window_sheet.py   (the 3x2 picture)
+cmd MA.Set DarkLevel 0.9
+cmd MA.Set DarkSkyLeak 0.06
+cmd MA.Set DarkShaftCandelas 0
+cmd MA.Set DarkDust 0.004
+cmd MA.Flashlight 0
+cmd MA.Set FixtureHold -1
+shot w1_far       night  14.60 6.60 -7.43   5.00 6.45 -7.43   85
+shot w2_near      night  13.30 6.60 -7.43   5.00 6.45 -7.43   85
+shot w3_closer    night  12.30 6.60 -7.43   5.00 6.45 -7.43   85
+shot w4_close     night  11.50 6.60 -7.43   5.00 6.45 -7.43   85
+shot w5_touch     night  10.95 6.60 -7.43   5.00 6.45 -7.43   85
+shot w6_down      night  10.85 6.60 -7.13    3.00 6.35 -20.50  85

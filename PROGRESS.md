@@ -144,6 +144,11 @@ The parts brought to Unreal.
 - [ ] 2.2.9.3 · The end walls and the side street closed off so the street stays one walkable place
 - [ ] 2.2.9.4 · A walk test without a window: from the spawn, through a street door, up the stairs to the roof and back out; zombies spawn only on the street and in ground floors
 
+### [ ] 2.2.10 · Corridors and doors, about 10 to 15% different in width (SPECS 6.15)
+> id: S106 | needs: S013 | size: S | tags: #buildings #render #wave1
+- [ ] 2.2.10.1 · When the city render is next touched: corridor width (`CW` in `tools/buildings/interior.py`, 1.4 m) and the door sizes (hole 1.02 x 2.18 m) change by 10 to 15% (direction to confirm with Nez: wider is the guess, the corridors read narrow)
+- [ ] 2.2.10.2 · The route check, the stair routes and the corridor pictures (`tools/unreal/views_corridor.txt`) redone on the new widths
+
 ## 2.3 · Building collision
 
 ### [ ] 2.3.1 · Building collision

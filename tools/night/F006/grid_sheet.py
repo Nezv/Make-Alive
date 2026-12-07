@@ -20,14 +20,16 @@ def measure(img):
 
 def main():
     argv = sys.argv[1:]
-    rows_text, tw = [], 960
-    for flag in ("--rows", "--tile"):
+    rows_text, tw, captions = [], 960, []
+    for flag in ("--rows", "--tile", "--captions"):
         if flag in argv:
             i = argv.index(flag)
             val = argv[i + 1]
             del argv[i:i + 2]
             if flag == "--rows":
                 rows_text = val.split("|")
+            elif flag == "--captions":
+                captions = val.split("|")      # one per picture, in front of its numbers
             else:
                 tw = int(val)
     out, cols, heads = argv[0], int(argv[1]), argv[2].split("|")
@@ -50,7 +52,7 @@ def main():
         med, over, under = measure(im)
         y0 = head + r * (th + cap)
         sheet.paste(im.resize((tw, th), Image.LANCZOS), (c * tw, y0))
-        prefix = (rows_text[r] + "   ") if r < len(rows_text) else ""
+        prefix = captions[i] + "   " if i < len(captions) else (rows_text[r] + "   ") if r < len(rows_text) else ""
         d.text((c * tw + 14, y0 + th + 6), f"{prefix}median {med:.3f}   under 0.1: {under * 100:.0f}%   over 0.5: {over * 100:.1f}%",
                fill=(190, 190, 195), font=small)
     sheet.save(out)
