@@ -3,6 +3,7 @@
 #include "CollisionQueryParams.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/LightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -89,6 +90,34 @@ namespace
 			for (TActorIterator<AMALightingRig> It(World); World && It; ++It)
 			{
 				It->StartKeyTest();
+			}
+		}));
+
+	/** MA.Fixture <name> <ceiling|wall|spot> x y z dx dy dz candelas r g b <none|failing|candle|buzz>, in the street's metres (y up). */
+	FAutoConsoleCommandWithWorldAndArgs FixtureCommand(
+		TEXT("MA.Fixture"), TEXT("MA.Fixture <name> <ceiling|wall|spot> x y z dx dy dz candelas r g b <none|failing|candle|buzz>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 13)
+			{
+				return;
+			}
+			auto N = [&Args](int32 i) { return FCString::Atof(*Args[i]); };
+			const FVector At = FVector(N(2), N(4), N(3)) * 100.f;          // the street's x, y up, z -> cm, Z up
+			const FVector Dir = FVector(N(5), N(7), N(6)).GetSafeNormal();
+			for (TActorIterator<AMALightingRig> It(World); It; ++It)
+			{
+				It->AddFixture(Args[0], Args[1], At, Dir, N(8), FLinearColor(N(9), N(10), N(11)), Args[12]);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs FixtureClearCommand(
+		TEXT("MA.FixtureClear"), TEXT("Removes every lamp placed by MA.Fixture"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			for (TActorIterator<AMALightingRig> It(World); World && It; ++It)
+			{
+				It->ClearFixtures();
 			}
 		}));
 
@@ -550,7 +579,125 @@ void AMALightingRig::TickShafts(const FVector& Eye)
 			const FMAWindow& W = Windows[Near[s].Value];
 			// From outside the window, a little above it, slanting down into the room.
 			Shafts[s]->SetWorldLocationAndRotation(W.Centre + W.Out * 300.f + FVector(0, 0, 150.f), (-W.Out + FVector(0, 0, -0.5f)).Rotation());
-			Shafts[s]->SetIntensity(DarkShaftCandelas * Ramp);
+			Shafts[s]->SetIntensity(DarkShaftCandelas * Ramp * (FixtureHold >= 0.f ? FixtureHold : 1.f));
+		}
+	}
+}
+
+/** How a fixture's light moves: 0 steady; 1 failing (mostly on, a buzz of dips, as the street lamp); 2 candle; 3 buzz. */
+static float FixtureFlicker(int32 Profile, float T, int32 Seed)
+{
+	switch (Profile)
+	{
+	case 1:
+		if (Hash01(FMath::FloorToInt(T * 0.6f) + Seed, 11) < 0.22f)
+		{
+			return Hash01(FMath::FloorToInt(T * 11.f) + Seed, 12) < 0.5f ? 0.12f : 0.85f;
+		}
+		return 1.f;
+	case 2:
+		return FMath::Clamp(0.85f + 0.22f * FMath::PerlinNoise1D(T * 2.1f + Seed * 3.7f) + 0.10f * FMath::PerlinNoise1D(T * 7.3f + Seed * 1.3f), 0.35f, 1.2f);
+	case 3:
+		return 0.86f + 0.14f * Hash01(FMath::FloorToInt(T * 30.f) + Seed, 13);
+	default:
+		return 1.f;
+	}
+}
+
+void AMALightingRig::ClearFixtures()
+{
+	for (FFixture& F : Fixtures)
+	{
+		if (F.Light) { F.Light->DestroyComponent(); }
+		if (F.Shade) { F.Shade->DestroyComponent(); }
+	}
+	Fixtures.Reset();
+}
+
+void AMALightingRig::AddFixture(const FString& Name, const FString& Kind, const FVector& At, const FVector& Dir, float Candelas,
+	const FLinearColor& Colour, const FString& Flicker)
+{
+	FFixture F;
+	F.Name = Name;
+	F.Base = Candelas;
+	F.Seed = GetTypeHash(Name) % 1000;
+	F.Profile = Flicker == TEXT("failing") ? 1 : Flicker == TEXT("candle") ? 2 : Flicker == TEXT("buzz") ? 3 : 0;
+	const bool bPoint = Kind == TEXT("ceiling");
+	FVector ShadeSize(0.3f, 0.3f, 0.1f); // the lamp's body, from the basic sphere (1 m across)
+	UStaticMesh* ShadeMesh = Sphere;
+	if (bPoint)
+	{
+		UPointLightComponent* Bulb = NewObject<UPointLightComponent>(this);
+		Bulb->SetMobility(EComponentMobility::Movable);
+		Bulb->SetupAttachment(GetRootComponent());
+		Bulb->IntensityUnits = ELightUnits::Candelas;
+		Bulb->AttenuationRadius = 900.f;
+		Bulb->SourceRadius = 14.f;
+		Bulb->SetCastShadows(true);
+		Bulb->VolumetricScatteringIntensity = 1.2f;
+		Bulb->SetLightColor(Colour);
+		Bulb->RegisterComponent();
+		Bulb->SetWorldLocation(At);
+		F.Light = Bulb;
+	}
+	else
+	{
+		USpotLightComponent* Spot = NewObject<USpotLightComponent>(this);
+		Spot->SetMobility(EComponentMobility::Movable);
+		Spot->SetupAttachment(GetRootComponent());
+		Spot->IntensityUnits = ELightUnits::Candelas;
+		Spot->AttenuationRadius = 800.f;
+		Spot->SourceRadius = 6.f;
+		const bool bDoor = Kind == TEXT("door");   // light spilling out of an open door: a wide cone from the doorway
+		Spot->InnerConeAngle = bDoor ? 25.f : Kind == TEXT("wall") ? 30.f : 15.f;
+		Spot->OuterConeAngle = bDoor ? 65.f : Kind == TEXT("wall") ? 85.f : 40.f;
+		Spot->SetCastShadows(true);
+		Spot->VolumetricScatteringIntensity = 1.2f;
+		Spot->SetLightColor(Colour);
+		Spot->RegisterComponent();
+		Spot->SetWorldLocationAndRotation(bDoor ? At + Dir * 6.f : At, Dir.Rotation());   // a door's light starts at the wall's face
+		F.Light = Spot;
+		ShadeSize = bDoor ? FVector(0.03f, 0.9f, 2.1f) : FVector(0.12f, 0.08f, 0.16f);   // a door: the lit room seen through it, a glowing panel
+		ShadeMesh = Cube;
+	}
+	if (ShadeMesh)
+	{
+		UStaticMeshComponent* Shade = NewObject<UStaticMeshComponent>(this);
+		Shade->SetStaticMesh(ShadeMesh);
+		Shade->SetMobility(EComponentMobility::Movable);
+		Shade->SetupAttachment(GetRootComponent());
+		Shade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Shade->SetCastShadow(false);
+		if (LampGlowMaterial)
+		{
+			F.Glow = UMaterialInstanceDynamic::Create(LampGlowMaterial, this);
+			Shade->SetMaterial(0, F.Glow);
+		}
+		Shade->RegisterComponent();
+		const FVector Back = (bPoint || Kind == TEXT("door")) ? FVector::ZeroVector : -Dir * 5.f;   // a sconce's body sits just behind its light
+		// A door's panel stands upright (only turned to face along the floor), not leaning with the spill's slope.
+		const FRotator ShadeTurn = bPoint ? FRotator::ZeroRotator : Kind == TEXT("door") ? FRotator(0.f, Dir.Rotation().Yaw, 0.f) : Dir.Rotation();
+		Shade->SetWorldLocationAndRotation(At + Back, ShadeTurn);
+		Shade->SetWorldScale3D(ShadeSize);
+		F.Shade = Shade;
+	}
+	Fixtures.Add(F);
+}
+
+void AMALightingRig::TickFixtures()
+{
+	const float T = GetWorld()->GetTimeSeconds();
+	for (FFixture& F : Fixtures)
+	{
+		const float Share = FixtureHold >= 0.f ? FixtureHold : FixtureFlicker(F.Profile, T, F.Seed);
+		if (F.Light)
+		{
+			F.Light->SetIntensity(F.Base * Share);
+			F.Light->SetVisibility(Share > 0.001f);
+		}
+		if (F.Glow)
+		{
+			F.Glow->SetScalarParameterValue(TEXT("Glow"), Share);
 		}
 	}
 }
@@ -755,6 +902,7 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	Indoors = FMath::FInterpConstantTo(Indoors, IsIndoors(Eye) ? 1.f : 0.f, DeltaSeconds, 1.6f);
 	Apply(Now);
 	TickLamps();
+	TickFixtures();
 	if (Fill)
 	{
 		const float Strength = FillCandelas * Indoors * Now.Lamps * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f)); // indoors, at night (and a little at sunrise)

@@ -1,0 +1,45 @@
+# The interior night ambience routine (S105, SPECS 6.12): four ways a dark room is lit, each steady and in a flicker dip.
+# Building b2611080, first floor (street x 10.9..24, z -17.9..-1.9, floor 4.96 m, ceiling about 8.3 m): bedroom r1_4 (x 10.9..15.0,
+# z -9.2..-4.8), the corridor (x 15.1..16.6, along z), the hall r1_21 (x 16.6..24.1, z -4.8..-2.7) whose doorway opens on the corridor.
+# Strengths come from tools/unreal/views_ambience_calibrate.txt: the eye opens up far in the dark, so the lamps are small.
+# python tools/unreal/shots.py tools/unreal/views_ambience.txt library/gated/S105/ambience 1920 1080
+# python tools/night/F006/ambience_sheet.py   (the 4x2 picture)
+cmd MA.Set DarkLevel 1
+cmd MA.Set DarkSkyLeak 0
+cmd MA.Set DarkDust 0.012
+cmd MA.Flashlight 0
+
+# 1. light through the window into the room, diagonal view from inside (the moon's rays, in the dust)
+cmd MA.FixtureClear
+cmd MA.Set DarkShaftCandelas 50
+cmd MA.Set FixtureHold 1
+shot s1_steady  night  14.55 6.64 -5.15   11.40 5.30 -8.20   90
+cmd MA.Set FixtureHold 0.12
+shot s1_dip     night  14.55 6.64 -5.15   11.40 5.30 -8.20   90
+
+# 2. light from a door into the corridor, seen from down the corridor. A room lamp's own light did not come out of the doorway
+#    in the building (cause not found), so the door is a placed spill: a wide spot at the doorway and a glowing panel in it.
+cmd MA.FixtureClear
+cmd MA.Set DarkShaftCandelas 0
+cmd MA.Fixture door door 15.08 6.05 -8.445  1 -0.25 0.2  1.8  1.0 0.72 0.42  failing
+cmd MA.Set FixtureHold 1
+shot s2_steady  night  15.95 6.64 -13.00   16.10 5.30 -8.20   80
+cmd MA.Set FixtureHold 0.12
+shot s2_dip     night  15.95 6.64 -13.00   16.10 5.30 -8.20   80
+
+# 3. light in a wall (a sconce on the north wall, one arc up and one down), seen from inside the room
+cmd MA.FixtureClear
+cmd MA.Fixture up wall 12.95 6.80 -9.06  0 1 0.45  2.0  1.0 0.72 0.42  failing
+cmd MA.Fixture down wall 12.95 6.80 -9.06  0 -1 0.45  2.0  1.0 0.72 0.42  failing
+cmd MA.Set FixtureHold 1
+shot s3_steady  night  12.95 6.64 -5.20   12.95 6.70 -9.10   80
+cmd MA.Set FixtureHold 0.12
+shot s3_dip     night  12.95 6.64 -5.20   12.95 6.70 -9.10   80
+
+# 4. light in the ceiling, seen from inside the room
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  0.08  1.0 0.72 0.42  failing
+cmd MA.Set FixtureHold 1
+shot s4_steady  night  14.60 6.50 -5.10   12.30 7.30 -7.80   85
+cmd MA.Set FixtureHold 0.12
+shot s4_dip     night  14.60 6.50 -5.10   12.30 7.30 -7.80   85

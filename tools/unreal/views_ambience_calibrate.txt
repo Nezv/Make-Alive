@@ -1,0 +1,53 @@
+# Calibration of the ambience routine: three strengths for each of the four lamps, to land inside the 6.12 numbers.
+# python tools/unreal/shots.py tools/unreal/views_ambience_calibrate.txt library/gated/S105/calib 1920 1080
+cmd MA.Set DarkLevel 1
+cmd MA.Set DarkSkyLeak 0
+cmd MA.Set DarkDust 0.012
+cmd MA.Flashlight 0
+cmd MA.Set FixtureHold 1
+
+# window rays, aimed at the floor where they land
+cmd MA.FixtureClear
+cmd MA.Set DarkShaftCandelas 30
+shot w30   night  14.55 6.64 -5.15   11.40 5.30 -8.20   90
+cmd MA.Set DarkShaftCandelas 80
+shot w80   night  14.55 6.64 -5.15   11.40 5.30 -8.20   90
+cmd MA.Set DarkShaftCandelas 200
+shot w200  night  14.55 6.64 -5.15   11.40 5.30 -8.20   90
+
+# door light: the room's lamp through its doorway, a nearer and steeper view of the door
+cmd MA.Set DarkShaftCandelas 0
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  0.3  1.0 0.72 0.42  none
+shot d03   night  15.83 6.64 -5.20   15.00 5.00 -8.45   85
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  1.0  1.0 0.72 0.42  none
+shot d10   night  15.83 6.64 -5.20   15.00 5.00 -8.45   85
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  3.0  1.0 0.72 0.42  none
+shot d30   night  15.83 6.64 -5.20   15.00 5.00 -8.45   85
+
+# wall light: a sconce throwing an arc up and one down along the north wall
+cmd MA.FixtureClear
+cmd MA.Fixture up wall 12.95 6.80 -9.08  0 1 0.25  0.15  1.0 0.72 0.42  none
+cmd MA.Fixture down wall 12.95 6.80 -9.08  0 -1 0.25  0.15  1.0 0.72 0.42  none
+shot l015  night  12.95 6.64 -5.20   12.95 6.70 -9.10   80
+cmd MA.FixtureClear
+cmd MA.Fixture up wall 12.95 6.80 -9.08  0 1 0.25  0.5  1.0 0.72 0.42  none
+cmd MA.Fixture down wall 12.95 6.80 -9.08  0 -1 0.25  0.5  1.0 0.72 0.42  none
+shot l05   night  12.95 6.64 -5.20   12.95 6.70 -9.10   80
+cmd MA.FixtureClear
+cmd MA.Fixture up wall 12.95 6.80 -9.08  0 1 0.25  1.5  1.0 0.72 0.42  none
+cmd MA.Fixture down wall 12.95 6.80 -9.08  0 -1 0.25  1.5  1.0 0.72 0.42  none
+shot l15   night  12.95 6.64 -5.20   12.95 6.70 -9.10   80
+
+# ceiling light
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  0.1  1.0 0.72 0.42  none
+shot c01   night  14.60 6.50 -5.10   12.30 7.30 -7.80   85
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  0.3  1.0 0.72 0.42  none
+shot c03   night  14.60 6.50 -5.10   12.30 7.30 -7.80   85
+cmd MA.FixtureClear
+cmd MA.Fixture ceil ceiling 12.95 8.10 -6.97  0 -1 0  0.8  1.0 0.72 0.42  none
+shot c08   night  14.60 6.50 -5.10   12.30 7.30 -7.80   85

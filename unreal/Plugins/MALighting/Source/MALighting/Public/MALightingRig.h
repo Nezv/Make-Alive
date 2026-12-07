@@ -6,6 +6,8 @@
 
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
+class ULightComponent;
+class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -127,6 +129,14 @@ public:
 	/** The rays only come in from this DarkLevel up (below it the room is lit by the sky's share alone). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftFrom = 0.8f;
 
+	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). Kinds: ceiling (a bulb under the ceiling),
+	 *  wall (a sconce washing a wall), spot. Flicker: none, failing (mostly on, dips), candle, buzz. */
+	void AddFixture(const FString& Name, const FString& Kind, const FVector& At, const FVector& Dir, float Candelas,
+		const FLinearColor& Colour, const FString& Flicker);
+	void ClearFixtures();
+	/** -1: the fixtures flicker live. 0..1: every fixture (and the window rays) held at that share, for a picture of one state. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fixtures") float FixtureHold = -1.f;
+
 	/** The player's flashlight (key F, or the console's MA.Flashlight 0|1): a narrow beam from the eye, a bright pool and a fast falloff. */
 	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetFlashlight(bool bOn) { bFlashlight = bOn; }
 	UFUNCTION(BlueprintPure, Category = "Lighting") bool GetFlashlight() const { return bFlashlight; }
@@ -154,6 +164,19 @@ private:
 	void BuildWindows();
 	void TickRooms(const FVector& Eye);
 	void TickShafts(const FVector& Eye);
+	void TickFixtures();
+
+	struct FFixture
+	{
+		FString Name;
+		ULightComponent* Light = nullptr;
+		UStaticMeshComponent* Shade = nullptr;
+		UMaterialInstanceDynamic* Glow = nullptr;
+		float Base = 1.f;
+		int32 Profile = 0;
+		int32 Seed = 0;
+	};
+	TArray<FFixture> Fixtures;
 	void TickLamps();
 	void RemoveLevelSky();
 	float WindowRoll(const FMAWindow& W) const;
