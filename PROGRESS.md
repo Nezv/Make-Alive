@@ -206,7 +206,7 @@ The parts brought to Unreal.
 > id: S107 | needs: none | size: L | tags: #props #blender #wave1
 - [x] 2.5.2.1 · Batch 1, three props (SPECS 6.19): a tall cabinet (closed and open), a bookshelf (full and empty), an armchair; grey, detailed, in `assets/props/` with `props.json`, the 3x2 sheet in `library/gated/S107`
 - [x] 2.5.2.2 · Batch 2, three props: a chest of drawers (closed and open), a desk (closed and open), an office chair
-- [ ] 2.5.2.3 · Batch 3, three props: a sofa, a coffee table, a sideboard (closed and open)
+- [x] 2.5.2.3 · Batch 3, three props: a sofa, a coffee table, a sideboard (closed and open)
 - [ ] 2.5.2.4 · The rest of the room set from `ref_furniture_4.jpg` (boxes, filing cabinet, fridge ...) until one room is complete
 - [ ] 2.5.2.5 · What each batch cost the sub account, noted here (the Master reads the transcript's tokens; Nez the weekly percentage)
 - [ ] 2.5.2.6 · A room filled with them in Unreal: the night interior lights measured again, and the looting test with the closed and open pairs

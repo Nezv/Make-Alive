@@ -1,7 +1,7 @@
 """The S107 sheet: three columns by two rows, each picture captioned with the model's name and triangles, nothing
 stretched. Plain Python (Pillow), after tools/props/pictures.py:
 
-    python tools/props/sheet.py [renders/props] [library/gated/S107/batch2_sheet.png]   (the file name says the batch)
+    python tools/props/sheet.py [renders/props] [library/gated/S107/batch3_sheet.png]   (the file name says the batch)
 
 If the nearer looks are there too (pictures.py --close), a second 3 x 2 sheet of them goes beside it, *_details.png."""
 import json
@@ -20,12 +20,17 @@ ROWS = {
                 ("office_chair", "office_chair", "")],
                [("drawers_open", "drawers_open", ""), ("desk_open", "desk_open", ""),
                 ("office_chair_back", "office_chair", ", from behind")]],
+    "batch3": [[("sideboard_closed", "sideboard_closed", ""), ("sofa", "sofa", ""), ("coffee_table", "coffee_table", "")],
+               [("sideboard_open", "sideboard_open", ""), ("sofa_back", "sofa", ", from behind"),
+                ("coffee_table_high", "coffee_table", ", from higher up")]],
 }
 DETAILS = {
     "batch1": [["cabinet_closed_close_1", "shelf_full_close_1", "armchair_close_1"],
                ["cabinet_open_close_1", "shelf_full_close_2", "armchair_close_2"]],
     "batch2": [["drawers_closed_close_1", "desk_closed_close_1", "office_chair_close_1"],
                ["drawers_open_close_1", "desk_open_close_1", "office_chair_close_2"]],
+    "batch3": [["sideboard_closed_close_1", "sofa_close_1", "coffee_table_close_1"],
+               ["sideboard_open_close_1", "sofa_close_2", "coffee_table_close_2"]],
 }
 CAPTION = 52
 GAP = 4
@@ -44,7 +49,7 @@ def font(size):
 
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "renders" / "props"
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "library" / "gated" / "S107" / "batch2_sheet.png"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "library" / "gated" / "S107" / "batch3_sheet.png"
     info = {e["id"]: e for e in json.loads((ROOT / "assets" / "props" / "props.json").read_text(encoding="utf-8"))}
     batch = out.stem.split("_")[0]
     rows, details = ROWS[batch], DETAILS[batch]
