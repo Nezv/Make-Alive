@@ -118,15 +118,23 @@ public:
 	/** How little light reaches the room the eye is in, 0..1: 0 is a lamp and the moon through the windows, 0.65 nearly
 	 *  nothing, 1 none at all (a power cut, boarded windows). Only inside a building; the console's `MA.Set DarkLevel 0.65`. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkLevel = 0.f;
+	/** Even at DarkLevel 1 this share of the outside light (sky, moon) still gets in. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkSkyLeak = 0.06f;
+	/** Dust in the air of a dark room (extra fog density at DarkLevel 1), so a ray of light shows. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkDust = 0.03f;
+	/** Rays of cold light falling in through the two windows nearest the eye in a dark room (candelas at DarkLevel 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftCandelas = 8.f;
+	/** The rays only come in from this DarkLevel up (below it the room is lit by the sky's share alone). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftFrom = 0.8f;
 
 	/** The player's flashlight (key F, or the console's MA.Flashlight 0|1): a narrow beam from the eye, a bright pool and a fast falloff. */
 	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetFlashlight(bool bOn) { bFlashlight = bOn; }
 	UFUNCTION(BlueprintPure, Category = "Lighting") bool GetFlashlight() const { return bFlashlight; }
 	/** Presses F the way the window does (into the viewport) and logs "FLASHLIGHT KEY PASS" when the flashlight changed. */
 	void StartKeyTest();
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightCandelas = 22.f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightInnerCone = 5.f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightOuterCone = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightCandelas = 9.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightInnerCone = 14.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightOuterCone = 38.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightRadius = 2200.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight") float FlashlightVolumetric = 1.5f;
 	/** 0..1: how cold the beam is (0 a warm bulb, 1 a white LED). */
@@ -145,6 +153,7 @@ private:
 	void BuildLamps();
 	void BuildWindows();
 	void TickRooms(const FVector& Eye);
+	void TickShafts(const FVector& Eye);
 	void TickLamps();
 	void RemoveLevelSky();
 	float WindowRoll(const FMAWindow& W) const;
@@ -166,6 +175,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> Fill;
 	UPROPERTY() TObjectPtr<UPointLightComponent> IndoorLamp;
 	UPROPERTY() TObjectPtr<USpotLightComponent> Flash;
+	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Shafts;
 	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;
 	UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;
 	UPROPERTY() TObjectPtr<UStaticMesh> Cube;

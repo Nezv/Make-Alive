@@ -450,6 +450,24 @@ void AMALightingRig::BuildWindows()
 	IndoorLamp->RegisterComponent();
 	IndoorLamp->SetVisibility(false);
 
+	for (int32 i = 0; i < 2; ++i)
+	{
+		USpotLightComponent* Shaft = NewObject<USpotLightComponent>(this);
+		Shaft->SetMobility(EComponentMobility::Movable);
+		Shaft->SetupAttachment(GetRootComponent());
+		Shaft->IntensityUnits = ELightUnits::Candelas;
+		Shaft->AttenuationRadius = 1800.f;
+		Shaft->InnerConeAngle = 12.f;
+		Shaft->OuterConeAngle = 24.f;
+		Shaft->SourceRadius = 60.f;
+		Shaft->LightColor = FColor(150, 175, 255);
+		Shaft->VolumetricScatteringIntensity = 3.f;
+		Shaft->SetCastShadows(true);   // the wall frames it: only the window lets it in
+		Shaft->RegisterComponent();
+		Shaft->SetVisibility(false);
+		Shafts.Add(Shaft);
+	}
+
 	Flash = NewObject<USpotLightComponent>(this);
 	Flash->SetMobility(EComponentMobility::Movable);
 	Flash->SetupAttachment(GetRootComponent());
@@ -505,6 +523,38 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 	}
 }
 
+/** In a dark room, cold light falls in through the windows nearest the eye, as moonlight and the street's glow do: a ray, framed by the window. */
+void AMALightingRig::TickShafts(const FVector& Eye)
+{
+	const float Dark = FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors;
+	const float Ramp = FMath::Clamp((Dark - DarkShaftFrom) / FMath::Max(1.f - DarkShaftFrom, 0.01f), 0.f, 1.f);
+	TArray<TPair<float, int32>> Near;
+	if (Ramp > 0.01f)
+	{
+		for (int32 i = 0; i < Windows.Num(); ++i)
+		{
+			const float D = FVector::DistSquared(Windows[i].Centre, Eye);
+			if (D < FMath::Square(1700.f) && Windows[i].Centre.Z > Eye.Z - 150.f && Windows[i].Centre.Z < Eye.Z + 250.f)
+			{
+				Near.Emplace(D, i);
+			}
+		}
+		Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
+	}
+	for (int32 s = 0; s < Shafts.Num(); ++s)
+	{
+		const bool bOn = s < Near.Num();
+		Shafts[s]->SetVisibility(bOn);
+		if (bOn)
+		{
+			const FMAWindow& W = Windows[Near[s].Value];
+			// From outside the window, a little above it, slanting down into the room.
+			Shafts[s]->SetWorldLocationAndRotation(W.Centre + W.Out * 300.f + FVector(0, 0, 150.f), (-W.Out + FVector(0, 0, -0.5f)).Rotation());
+			Shafts[s]->SetIntensity(DarkShaftCandelas * Ramp);
+		}
+	}
+}
+
 void AMALightingRig::TickLamps()
 {
 	const float T = GetWorld()->GetTimeSeconds();
@@ -534,7 +584,7 @@ void AMALightingRig::Apply(const FMASky& S)
 	const FVector ToSun = TowardSky(S.SunElevation, S.SunAzimuth);
 	Sun->SetWorldRotation((-ToSun).Rotation());
 	const float Closed = 1.f - 0.65f * RainAmount; // under a rain cloud the sun is a glow, not a light
-	const float Dim = 1.f - 0.97f * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
+	const float Dim = 1.f - (1.f - DarkSkyLeak) * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
 	Sun->SetIntensity(S.SunLux * Closed * Dim);
 	Sun->SetLightColor(S.SunColor);
 	Sun->SetVisibility(S.SunLux > 0.005f);
@@ -544,7 +594,8 @@ void AMALightingRig::Apply(const FMASky& S)
 
 	SkyLight->SetIntensity(S.SkyIntensity * (1.f - 0.3f * RainAmount) * Dim);
 	SkyLight->SetLowerHemisphereColor(S.LowerHemisphere);
-	Fog->SetFogDensity(S.FogDensity * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors)); // no blue haze inside a room
+	Fog->SetFogDensity(S.FogDensity * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors) // no blue haze inside a room,
+		+ DarkDust * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors);                        // but dust in a dark one, for the rays
 	Fog->SetFogInscatteringColor(S.FogColor);
 
 	FPostProcessSettings& P = Post->Settings;
@@ -743,7 +794,8 @@ void AMALightingRig::Tick(float DeltaSeconds)
 			Flash->SetOuterConeAngle(FlashlightOuterCone);
 			Flash->SetAttenuationRadius(FlashlightRadius);
 			Flash->SetVolumetricScatteringIntensity(FlashlightVolumetric);
-			Flash->SetLightColor(FLinearColor::LerpUsingHSV(FLinearColor(1.f, 0.82f, 0.58f), FLinearColor(0.82f, 0.9f, 1.f), FlashlightCold));
+			// A plain blend (not through the hues: warm to cold that way passes green).
+			Flash->SetLightColor(FMath::Lerp(FLinearColor(1.f, 0.84f, 0.62f), FLinearColor(0.86f, 0.92f, 1.f), FlashlightCold));
 		}
 	}
 	RoomClock -= DeltaSeconds;
@@ -751,5 +803,6 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	{
 		RoomClock = 0.25f;
 		TickRooms(Eye);
+		TickShafts(Eye);
 	}
 }

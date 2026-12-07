@@ -125,6 +125,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   guns, 3 colours though." (12-07) The references are 6.12's two interior pictures: a narrow beam, a bright pool, the rest
   of the room near black. Key F (console `MA.Flashlight 0|1`) lights it; the model is built with the guns' kit in black,
   olive and orange (`tools/flashlight/`). Beam tuned to the 6.12 numbers with `tools/night/F006/measure.py`.
+  Nez · 12-07 on the beam: "too narrow" at 18 degrees; of 28, 38 and 50 degrees: "Good, we'll keep lvl 2 of spread." The
+  beam is 38 degrees (14 inner), 9 candelas. Darkness levels: "I prefer 3 full black, but some rays of light should get in":
+  the black level lets in rays through the nearest windows; a room with no light at all is `DarkSkyLeak 0`,
+  `DarkShaftCandelas 0` (`tools/unreal/views_corridor.txt`).
 
 ## 7 · How the work goes
 

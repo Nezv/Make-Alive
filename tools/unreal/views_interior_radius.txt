@@ -1,0 +1,21 @@
+# The flashlight's beam width in the black room (DarkLevel 1, the rays through the windows), three radii, two views each (S105).
+# A wider beam spreads the same light over more wall, so its candelas come down with it (14, 9, 6) to keep the room dark.
+# python tools/unreal/shots.py tools/unreal/views_interior_radius.txt library/gated/S105/radius 1920 1080
+# python tools/night/F006/grid_sheet.py library/gated/S105/flashlight_radius.png 3 "28 degrees, 14 cd|38 degrees, 9 cd|50 degrees, 6 cd" <six pictures, row by row>
+cmd MA.Set DarkLevel 1
+cmd MA.Flashlight 1
+cmd MA.Set FlashlightCandelas 14
+cmd MA.Set FlashlightInnerCone 10
+cmd MA.Set FlashlightOuterCone 28
+shot r28_v1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot r28_v2  night  -10.0 2.1 -1.4  -14.0 1.5 -8.0   90
+cmd MA.Set FlashlightCandelas 9
+cmd MA.Set FlashlightInnerCone 14
+cmd MA.Set FlashlightOuterCone 38
+shot r38_v1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot r38_v2  night  -10.0 2.1 -1.4  -14.0 1.5 -8.0   90
+cmd MA.Set FlashlightCandelas 6
+cmd MA.Set FlashlightInnerCone 20
+cmd MA.Set FlashlightOuterCone 50
+shot r50_v1  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
+shot r50_v2  night  -10.0 2.1 -1.4  -14.0 1.5 -8.0   90
