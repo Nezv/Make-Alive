@@ -431,6 +431,7 @@ What comes after the port.
 - [x] 3.6.4.1 · The beam in the lighting rig: key F, `MA.Flashlight`, tuned (22 cd, 5 to 18 degrees) so the dark rooms measure inside the 6.12 numbers (`tools/night/F006/measure.py`)
 - [x] 3.6.4.2 · The model with the guns' kit in black, olive and orange (`tools/flashlight/`, `assets/flashlight/`, sheet in `library/gated/S105`)
 - [x] 3.6.4.5 · The window routine without the rig's room lamps (3x2, `tools/unreal/views_window.txt`); every routine is Nx2 (SPECS 7.17)
+- [x] 3.6.4.6 · Leftovers of F006 and F007 closed (12-07): rain costs about 0.3 ms a frame (`tools/unreal/views_rain_cost.txt`); the arms no longer glow white at night (their own warm light, `ng.ArmFill`); pick-ups are drawn 1.8 times larger with a light of their own. Still open from them: left hand short of some front grips, a rifle from behind reads small, the scope picture, the reverb unproven in the game, the first-frames cover unproven in a packaged run
 - [ ] 3.6.4.3 · The flashlight as an item in the game: in the hand (first and third person), the model in Unreal, a click on the switch, picked up in the world
 - [ ] 3.6.4.4 · Grimy walls and furniture so the lit pool reads like the references (the rooms are bare and clean now)
 

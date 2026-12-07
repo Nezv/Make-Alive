@@ -5,6 +5,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/PointLight.h"
 #include "GameFramework/Pawn.h"
 #include "GunRules.h"
 
@@ -25,6 +27,21 @@ void UNightGunsComponent::SpawnLoot()
 		return;
 	}
 	const FVector Origin(0.f, 80.f, 0.f);
+	constexpr float LootScale = 1.8f;
+	// The supply's own light: black metal and small boxes vanish on a night street (F007: "small and dark"). It lights the
+	// pieces only (lighting channel 1), not the street.
+	if (APointLight* Lamp = GetWorld()->SpawnActor<APointLight>(Origin + FVector(-30.f, -60.f, 130.f), FRotator::ZeroRotator))
+	{
+		UPointLightComponent* L = Lamp->PointLightComponent;
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetIntensityUnits(ELightUnits::Candelas);
+		L->SetIntensity(2.5f);
+		L->SetLightColor(FLinearColor(1.f, 0.9f, 0.75f));
+		L->SetAttenuationRadius(380.f);
+		L->SetSourceRadius(8.f);
+		L->SetCastShadows(false);
+		L->SetLightingChannels(false, true, false);
+	}
 	auto Lay = [&](UStaticMesh* Mesh, const FVector& At, float Yaw, bool bSilencer, int32 Index)
 	{
 		if (!Mesh) { return; }
@@ -40,6 +57,8 @@ void UNightGunsComponent::SpawnLoot()
 		Draw->SetStaticMesh(Mesh);
 		Draw->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Draw->SetCastShadow(true);
+		Draw->SetWorldScale3D(FVector(LootScale));              // pick-ups are drawn larger than life, so they read from a few metres
+		Draw->SetLightingChannels(true, true, false);           // the street's lights and the supply's own light
 		Loot.Add({ Piece, bSilencer, Index });
 	};
 	// The silencers lie on their sides, the boxes flat. Mesh bottoms rest on the ground, so a silencer is lifted by its radius.

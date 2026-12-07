@@ -81,6 +81,7 @@ public:
 	UPROPERTY() TObjectPtr<UPointLightComponent> FlashLight;
 	/** A faint light that only the gun and the arms take (lighting channel 1): their shape reads at night. */
 	UPROPERTY() TObjectPtr<UPointLightComponent> GunFill;
+	UPROPERTY() TObjectPtr<UPointLightComponent> ArmFill; // the arms' own, weaker and warmer (lighting channel 2): the gun's cold fill made them glow white
 	UPROPERTY() TObjectPtr<ANightGunFx> Fx;
 	FVector SightInCamera() const;
 	float FlashLeft = 0.f;

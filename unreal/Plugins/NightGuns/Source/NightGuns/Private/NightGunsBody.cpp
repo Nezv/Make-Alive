@@ -78,7 +78,7 @@ void UNightGunsComponent::BuildBody()
 		Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Made->SetCastShadow(false);
 		Made->bReceivesDecals = false;
-		Made->SetLightingChannels(true, true, false);
+		Made->SetLightingChannels(true, false, true); // the street's lights and the arms' own fill, not the gun's
 		Made->SetVisibility(false);
 		Made->RegisterComponent();
 		Made->AddTickPrerequisiteComponent(this); // after this frame's pose: no frame of lag between gun and hands

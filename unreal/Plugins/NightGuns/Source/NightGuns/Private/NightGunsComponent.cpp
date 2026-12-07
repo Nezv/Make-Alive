@@ -43,6 +43,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarFlashOld(TEXT("ng.FlashOld"), 0, TEXT("1 puts back the muzzle flash that lit the whole street (F007 before and after pictures)"));
 	/** The gun's fill at night, in candelas. */
 	constexpr float FillNight = 0.4f;
+	TAutoConsoleVariable<float> CVarArmFill(TEXT("ng.ArmFill"), 0.1f, TEXT("candelas of the light that lights the arms and the body at night (the gun has its own)"));
 	constexpr float MetalHeldBack = 0.55f;
 	/** The camera is out behind past this (cm): the body is seen and holds the gun at the shoulder. */
 	constexpr float ThirdFrom = 60.f, EyesAheadThird = 18.f;
@@ -217,6 +218,20 @@ void UNightGunsComponent::BuildViewModel()
 	GunFill->SetLightingChannels(false, true, false);
 	GunFill->SetRelativeLocation(FVector(-45.f, -30.f, 55.f)); // above, behind and left of the gun
 	GunFill->RegisterComponent();
+
+	// The arms get a light of their own: the gun's cold fill, on pale skin, made them glow.
+	ArmFill = NewObject<UPointLightComponent>(GetOwner(), TEXT("ArmFill"));
+	ArmFill->SetupAttachment(Pivot);
+	ArmFill->SetMobility(EComponentMobility::Movable);
+	ArmFill->SetIntensityUnits(ELightUnits::Candelas);
+	ArmFill->SetIntensity(0.f);
+	ArmFill->SetLightColor(FLinearColor(1.f, 0.78f, 0.58f), false);
+	ArmFill->SetAttenuationRadius(220.f);
+	ArmFill->SetSourceRadius(6.f);
+	ArmFill->SetCastShadows(false);
+	ArmFill->SetLightingChannels(false, false, true);
+	ArmFill->SetRelativeLocation(FVector(-45.f, -30.f, 55.f));
+	ArmFill->RegisterComponent();
 }
 
 void UNightGunsComponent::ShowGun(int32 Id)
@@ -864,4 +879,6 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 	GunFill->SetIntensity(FillNight * (0.15f + 0.85f * NightAmount));
 	GunFill->SetVisibility(true);
+	ArmFill->SetIntensity(CVarArmFill.GetValueOnGameThread() * (0.15f + 0.85f * NightAmount));
+	ArmFill->SetVisibility(true);
 }
