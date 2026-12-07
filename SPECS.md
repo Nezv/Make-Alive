@@ -93,6 +93,12 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.17** "we'll halt all of this face/body thing going on." (12-06) The face and body variants (S100 pool, S103
   generator work, the runtime-roll test S104) are paused until Nez says to go on. Street and guns come first.
 
+- **5.18** The plan: "The girl. Perfectly matched to the reference. Copy it if you must. One look for now. Girl in Meta Human.
+  Look in OA. That's what we need, and it's shippable. Please run a test case to check if the plugins and engine work."
+  (12-06) One MetaHuman woman matched to `ref_body_female_proportions_3.jpg`, copying it is allowed for her (this
+  replaces "not copy" in 5.14 for this one character), wearing one outfit made as an Unreal Outfit Asset (OA). Variants,
+  the pool and the roll wait (5.17).
+
 ## 6 · World and looks
 
 - **6.1** "I'll leave textures for the end, for now only grey 3D models" (12-05)
