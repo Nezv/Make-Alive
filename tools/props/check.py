@@ -2,7 +2,8 @@
 
 Every entry of assets/props/props.json is complete and its .glb loads, holds `col` and the anchors, uses only the grey
 slots and has the triangles it says. Every model stands on the floor about its origin, flat backed. The two states of
-a lootable pair share size, origin, collision, anchors and the unmoving meshes, byte for byte."""
+a lootable pair share size, origin, collision, anchors and the unmoving meshes, byte for byte. A drawer may only move
+straight out; an open one, and the things lying on top (`clutter`), may reach past the size."""
 import json
 import struct
 import sys
@@ -13,7 +14,7 @@ PROPS = ROOT / "assets" / "props"
 KEYS = ["id", "file", "group", "lootable", "state", "pair", "size_m", "triangles", "slots"]
 SLOTS = {"wood", "fabric", "metal", "paper", "plastic"}
 LIMIT = 20000
-CONTENTS = {"books", "boxes", "binders"}   # what may differ between a pair
+CONTENTS = {"books", "boxes", "binders", "clutter"}   # what may differ between a pair
 
 
 def load(path):
@@ -88,7 +89,8 @@ def main():
             for p in doc["meshes"][n["mesh"]]["primitives"]:
                 slots.add(doc["materials"][p["material"]]["name"])
                 tris += doc["accessors"][p["indices"]]["count"] // 3
-            b = bounds(doc, n)
+            pulled = name.startswith("drawer") and e["state"] == "open"
+            b = None if pulled or name == "clutter" else bounds(doc, n)
             if b:
                 lo = [min(lo[i], b[0][i]) for i in range(3)]
                 hi = [max(hi[i], b[1][i]) for i in range(3)]
@@ -119,7 +121,11 @@ def main():
             if name not in na or name not in nb:
                 continue
             x, y = na[name], nb[name]
-            need(x.get("translation") == y.get("translation"), f"{a}/{b}: `{name}` is placed differently")
+            if name.startswith("drawer"):
+                p, q = x.get("translation", [0, 0, 0]), y.get("translation", [0, 0, 0])
+                need(p[:2] == q[:2] and q[2] > p[2], f"{a}/{b}: `{name}` is not just pulled out")
+            else:
+                need(x.get("translation") == y.get("translation"), f"{a}/{b}: `{name}` is placed differently")
             if not name.startswith("door"):
                 need(x.get("rotation") == y.get("rotation"), f"{a}/{b}: `{name}` is turned differently")
             if "mesh" in x:

@@ -1,9 +1,9 @@
 """Pictures of the room props (S107), inside Blender (background, no window), from the exported .glb files: the gun
 sheet's studio light (tools/guns/render.py) made furniture sized, a grey sweep, and one camera for every picture.
 
-    blender -b --factory-startup --python tools/props/pictures.py -- [--out renders/props] [--close shelf_full]
+    blender -b --factory-startup --python tools/props/pictures.py -- [--batch 2] [--out renders/props] [--close desk_open]
 
-Writes <out>/<id>.png for the six pictures of the sheet. --close <id> writes nearer looks (<id>_close_N.png) instead,
+Writes <out>/<id>.png for the six pictures of one batch's sheet. --close <id> writes nearer looks (<id>_close_N.png) instead,
 for checking the work."""
 import importlib.util
 import math
@@ -21,17 +21,19 @@ _spec = importlib.util.spec_from_file_location("gun_render", ROOT / "tools" / "g
 studio = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(studio)
 
-# picture name -> (model, how far it is turned on the spot, degrees)
-SHOTS = {
-    "cabinet_closed": ("cabinet_closed", 0.0),
-    "shelf_full": ("shelf_full", 0.0),
-    "armchair": ("armchair", 0.0),
-    "cabinet_open": ("cabinet_open", 0.0),
-    "shelf_empty": ("shelf_empty", 0.0),
-    "armchair_back": ("armchair", 145.0),
+# batch -> the camera every picture of its sheet shares, and picture name -> (model, how far it is turned, degrees)
+BATCHES = {
+    "1": {"size": (640, 800), "pitch": 13, "shots": {
+        "cabinet_closed": ("cabinet_closed", 0.0), "shelf_full": ("shelf_full", 0.0), "armchair": ("armchair", 0.0),
+        "cabinet_open": ("cabinet_open", 0.0), "shelf_empty": ("shelf_empty", 0.0),
+        "armchair_back": ("armchair", 145.0)}},
+    "2": {"size": (640, 560), "pitch": 25, "shots": {
+        "drawers_closed": ("drawers_closed", 0.0), "desk_closed": ("desk_closed", 0.0),
+        "office_chair": ("office_chair", 0.0), "drawers_open": ("drawers_open", 0.0),
+        "desk_open": ("desk_open", 0.0), "office_chair_back": ("office_chair", 145.0)}},
 }
-SIZE = (640, 800)
-YAW, PITCH, LENS = math.radians(27), math.radians(13), 85.0
+YAW, LENS = math.radians(27), 85.0
+SIZE, PITCH = BATCHES["2"]["size"], math.radians(BATCHES["2"]["pitch"])   # main() sets them for the batch asked
 RIG = 2.5   # the gun studio is for things about 1 m long on a table; this is for 2 m of furniture
 
 # nearer looks, for the maker: (yaw, pitch, aim (x, height, towards the front), distance)
@@ -40,13 +42,18 @@ CLOSE = {
     "cabinet_open": [(12, 14, (0, 1.0, 0.1), 2.6), (-30, 20, (0.0, 1.1, 0.1), 2.0)],
     "shelf_full": [(10, 10, (0, 1.35, 0.1), 1.9), (-18, 22, (0, 0.55, 0.1), 1.9)],
     "shelf_empty": [(24, 20, (-0.1, 0.8, 0.0), 2.0)],
+    "drawers_closed": [(22, 16, (0.1, 0.70, 0.22), 2.0)],
+    "drawers_open": [(48, 32, (0.0, 0.65, 0.30), 2.4)],
+    "desk_closed": [(14, 34, (0.0, 0.80, 0.0), 2.9)],
+    "desk_open": [(40, 36, (0.2, 0.45, 0.35), 2.8)],
+    "office_chair": [(30, 20, (0, 0.65, 0.0), 2.4), (68, 8, (0, 0.55, 0.0), 2.8)],
     "armchair": [(30, 24, (0, 0.45, 0.1), 2.0), (80, 12, (0, 0.45, 0.0), 2.2), (5, 40, (0, 0.5, 0.0), 2.0)],
 }
 
 
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = {"out": str(ROOT / "renders" / "props"), "close": None}
+    out = {"out": str(ROOT / "renders" / "props"), "close": None, "batch": "2"}
     for k, v in zip(a[::2], a[1::2]):
         out[k[2:]] = v
     return out
@@ -180,7 +187,10 @@ def shoot(path, size):
 
 
 def main():
+    global SIZE, PITCH
     a = args()
+    batch = BATCHES[a["batch"]]
+    SIZE, PITCH = batch["size"], math.radians(batch["pitch"])
     out = Path(a["out"])
     out.mkdir(parents=True, exist_ok=True)
     if a["close"]:
@@ -194,7 +204,7 @@ def main():
         return
     scene()
     points = []
-    for pid, turn in SHOTS.values():
+    for pid, turn in batch["shots"].values():
         got = load(pid, turn)
         points += corners(got)
         for o in got:
@@ -202,7 +212,7 @@ def main():
     sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = SIZE
     target, dist = fit(points)
-    for name, (pid, turn) in SHOTS.items():
+    for name, (pid, turn) in batch["shots"].items():
         scene()
         load(pid, turn)
         camera(YAW, PITCH, target, dist)

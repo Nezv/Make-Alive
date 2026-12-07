@@ -7,7 +7,8 @@ its footprint, its front is +z, its back is flat at z = -depth/2.
 
 A prop is parts (each one mesh object, many pieces), anchors (empties) and collision boxes (the unseen `col`).
 A part with a hinge has its origin on the hinge axis and is swung by turning the object, so the closed and the open
-model hold the very same mesh."""
+model hold the very same mesh. A drawer has a slide instead: its origin on the front of the closed drawer, pulled out
+by moving the object along +z."""
 import math
 import sys
 from pathlib import Path
@@ -202,6 +203,7 @@ class Prop:
         self.lootable = lootable
         self.parts = {}      # name -> [pieces], in prop coordinates, doors shut
         self.hinges = {}     # part -> (pivot, turn about y in radians)
+        self.slides = {}     # part -> (origin, how far it is pulled out along +z)
         self.anchors = {}
         self.col = []        # (x0, x1, y0, y1, z0, z1)
 
@@ -211,6 +213,10 @@ class Prop:
     def hinge(self, part, pivot, turn=0.0):
         self.hinges[part] = (tuple(pivot), turn)
         self.anchors["hinge_" + part] = tuple(pivot)
+
+    def slide(self, part, origin, pull=0.0):
+        self.slides[part] = (tuple(origin), pull)
+        self.anchors["slide_" + part] = tuple(origin)
 
 
 def materials():
@@ -311,6 +317,11 @@ def build(prop, coll):
             me.transform(Matrix.Translation(-at))
             target.location = at
             target.rotation_euler = (0.0, 0.0, turn)  # the game's y is Blender's z
+        if part in prop.slides:
+            origin, pull = prop.slides[part]
+            at = kit.TO_BLENDER @ Vector(origin)
+            me.transform(Matrix.Translation(-at))
+            target.location = at + kit.TO_BLENDER @ Vector((0.0, 0.0, pull))
         objs.append(target)
     for name, at in prop.anchors.items():
         e = bpy.data.objects.new(name, None)

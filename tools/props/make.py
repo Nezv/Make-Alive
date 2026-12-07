@@ -3,7 +3,7 @@
     blender -b --factory-startup --python tools/props/make.py -- [--only cabinet,armchair] [--out assets/props]
 
 --only takes groups (cabinet, shelf, armchair) or ids (shelf_full). Each .glb holds the mesh objects named by part,
-the unseen collision boxes `col`, and the anchors `front`, `interact` and `hinge_<part>` as empties. The materials
+the unseen collision boxes `col`, and the anchors `front`, `interact`, `hinge_<part>` and `slide_<part>` as empties. The materials
 are the grey slots (wood, fabric, metal, paper, plastic)."""
 import json
 import sys
@@ -17,10 +17,14 @@ sys.path.insert(0, str(HERE))
 import armchair  # noqa: E402
 import cabinet  # noqa: E402
 import common  # noqa: E402
+import desk  # noqa: E402
+import drawers  # noqa: E402
+import office_chair  # noqa: E402
 import shelf  # noqa: E402
 
 ROOT = HERE.parents[1]
-BUILDERS = {**cabinet.BUILDERS, **shelf.BUILDERS, **armchair.BUILDERS}
+BUILDERS = {**cabinet.BUILDERS, **shelf.BUILDERS, **armchair.BUILDERS,
+            **drawers.BUILDERS, **desk.BUILDERS, **office_chair.BUILDERS}
 
 
 def args():

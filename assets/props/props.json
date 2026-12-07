@@ -96,5 +96,104 @@
    "metal",
    "wood"
   ]
+ },
+ {
+  "id": "drawers_closed",
+  "file": "drawers_closed.glb",
+  "group": "drawers",
+  "lootable": true,
+  "state": "closed",
+  "pair": "drawers_open",
+  "size_m": [
+   0.95,
+   0.98,
+   0.5
+  ],
+  "triangles": 8314,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "drawers_open",
+  "file": "drawers_open.glb",
+  "group": "drawers",
+  "lootable": true,
+  "state": "open",
+  "pair": "drawers_closed",
+  "size_m": [
+   0.95,
+   0.98,
+   0.5
+  ],
+  "triangles": 8314,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "desk_closed",
+  "file": "desk_closed.glb",
+  "group": "desk",
+  "lootable": true,
+  "state": "closed",
+  "pair": "desk_open",
+  "size_m": [
+   1.4,
+   0.76,
+   0.7
+  ],
+  "triangles": 13626,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "desk_open",
+  "file": "desk_open.glb",
+  "group": "desk",
+  "lootable": true,
+  "state": "open",
+  "pair": "desk_closed",
+  "size_m": [
+   1.4,
+   0.76,
+   0.7
+  ],
+  "triangles": 11402,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "office_chair",
+  "file": "office_chair.glb",
+  "group": "office_chair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.68,
+   1.1,
+   0.68
+  ],
+  "triangles": 19644,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
  }
 ]
