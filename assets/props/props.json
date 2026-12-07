@@ -1,0 +1,100 @@
+[
+ {
+  "id": "cabinet_closed",
+  "file": "cabinet_closed.glb",
+  "group": "cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "cabinet_open",
+  "size_m": [
+   0.9,
+   2.0,
+   0.45
+  ],
+  "triangles": 6390,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cabinet_open",
+  "file": "cabinet_open.glb",
+  "group": "cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "cabinet_closed",
+  "size_m": [
+   0.9,
+   2.0,
+   0.45
+  ],
+  "triangles": 6390,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "shelf_full",
+  "file": "shelf_full.glb",
+  "group": "shelf",
+  "lootable": true,
+  "state": "closed",
+  "pair": "shelf_empty",
+  "size_m": [
+   0.9,
+   1.9,
+   0.3
+  ],
+  "triangles": 13870,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "shelf_empty",
+  "file": "shelf_empty.glb",
+  "group": "shelf",
+  "lootable": true,
+  "state": "open",
+  "pair": "shelf_full",
+  "size_m": [
+   0.9,
+   1.9,
+   0.3
+  ],
+  "triangles": 2824,
+  "slots": [
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "armchair",
+  "file": "armchair.glb",
+  "group": "armchair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.85,
+   0.95,
+   0.9
+  ],
+  "triangles": 19832,
+  "slots": [
+   "fabric",
+   "metal",
+   "wood"
+  ]
+ }
+]
