@@ -183,18 +183,18 @@ if ($Package) {
 }
 if ($Dice) {
     $live = Join-Path $PSScriptRoot 'unreal\live.py'
-    $dice = Join-Path $PSScriptRoot 'unreal\characters\dice'
-    & python $live run (Join-Path $dice 'export_hero.py')
+    $scripts = Join-Path $PSScriptRoot 'unreal\characters\dice'
+    & python $live run (Join-Path $scripts 'export_hero.py')
     if ($LASTEXITCODE) { throw 'Her export failed (is she built: -Hero?)' }
-    & python (Join-Path $dice 'sew.py')
+    & python (Join-Path $scripts 'sew.py')
     if ($LASTEXITCODE) { throw 'Sewing her clothes failed' }
     $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
     $ErrorActionPreference = 'Continue'
-    $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $dice 'dress.py') -- (Join-Path $root 'models\dice') (Join-Path $root 'unreal\Source_models\dice') 2>&1
+    $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $scripts 'dress.py') -- (Join-Path $root 'models\dice') (Join-Path $root 'unreal\Source_models\dice') 2>&1
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Weighting her clothes failed' }
     $out | Select-String '^DRESS '
-    & python $live run (Join-Path $dice 'setup.py')
+    & python $live run (Join-Path $scripts 'setup.py')
     if ($LASTEXITCODE) { throw 'Putting the content into the game failed' }
 }
 if ($HeroSignIn) {
