@@ -10,9 +10,7 @@ cmd MA.Set DarkShaftCandelas 0
 cmd MA.Set DarkDust 0.004
 cmd MA.Flashlight 0
 cmd MA.Set FixtureHold -1
-# the rig's own room lamps off (the one it sets inside each lit window, and the fills at the eye): the room is lit only by the street (Nez, 12-07)
-cmd MA.Set IndoorLampCandelas 0
-cmd MA.Set FillCandelas 0
+# the lamp the rig sets inside each lit window off: the room is lit only by the street (Nez, 12-07). The lamps that followed the player are gone from the game.
 cmd MA.Set RoomCandelas 0
 shot w1_far       night  14.60 6.60 -7.43   5.00 6.45 -7.43   85
 shot w2_near      night  13.30 6.60 -7.43   5.00 6.45 -7.43   85

@@ -112,10 +112,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomCandelas = 3.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 RoomLightCount = 6;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 FlickerLamp = 2;
-	/** A faint, shadowless fill at the eye indoors at night, so a dark room stays readable (0 for none). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float FillCandelas = 0.25f;
-	/** A warm lamp with shadows at the ceiling near the eye, indoors at night: rooms read as lit by a lamp, falling dark away from it (0 for none). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float IndoorLampCandelas = 3.f;
 
 	/** How little light reaches the room the eye is in, 0..1: 0 is a lamp and the moon through the windows, 0.65 nearly
 	 *  nothing, 1 none at all (a power cut, boarded windows). Only inside a building; the console's `MA.Set DarkLevel 0.65`. */
@@ -128,6 +124,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftCandelas = 8.f;
 	/** The rays only come in from this DarkLevel up (below it the room is lit by the sky's share alone). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftFrom = 0.8f;
+	/** 0 the shafts are cold (moon and sky), 1 warm, the street lamps' own light coming in. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftWarm = 0.f;
 
 	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). Kinds: ceiling (a bulb under the ceiling),
 	 *  wall (a sconce washing a wall), spot. Flicker: none, failing (mostly on, dips), candle, buzz. */
@@ -195,8 +193,6 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> LampSpots;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LampHalos;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Rooms;
-	UPROPERTY() TObjectPtr<UPointLightComponent> Fill;
-	UPROPERTY() TObjectPtr<UPointLightComponent> IndoorLamp;
 	UPROPERTY() TObjectPtr<USpotLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Shafts;
 	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;

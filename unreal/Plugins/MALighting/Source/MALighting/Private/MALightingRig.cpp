@@ -121,7 +121,7 @@ namespace
 			}
 		}));
 
-	/** Tuning without a compile: MA.Set <Property> <number>, any float property of the rig (FillCandelas, FlashlightCandelas, ...). */
+	/** Tuning without a compile: MA.Set <Property> <number>, any float property of the rig (FlashlightCandelas, DarkLevel, ...). */
 	FAutoConsoleCommandWithWorldAndArgs SetCommand(
 		TEXT("MA.Set"), TEXT("MA.Set <Property> <number>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
@@ -273,10 +273,6 @@ void AMALightingRig::RemoveLevelSky()
 void AMALightingRig::BeginPlay()
 {
 	Super::BeginPlay();
-	// A room with no bulb is nearly black (Nez 12-06): the rig's indoor light is a weak warm lamp, like a body camera at night.
-	// Set here, not read from the saved map, so tuning needs no re-place.
-	FillCandelas = 0.03f;
-	IndoorLampCandelas = 1.0f;
 	RemoveLevelSky();
 	const IConsoleVariable* Extended = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange"));
 	bLuminanceIsEV = Extended && Extended->GetInt() != 0;
@@ -455,30 +451,6 @@ void AMALightingRig::BuildWindows()
 		Rooms.Add(Room);
 	}
 
-	Fill = NewObject<UPointLightComponent>(this);
-	Fill->SetMobility(EComponentMobility::Movable);
-	Fill->SetupAttachment(GetRootComponent());
-	Fill->IntensityUnits = ELightUnits::Candelas;
-	Fill->AttenuationRadius = 900.f;
-	Fill->SourceRadius = 30.f;
-	Fill->SetCastShadows(false);
-	Fill->VolumetricScatteringIntensity = 0.f;
-	Fill->SetLightColor(FLinearColor(1.f, 0.74f, 0.48f));
-	Fill->RegisterComponent();
-	Fill->SetVisibility(false);
-
-	IndoorLamp = NewObject<UPointLightComponent>(this);
-	IndoorLamp->SetMobility(EComponentMobility::Movable);
-	IndoorLamp->SetupAttachment(GetRootComponent());
-	IndoorLamp->IntensityUnits = ELightUnits::Candelas;
-	IndoorLamp->AttenuationRadius = 800.f;
-	IndoorLamp->SourceRadius = 10.f;
-	IndoorLamp->SetCastShadows(true);
-	IndoorLamp->VolumetricScatteringIntensity = 0.f;
-	IndoorLamp->SetLightColor(FLinearColor(1.f, 0.70f, 0.40f));
-	IndoorLamp->RegisterComponent();
-	IndoorLamp->SetVisibility(false);
-
 	for (int32 i = 0; i < 2; ++i)
 	{
 		USpotLightComponent* Shaft = NewObject<USpotLightComponent>(this);
@@ -580,6 +552,7 @@ void AMALightingRig::TickShafts(const FVector& Eye)
 			// From outside the window, a little above it, slanting down into the room.
 			Shafts[s]->SetWorldLocationAndRotation(W.Centre + W.Out * 300.f + FVector(0, 0, 150.f), (-W.Out + FVector(0, 0, -0.5f)).Rotation());
 			Shafts[s]->SetIntensity(DarkShaftCandelas * Ramp * (FixtureHold >= 0.f ? FixtureHold : 1.f));
+			Shafts[s]->SetLightColor(FMath::Lerp(FLinearColor(0.31f, 0.43f, 1.f), FLinearColor(1.f, 0.62f, 0.30f), FMath::Clamp(DarkShaftWarm, 0.f, 1.f)));
 		}
 	}
 }
@@ -903,31 +876,6 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	Apply(Now);
 	TickLamps();
 	TickFixtures();
-	if (Fill)
-	{
-		const float Strength = FillCandelas * Indoors * Now.Lamps * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f)); // indoors, at night (and a little at sunrise)
-		Fill->SetVisibility(Strength > 0.01f);
-		Fill->SetIntensity(Strength);
-		Fill->SetWorldLocation(Eye);
-	}
-	if (IndoorLamp)
-	{
-		// A lamp in the ceiling of whatever room the eye is in: a little ahead and up, pulled back from any wall it would sit in.
-		const float Strength = IndoorLampCandelas * Indoors * Now.Lamps * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f));
-		IndoorLamp->SetVisibility(Strength > 0.01f);
-		if (Strength > 0.01f)
-		{
-			FVector Where = Eye + FVector(0, 0, 95) + FRotator(0, Look.Yaw, 0).Vector() * 140.f;
-			FHitResult Hit;
-			FCollisionQueryParams Query(SCENE_QUERY_STAT(MAIndoorLamp), false, Player ? Player->GetPawn() : nullptr);
-			if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Where, ECC_Visibility, Query))
-			{
-				Where = Eye + (Where - Eye) * FMath::Max(0.3f, (Hit.Distance - 25.f) / FMath::Max(1.f, (Where - Eye).Size()));
-			}
-			IndoorLamp->SetWorldLocation(Where);
-			IndoorLamp->SetIntensity(Strength);
-		}
-	}
 	if (Flash)
 	{
 		// From the hand, a little right of and below the eye, along the view.

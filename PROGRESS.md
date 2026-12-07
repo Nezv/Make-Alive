@@ -432,6 +432,8 @@ What comes after the port.
 - [x] 3.6.4.2 · The model with the guns' kit in black, olive and orange (`tools/flashlight/`, `assets/flashlight/`, sheet in `library/gated/S105`)
 - [x] 3.6.4.5 · The window routine without the rig's room lamps (3x2, `tools/unreal/views_window.txt`); every routine is Nx2 (SPECS 7.17)
 - [x] 3.6.4.6 · Leftovers of F006 and F007 closed (12-07): rain costs about 0.3 ms a frame (`tools/unreal/views_rain_cost.txt`); the arms no longer glow white at night (their own warm light, `ng.ArmFill`); pick-ups are drawn 1.8 times larger with a light of their own. Still open from them: left hand short of some front grips, a rifle from behind reads small, the scope picture, the reverb unproven in the game, the first-frames cover unproven in a packaged run
+- [x] 3.6.4.7 · The lamps that followed the player indoors are gone from the rig (SPECS 6.16); `DarkShaftWarm` lets the street's light come in warm through a window (`tools/unreal/views_window_spill.txt`, with and without, `library/gated/S105/window_spill.png`)
+- [ ] 3.6.4.8 · Rooms lit by a few fixtures in the game, `failing` flicker on some of them, not all (SPECS 6.17); today fixtures exist only as test commands (`MA.Fixture`)
 - [ ] 3.6.4.3 · The flashlight as an item in the game: in the hand (first and third person), the model in Unreal, a click on the switch, picked up in the world
 - [ ] 3.6.4.4 · Grimy walls and furniture so the lit pool reads like the references (the rooms are bare and clean now)
 

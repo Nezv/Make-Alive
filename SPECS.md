@@ -134,6 +134,13 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   Corridors (1.4 m) and doors change width by about 10 to 15%, at the next change to the city generator, not as a run of its own
   (PROGRESS 2.2.10). The direction was not said.
 
+- **6.16** "There shall exist no lamps that follows the player, that would kill the entire game proposal." (12-07) The rig's
+  eye fill and ceiling lamp that followed the player indoors are removed (`FillCandelas`, `IndoorLampCandelas`). What lights a
+  room is the world's: street light through windows, a room's own fixtures, the flashlight in the hand. Only the gun's and the
+  arms' own fills stay: they sit on their own lighting channels and light nothing but the gun and the arms.
+- **6.17** Flicker for survivors' rooms: "Failing, not all rooms or lamps though." (12-07) The `failing` profile (mostly on, a
+  buzz of dips), on some rooms and some lamps, not on every one.
+
 ## 7 · How the work goes
 
 - **7.1** "I'll always specify what's the next task" (12-05)
@@ -164,8 +171,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   about Wednesday 12-09 the work runs in this one chat: no worker threads, no extra sessions.
 
 - **7.17** "Keep all routines Nx2." (12-07) Every view routine's picture is N columns by two rows (levels 3x2, ambience 4x2,
-  window 3x2). And on the window routine: "You may turn off internal light for that room." The window views set the rig's
-  room lamps to 0 (`IndoorLampCandelas`, `FillCandelas`, `RoomCandelas`), so only the street lights it.
+  window 3x2). And on the window routine: "You may turn off internal light for that room." The window views set
+  `RoomCandelas` (the lamp the rig puts in each lit window) to 0, so only the street lights it.
 
 ## 8 · Open questions
 
