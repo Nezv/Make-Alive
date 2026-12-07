@@ -15,6 +15,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundSubmix.h"
+#include "Sound/SoundWave.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "StreetAcousticsSubsystem.h"
 
@@ -213,7 +214,14 @@ void UAcousticsDemo::Play(const FTake& Take)
 		Tape->bArmed = true;
 		Until = int64(Take.Seconds * Tape->Rate);
 	}
-	Playing = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Take.Source, FRotator::ZeroRotator, 1.f, 1.f, 0.f, Falloff, nullptr, false);
+	// -AcousticsAsset: play an imported wave instead of the procedural one, to tell the recorder from the source.
+	USoundBase* Source = Wave;
+	if (FParse::Param(FCommandLine::Get(), TEXT("AcousticsAsset")))
+	{
+		Source = LoadObject<USoundWave>(nullptr, TEXT("/GunSounds/Audio/ak47/SW_ak47_shot_1.SW_ak47_shot_1"));
+	}
+	Playing = UGameplayStatics::SpawnSoundAtLocation(this, Source, Take.Source, FRotator::ZeroRotator, 1.f, 1.f, 0.f, Falloff, nullptr, false);
+	UE_LOG(LogAcousticsDemo, Display, TEXT("play %s: component %s, playing %d"), *Take.Name, Playing ? *Playing->GetName() : TEXT("NONE"), Playing ? Playing->IsPlaying() : 0);
 	if (Playing)
 	{
 		Acoustics->Adopt(Playing);

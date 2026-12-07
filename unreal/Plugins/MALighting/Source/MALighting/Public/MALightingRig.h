@@ -111,9 +111,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 RoomLightCount = 6;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 FlickerLamp = 2;
 	/** A faint, shadowless fill at the eye indoors at night, so a dark room stays readable (0 for none). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float FillCandelas = 0.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float FillCandelas = 0.25f;
 	/** A warm lamp with shadows at the ceiling near the eye, indoors at night: rooms read as lit by a lamp, falling dark away from it (0 for none). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float IndoorLampCandelas = 7.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float IndoorLampCandelas = 3.f;
 
 	/** 0..1, a window's place in the order the lit ones come in (a window is lit when this is below the time's share). */
 	float LitRoll(const FMAWindow& W) const { return WindowRoll(W); }

@@ -43,7 +43,7 @@ private:
 		int32 WindowNumber = 0;
 		float Distance = 0.f;
 		FString Name, From, To;
-		FVector Eye, Look;
+		FVector Eye = FVector::ZeroVector, Look = FVector::ZeroVector;
 		float Fov = 80.f;
 		TArray<FString> Commands;   // run when the view starts
 	};

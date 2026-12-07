@@ -1,0 +1,7 @@
+litwin window_far    night 0 1500 60
+litwin window_near   night 2 700 55
+litwin window_close  night 5 380 45
+shot inside_night    night  -10.0 2.1 -1.4  -22.0 1.8 -0.5     90
+shot upper_night     night  -12.0 5.6 -3.0   -9.0 5.2 3.0     90
+shot street_noon     noon     0.0 1.7 3.2     0.0 3.5 -30.0    85
+shot inside_noon     noon   -10.0 2.1 -1.4  -22.0 1.8 -0.5     90

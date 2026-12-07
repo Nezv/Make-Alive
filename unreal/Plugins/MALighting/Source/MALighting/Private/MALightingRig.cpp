@@ -155,9 +155,9 @@ FMASky AMALightingRig::Preset(EMATime T)
 			0.022f, FLinearColor(0.09f, 0.055f, 0.05f), 0.45f, 2.2f, 0.05f, 0.35f, 0.10f, 0.9f };
 	case EMATime::Night:
 		return { -25.f, 285.f, 0.f, FLinearColor(1.f, 0.6f, 0.35f), 0.07f, 1.0f, FLinearColor(0.012f, 0.012f, 0.016f),
-			0.018f, FLinearColor(0.0035f, 0.0045f, 0.008f), 0.085f, 2.1f, 0.07f, 1.f, 0.30f, 0.55f };
+			0.018f, FLinearColor(0.0035f, 0.0045f, 0.008f), 0.085f, 0.8f, 0.015f, 1.f, 0.30f, 0.55f };
 	default:
-		return { 46.f, 215.f, 6.f, FLinearColor(1.f, 0.945f, 0.86f), 0.f, 1.4f, FLinearColor(0.18f, 0.17f, 0.16f),
+		return { 46.f, 215.f, 6.f, FLinearColor(1.f, 0.945f, 0.86f), 0.f, 1.1f, FLinearColor(0.18f, 0.17f, 0.16f),
 			0.006f, FLinearColor(0.02f, 0.03f, 0.045f), 1.0f, 3.2f, 0.10f, 0.f, 0.f, 0.f };
 	}
 }
@@ -202,6 +202,10 @@ void AMALightingRig::RemoveLevelSky()
 void AMALightingRig::BeginPlay()
 {
 	Super::BeginPlay();
+	// A room with no bulb is nearly black (Nez 12-06): the rig's indoor light is a weak warm lamp, like a body camera at night.
+	// Set here, not read from the saved map, so tuning needs no re-place.
+	FillCandelas = 0.03f;
+	IndoorLampCandelas = 1.0f;
 	RemoveLevelSky();
 	const IConsoleVariable* Extended = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange"));
 	bLuminanceIsEV = Extended && Extended->GetInt() != 0;
