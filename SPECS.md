@@ -144,6 +144,12 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   night interiors, flashlight, windows, rain and gun lighting as they stand are lighting wave 1, passed, including the warm
   street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`, `tools/unreal/views_window_spill.txt`). Anything
   better is a `#wave2` item that names this one and builds beside it (CLAUDE.md, Waves).
+- **6.19** Props to fill a room: "pick a furniture reference, the most room complete one, and dispatch a sub account sonnet xhigh agent to
+  create the props, detailed ones, for now just grey models. We'll use to fill a room internally and level up those light analyses from
+  before. As well as testing the future inventory and looting system." (12-07) The reference is `library/reference/ref_furniture_4.jpg`.
+  Lootable props are made in pairs: "If it makes sense for it to be lootable, like a cabinet, a shelf, a freeze, then the props must
+  be doubled, if there's something inside it shall be closed, if it's empty it shall be open, a door, missing boxes, books or whatever.
+  Like in 7DTD looting." The closed one is the full container, the open one the same piece looted. A prop that cannot be looted is one model.
 
 ## 7 · How the work goes
 
@@ -177,6 +183,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.17** "Keep all routines Nx2." (12-07) Every view routine's picture is N columns by two rows (levels 3x2, ambience 4x2,
   window 3x2). And on the window routine: "You may turn off internal light for that room." The window views set
   `RoomCandelas` (the lamp the rig puts in each lit window) to 0, so only the street lights it.
+- **7.18** "You may send like just 3 props now. [...] That account is low on weekly so we'll check how much it takes for the 3 props and send more 3
+  until it completes a room set." (12-07) The props (S107) go to an agent on the sub account, Sonnet at xhigh, three props at a time; what a
+  batch costs is checked before the next one is sent. This one agent is the exception to 7.16.
 
 ## 8 · Open questions
 
