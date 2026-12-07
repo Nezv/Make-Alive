@@ -114,10 +114,11 @@ if ($Build -or $Night) {
     }
     if (Test-Path (Join-Path $plugins 'NightRain')) {
         # Rain (S094): its materials, parameter collection and the cover map's render target
+        Remove-Item -Recurse -Force (Join-Path $plugins 'NightRain\Content') -ErrorAction SilentlyContinue # a commandlet cannot see the old assets, and creating one over them fails
         New-Item -ItemType Directory -Force (Join-Path $plugins 'NightRain\Content') | Out-Null # the plugin's content mounts only if the folder exists at start
         $script = (Join-Path $PSScriptRoot 'night\S094\assets.py') -replace '\\', '/'
-        # Known fault (F006): M_RainStreak's custom nodes fail to compile for some shader passes and crash the run. The rest of -Night goes on without the rain.
-        try { Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering') 'RAINASSETS done' } catch { Write-Warning "Rain assets not built: $_" }
+        # (F006's "M_RainStreak does not compile" was the word Pass, reserved in HLSL, as a variable name: fixed, so this step is fatal again)
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering') 'RAINASSETS done'
     }
     if (Test-Path (Join-Path $plugins 'NightGlass')) {
         # Glass (S092): the panes of windows and shop fronts (its gun materials stay unused in the game: NightGlass.Guns 0)

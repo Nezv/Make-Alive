@@ -16,6 +16,15 @@ lib = unreal.MaterialEditingLibrary
 def fresh(name, cls, factory):
     path = f"{DIR}/{name}"
     if assets.does_asset_exist(path):
+        # Not delete-and-create: in an editor window create_asset asks "Overwrite Existing Object?" and waits for a click.
+        # Reuse the asset instead, emptied; every property is set again by the caller.
+        old = assets.load_asset(path)
+        if old is not None and old.get_class() == cls.static_class():
+            if cls == unreal.Material:
+                lib.delete_all_material_expressions(old)
+            elif cls == unreal.MaterialFunction:
+                lib.delete_all_material_expressions_in_function(old)
+            return old
         assets.delete_asset(path)
     made = tools.create_asset(name, DIR, cls, factory)
     if not made:
@@ -160,14 +169,14 @@ def common(g, rt):
 
 
 def finish(g, vertex, lit, colour, glow, alpha_code, alpha_inputs):
-    """vertex: the custom node whose first output is the position offset and 'Pass' (float4) goes to the pixels."""
+    """vertex: the custom node whose first output is the position offset and 'Carry' (float4) goes to the pixels."""
     mat = g.owner
     if not lib.connect_material_property(vertex, "return", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
         raise RuntimeError(f"{mat.get_name()}: no WPO")
     interp = g.node(unreal.MaterialExpressionVertexInterpolator, -300)
-    g.link(vertex, interp, "", "Pass")
+    g.link(vertex, interp, "", "Carry")
     uv = g.node(unreal.MaterialExpressionTextureCoordinate, -500)
-    alpha = g.custom(alpha_code, [("UV", uv), ("Pass", interp)] + alpha_inputs, FLOAT1, x=-200, title="Shape")
+    alpha = g.custom(alpha_code, [("UV", uv), ("Carry", interp)] + alpha_inputs, FLOAT1, x=-200, title="Shape")
     lib.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
     base = g.node(unreal.MaterialExpressionConstant3Vector, -300, constant=unreal.LinearColor(*colour, 1.0))
     if lit:
@@ -204,9 +213,9 @@ float Seen = step(frac(S3 * 7.31 + S0 * 3.17), Rain);
 Seen *= step(Top + Len * 0.5, C.z);
 // Fade at the box's walls and right in front of the eye.
 float Fade = saturate((0.5 - max(abs(Rel.x), abs(Rel.y))) * 6.0) * saturate((Dist - Near) / Near);
-Pass = float4(Fade * Seen, S1, 0, 0);
+Carry = float4(Fade * Seen, S1, 0, 0);
 float Wide = max(Width, Dist * 0.00075);   // never thinner than about a pixel
-Pass.z = Width / Wide;
+Carry.z = Width / Wide;
 float3 Target = C;
 if (Seen * Fade > 0.0)
 {
@@ -218,7 +227,7 @@ return Target - WorldPos;
 STREAK_PS = """
 float Across = saturate(1.0 - abs(UV.x * 2.0 - 1.0));
 float Along = saturate(sin(UV.y * 3.14159));
-return Across * Along * Pass.x * (0.6 + 0.4 * Pass.y) * lerp(0.6, 1.0, Pass.z) * Opacity;
+return Across * Along * Carry.x * (0.6 + 0.4 * Carry.y) * lerp(0.6, 1.0, Carry.z) * Opacity;
 """
 
 
@@ -232,7 +241,7 @@ def streaks(mpc, rt):
         ("BoxSize", g.scalar("Box", 1800.0)), ("BoxHigh", g.scalar("BoxHeight", 1100.0)),
         ("Speed", g.scalar("Speed", 880.0)), ("Length", g.scalar("Length", 38.0)),
         ("Width", g.scalar("Width", 0.55)), ("Near", g.scalar("NearFade", 70.0))]
-    vs = g.custom(STREAK_VS, inputs, extra=[("Pass", FLOAT4)], title="Fall")
+    vs = g.custom(STREAK_VS, inputs, extra=[("Carry", FLOAT4)], title="Fall")
     finish(g, vs, True, (0.75, 0.8, 0.88), 0.06, STREAK_PS, [("Opacity", g.scalar("Opacity", 0.42))])
     # The far curtain: the same drops in a bigger, thinner box.
     far = fresh("MI_RainStreakFar", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -282,22 +291,22 @@ if (Seen > 0.0)
         Target += float3((UV - 0.5) * Size, 0.0);
     }
 }
-Pass = float4(Life, Crown, Fade * Seen, frac(S1 * 13.7 + N * 0.11));
+Carry = float4(Life, Crown, Fade * Seen, frac(S1 * 13.7 + N * 0.11));
 return Target - WorldPos;
 """
 
 SPLASH_PS = """
-float Life = Pass.x;
-if (Pass.y > 0.5)
+float Life = Carry.x;
+if (Carry.y > 0.5)
 {
     // droplets thrown up: a few teeth along the top, thin at the foot
-    float Tooth = pow(saturate(sin(UV.x * 15.0 + Pass.w * 6.28) * 0.5 + 0.5), 4.0);
+    float Tooth = pow(saturate(sin(UV.x * 15.0 + Carry.w * 6.28) * 0.5 + 0.5), 4.0);
     float Rise = saturate(1.0 - abs(UV.y - (0.25 + 0.3 * Life)) * 2.6);
-    return Tooth * Rise * saturate(1.0 - abs(UV.x * 2.0 - 1.0)) * (1.0 - Life) * Pass.z * 0.9;
+    return Tooth * Rise * saturate(1.0 - abs(UV.x * 2.0 - 1.0)) * (1.0 - Life) * Carry.z * 0.9;
 }
 float R = length(UV * 2.0 - 1.0);
 float Ring = saturate(1.0 - abs(R - 0.78) * 6.0);
-return Ring * (1.0 - Life) * Pass.z * 0.5;
+return Ring * (1.0 - Life) * Carry.z * 0.5;
 """
 
 
@@ -307,7 +316,7 @@ def splashes(mpc, rt):
     c = common(g, rt)
     s = g.data(4)
     inputs = [(k, v) for k, v in c.items()] + [(f"S{i}", s[i]) for i in range(4)] + [("Rain", g.param("Rain"))]
-    vs = g.custom(SPLASH_VS, inputs, extra=[("Pass", FLOAT4)], title="Splash")
+    vs = g.custom(SPLASH_VS, inputs, extra=[("Carry", FLOAT4)], title="Splash")
     finish(g, vs, True, (0.8, 0.85, 0.92), 0.07, SPLASH_PS, [])
 
 
@@ -344,19 +353,19 @@ if (Seen <= 0.0)
 {
     Target = float3(X, Y, TopZ);
 }
-Pass = float4(Splash, Life, Seen * saturate((3500.0 - Dist) / 700.0), 0);
+Carry = float4(Splash, Life, Seen * saturate((3500.0 - Dist) / 700.0), 0);
 return Target - WorldPos;
 """
 
 DRIP_PS = """
 float Across = saturate(1.0 - abs(UV.x * 2.0 - 1.0));
-if (Pass.x > 0.5)
+if (Carry.x > 0.5)
 {
     float Tooth = pow(saturate(sin(UV.x * 17.0) * 0.5 + 0.5), 3.0);
-    return Tooth * Across * saturate(1.0 - abs(UV.y - 0.55) * 2.2) * (1.0 - Pass.y) * Pass.z * 0.8;
+    return Tooth * Across * saturate(1.0 - abs(UV.y - 0.55) * 2.2) * (1.0 - Carry.y) * Carry.z * 0.8;
 }
 // heavier at the bottom of the falling drop
-return Across * saturate(UV.y * 1.4) * saturate((1.0 - UV.y) * 6.0) * Pass.z * 0.75;
+return Across * saturate(UV.y * 1.4) * saturate((1.0 - UV.y) * 6.0) * Carry.z * 0.75;
 """
 
 
@@ -367,7 +376,7 @@ def drips(mpc, rt):
     s = g.data(5)
     inputs = [("WorldPos", c["WorldPos"]), ("CamPos", c["CamPos"]), ("UV", c["UV"]), ("Time", c["Time"]),
               ("X", s[0]), ("Y", s[1]), ("TopZ", s[2]), ("BottomZ", s[3]), ("Seed", s[4]), ("Drip", g.param("Drip"))]
-    vs = g.custom(DRIP_VS, inputs, extra=[("Pass", FLOAT4)], title="Drip")
+    vs = g.custom(DRIP_VS, inputs, extra=[("Carry", FLOAT4)], title="Drip")
     finish(g, vs, True, (0.8, 0.86, 0.95), 0.08, DRIP_PS, [])
 
 

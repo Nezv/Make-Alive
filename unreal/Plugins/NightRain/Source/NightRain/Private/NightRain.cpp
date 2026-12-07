@@ -16,6 +16,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Modules/ModuleManager.h"
+#include "RenderingThread.h"
 #include "TextureResource.h"
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, NightRain);
@@ -249,13 +250,17 @@ void ANightRain::RebuildCover()
 	Capture->ShowFlags.SetFog(false);
 	Capture->ShowFlags.SetDynamicShadows(false);
 	Capture->CaptureScene();
+	FlushRenderingCommands();   // the picture must be finished before it is read back
 
 	TArray<FLinearColor> Pixels;
 	FTextureRenderTargetResource* Resource = CoverTarget->GameThread_GetRenderTargetResource();
 	FReadSurfaceDataFlags Flags(RCM_MinMax);
-	if (!Resource || !Resource->ReadLinearColorPixels(Pixels, Flags) || Pixels.Num() != Side * Side)
+	const bool bRead = Resource && Resource->ReadLinearColorPixels(Pixels, Flags);
+	if (!bRead || Pixels.Num() != Side * Side)
 	{
-		UE_LOG(LogNightRain, Error, TEXT("RAIN cover map could not be read"));
+		// Tick tries again every second or so: until the cover map is read there is no falling rain.
+		UE_LOG(LogNightRain, Error, TEXT("RAIN cover map could not be read (resource %d, read %d, %d pixels of %d), frame %d"),
+			Resource != nullptr, bRead, Pixels.Num(), Side * Side, Frames);
 		return;
 	}
 	HeightMap.SetNumUninitialized(Side * Side);
@@ -496,7 +501,8 @@ void ANightRain::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	// The level's meshes need a frame or two to reach the renderer before the cover picture.
-	if (!bCovered && ++Frames == 5)
+	++Frames;
+	if (!bCovered && (Frames == 5 || (Frames > 5 && Frames % 60 == 0 && Frames <= 1800)))
 	{
 		RebuildCover();
 	}

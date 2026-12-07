@@ -112,6 +112,18 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
   `-unattended`: its window shows the work as it happens. Still one at a time, through `turn.py --ue`. Pictures are
   taken from the scene, not from the screen, so a covered or minimised window does not spoil them. Only compiling
   and packaging have no editor window. A dialog that blocks a run is a bug: fix the script, don't hide the window.
+- **Dynamic Flows are preferred** (Nez · chat 2026-12-07: "From now on you'll be able to spawn agents instead of
+  talking to tabs."). Work that splits into parts (several checks, pictures, files or reviews) runs as a dynamic flow
+  (the `Workflow` tool) or as subagents, not as long-lived chat tabs the Master has to message. One flow per task, small
+  (under 5 agents) unless Nez asks for more. The flow still obeys every rule here: one Unreal slot through `turn.py --ue`,
+  claims in `CONTRACTS.md`, one tree, `main` error-free. Its result goes to Nez as a picture, a finished thing or a
+  question only he can answer.
+- **Wrap up when close to the usage limit** (Nez · chat 2026-12-07). When the 5-hour or weekly use is near its limit
+  (check `get_usage`; about 85% of the 5 hours, or 95% of the week), start nothing new. Finish or stop cleanly what is
+  running: no Unreal or Blender run left half-done, no dialog left open, the slot released. Commit what passes to the
+  tree, remove stale lines from `CONTRACTS.md`, tick `PROGRESS.md` and set its `**Now:**` line, and write a short
+  hand-off (what is done, what is next, where the files are) so the next session resumes from it. Then tell Nez the
+  limit's reset time.
 - **Make Alive stands alone.** `SPECS.md` and `PROGRESS.md` are plain files, edited by hand: no outside planning tools
   (the `ws` / Workstation ones are deleted).
 - **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and

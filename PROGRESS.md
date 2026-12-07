@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** S099: signed in; the hero is rigged, textured and assembled on this PC. Next: pictures, then into the game.
+**Now:** Rain fixed (S094: the HLSL word `Pass`, the overwrite dialog, the cover-map read; pictures in `library/gated/S094/rain`); rain is off until `NightRain.Rain 1`. S099: the hero is rigged, textured and assembled on this PC. Next: her look matched to the reference, then the outfit as an Outfit Asset.
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.

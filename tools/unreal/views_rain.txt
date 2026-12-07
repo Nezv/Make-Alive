@@ -1,0 +1,7 @@
+# The rain's pictures (F006 round, S094). Same views as views_f006.txt, at night, rain 1.
+# python tools/unreal/shots.py tools/unreal/views_rain.txt library/gated/S094/rain 1920 1080 -- -MARain=1
+shot rain_street_night   night    0.0 1.7 3.2     0.0 3.5 -30.0    85
+shot rain_lamp_night     night    0.5 1.7 -16.0  -4.4 2.6 -26.0    75
+shot rain_mid_night      night   -3.0 1.7 -26.0   4.0 4.5 -52.0    85
+shot rain_above_night    night    0.0 24.0 22.0   0.0 2.0 -34.0    70
+shot rain_inside_night   night  -10.0 2.1 -1.4  -22.0 1.8 -0.5     90
