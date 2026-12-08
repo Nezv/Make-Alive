@@ -17,6 +17,8 @@ from mathutils import Matrix, Vector
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "guns"))
+sys.path.insert(0, str(HERE))
+import batches  # noqa: E402
 _spec = importlib.util.spec_from_file_location("gun_render", ROOT / "tools" / "guns" / "render.py")
 studio = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(studio)
@@ -56,8 +58,15 @@ BATCHES = {
         "floor_lamp": ("floor_lamp", 0.0), "tv": ("tv", 0.0),
         "cardboard_box_closed": ("cardboard_box_closed", 0.0), "floor_lamp_high": ("floor_lamp", 0.0, 45),
         "tv_back": ("tv", 145.0), "cardboard_box_open": ("cardboard_box_open", 0.0)}},
+    "9": {"size": (640, 640), "pitch": 24, "shots": {
+        "kitchen_sink_closed": ("kitchen_sink_closed", 0.0), "washing_machine_closed": ("washing_machine_closed", 0.0),
+        "filing_cabinet_closed": ("filing_cabinet_closed", 0.0), "kitchen_sink_open": ("kitchen_sink_open", 0.0),
+        "washing_machine_open": ("washing_machine_open", 0.0), "filing_cabinet_open": ("filing_cabinet_open", 0.0)}},
 }
 YAW, LENS = math.radians(27), 85.0
+for _n in batches.MORE:
+    BATCHES[str(_n)] = {"size": (640, 640), "pitch": 24, "shots": {
+        s: (s[:-5], 145.0) if s.endswith("_back") else (s, 0.0) for row in batches.rows(_n) for s in row}}
 SIZE, PITCH = BATCHES["3"]["size"], math.radians(BATCHES["3"]["pitch"])   # main() sets them for the batch asked
 RIG = 2.5   # the gun studio is for things about 1 m long on a table; this is for 2 m of furniture
 

@@ -17,6 +17,7 @@ import bpy
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import armchair  # noqa: E402
+import batches  # noqa: E402
 import cabinet  # noqa: E402
 import coffee_table  # noqa: E402
 import common  # noqa: E402
@@ -33,7 +34,9 @@ BUILDERS = {**cabinet.BUILDERS, **shelf.BUILDERS, **armchair.BUILDERS,
             **sofa.BUILDERS, **coffee_table.BUILDERS, **sideboard.BUILDERS}
 # batches 4 to 8, one module a piece, written side by side
 LATER = ["fridge", "stove", "kitchen_base", "kitchen_wall", "dining_table", "dining_chair", "bed", "wardrobe",
-         "nightstand", "toilet", "washbasin", "bathtub", "floor_lamp", "tv", "cardboard_box"]
+         "nightstand", "toilet", "washbasin", "bathtub", "floor_lamp", "tv", "cardboard_box",
+         "kitchen_sink", "washing_machine", "filing_cabinet"]
+LATER += [name for n in batches.MORE for name, _ in batches.pieces(n)]
 
 
 def wanted(name, only):

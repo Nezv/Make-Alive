@@ -1,4 +1,4 @@
-"""The S107 sheet: three columns by two rows, each picture captioned with the model's name and triangles, nothing
+"""The S107 sheet: N columns by two rows, each picture captioned with the model's name and triangles, nothing
 stretched. Plain Python (Pillow), after tools/props/pictures.py:
 
     python tools/props/sheet.py [renders/props] [library/gated/S107/batch3_sheet.png]   (the file name says the batch)
@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import batches  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 # batch -> the two rows of (picture, model, note), and of the nearer looks
@@ -40,7 +43,10 @@ for _batch, _top, _bottom in (
          "kitchen_wall_open dining_table_high dining_chair_back"),
         ("batch6", "bed wardrobe_closed nightstand_closed", "bed_high wardrobe_open nightstand_open"),
         ("batch7", "toilet washbasin_closed bathtub", "toilet_side washbasin_open bathtub_high"),
-        ("batch8", "floor_lamp tv cardboard_box_closed", "floor_lamp_high tv_back cardboard_box_open")):
+        ("batch8", "floor_lamp tv cardboard_box_closed", "floor_lamp_high tv_back cardboard_box_open"),
+        ("batch9", "kitchen_sink_closed washing_machine_closed filing_cabinet_closed",
+         "kitchen_sink_open washing_machine_open filing_cabinet_open"),
+        *[(f"batch{n}", *(" ".join(row) for row in batches.rows(n))) for n in batches.MORE]):
     ROWS[_batch] = []
     for _names in (_top, _bottom):
         _row = []
@@ -72,7 +78,7 @@ def main():
     batch = out.stem.split("_")[0]
     rows, details = ROWS[batch], DETAILS[batch]
     w, h = Image.open(src / f"{rows[0][0][0]}.png").size
-    sheet = Image.new("RGB", (3 * w + 2 * GAP, 2 * (h + CAPTION) + GAP), BACK)
+    sheet = Image.new("RGB", (len(rows[0]) * (w + GAP) - GAP, 2 * (h + CAPTION) + GAP), BACK)
     draw = ImageDraw.Draw(sheet)
     for r, row in enumerate(rows):
         for k, (picture, pid, note) in enumerate(row):
@@ -85,7 +91,7 @@ def main():
     sheet.save(out, optimize=True)
     print(f"sheet: {out} ({sheet.width}x{sheet.height})")
     if all((src / f"{n}.png").exists() for row in details for n in row):
-        close = Image.new("RGB", (3 * SIDE + 2 * GAP, 2 * SIDE + GAP), BACK)
+        close = Image.new("RGB", (len(details[0]) * (SIDE + GAP) - GAP, 2 * SIDE + GAP), BACK)
         for r, row in enumerate(details):
             for k, n in enumerate(row):
                 im = Image.open(src / f"{n}.png").convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)

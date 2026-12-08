@@ -723,5 +723,124 @@
    "paper",
    "plastic"
   ]
+ },
+ {
+  "id": "kitchen_sink_closed",
+  "file": "kitchen_sink_closed.glb",
+  "group": "kitchen_sink",
+  "lootable": true,
+  "state": "closed",
+  "pair": "kitchen_sink_open",
+  "size_m": [
+   0.8,
+   1.12,
+   0.6
+  ],
+  "triangles": 5962,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "kitchen_sink_open",
+  "file": "kitchen_sink_open.glb",
+  "group": "kitchen_sink",
+  "lootable": true,
+  "state": "open",
+  "pair": "kitchen_sink_closed",
+  "size_m": [
+   0.8,
+   1.12,
+   0.6
+  ],
+  "triangles": 4862,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "washing_machine_closed",
+  "file": "washing_machine_closed.glb",
+  "group": "washing_machine",
+  "lootable": true,
+  "state": "closed",
+  "pair": "washing_machine_open",
+  "size_m": [
+   0.6,
+   0.85,
+   0.6
+  ],
+  "triangles": 8608,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "washing_machine_open",
+  "file": "washing_machine_open.glb",
+  "group": "washing_machine",
+  "lootable": true,
+  "state": "open",
+  "pair": "washing_machine_closed",
+  "size_m": [
+   0.6,
+   0.85,
+   0.6
+  ],
+  "triangles": 5584,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "filing_cabinet_closed",
+  "file": "filing_cabinet_closed.glb",
+  "group": "filing_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "filing_cabinet_open",
+  "size_m": [
+   0.45,
+   1.05,
+   0.6
+  ],
+  "triangles": 7510,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "filing_cabinet_open",
+  "file": "filing_cabinet_open.glb",
+  "group": "filing_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "filing_cabinet_closed",
+  "size_m": [
+   0.45,
+   1.05,
+   0.6
+  ],
+  "triangles": 4282,
+  "slots": [
+   "metal",
+   "paper",
+   "plastic"
+  ]
  }
 ]
