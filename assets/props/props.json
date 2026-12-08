@@ -842,5 +842,487 @@
    "paper",
    "plastic"
   ]
+ },
+ {
+  "id": "microwave_closed",
+  "file": "microwave_closed.glb",
+  "group": "microwave",
+  "lootable": true,
+  "state": "closed",
+  "pair": "microwave_open",
+  "size_m": [
+   0.5,
+   0.3,
+   0.4
+  ],
+  "triangles": 4924,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "microwave_open",
+  "file": "microwave_open.glb",
+  "group": "microwave",
+  "lootable": true,
+  "state": "open",
+  "pair": "microwave_closed",
+  "size_m": [
+   0.5,
+   0.3,
+   0.4
+  ],
+  "triangles": 3764,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "mini_fridge_closed",
+  "file": "mini_fridge_closed.glb",
+  "group": "mini_fridge",
+  "lootable": true,
+  "state": "closed",
+  "pair": "mini_fridge_open",
+  "size_m": [
+   0.5,
+   0.85,
+   0.55
+  ],
+  "triangles": 8600,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "mini_fridge_open",
+  "file": "mini_fridge_open.glb",
+  "group": "mini_fridge",
+  "lootable": true,
+  "state": "open",
+  "pair": "mini_fridge_closed",
+  "size_m": [
+   0.5,
+   0.85,
+   0.55
+  ],
+  "triangles": 3644,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "chest_freezer_closed",
+  "file": "chest_freezer_closed.glb",
+  "group": "chest_freezer",
+  "lootable": true,
+  "state": "closed",
+  "pair": "chest_freezer_open",
+  "size_m": [
+   1.0,
+   0.85,
+   0.65
+  ],
+  "triangles": 8748,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "chest_freezer_open",
+  "file": "chest_freezer_open.glb",
+  "group": "chest_freezer",
+  "lootable": true,
+  "state": "open",
+  "pair": "chest_freezer_closed",
+  "size_m": [
+   1.0,
+   0.85,
+   0.65
+  ],
+  "triangles": 3672,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "media_unit_closed",
+  "file": "media_unit_closed.glb",
+  "group": "media_unit",
+  "lootable": true,
+  "state": "closed",
+  "pair": "media_unit_open",
+  "size_m": [
+   1.2,
+   0.5,
+   0.45
+  ],
+  "triangles": 4864,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "media_unit_open",
+  "file": "media_unit_open.glb",
+  "group": "media_unit",
+  "lootable": true,
+  "state": "open",
+  "pair": "media_unit_closed",
+  "size_m": [
+   1.2,
+   0.5,
+   0.45
+  ],
+  "triangles": 3104,
+  "slots": [
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "oven_closed",
+  "file": "oven_closed.glb",
+  "group": "oven",
+  "lootable": true,
+  "state": "closed",
+  "pair": "oven_open",
+  "size_m": [
+   0.6,
+   0.6,
+   0.55
+  ],
+  "triangles": 7720,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "oven_open",
+  "file": "oven_open.glb",
+  "group": "oven",
+  "lootable": true,
+  "state": "open",
+  "pair": "oven_closed",
+  "size_m": [
+   0.6,
+   0.6,
+   0.55
+  ],
+  "triangles": 5452,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "dishwasher_closed",
+  "file": "dishwasher_closed.glb",
+  "group": "dishwasher",
+  "lootable": true,
+  "state": "closed",
+  "pair": "dishwasher_open",
+  "size_m": [
+   0.6,
+   0.85,
+   0.6
+  ],
+  "triangles": 10196,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "dishwasher_open",
+  "file": "dishwasher_open.glb",
+  "group": "dishwasher",
+  "lootable": true,
+  "state": "open",
+  "pair": "dishwasher_closed",
+  "size_m": [
+   0.6,
+   0.85,
+   0.6
+  ],
+  "triangles": 8548,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bathroom_shelves_closed",
+  "file": "bathroom_shelves_closed.glb",
+  "group": "bathroom_shelves",
+  "lootable": true,
+  "state": "closed",
+  "pair": "bathroom_shelves_open",
+  "size_m": [
+   0.6,
+   0.7,
+   0.15
+  ],
+  "triangles": 5136,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bathroom_shelves_open",
+  "file": "bathroom_shelves_open.glb",
+  "group": "bathroom_shelves",
+  "lootable": true,
+  "state": "open",
+  "pair": "bathroom_shelves_closed",
+  "size_m": [
+   0.6,
+   0.7,
+   0.15
+  ],
+  "triangles": 1392,
+  "slots": [
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "bath_bench_closed",
+  "file": "bath_bench_closed.glb",
+  "group": "bath_bench",
+  "lootable": true,
+  "state": "closed",
+  "pair": "bath_bench_open",
+  "size_m": [
+   0.6,
+   0.39,
+   0.4
+  ],
+  "triangles": 5748,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bath_bench_open",
+  "file": "bath_bench_open.glb",
+  "group": "bath_bench",
+  "lootable": true,
+  "state": "open",
+  "pair": "bath_bench_closed",
+  "size_m": [
+   0.6,
+   0.39,
+   0.4
+  ],
+  "triangles": 972,
+  "slots": [
+   "enamel",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "pedal_bin_closed",
+  "file": "pedal_bin_closed.glb",
+  "group": "pedal_bin",
+  "lootable": true,
+  "state": "closed",
+  "pair": "pedal_bin_open",
+  "size_m": [
+   0.3,
+   0.5,
+   0.3
+  ],
+  "triangles": 3536,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "pedal_bin_open",
+  "file": "pedal_bin_open.glb",
+  "group": "pedal_bin",
+  "lootable": true,
+  "state": "open",
+  "pair": "pedal_bin_closed",
+  "size_m": [
+   0.3,
+   0.5,
+   0.3
+  ],
+  "triangles": 2178,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "shop_shelf_closed",
+  "file": "shop_shelf_closed.glb",
+  "group": "shop_shelf",
+  "lootable": true,
+  "state": "closed",
+  "pair": "shop_shelf_open",
+  "size_m": [
+   1.2,
+   1.8,
+   0.5
+  ],
+  "triangles": 10352,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "shop_shelf_open",
+  "file": "shop_shelf_open.glb",
+  "group": "shop_shelf",
+  "lootable": true,
+  "state": "open",
+  "pair": "shop_shelf_closed",
+  "size_m": [
+   1.2,
+   1.8,
+   0.5
+  ],
+  "triangles": 3840,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "gondola_closed",
+  "file": "gondola_closed.glb",
+  "group": "gondola",
+  "lootable": true,
+  "state": "closed",
+  "pair": "gondola_open",
+  "size_m": [
+   1.2,
+   1.6,
+   0.9
+  ],
+  "triangles": 11744,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "gondola_open",
+  "file": "gondola_open.glb",
+  "group": "gondola",
+  "lootable": true,
+  "state": "open",
+  "pair": "gondola_closed",
+  "size_m": [
+   1.2,
+   1.6,
+   0.9
+  ],
+  "triangles": 3884,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "endcap_stand_closed",
+  "file": "endcap_stand_closed.glb",
+  "group": "endcap_stand",
+  "lootable": true,
+  "state": "closed",
+  "pair": "endcap_stand_open",
+  "size_m": [
+   0.6,
+   1.4,
+   0.45
+  ],
+  "triangles": 6084,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "endcap_stand_open",
+  "file": "endcap_stand_open.glb",
+  "group": "endcap_stand",
+  "lootable": true,
+  "state": "open",
+  "pair": "endcap_stand_closed",
+  "size_m": [
+   0.6,
+   1.4,
+   0.45
+  ],
+  "triangles": 3652,
+  "slots": [
+   "enamel",
+   "paper",
+   "plastic"
+  ]
  }
 ]

@@ -1,9 +1,0 @@
-# Night interiors lit by the player's flashlight (SPECS 6.12; references ref_ambience_night_inside_1/2).
-# python tools/unreal/shots.py tools/unreal/views_interior.txt library/gated/F006/interior/<round> 1920 1080
-# then: python tools/night/F006/measure.py library/gated/F006/interior/<round>/*.png
-cmd MA.Flashlight 0
-shot inside_dark_a   night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
-cmd MA.Flashlight 1
-shot inside_torch_a  night  -10.0 2.1 -1.4  -22.0 1.8 -0.5   90
-shot inside_torch_b  night  -10.0 2.1 -1.4  -14.0 1.5 -8.0   90
-shot inside_torch_c  night  -10.0 2.1 -1.4  -14.0 1.5  6.0   90
