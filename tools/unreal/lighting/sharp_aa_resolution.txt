@@ -1,0 +1,26 @@
+# Edge smoothing and render resolution (SPECS 6.23): which keeps the picture clean for the least frame time.
+# Stills only: shimmer and trails in motion do not show.
+# columns: TAA at 73% (as now)|TSR at 58%|TSR at 73%|TSR at 100%
+# rows: living room|street
+cmd MA.Flashlight 0
+
+cmd r.AntiAliasingMethod 2
+cmd r.ScreenPercentage 73
+shot a1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot a2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+
+cmd r.AntiAliasingMethod 4
+cmd r.ScreenPercentage 58
+shot b1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot b2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+
+cmd r.AntiAliasingMethod 4
+cmd r.ScreenPercentage 73
+shot c1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot c2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+
+cmd r.AntiAliasingMethod 4
+cmd r.ScreenPercentage 100
+shot d1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot d2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+

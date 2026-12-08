@@ -1,0 +1,25 @@
+# Inside lights on: colour temperature of the room's lamp. Picks InsideKelvin.
+# columns: 2700 K|3500 K|5000 K
+# rows: from the corridor door|from the window side
+cmd MA.Flashlight 0
+cmd MA.Set WindowsOn 0
+cmd MA.Set FixtureHold 1
+
+cmd MA.Set InsideKelvin 2700
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -15.75  0 -1 0  1.2  0 0 0  none
+shot a1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot a2  night  11.25 6.60 -13.95   14.30 5.45 -16.30   90
+
+cmd MA.Set InsideKelvin 3500
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -15.75  0 -1 0  1.2  0 0 0  none
+shot b1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot b2  night  11.25 6.60 -13.95   14.30 5.45 -16.30   90
+
+cmd MA.Set InsideKelvin 5000
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -15.75  0 -1 0  1.2  0 0 0  none
+shot c1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot c2  night  11.25 6.60 -13.95   14.30 5.45 -16.30   90
+

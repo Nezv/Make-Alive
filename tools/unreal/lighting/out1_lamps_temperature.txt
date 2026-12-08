@@ -1,0 +1,17 @@
+# Outside lights on: colour temperature of the street lamps. Picks OutsideKelvin.
+# columns: 2200 K|3400 K|5000 K
+# rows: down the street|mid street
+cmd MA.Flashlight 0
+
+cmd MA.Set OutsideKelvin 2200
+shot a1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot a2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+
+cmd MA.Set OutsideKelvin 3400
+shot b1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot b2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+
+cmd MA.Set OutsideKelvin 5000
+shot c1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot c2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+

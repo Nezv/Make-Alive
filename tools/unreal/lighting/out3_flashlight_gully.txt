@@ -1,0 +1,26 @@
+# The chosen flashlight into the gully beside the building. Nothing varies but the view and the lamps.
+# columns: from the street|inside the gully|looking back out
+# rows: street lamps on|street lamps off
+cmd MA.Flashlight 1
+
+cmd MA.Set LampCandelas 26
+cmd MA.Set WindowsOn 1
+shot a1  night   6.5 1.7 -23.56     18.0 1.2 -23.56     80
+cmd MA.Set LampCandelas 0
+cmd MA.Set WindowsOn 0
+shot a2  night   6.5 1.7 -23.56     18.0 1.2 -23.56     80
+
+cmd MA.Set LampCandelas 26
+cmd MA.Set WindowsOn 1
+shot b1  night  11.0 1.7 -22.6      19.0 1.0 -24.4      80
+cmd MA.Set LampCandelas 0
+cmd MA.Set WindowsOn 0
+shot b2  night  11.0 1.7 -22.6      19.0 1.0 -24.4      80
+
+cmd MA.Set LampCandelas 26
+cmd MA.Set WindowsOn 1
+shot c1  night  19.0 1.7 -23.56      6.0 1.6 -23.56     80
+cmd MA.Set LampCandelas 0
+cmd MA.Set WindowsOn 0
+shot c2  night  19.0 1.7 -23.56      6.0 1.6 -23.56     80
+

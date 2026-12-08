@@ -1,6 +1,6 @@
 """Pictures in a grid with a heading per column and the measured brightness under each tile.
 
-    python tools/night/F006/grid_sheet.py <out.png> <columns> "<heading 1>|<heading 2>|..." <picture> <picture> ... [--rows "<row 1>|<row 2>"] [--tile 960]
+    python tools/unreal/lighting/sheet.py <out.png> <columns> "<heading 1>|<heading 2>|..." <picture> <picture> ... [--rows "<row 1>|<row 2>"] [--tile 960]
 
 Pictures run row by row. --rows puts a word in front of each row's captions.
 """

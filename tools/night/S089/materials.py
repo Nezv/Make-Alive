@@ -99,7 +99,8 @@ def lamp():
     mat = fresh("M_MALampGlass")
     lib.connect_material_property(colour(mat, 0.35, 0.33, 0.28), "", Prop.MP_BASE_COLOR)
     lib.connect_material_property(number(mat, 0.25, y=100), "", Prop.MP_ROUGHNESS)
-    warm = colour(mat, 1.0, 0.66, 0.32, y=200)
+    warm = node(mat, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="Colour",
+                default_value=unreal.LinearColor(1.0, 0.66, 0.32, 1.0))
     glow = parameter(mat, "Glow", 0.0, 300)
     strong = number(mat, 3.0, y=400)
     a = node(mat, unreal.MaterialExpressionMultiply, -350, 250)

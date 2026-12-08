@@ -127,7 +127,20 @@ public:
 	/** 0 the shafts are cold (moon and sky), 1 warm, the street lamps' own light coming in. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftWarm = 0.f;
 
-	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). Kinds: ceiling (a bulb under the ceiling),
+	/** The width of the window rays (degrees) and the size of their source (cm): wide and big is dispersed light. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftCone = 24.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float DarkShaftSource = 60.f;
+
+	/** Colour temperature (Kelvin) of what lights a room (its lamps, the lamps behind lit windows) and of the street lamps. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chosen") float InsideKelvin = 3000.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chosen") float OutsideKelvin = 3400.f;
+	/** Stops added to what the eye settles for, indoors and out. The player cannot change them. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chosen") float IndoorBrightness = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chosen") float OutdoorBrightness = 0.f;
+	/** 0: no window has a light on. 1: as the time of day says. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float WindowsOn = 1.f;
+
+	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). A black colour means a lamp at InsideKelvin. Kinds: ceiling (a bulb under the ceiling),
 	 *  wall (a sconce washing a wall), spot. Flicker: none, failing (mostly on, dips), candle, buzz. */
 	void AddFixture(const FString& Name, const FString& Kind, const FVector& At, const FVector& Dir, float Candelas,
 		const FLinearColor& Colour, const FString& Flicker);
@@ -158,6 +171,7 @@ private:
 	static FMASky Preset(EMATime T);
 	static FMASky Blend(const FMASky& A, const FMASky& B, float T);
 	void Apply(const FMASky& Sky);
+	void LoadChosen();
 	void BuildLamps();
 	void BuildWindows();
 	void TickRooms(const FVector& Eye);

@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The project is on Shader Model 6 (S111, 6.21): virtual shadows and Lumen are on; frame rate and lighting pictures being taken. On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The project is on Shader Model 6 (S111, 6.21): virtual shadows and Lumen are on, the screen is true 1080p; the lighting comparisons are waiting for Nez's picks (6.22); about 43 FPS in the editor's build; not in `main` yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -147,7 +147,7 @@ The parts brought to Unreal.
 ### [ ] 2.2.10 · Corridors and doors, about 10 to 15% different in width (SPECS 6.15)
 > id: S106 | needs: S013 | size: S | tags: #buildings #render #wave1
 - [ ] 2.2.10.1 · When the city render is next touched: corridor width (`CW` in `tools/buildings/interior.py`, 1.4 m) and the door sizes (hole 1.02 x 2.18 m) change by 10 to 15% (direction to confirm with Nez: wider is the guess, the corridors read narrow)
-- [ ] 2.2.10.2 · The route check, the stair routes and the corridor pictures (`tools/unreal/views_corridor.txt`) redone on the new widths
+- [ ] 2.2.10.2 · The route check, the stair routes and the corridor pictures (`tools/unreal/lighting/in3_flashlight_corridor.txt`) redone on the new widths
 
 ## 2.3 · Building collision
 
@@ -208,8 +208,12 @@ The parts brought to Unreal.
 - [x] 2.5.2.2 · Batch 2, three props: a chest of drawers (closed and open), a desk (closed and open), an office chair
 - [x] 2.5.2.3 · Batch 3, three props: a sofa, a coffee table, a sideboard (closed and open)
 - [ ] 2.5.2.4 · The rest of the room set from `ref_furniture_4.jpg` (boxes, filing cabinet, fridge ...) until one room is complete
+- [x] 2.5.2.7 · Batches 4 to 8, fifteen props (SPECS 7.21): fridge, stove, kitchen base and wall cabinets, dining table and chair, bed, wardrobe, nightstand, toilet, washbasin, bathtub, floor lamp, TV, cardboard box
+- [x] 2.5.2.8 · Batch 9 (SPECS 7.22): kitchen sink unit, washing machine, filing cabinet, each closed and open; the crossed copies of the references
+- [ ] 2.5.2.9 · Every prop of `ref_furniture_1..13` (SPECS 6.25): batches 10 to 30, 73 pieces, 29 of them closed and open pairs; 35 pieces in (batches 10 to 19 and 22); 20, 21, 23 to 30 (38 pieces) after 12-09 8am
+- [x] 2.5.2.10 · Searching storage (S115): E swaps the shut, full model for the open, empty one #wave1
 - [ ] 2.5.2.5 · What each batch cost the sub account, noted here (the Master reads the transcript's tokens; Nez the weekly percentage). Batch 2: 5 hours +4%, week +0%, 6 min. Batch 3: 5 hours +4%, week +1% (to 94%), 4 min
-- [ ] 2.5.2.6 · A room filled with them in Unreal: the night interior lights measured again, and the looting test with the closed and open pairs
+- [x] 2.5.2.6 · A room filled with them in Unreal: the night interior lights measured again, and the looting test with the closed and open pairs
 
 ## 2.6 · Gun sounds
 
@@ -463,8 +467,12 @@ What comes after the port.
 ### [~] 3.6.5 · Real virtual shadows (lighting wave 2, improves S105)
 > id: S111 | needs: S105 | size: S | tags: #render #ue5 #wave2
 - [x] 3.6.5.1 · The whole project on Shader Model 6: game, editor and scripts; compile and door and stair check pass (6.21)
-- [ ] 3.6.5.2 · Every lighting routine taken with it, frame times beside them (`library/gated/S111`)
-- [ ] 3.6.5.3 · Back to 60 FPS in the street, measured in the packaged game
+- [x] 3.6.5.2 · The lighting comparisons (`tools/unreal/lighting/`) on the furnished floor, the old routines deleted (6.22)
+- [ ] 3.6.5.3 · Nez picks; the picks into `[MALighting.Chosen]` (`unreal/Config/DefaultGame.ini`)
+- [x] 3.6.5.7 · The game's window drawn at the screen's own 1920 x 1080 (it was 1536 x 864, stretched); the GPU hang in the shadow maps fixed (`DefaultEngine.ini`)
+- [ ] 3.6.5.6 · Edge smoothing and resolution compared (`sharp_aa_resolution`), Nez picks (6.23)
+- [ ] 3.6.5.4 · Back to 60 FPS in the street, measured in the packaged game
+- [ ] 3.6.5.5 · In `main` and in the game Nez plays
 
 ### [x] 3.6.6 · Where the frame time goes, in the packaged game
 > id: S113 | needs: S112 | size: S | tags: #render #ue5 #wave1

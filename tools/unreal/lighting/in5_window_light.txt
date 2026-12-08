@@ -1,0 +1,37 @@
+# Light from outside into the dark living room: how much the window lets in, and how spread. Picks DarkShaft* and DarkDust.
+# columns: little (6 cd)|medium (12 cd)|much (24 cd)
+# rows: sharp|dispersed
+cmd MA.Flashlight 0
+cmd MA.Set WindowsOn 0
+cmd MA.FixtureClear
+
+cmd MA.Set DarkShaftCandelas 6
+cmd MA.Set DarkShaftCone 18
+cmd MA.Set DarkShaftSource 10
+cmd MA.Set DarkDust 0.012
+shot a1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+cmd MA.Set DarkShaftCone 40
+cmd MA.Set DarkShaftSource 150
+cmd MA.Set DarkDust 0.03
+shot a2  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+
+cmd MA.Set DarkShaftCandelas 12
+cmd MA.Set DarkShaftCone 18
+cmd MA.Set DarkShaftSource 10
+cmd MA.Set DarkDust 0.012
+shot b1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+cmd MA.Set DarkShaftCone 40
+cmd MA.Set DarkShaftSource 150
+cmd MA.Set DarkDust 0.03
+shot b2  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+
+cmd MA.Set DarkShaftCandelas 24
+cmd MA.Set DarkShaftCone 18
+cmd MA.Set DarkShaftSource 10
+cmd MA.Set DarkDust 0.012
+shot c1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+cmd MA.Set DarkShaftCone 40
+cmd MA.Set DarkShaftSource 150
+cmd MA.Set DarkDust 0.03
+shot c2  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+

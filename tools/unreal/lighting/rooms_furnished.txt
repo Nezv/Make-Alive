@@ -1,0 +1,22 @@
+# The furnished flat (SPECS 6.24): living room, bedroom and kitchen, by their own lamp and by the flashlight alone.
+# columns: living room|bedroom|kitchen
+# rows: room lamp|flashlight only
+cmd MA.Set WindowsOn 0
+cmd MA.Set FixtureHold 1
+
+cmd MA.Flashlight 0
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -15.75  0 -1 0  1.2  0 0 0  none
+shot a1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -6.97  0 -1 0  1.2  0 0 0  none
+shot b1  night  14.60 6.55 -8.50    12.00 5.40 -5.80    90
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 13.90 8.05 -19.60  0 -1 0  1.2  0 0 0  none
+shot c1  night  12.70 6.55 -18.25   15.20 5.50 -20.30   90
+
+cmd MA.FixtureClear
+cmd MA.Flashlight 1
+shot a2  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
+shot b2  night  14.60 6.55 -8.50    12.00 5.40 -5.80    90
+shot c2  night  12.70 6.55 -18.25   15.20 5.50 -20.30   90

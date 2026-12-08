@@ -22,6 +22,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
 | `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\props\check.py`) |
+| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each, into `library\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
 | `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
@@ -63,7 +64,9 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 - A commandlet has no mesh editor subsystems: set the asset's properties.
 - A plugin's content mounts only if its `Content` folder exists at start.
 - Shader Model 6 only (`DefaultEngine.ini`). `r.Shadow.CSM*` settings do nothing: the shadows are virtual
-  (`r.Shadow.Virtual.*`).
+  (`r.Shadow.Virtual.*`). Meshes in the shadows' coarse pages stay off: on, they hang the GPU.
+- A game window is only the screen's real pixels with `bAllowHighDPIInGameMode`. The `PICTURES` line of `shots.py`
+  says what was drawn.
 
 ## Waves
 
@@ -91,9 +94,13 @@ tree in .worktrees, agents that are working on the same files should keep a cont
 4. Task finished and tested: bring it into `main`, push `main`, then delete the tree and its branch. If another agent
    still holds a claim in the tree, the last one out deletes it.
 
-**`main` is error-free.** Only finished work goes in. Before it does: `python tools\quick_check.py`, `-Compile` and
-`-Check` pass. After it does: `-Package`, from the main folder only (from a tree it would replace Nez's game with
-unfinished work). Whether it plays well is Nez's to judge.
+**`main` is error-free.** Only finished work goes in. Before it does: `python tools\quick_check.py` and `-Compile`
+pass. After it does: `-Package`, from the main folder only (from a tree it would replace Nez's game with unfinished
+work); it walks the routes itself, without a window. Whether it plays well is Nez's to judge.
+
+**`-Check` is rare** (Nez · chat 2026-12-08: "It should be something like very rare imo"). It takes about 7 minutes in a
+window. Run it only before work goes into `main`, once, and only if that work changes what it walks: buildings, doors,
+stairs, fire escapes, collision, the player's movement, or the renderer's settings. Not to try a fix: use a shorter run.
 
 **Contract.** Agents share the tree, so claim your files before editing, in
 `C:\Users\Nez\Desktop\GitHub\Make Alive\CONTRACTS.md` (the main folder's file, from any tree; not in git):
@@ -117,6 +124,9 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
   `-unattended`: its window shows the work as it happens. Still one at a time, through `turn.py --ue`. Pictures are
   taken from the scene, not from the screen, so a covered or minimised window does not spoil them. Only compiling
   and packaging have no editor window. A dialog that blocks a run is a bug: fix the script, don't hide the window.
+- **Test windows are maximized and in front** (Nez · chat 2026-12-08: "Ensure you maximize the screen when testing and
+  it actually shows up in the monitor."). `shots.py`, `-Check` and `live.py` do it with `tools\unreal\window.py`,
+  whose `WINDOW` line says whether the monitor really shows it: read it, and say so if it did not.
 - **The editor stays open** (Nez · chat 2026-12-07: "Do that, keep the editor open, change the routine so that is standard.").
   Pictures, light tries and other editor scripts run through `tools\unreal\live.py`, not by starting Unreal each time;
   leave it open when the work is done. A script run there never calls `quit_editor` and keeps what it built in

@@ -146,11 +146,11 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.14** The flashlight: "try to match flashlight references, we'll need a flashlight model too in the same style as the
   guns, 3 colours though." (12-07) The references are 6.12's two interior pictures: a narrow beam, a bright pool, the rest
   of the room near black. Key F (console `MA.Flashlight 0|1`) lights it; the model is built with the guns' kit in black,
-  olive and orange (`tools/flashlight/`). Beam tuned to the 6.12 numbers with `tools/night/F006/measure.py`.
+  olive and orange (`tools/flashlight/`). Beam tuned to the 6.12 numbers.
   Nez · 12-07 on the beam: "too narrow" at 18 degrees; of 28, 38 and 50 degrees: "Good, we'll keep lvl 2 of spread." The
   beam is 38 degrees (14 inner), 9 candelas. Darkness levels: "I prefer 3 full black, but some rays of light should get in":
   the black level lets in rays through the nearest windows; a room with no light at all is `DarkSkyLeak 0`,
-  `DarkShaftCandelas 0` (`tools/unreal/views_corridor.txt`).
+  `DarkShaftCandelas 0`.
 
 - **6.15** "Put a task to tweak the corridor and door width by about 10-15% when we next touch the city render." (12-07)
   Corridors (1.4 m) and doors change width by about 10 to 15%, at the next change to the city generator, not as a run of its own
@@ -164,7 +164,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   buzz of dips), on some rooms and some lamps, not on every one.
 - **6.18** "With it is, this is lightning verification wave 1, we might carry wave two but for now it's fine." (12-07) The
   night interiors, flashlight, windows, rain and gun lighting as they stand are lighting wave 1, passed, including the warm
-  street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`, `tools/unreal/views_window_spill.txt`). Anything
+  street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`). Anything
   better is a `#wave2` item that names this one and builds beside it (CLAUDE.md, Waves).
 - **6.19** Props to fill a room: "pick a furniture reference, the most room complete one, and dispatch a sub account sonnet xhigh agent to
   create the props, detailed ones, for now just grey models. We'll use to fill a room internally and level up those light analyses from
@@ -179,6 +179,26 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.21** "No, change scripts config, project configz everything" (12-08, of Shader Model 6 tried by a command-line
   switch only). The project itself is on Shader Model 6: the game, the editor and every script run it, without waiting
   for the pictures to be passed first.
+- **6.22** The lighting comparisons: "The idea is that we actually go back to our comparisons. We save this routine and
+  it's subroutines for future runs and delete the existing light routines. We also create a definition of which settings
+  were choosen. The pkayer won't be able to change much of the brightness." (12-08) Set up on Shader Model 6, on a floor
+  that fills the spec, with the living room furniture rendered in it. Inside: lights on, 3 temperatures; lights off, 3
+  brightnesses; the flashlight down a corridor, 3 apertures; the same corridor with one of its rooms lit and the door
+  open ("Not sure what to vary"); light from outside into a dark room, how much the glass lets in, dispersion. Outside:
+  lights on, 3 temperatures; lights off, 3 brightnesses; the flashlight into a gulley, the aperture chosen above. They
+  are `tools/unreal/lighting/` (floor: the first of b2611080; picked for the lit room: its lamp's strength, with and
+  without the flashlight). The chosen settings are `[MALighting.Chosen]` in `unreal/Config/DefaultGame.ini`, which the
+  game starts with; the player has no brightness control.
+- **6.23** "I'd rather have lower resolution and lower triangles but good AA and VXF than the other way around." (12-08)
+  And: "there's a lot to do in the models themselves." Clean edges and effects come before pixels and triangle counts.
+  `tools/unreal/lighting/sharp_aa_resolution.txt` is the comparison to pick the smoothing and resolution from.
+- **6.24** "You may try a kitchen or bedroom. References for those already exist btw." (12-08) A kitchen and a bedroom on
+  the living room's floor are furnished beside it, from S107's batches 4 to 8. References: `ref_furniture_2.jpg` (bedroom),
+  `ref_furniture_5.jpg` and `_7.jpg` (kitchen), in `library/reference`.
+- **6.25** "We have to ensure all props of ref_furniture_ are in, and that storage ones have both versions, open and
+  closed, which will change in-game when searched, a visual aid that it has been looted." (12-08) Storage is placed shut
+  and full; **E** searches the one in front and it shows its open, empty model (S115, `Loot.cpp`). What is left to model
+  is `tools/props/batches.py`. A piece that differs only in colour or a little in shape from one already made counts as in.
 
 ## 7 · How the work goes
 
@@ -210,7 +230,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   about Wednesday 12-09 the work runs in this one chat: no worker threads, no extra sessions.
 
 - **7.17** "Keep all routines Nx2." (12-07) Every view routine's picture is N columns by two rows (levels 3x2, ambience 4x2,
-  window 3x2). And on the window routine: "You may turn off internal light for that room." The window views set
+  window 3x2; the comparisons of 6.22 are all 3x2). And on the window routine: "You may turn off internal light for that room." The window views set
   `RoomCandelas` (the lamp the rig puts in each lit window) to 0, so only the street lights it.
 - **7.18** "You may send like just 3 props now. [...] That account is low on weekly so we'll check how much it takes for the 3 props and send more 3
   until it completes a room set." (12-07) The props (S107) go to an agent on the sub account, Sonnet at xhigh, three props at a time; what a
@@ -218,6 +238,17 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 
 - **7.19** "Do that, keep the editor open, change the routine so that is standard." (12-07) One Unreal editor stays open and
   takes the picture and light scripts (`tools/unreal/live.py`), instead of a new start for each.
+- **7.20** "Ensure you maximize the screen when testing and it actually shows up in the monitor." (12-08) Test and
+  picture runs open full screen and in front; each says whether the monitor shows it (`tools/unreal/window.py`).
+- **7.21** "Let's assume it can do 3 per 1%, and keep a margin, pick 15 props not done yet and send off 3 per sub models,
+  Sonnet High, 5 of them." (12-08) Five agents at once on the sub account, three props each (S107 batches 4 to 8: kitchen,
+  dining, bedroom, bathroom, living room); another exception to 7.16.
+- **7.22** "Send off another batch of props, and ensure the references have the crosses, as we did to the previous ones."
+  (12-08) Batch 9: kitchen sink unit, washing machine, filing cabinet. Each furniture reference has a copy with a red X
+  on what is already modelled, `library/gated/S107/ref_done_<n>.png` (reference 4's is `ref_done.png`). A new batch is
+  given these copies, and they are crossed again when it lands.
+- **7.23** The route check (`-Check`): "It should be something like very rare imo" (12-08). It runs only before work goes
+  into `main`, and only when that work changes what it walks.
 
 ## 8 · Open questions
 

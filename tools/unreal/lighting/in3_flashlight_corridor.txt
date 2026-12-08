@@ -1,0 +1,26 @@
+# The flashlight down the 16 m corridor: beam width. Picks Flashlight*. A wider beam spreads the same light.
+# columns: 28 degrees|38 degrees|50 degrees
+# rows: down the corridor|angled
+cmd MA.Set DarkSkyLeak 0
+cmd MA.Set DarkShaftCandelas 0
+cmd MA.Set WindowsOn 0
+cmd MA.Flashlight 1
+
+cmd MA.Set FlashlightCandelas 14
+cmd MA.Set FlashlightInnerCone 10
+cmd MA.Set FlashlightOuterCone 28
+shot a1  night  15.83 6.64 -2.7     15.83 6.40 -17.0    85
+shot a2  night  15.35 6.64 -9.5     16.30 6.20 -15.5    90
+
+cmd MA.Set FlashlightCandelas 9
+cmd MA.Set FlashlightInnerCone 14
+cmd MA.Set FlashlightOuterCone 38
+shot b1  night  15.83 6.64 -2.7     15.83 6.40 -17.0    85
+shot b2  night  15.35 6.64 -9.5     16.30 6.20 -15.5    90
+
+cmd MA.Set FlashlightCandelas 6
+cmd MA.Set FlashlightInnerCone 20
+cmd MA.Set FlashlightOuterCone 50
+shot c1  night  15.83 6.64 -2.7     15.83 6.40 -17.0    85
+shot c2  night  15.35 6.64 -9.5     16.30 6.20 -15.5    90
+

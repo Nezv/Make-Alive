@@ -1,0 +1,29 @@
+# The corridor with one room lit and its doorway open (bedroom r1_4): the room lamp's strength, with and without the flashlight.
+# columns: dim lamp|medium lamp|bright lamp
+# rows: flashlight off|flashlight on
+cmd MA.Set DarkSkyLeak 0
+cmd MA.Set DarkShaftCandelas 0
+cmd MA.Set WindowsOn 0
+cmd MA.Set FixtureHold 1
+
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -6.97  0 -1 0  0.5  0 0 0  none
+cmd MA.Flashlight 0
+shot a1  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+cmd MA.Flashlight 1
+shot a2  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -6.97  0 -1 0  2  0 0 0  none
+cmd MA.Flashlight 0
+shot b1  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+cmd MA.Flashlight 1
+shot b2  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+
+cmd MA.FixtureClear
+cmd MA.Fixture lamp ceiling 12.95 8.05 -6.97  0 -1 0  8  0 0 0  none
+cmd MA.Flashlight 0
+shot c1  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+cmd MA.Flashlight 1
+shot c2  night  15.95 6.64 -13.00   16.10 5.30 -8.20    80
+

@@ -1,0 +1,130 @@
+"""The furniture (S107) in one flat of the street, first floor of b2611080, where the lighting comparisons stand
+(tools/unreal/lighting): the living room r1_2, the bedroom r1_4 and the kitchen r1_1 (SPECS 6.22, 6.24). After
+props_join.py; part of tools/unreal.ps1 -Night. Safe to run again, also in the editor kept open (live.py)."""
+from pathlib import Path
+
+import json
+
+import unreal
+
+ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
+MODELS = ROOT / "unreal/Source_models/props"
+MAP = "/Game/Maps/Street"
+TAG = "MARooms"
+FLOOR = 4.96
+# model, street x, street z, yaw[, how far above the floor]. A model's front looks along street +z at yaw 0; 90 turns
+# it to -x, -90 to +x.
+ROOMS = {
+    # x 10.82 (street windows) to 15.02 (corridor door at z -17.2), z -17.88 (kitchen door at x 11.9) to -13.61
+    "living": [
+        ("sofa", 14.57, -15.10, 90), ("coffee_table", 13.45, -15.10, 90), ("armchair", 11.65, -16.55, -90),
+        ("sideboard_closed", 13.55, -17.65, 0), ("desk_closed", 11.17, -14.90, -90), ("office_chair", 11.78, -14.90, 90),
+        ("drawers_closed", 12.55, -13.86, 180), ("shelf_full", 13.55, -13.76, 180), ("cabinet_closed", 14.50, -13.85, 180),
+        ("tv", 13.55, -17.65, 0, 0.85), ("floor_lamp", 14.75, -16.22, 0), ("filing_cabinet_closed", 11.30, -13.91, 180),
+    ],
+    # x 10.82 (three street windows) to 15.02 (corridor door at z -8.4), z -9.11 to -4.84 (a door at x 11.5)
+    "bedroom": [
+        ("bed", 13.60, -5.88, 180), ("nightstand_closed", 12.53, -5.06, 180), ("nightstand_closed", 14.68, -5.06, 180),
+        ("wardrobe_closed", 11.90, -8.80, 0), ("drawers_closed", 13.35, -8.85, 0),
+        ("cardboard_box_closed", 11.15, -6.70, -90), ("floor_lamp", 14.75, -7.40, 0),
+    ],
+    # x 12.45 to 15.77, z -21.31 (two gulley windows) to -18.0, with a nook out to x 10.82 (the door, a street window)
+    "kitchen": [
+        ("fridge_closed", 15.44, -18.36, 90), ("stove_closed", 15.47, -18.99, 90),
+        ("kitchen_base_closed", 15.47, -19.91, 90), ("kitchen_wall_closed", 15.59, -19.91, 90, 1.45),
+        ("kitchen_sink_closed", 15.47, -20.91, 90), ("washing_machine_closed", 13.85, -18.31, 180),
+        ("dining_table", 13.55, -19.85, 90), ("dining_chair", 12.92, -19.85, -90), ("dining_chair", 14.18, -19.85, 90),
+        ("cardboard_box_closed", 11.20, -19.40, 0),
+    ],
+}
+GREY = {"wood": 0.22, "fabric": 0.32, "paper": 0.55, "metal": 0.14, "plastic": 0.25, "enamel": 0.6}
+
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+assets = unreal.EditorAssetLibrary
+level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+lib = unreal.MaterialEditingLibrary
+
+
+def grey(slot):
+    path = f"/Game/Props/Materials/M_Prop_{slot}"
+    if assets.does_asset_exist(path):
+        return assets.load_asset(path)
+    mat = tools.create_asset(f"M_Prop_{slot}", "/Game/Props/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    colour = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -350, 0)
+    value = GREY.get(slot, 0.3)
+    colour.set_editor_property("constant", unreal.LinearColor(value, value, value, 1.0))
+    lib.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 200)
+    rough.set_editor_property("r", 0.35 if slot == "enamel" else 0.8)
+    lib.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    lib.recompile_material(mat)
+    assets.save_loaded_asset(mat)
+    return mat
+
+
+def mesh_of(name):
+    task = unreal.AssetImportTask()
+    task.filename = str(MODELS / f"{name}.glb")
+    task.destination_path = f"/Game/Props/{name}"
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    tools.import_asset_tasks([task])
+    found = [assets.load_asset(p) for p in assets.list_assets(task.destination_path, recursive=True)]
+    meshes = [a for a in found if isinstance(a, unreal.StaticMesh)]
+    if len(meshes) != 1:
+        raise RuntimeError(f"{name}: expected one static mesh, got {len(meshes)}")
+    mesh = meshes[0]
+    nanite = mesh.get_editor_property("nanite_settings")
+    nanite.set_editor_property("enabled", False)
+    mesh.set_editor_property("nanite_settings", nanite)
+    mesh.get_editor_property("body_setup").set_editor_property(
+        "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    for i, slot in enumerate(mesh.get_editor_property("static_materials")):
+        mesh.set_material(i, grey(str(slot.get_editor_property("imported_material_slot_name")).lower()))
+    assets.save_loaded_asset(mesh)
+    return mesh
+
+
+def main():
+    # storage is placed full and shut; searching it in game shows its pair (S115, ALootContainer)
+    info = json.loads((ROOT / "assets/props/props.json").read_text(encoding="utf-8"))
+    looted = {e["id"]: e["pair"] for e in info if e.get("lootable") and e.get("state") in ("closed", "full")}
+    container = unreal.load_class(None, "/Script/MakeAlive.LootContainer")
+    wanted = sorted({piece[0] for room in ROOMS.values() for piece in room})
+    wanted += sorted({looted[name] for name in wanted if name in looted} - set(wanted))
+    meshes = {name: mesh_of(name) for name in wanted if (MODELS / f"{name}.glb").exists()}
+    for name in wanted:
+        if name not in meshes:
+            unreal.log_warning(f"PROPS no model yet: {name}")
+    if not level.load_level(MAP):
+        raise RuntimeError("no street map: tools\\unreal.ps1 -Build")
+    for actor in actors.get_all_level_actors():
+        if actor.actor_has_tag(TAG) or actor.actor_has_tag("MALivingRoom"):
+            actors.destroy_actor(actor)
+    placed = 0
+    for room, pieces in ROOMS.items():
+        for name, x, z, yaw, *lift in pieces:
+            if name not in meshes:
+                continue
+            at = unreal.Vector(x * 100, z * 100, (FLOOR + (lift[0] if lift else 0.0)) * 100)
+            searchable = container is not None and looted.get(name) in meshes
+            actor = actors.spawn_actor_from_class(container if searchable else unreal.StaticMeshActor, at,
+                                                  unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+            if searchable:
+                actor.set_editor_property("looted_mesh", meshes[looted[name]])
+            actor.static_mesh_component.set_static_mesh(meshes[name])
+            actor.set_editor_property("tags", [unreal.Name(TAG)])
+            actor.set_actor_label(f"{room}_{name}")
+            actor.set_folder_path(f"Rooms/{room}")
+            placed += 1
+            box = meshes[name].get_bounding_box()
+            unreal.log(f"PROPS {room} {name}: {box.max.x - box.min.x:.0f} x {box.max.y - box.min.y:.0f} x "
+                       f"{box.max.z - box.min.z:.0f} cm, floor {box.min.z:.0f}")
+    level.save_current_level()
+    found = sum(1 for a in actors.get_all_level_actors() if container and a.get_class() == container)
+    unreal.log(f"PROPS built: {placed} in {len(ROOMS)} rooms, {found} of them searchable")
+
+
+main()

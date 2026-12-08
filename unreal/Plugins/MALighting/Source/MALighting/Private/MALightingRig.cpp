@@ -27,6 +27,7 @@
 #include "MALightingShots.h"
 #include "Math/RotationMatrix.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -270,12 +271,31 @@ void AMALightingRig::RemoveLevelSky()
 	}
 }
 
+/** The chosen settings (unreal/Config/DefaultGame.ini, [MALighting.Chosen]): any float of the rig, by name. */
+void AMALightingRig::LoadChosen()
+{
+	TArray<FString> Lines;
+	GConfig->GetSection(TEXT("MALighting.Chosen"), Lines, GGameIni);
+	for (const FString& Line : Lines)
+	{
+		FString Name, Value;
+		const FFloatProperty* Property = Line.Split(TEXT("="), &Name, &Value)
+			? FindFProperty<FFloatProperty>(StaticClass(), *Name.TrimStartAndEnd()) : nullptr;
+		if (Property)
+		{
+			Property->SetPropertyValue_InContainer(this, FCString::Atof(*Value));
+		}
+		UE_LOG(LogMALighting, Display, TEXT("MALIGHT chosen %s%s"), *Line, Property ? TEXT("") : TEXT(": no such float property"));
+	}
+}
+
 void AMALightingRig::BeginPlay()
 {
 	Super::BeginPlay();
 	RemoveLevelSky();
 	const IConsoleVariable* Extended = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange"));
 	bLuminanceIsEV = Extended && Extended->GetInt() != 0;
+	LoadChosen();
 	BuildLamps();
 	BuildWindows();
 
@@ -518,8 +538,11 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 			const FMAWindow& W = Windows[Near[i].Value];
 			const float Pick = Hash01(W.Seed, 2);
 			Rooms[i]->SetWorldLocation(W.Centre - W.Out * 140.f + FVector(0, 0, 40));
-			Rooms[i]->SetLightColor(Pick < 0.94f ? FLinearColor(1.f, 0.62f, 0.32f) : FLinearColor(0.45f, 0.62f, 1.f));
-			Rooms[i]->SetIntensity(RoomCandelas * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)) * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors));
+			// Most are lamps; a few are a screen's blue.
+			Rooms[i]->SetLightColor(Pick < 0.94f ? FLinearColor::White : FLinearColor(0.45f, 0.62f, 1.f));
+			Rooms[i]->SetUseTemperature(Pick < 0.94f);
+			Rooms[i]->SetTemperature(InsideKelvin);
+			Rooms[i]->SetIntensity(RoomCandelas * WindowsOn * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)) * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors));
 		}
 	}
 }
@@ -551,6 +574,9 @@ void AMALightingRig::TickShafts(const FVector& Eye)
 			const FMAWindow& W = Windows[Near[s].Value];
 			// From outside the window, a little above it, slanting down into the room.
 			Shafts[s]->SetWorldLocationAndRotation(W.Centre + W.Out * 300.f + FVector(0, 0, 150.f), (-W.Out + FVector(0, 0, -0.5f)).Rotation());
+			Shafts[s]->SetOuterConeAngle(DarkShaftCone);
+			Shafts[s]->SetInnerConeAngle(DarkShaftCone * 0.5f);
+			Shafts[s]->SetSourceRadius(DarkShaftSource);
 			Shafts[s]->SetIntensity(DarkShaftCandelas * Ramp * (FixtureHold >= 0.f ? FixtureHold : 1.f));
 			Shafts[s]->SetLightColor(FMath::Lerp(FLinearColor(0.31f, 0.43f, 1.f), FLinearColor(1.f, 0.62f, 0.30f), FMath::Clamp(DarkShaftWarm, 0.f, 1.f)));
 		}
@@ -633,6 +659,13 @@ void AMALightingRig::AddFixture(const FString& Name, const FString& Kind, const 
 		ShadeSize = bDoor ? FVector(0.03f, 0.9f, 2.1f) : FVector(0.12f, 0.08f, 0.16f);   // a door: the lit room seen through it, a glowing panel
 		ShadeMesh = Cube;
 	}
+	const bool bByKelvin = Colour.R + Colour.G + Colour.B <= 0.f;
+	if (bByKelvin && F.Light)
+	{
+		F.Light->SetLightColor(FLinearColor::White);
+		F.Light->SetUseTemperature(true);
+		F.Light->SetTemperature(InsideKelvin);
+	}
 	if (ShadeMesh)
 	{
 		UStaticMeshComponent* Shade = NewObject<UStaticMeshComponent>(this);
@@ -645,6 +678,7 @@ void AMALightingRig::AddFixture(const FString& Name, const FString& Kind, const 
 		{
 			F.Glow = UMaterialInstanceDynamic::Create(LampGlowMaterial, this);
 			Shade->SetMaterial(0, F.Glow);
+			F.Glow->SetVectorParameterValue(TEXT("Colour"), bByKelvin ? FLinearColor::MakeFromColorTemperature(InsideKelvin) : Colour);
 		}
 		Shade->RegisterComponent();
 		const FVector Back = (bPoint || Kind == TEXT("door")) ? FVector::ZeroVector : -Dir * 5.f;   // a sconce's body sits just behind its light
@@ -691,11 +725,21 @@ void AMALightingRig::TickLamps()
 		LampSpots[i]->SetVisibility(K > 0.001f);
 		LampHalos[i]->SetIntensity(LampCandelas * 0.12f * K);
 		LampHalos[i]->SetVisibility(K > 0.001f);
+		for (ULocalLightComponent* Light : { static_cast<ULocalLightComponent*>(LampSpots[i]), static_cast<ULocalLightComponent*>(LampHalos[i]) })
+		{
+			Light->SetLightColor(FLinearColor::White);
+			Light->SetUseTemperature(true);
+			Light->SetTemperature(OutsideKelvin);
+		}
 	}
 	if (LampMid)
 	{
-		LampMid->SetScalarParameterValue(TEXT("Glow"), Now.Lamps);
-		FlickerMid->SetScalarParameterValue(TEXT("Glow"), Now.Lamps * Flicker);
+		const float Lit = LampCandelas > 0.f ? Now.Lamps : 0.f;
+		LampMid->SetScalarParameterValue(TEXT("Glow"), Lit);
+		FlickerMid->SetScalarParameterValue(TEXT("Glow"), Lit * Flicker);
+		const FLinearColor Colour = FLinearColor::MakeFromColorTemperature(OutsideKelvin);
+		LampMid->SetVectorParameterValue(TEXT("Colour"), Colour);
+		FlickerMid->SetVectorParameterValue(TEXT("Colour"), Colour);
 	}
 }
 
@@ -733,7 +777,7 @@ void AMALightingRig::Apply(const FMASky& S)
 	P.AutoExposureSpeedUp = 2.5f;
 	P.AutoExposureSpeedDown = 1.2f;
 	P.bOverride_AutoExposureBias = true;
-	P.AutoExposureBias = 0.f;
+	P.AutoExposureBias = FMath::Lerp(OutdoorBrightness, IndoorBrightness, Indoors);
 	P.bOverride_AmbientCubemapIntensity = true;
 	P.bOverride_AmbientCubemapTint = true;
 	P.AmbientCubemapIntensity = S.IndoorAmbient * Indoors * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f));
@@ -752,7 +796,7 @@ void AMALightingRig::Apply(const FMASky& S)
 
 	if (WindowGlowMid)
 	{
-		WindowGlowMid->SetScalarParameterValue(TEXT("LitShare"), S.WindowsLit);
+		WindowGlowMid->SetScalarParameterValue(TEXT("LitShare"), S.WindowsLit * WindowsOn);
 		WindowGlowMid->SetScalarParameterValue(TEXT("Glow"), S.WindowGlow);
 		WindowMesh->SetVisibility(S.WindowGlow > 0.01f);
 	}

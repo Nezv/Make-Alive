@@ -16,6 +16,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "Kismet/GameplayStatics.h"
+#include "Loot.h"
 #include "NightGunsComponent.h"
 #include "ScopeLookModifier.h"
 
@@ -169,6 +170,7 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	SprintAction = Action(EInputActionValueType::Boolean);
 	CrouchAction = Action(EInputActionValueType::Boolean);
 	MenuAction = Action(EInputActionValueType::Boolean);
+	SearchAction = Action(EInputActionValueType::Boolean);
 
 	// X is right, Y is forward.
 	auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
@@ -194,6 +196,7 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	Mapping->MapKey(CrouchAction, EKeys::LeftControl);
 	Mapping->MapKey(CrouchAction, EKeys::C);
 	Mapping->MapKey(MenuAction, EKeys::Escape);
+	Mapping->MapKey(SearchAction, EKeys::E);
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
 	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AWalker::Move);
@@ -205,6 +208,7 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	Input->BindAction(CrouchAction, ETriggerEvent::Started, this, &AWalker::StartCrouch);
 	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &AWalker::StopCrouch);
 	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &AWalker::ToMenu);
+	Input->BindAction(SearchAction, ETriggerEvent::Started, this, &AWalker::Search);
 }
 
 void AWalker::PawnClientRestart()
@@ -320,6 +324,15 @@ void AWalker::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
 void AWalker::StartCrouch() { Crouch(); }
 void AWalker::StopCrouch() { UnCrouch(); }
 void AWalker::ToMenu() { UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Menu")); }
+
+void AWalker::Search()
+{
+	const FVector Looking = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();
+	if (ALootContainer* Found = ALootContainer::Reached(GetWorld(), GetActorLocation(), Looking, this))
+	{
+		Found->Search();
+	}
+}
 
 void AWalker::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {

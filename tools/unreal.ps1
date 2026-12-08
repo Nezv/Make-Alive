@@ -33,7 +33,7 @@ function Invoke-Unreal([string[]]$more, [string]$proof) {
     $null = $p.Handle
     $p.WaitForExit() # not -Wait: that also waits for helpers Unreal leaves running (its cache server)
     $lines = Get-Content $log
-    $lines | Where-Object { $_ -match 'STREET |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+    $lines | Where-Object { $_ -match 'PROPS |STREET |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
     if (-not ($lines -match $proof)) { throw "Unreal run failed (exit $($p.ExitCode)); log: $log" }
 }
 
@@ -46,10 +46,11 @@ $streetJson = Join-Path $root 'models\street\street.json'
 
 function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile, [switch]$Watched) {
     # The editor's check runs in a window to be watched (CLAUDE.md); the packaged game's, just built, without one.
-    $how = if ($Watched) { @('-windowed', '-ResX=960', '-ResY=540') } else { @('-nullrhi', '-unattended') }
+    $how = if ($Watched) { @('-fullscreen', '-ResX=1920', '-ResY=1080', '-ForceRes') } else { @('-nullrhi', '-unattended') }
     $more = $first + @("-MakeAliveCheck=`"$streetJson`"") + $how + @('-benchmark', '-fps=60', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
     $p = if ($Watched) { Start-Process -FilePath $exe -ArgumentList $more -PassThru } else { Start-Process -FilePath $exe -ArgumentList $more -PassThru -WindowStyle Hidden }
     $null = $p.Handle
+    if ($Watched) { & python (Join-Path $PSScriptRoot 'unreal\window.py') $p.Id }
     if (-not $p.WaitForExit(1200000)) { $p.Kill(); throw "Check hung; log: $logFile" }
     $lines = Get-Content $logFile
     $lines | Where-Object { $_ -match 'CHECK |Fatal error' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
@@ -157,6 +158,13 @@ if ($Build -or $Night) {
         Copy-Item (Join-Path $PSScriptRoot 'night\S089\init_unreal.py') $py -Force
         $env:MA_JOB = Join-Path $PSScriptRoot 'night\S089\place.py'
         try { Invoke-Unreal @('-RenderOffScreen') 'MAPLACE done' } finally { Remove-Item Env:MA_JOB; Remove-Item -Recurse -Force $py }
+    }
+    if (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap')) {
+        # The furniture in one flat: living room, bedroom, kitchen (S107, S111)
+        $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
+        & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\props_join.py') -- (Join-Path $root 'assets\props') (Join-Path $root 'unreal\Source_models\props') | Select-String '^JOIN |Error'
+        $script = (Join-Path $PSScriptRoot 'unreal\rooms.py') -replace '\\', '/'
+        Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'PROPS built'
     }
 }
 if ($Check) {

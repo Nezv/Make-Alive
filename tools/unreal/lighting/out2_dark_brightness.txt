@@ -1,0 +1,19 @@
+# Outside lights off (no lamps, no lit windows): how bright the night is. Picks OutdoorBrightness (stops).
+# columns: -1 stop|as it is|+1 stop
+# rows: down the street|mid street
+cmd MA.Flashlight 0
+cmd MA.Set LampCandelas 0
+cmd MA.Set WindowsOn 0
+
+cmd MA.Set OutdoorBrightness -1
+shot a1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot a2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+
+cmd MA.Set OutdoorBrightness 0
+shot b1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot b2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+
+cmd MA.Set OutdoorBrightness 1
+shot c1  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
+shot c2  night  -3.0 1.7 -26.0       4.0 4.5 -52.0      85
+

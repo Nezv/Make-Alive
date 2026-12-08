@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+import window
+
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
 BOX = ROOT / "unreal/Saved/Live"
@@ -47,7 +49,9 @@ def run_editor():
            ' -ini:EditorSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False'
            % (ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe", ROOT / "unreal/MakeAlive.uproject", script))
     try:
-        return subprocess.call(cmd)
+        editor = subprocess.Popen(cmd)
+        print(window.show(editor.pid, running=lambda: editor.poll() is None) or "WINDOW none appeared", flush=True)
+        return editor.wait()
     finally:
         ALIVE.unlink(missing_ok=True)
 

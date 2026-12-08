@@ -1,4 +1,4 @@
-"""Pictures of the street from the editor's files (F006), in a window Nez can watch (CLAUDE.md).
+"""Pictures of the street from the editor's files (F006), full screen on the monitor so Nez can watch (SPECS 7.20).
 
     python tools/unreal/shots.py <views file> <folder> [width height] [-- extra game arguments]
 
@@ -11,9 +11,11 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import live
+import window
 
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
@@ -42,14 +44,28 @@ def main():
     log = ROOT / "unreal/Saved/shots_f006.log"
     log.unlink(missing_ok=True)
     env = {**os.environ, "MA_SHOTS": str(folder), "MA_VIEWS": str(views)}
-    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Street", "-game", "-windowed",
+    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Street", "-game", "-fullscreen",
            f"-ResX={width}", f"-ResY={height}", "-ForceRes", "-benchmark", "-fps=30", "-nosplash",
            "-NoSound", f"-abslog={log}"] + extra
-    code = subprocess.call(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3000)
-    text = log.read_text(errors="replace") if log.exists() else ""
+    game = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    seen = window.show(game.pid, running=lambda: game.poll() is None)
+    print(seen or "WINDOW none appeared", flush=True)
+    deadline = time.monotonic() + 3000
+    while game.poll() is None:  # a game whose GPU hung stays open: end it now, not at the deadline
+        crashed = log.exists() and "GPU crash detected" in log.read_text(errors="replace")
+        if crashed or time.monotonic() > deadline:
+            time.sleep(30 if crashed else 0)  # the crash dump is still being written
+            game.kill()
+            sys.exit(f"pictures {'hit a GPU crash' if crashed else 'hung'}; log: {log}")
+        time.sleep(5)
+    code = game.returncode
+    text =log.read_text(errors="replace") if log.exists() else ""
     for line in text.splitlines():
         if re.search(r"SHOT |MALIGHT|Fatal error|LogMaterial.*Error|Failed to compile|LogPython: Error", line):
             print(re.sub(r"^\[[^\]]*\]\[[^\]]*\]", "", line)[:300])
+    # the window can be the screen's size and the picture not (Windows' scaling): say what was really drawn
+    for w, h in sorted(set(re.findall(r'Screenshot "[^"]*" taken with size: (\d+) x (\d+)', text))):
+        print(f"PICTURES {w} x {h}" + ("" if (int(w), int(h)) == (width, height) else f": NOT the {width} x {height} asked for"))
     if "SHOT DONE" not in text:
         sys.exit(f"pictures failed (exit {code}); log: {log}")
 
