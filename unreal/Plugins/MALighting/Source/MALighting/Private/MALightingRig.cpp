@@ -871,6 +871,12 @@ void AMALightingRig::Tick(float DeltaSeconds)
 	if (Player)
 	{
 		Player->GetPlayerViewPoint(Eye, Look);
+		// Seen from behind, what is lit and "indoors" go by the character's eyes, not the camera's.
+		const APawn* Pawn = Player->GetPawn();
+		if (Pawn && Player->GetViewTarget() == Pawn && FVector::Dist(Eye, Pawn->GetPawnViewLocation()) > 60.f)
+		{
+			Eye = Pawn->GetPawnViewLocation();
+		}
 	}
 	Indoors = FMath::FInterpConstantTo(Indoors, IsIndoors(Eye) ? 1.f : 0.f, DeltaSeconds, 1.6f);
 	Apply(Now);

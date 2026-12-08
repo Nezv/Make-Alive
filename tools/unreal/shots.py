@@ -1,4 +1,4 @@
-"""Pictures of the street from the editor's files, drawn off screen (F006). No window opens.
+"""Pictures of the street from the editor's files (F006), in a window Nez can watch (CLAUDE.md).
 
     python tools/unreal/shots.py <views file> <folder> [width height] [-- extra game arguments]
 
@@ -17,7 +17,7 @@ import live
 
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
-EDITOR = ENGINE / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+EDITOR = ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe"
 
 
 def busy():
@@ -42,8 +42,8 @@ def main():
     log = ROOT / "unreal/Saved/shots_f006.log"
     log.unlink(missing_ok=True)
     env = {**os.environ, "MA_SHOTS": str(folder), "MA_VIEWS": str(views)}
-    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Street", "-game", "-windowed", "-RenderOffScreen",
-           f"-ResX={width}", f"-ResY={height}", "-ForceRes", "-benchmark", "-fps=30", "-unattended", "-nosplash", "-nopause",
+    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Street", "-game", "-windowed",
+           f"-ResX={width}", f"-ResY={height}", "-ForceRes", "-benchmark", "-fps=30", "-nosplash",
            "-NoSound", f"-abslog={log}"] + extra
     code = subprocess.call(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3000)
     text = log.read_text(errors="replace") if log.exists() else ""

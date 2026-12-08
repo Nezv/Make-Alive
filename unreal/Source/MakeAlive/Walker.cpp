@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Group.h"
 #include "Survivor.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -15,6 +16,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "Kismet/GameplayStatics.h"
+#include "NightGunsComponent.h"
 #include "ScopeLookModifier.h"
 
 namespace
@@ -26,8 +28,11 @@ namespace
 	constexpr float ClimbSpeed = 220.f;
 	constexpr float EyesAhead = 18.f; // clear of the chest and neck
 	constexpr float LeanOut = 22.f;   // further forward when looking straight down
-	constexpr float ArmBehind = 260.f, ArmRight = 55.f, ArmUp = 10.f; // over the right shoulder
-	constexpr float EyesFov = 105.f, BehindFov = 90.f;
+	// Over the right shoulder, measured from Nez's two pictures (SPECS 2.13): walking, and aiming.
+	// Behind the head, right of it and above the eyes (cm), and the view's width.
+	struct FView { float Back, Right, Up, Fov; };
+	constexpr FView Walking = { 245.f, 45.f, -8.f, 80.f }, Aiming = { 122.f, 41.f, 8.f, 70.f };
+	constexpr float EyesFov = 105.f;
 }
 
 AWalker::AWalker()
@@ -70,7 +75,24 @@ AWalker::AWalker()
 void AWalker::BeginPlay()
 {
 	Super::BeginPlay();
-	DressSurvivor(this, Head, false);
+	Tags.AddUnique(TEXT("SeenFromBehind")); // the gun is held and carried to be seen from there
+	// New Game's three: this pawn is one of them at a time. Without them (a map started directly) the standard man.
+	// Before the gun comes, which copies whatever body it finds.
+	const USurvivorGroup* Chosen = GetGameInstance() ? GetGameInstance()->GetSubsystem<USurvivorGroup>() : nullptr;
+	if (Chosen && Chosen->Chosen.Num() == 3)
+	{
+		With = NewObject<UGroupPlay>(this, TEXT("Group"));
+		With->RegisterComponent();
+		if (!With->Begin(Chosen->Chosen))
+		{
+			With->DestroyComponent();
+			With = nullptr;
+		}
+	}
+	if (!With)
+	{
+		DressSurvivor(this, Head, false);
+	}
 	// Idle, eight ways of walking and jogging, jump, fall and land, feet on the ground: all Unreal's.
 	if (UClass* Moves = LoadClass<UAnimInstance>(nullptr,
 		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C")))
@@ -86,43 +108,32 @@ void AWalker::ToggleView()
 
 void AWalker::PlaceCamera(float DeltaSeconds)
 {
-	// A wall close behind: the camera comes back to the eyes (the view from behind is given up) rather than being
-	// pushed in against the head or the body. Swept the way the arm would go, so it does not depend on the arm's own
-	// state; given up under 1 m, taken up again past 1.4 m.
-	if (bBehind)
-	{
-		const FRotator View = GetControlRotation();
-		const FVector From = GetActorLocation() + FVector(0, 0, StandEye + EyeOffset) + FRotator(0, View.Yaw, 0).RotateVector(FVector(EyesAhead, 0, 0));
-		const FVector To = From + View.RotateVector(FVector(-ArmBehind, ArmRight, ArmUp));
-		FCollisionQueryParams Query(SCENE_QUERY_STAT(WalkerCamera), false, this);
-		FHitResult Hit;
-		const bool bHit = GetWorld()->SweepSingleByChannel(Hit, From, To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(16.f), Query);
-		const float Room = bHit ? Hit.Distance : FVector::Dist(From, To);
-		Cramped = Room < (Cramped ? 140.f : 100.f);
-	}
-	else
-	{
-		Cramped = false;
-	}
-	Behind = FMath::FInterpTo(Behind, bBehind && !Cramped ? 1.f : 0.f, DeltaSeconds, 10.f);
-	const float Eye = (IsCrouched() ? CrouchEye : StandEye) + EyeOffset;
+	const float Shift = With ? With->EyeShift() : 0.f;
+	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	const float Close = Guns ? Guns->AimAlpha() : 0.f;
+	const FView View = { FMath::Lerp(Walking.Back, Aiming.Back, Close), FMath::Lerp(Walking.Right, Aiming.Right, Close),
+		FMath::Lerp(Walking.Up, Aiming.Up, Close), FMath::Lerp(Walking.Fov, Aiming.Fov, Close) };
+	// A wall close behind pushes the camera in along its arm; it never gives the view up.
+	Behind = FMath::FInterpTo(Behind, bBehind ? 1.f : 0.f, DeltaSeconds, 10.f);
+	const float Eye = (IsCrouched() ? CrouchEye : StandEye) + EyeOffset + Shift;
 	// Looking down, the eyes lean out past the chest, so the legs and feet show.
 	const float Down = FMath::Max(0.f, -FRotator::NormalizeAxis(GetControlRotation().Pitch)) / 90.f;
 	Arm->SetRelativeLocation(FVector((EyesAhead + LeanOut * Down) * (1.f - Behind), 0, Eye));
-	Arm->TargetArmLength = ArmBehind * Behind;
+	Arm->TargetArmLength = View.Back * Behind;
 	Arm->bDoCollisionTest = Behind > 0.05f;
 	Arm->ProbeSize = 14.f;
 	// How long the arm really is, once a wall has pulled it in: the shoulder offset shrinks with it, so a camera
 	// against a wall comes back to the eyes and never ends up beside the head or inside the body.
 	const FVector Rel = Camera->GetComponentLocation() - Arm->GetComponentLocation();
 	const FVector Off = Arm->GetComponentQuat().RotateVector(Arm->SocketOffset);
-	Drawn = FMath::Clamp(-FVector::DotProduct(Rel - Off, Arm->GetForwardVector()), 0.f, ArmBehind);
+	Drawn = FMath::Clamp(-FVector::DotProduct(Rel - Off, Arm->GetForwardVector()), 0.f, Walking.Back);
 	const float Free = Arm->TargetArmLength > 1.f ? FMath::Clamp(Drawn / Arm->TargetArmLength, 0.f, 1.f) : 1.f;
 	Squeeze = FMath::FInterpTo(Squeeze, Free, DeltaSeconds, 14.f);
-	Arm->SocketOffset = FVector(0, ArmRight, ArmUp) * Behind * Squeeze;
-	Camera->SetFieldOfView(FMath::Lerp(EyesFov, BehindFov, Behind));
+	Arm->SocketOffset = FVector(0, View.Right, View.Up) * Behind * Squeeze;
+	Camera->SetFieldOfView(FMath::Lerp(EyesFov, View.Fov, Behind));
 	// The head shows once the camera is out of it.
-	Head->SetOwnerNoSee(Drawn < 60.f || Behind < 0.2f);
+	bInHead = Drawn < 60.f || Behind < 0.2f;
+	Head->SetOwnerNoSee(bInHead);
 }
 
 float AWalker::CameraDistance() const
@@ -132,7 +143,8 @@ float AWalker::CameraDistance() const
 
 bool AWalker::Wearing() const
 {
-	return GetMesh()->GetSkeletalMeshAsset() && Head->GetSkeletalMeshAsset() && GetMesh()->GetAnimInstance();
+	return GetMesh()->GetSkeletalMeshAsset() && GetMesh()->GetAnimInstance()
+		&& (With ? With->Dressed() : Head->GetSkeletalMeshAsset() != nullptr);
 }
 
 FVector AWalker::FootPlace() const
@@ -182,8 +194,6 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	Mapping->MapKey(CrouchAction, EKeys::LeftControl);
 	Mapping->MapKey(CrouchAction, EKeys::C);
 	Mapping->MapKey(MenuAction, EKeys::Escape);
-	ViewAction = Action(EInputActionValueType::Boolean);
-	Mapping->MapKey(ViewAction, EKeys::V);
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
 	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AWalker::Move);
@@ -195,7 +205,6 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	Input->BindAction(CrouchAction, ETriggerEvent::Started, this, &AWalker::StartCrouch);
 	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &AWalker::StopCrouch);
 	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &AWalker::ToMenu);
-	Input->BindAction(ViewAction, ETriggerEvent::Started, this, &AWalker::ToggleView);
 }
 
 void AWalker::PawnClientRestart()

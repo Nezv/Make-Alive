@@ -44,18 +44,36 @@ if ($Play) {
 }
 $streetJson = Join-Path $root 'models\street\street.json'
 
-function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile) {
-    $more = $first + @("-MakeAliveCheck=`"$streetJson`"", '-nullrhi', '-benchmark', '-fps=60', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
-    $p = Start-Process -FilePath $exe -ArgumentList $more -PassThru -WindowStyle Hidden
+function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile, [switch]$Watched) {
+    # The editor's check runs in a window to be watched (CLAUDE.md); the packaged game's, just built, without one.
+    $how = if ($Watched) { @('-windowed', '-ResX=960', '-ResY=540') } else { @('-nullrhi', '-unattended') }
+    $more = $first + @("-MakeAliveCheck=`"$streetJson`"") + $how + @('-benchmark', '-fps=60', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
+    $p = if ($Watched) { Start-Process -FilePath $exe -ArgumentList $more -PassThru } else { Start-Process -FilePath $exe -ArgumentList $more -PassThru -WindowStyle Hidden }
     $null = $p.Handle
-    if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "Check hung; log: $logFile" }
+    if (-not $p.WaitForExit(1200000)) { $p.Kill(); throw "Check hung; log: $logFile" }
     $lines = Get-Content $logFile
     $lines | Where-Object { $_ -match 'CHECK |Fatal error' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
     if (-not ($lines -match 'CHECK DONE: 0 failed')) { throw "Check failed; log: $logFile" }
 }
 
+# A finished editor can stay half-closed until a restart, keeping Live Coding's lock and its build files. With no editor
+# really running there is nothing to protect: its files are renamed out of the way (Windows allows that) and the compiler
+# is told not to look for the lock.
+function Clear-StaleEditor {
+    if (Get-Process UnrealEditor -ErrorAction SilentlyContinue | Where-Object { -not $_.HasExited }) { return @() }
+    $built = (Join-Path $root 'unreal\Binaries\Win64'), (Join-Path $root 'unreal\Plugins\*\Binaries\Win64')
+    Get-ChildItem ($built | ForEach-Object { "$_\*.stale" }) -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item $_.FullName -Force -ErrorAction Stop } catch {} }
+    Get-ChildItem ($built | ForEach-Object { "$_\*.dll" }) -ErrorAction SilentlyContinue | ForEach-Object {
+        $file = $_.FullName   # in a catch, $_ is the error
+        try { [IO.File]::Open($file, 'Open', 'ReadWrite').Dispose() }
+        catch { Move-Item $file "$file.$(Get-Date -Format HHmmssfff).stale" }
+    }
+    return @('-NoHotReloadFromIDE')
+}
+
 if ($Compile) {
-    & (Join-Path $engine 'Engine\Build\BatchFiles\Build.bat') MakeAliveEditor Win64 Development "-Project=$project" -WaitMutex -NoUBA   # UBA opens a port to the network: Windows would ask
+    $lock = @(Clear-StaleEditor)
+    & (Join-Path $engine 'Engine\Build\BatchFiles\Build.bat') MakeAliveEditor Win64 Development "-Project=$project" -WaitMutex -NoUBA @lock   # UBA opens a port to the network: Windows would ask
     if ($LASTEXITCODE) { throw "Compile failed ($LASTEXITCODE)" }
 }
 if ($Build) {
@@ -142,7 +160,7 @@ if ($Build -or $Night) {
     }
 }
 if ($Check) {
-    Invoke-Check $editor @("`"$project`"", '-game') (Join-Path $root 'unreal\Saved\check.log')
+    Invoke-Check (Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor.exe') @("`"$project`"", '-game') (Join-Path $root 'unreal\Saved\check.log') -Watched
 }
 if ($Render) {
     $script = (Join-Path $PSScriptRoot 'unreal\render.py') -replace '\\', '/'
@@ -152,7 +170,7 @@ if ($Package) {
     $home_ = Join-Path $env:LOCALAPPDATA 'Programs\MakeAlive'
     $next = "$home_.next"
     if (Test-Path $next) { Remove-Item -Recurse -Force $next }
-    & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$project" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$next" -nodebuginfo -unattended -ubtargs=-NoUBA -utf8output
+    & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$project" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$next" -nodebuginfo -unattended "-ubtargs=$((@('-NoUBA') + @(Clear-StaleEditor)) -join ' ')" -utf8output
     if ($LASTEXITCODE) { throw "Packaging failed ($LASTEXITCODE)" }
     $exe = Join-Path $next 'Windows\MakeAlive\Binaries\Win64\MakeAlive.exe'
     Invoke-Check $exe @() (Join-Path $root 'unreal\Saved\check_packaged.log')

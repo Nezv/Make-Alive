@@ -41,7 +41,7 @@ public:
 		};
 		const float Aim = G->AimAlpha();
 		FTransform Lens;
-		if (G->bFlatScope && Aim > 0.92f && G->ScopeLens(Lens))
+		if (G->bFlatScope && !G->SeenFromBehind() && Aim > 0.92f && G->ScopeLens(Lens))
 		{
 			// Black everywhere but a circle, a strip at a time, then the crosshair.
 			const float R = Size.Y * 0.44f;
@@ -60,7 +60,7 @@ public:
 			Box(Mid.X + R * 0.38f, Mid.Y - 4 * U, R * 0.62f, 8 * U, Ink);
 			Box(Mid.X - 4 * U, Mid.Y + R * 0.38f, 8 * U, R * 0.62f, Ink);
 		}
-		else if (Aim < 0.5f)
+		else if (G->SeenFromBehind() ? G->Raised() > 0.5f : Aim < 0.5f) // from behind: only with the gun up
 		{
 			Box(Mid.X - 2 * U, Mid.Y - 2 * U, 4 * U, 4 * U, FLinearColor(1, 1, 1, 0.75f));
 		}

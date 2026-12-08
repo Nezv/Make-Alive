@@ -10,9 +10,9 @@ class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
 
-/** The player on foot: Unreal's own character movement (walking, steps, jump, crouch) in the standard man's body,
- *  animated by the mannequin's own Animation Blueprint, seen from the eyes or from behind on Unreal's camera arm.
- *  WASD, mouse, V first/third person, Shift sprint, Space jump, Ctrl or C crouch, Esc back to the menu.
+/** The player on foot: Unreal's own character movement (walking, steps, jump, crouch), animated by the mannequin's
+ *  own Animation Blueprint, seen from behind over the right shoulder on Unreal's camera arm: farther back walking,
+ *  close in aiming (S112). WASD, mouse, right button aim, Shift sprint, Space jump, Ctrl or C crouch, Esc menu.
  *  Walking into a fire escape gets on it: keep holding to climb, the other way to go back. */
 UCLASS()
 class AWalker : public ACharacter
@@ -28,7 +28,7 @@ public:
 	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void BeginPlay() override;
 
-	/** First person and third, one key (V). */
+	/** From the eyes and from behind. The game stays behind for now (SPECS 2.13): no key does this. */
 	void ToggleView();
 	/** The movement keys, X right and Y forward: walking, or climbing when on a fire escape. */
 	void Push(const FVector2D& Wish);
@@ -37,9 +37,14 @@ public:
 	float CameraDistance() const;
 	/** How far the camera really is behind the eyes (cm), with any wall in the way. */
 	float DrawnOut() const { return Drawn; }
-	bool CameraCramped() const { return Cramped; }
 	bool Wearing() const;
 	FVector FootPlace() const;
+	/** The camera is in the head, so it is not drawn for you. */
+	bool InOwnHead() const { return bInHead; }
+	/** After a switch of survivor: the camera is where the new one's eyes are, with no gliding there. */
+	void SettleView() { EyeOffset = 0.f; }
+	/** The other two and TAB, when New Game chose a group. */
+	class UGroupPlay* Group() const { return With; }
 
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Head;
 
@@ -49,6 +54,8 @@ private:
 	void LetGo(const FVector& Feet);
 
 	UPROPERTY() TObjectPtr<class AClimbRoute> Route; // the fire escape being climbed, if any
+	UPROPERTY() TObjectPtr<class UGroupPlay> With;
+	bool bInHead = true;
 	FVector Pushing = FVector::ZeroVector; // this frame's keys, in the world
 	float PushForward = 0.f;
 	float Along = 0.f, Sense = 1.f, SinceClimb = 1.f;
@@ -62,10 +69,8 @@ private:
 
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
-	UPROPERTY() TObjectPtr<UInputAction> ViewAction;
-	bool bBehind = false;
-	float Behind = 0.f; // 0 at the eyes, 1 behind: the camera glides between
-	bool Cramped = false; // a wall is close behind: the view from behind is given up for now
+	bool bBehind = true;
+	float Behind = 1.f; // 0 at the eyes, 1 behind: the camera glides between
 	float Drawn = 0.f, Squeeze = 1.f; // how far out the arm really is (a wall pulls it in), and its share of the way out
 	UPROPERTY() TObjectPtr<UInputMappingContext> Mapping;
 	UPROPERTY() TObjectPtr<UInputAction> MoveAction;

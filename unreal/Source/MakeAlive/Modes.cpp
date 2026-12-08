@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Cards.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -9,11 +10,14 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Group.h"
+#include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "MALightingShots.h"
+#include "NightGunsComponent.h"
 #include "PipelineStateCache.h"
 #include "Misc/Parse.h"
 #include "Serialization/JsonReader.h"
@@ -34,6 +38,14 @@ DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
 
 namespace
 {
+	/** The end of a check or picture run: the log is written and the process stops there. Closed the long way, a run
+	 *  that used the graphics card can stay half-closed until a restart, holding its video memory. */
+	void Leave(int32 Code)
+	{
+		GLog->Flush();
+		FPlatformMisc::RequestExitWithStatus(true, Code);
+	}
+
 	FString ShotsFolder()
 	{
 		FString Folder;
@@ -55,15 +67,33 @@ namespace
 		return Folder;
 	}
 
-	TSharedRef<STextBlock> Words(const FString& Text, int32 Size, const FLinearColor& Colour, const char* Weight = "Regular")
+	using SurvivorCards::Words;
+	using SurvivorCards::Square;
+
+	/** -MAGroupShots=<folder>: New Game's three in the street, the TAB menu and a switch, then quit. */
+	FString GroupFolder()
 	{
-		return SNew(STextBlock).Text(FText::FromString(Text)).Font(FCoreStyle::GetDefaultFontStyle(Weight, Size)).ColorAndOpacity(Colour);
+		FString Folder;
+		FParse::Value(FCommandLine::Get(), TEXT("MAGroupShots="), Folder);
+		return Folder;
 	}
 
-	TSharedRef<SWidget> Square(float Side, const FLinearColor& Colour)
+	/** A key as the keyboard or the mouse would send it, for the runs without a player. */
+	void Key(const FKey& Which, bool bDown)
 	{
-		return SNew(SBox).WidthOverride(Side).HeightOverride(Side)
-			[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Colour)];
+		UGameViewportClient* Client = GEngine ? GEngine->GameViewport : nullptr;
+		if (Client)
+		{
+			const FInputKeyEventArgs Args(Client->Viewport, FInputDeviceId::CreateFromInternalId(0), Which,
+				bDown ? IE_Pressed : IE_Released, FPlatformTime::Cycles64());
+			Client->InputKey(Args);
+		}
+	}
+
+	void Wheel(const FKey& Which)
+	{
+		Key(Which, true);
+		Key(Which, false);
 	}
 
 	TSharedRef<SWidget> Button(const FString& Text, TFunction<void()> Press, int32 Size = 20)
@@ -72,29 +102,6 @@ namespace
 			.ContentPadding(FMargin(Size * 2.f, Size * 0.55f))
 			.OnClicked_Lambda([Press]() { Press(); return FReply::Handled(); })
 			[Words(Text, Size, FLinearColor::Black, "Bold")];
-	}
-
-	/** One survivor's card: the age and the four skills, each with five squares. No names (SPECS 2.10). */
-	TSharedRef<SWidget> Card(const FRolledSurvivor& Who)
-	{
-		const FLinearColor Pale(0.75f, 0.75f, 0.75f);
-		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
-		Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)
-			[Words(FString::Printf(TEXT("Age %d  -  %.2f m"), Who.Age, Who.Height / 100.f), 14, FLinearColor::White, "Bold")];
-		const TPair<const TCHAR*, int32> Skills[] = {
-			{ TEXT("Cardio"), Who.Cardio }, { TEXT("Wits"), Who.Wits }, { TEXT("Fighting"), Who.Fighting }, { TEXT("Shooting"), Who.Shooting } };
-		for (const TPair<const TCHAR*, int32>& Skill : Skills)
-		{
-			TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
-			Line->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[Words(Skill.Key, 13, Pale)]];
-			for (int32 Star = 0; Star < 5; ++Star)
-			{
-				Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(2, 0)
-					[Square(12, Star < Skill.Value ? FLinearColor(1.f, 0.62f, 0.08f) : FLinearColor(0.08f, 0.08f, 0.08f))];
-			}
-			Rows->AddSlot().AutoHeight().Padding(0, 2)[Line];
-		}
-		return Rows;
 	}
 
 	/** A die face: nine places, the pips of 1 to 6. */
@@ -214,7 +221,7 @@ void AMenuMode::Roll(int32 WithSeed)
 	{
 		if (Cards[I])
 		{
-			Cards[I]->SetContent(Card(Group[I]));
+			Cards[I]->SetContent(SurvivorCards::Card(Group[I]));
 		}
 	}
 	if (Die)
@@ -242,7 +249,7 @@ void AMenuMode::CheckDice()
 		bOk ? TEXT("PASS") : TEXT("FAIL"), Stage ? TEXT("on screen") : TEXT("not in this build"));
 	if (!bOk)
 	{
-		FPlatformMisc::RequestExitWithStatus(false, 1);
+		Leave(1);
 	}
 }
 
@@ -313,7 +320,7 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		{
 			UE_LOG(LogMakeAlive, Display, TEXT("DICE sheet done: %d pictures, %.1f ms a frame with three on screen"),
 				Stage ? SheetStep : 0, Frames ? 1000.f * Timed / Frames : 0.f);
-			FPlatformMisc::RequestExit(false);
+			Leave(0);
 		}
 		return;
 	}
@@ -364,6 +371,11 @@ void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
 
 void AMenuMode::Start()
 {
+	// All three go to the street (nothing is saved: SPECS 2.12). Without her models, the standard man alone.
+	if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
+	{
+		Kept->Chosen = Stage ? Group : TArray<FRolledSurvivor>();
+	}
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Street"));
 }
 
@@ -419,7 +431,11 @@ void AMenuMode::Tick(float DeltaSeconds)
 	{
 		CheckDice();
 	}
-	if ((Checking() && Age > 1.5f) || (!Shots.IsEmpty() && Age > 12.f))
+	if (!GroupFolder().IsEmpty() && Age > 0.5f && !bDice)
+	{
+		ShowDice();
+	}
+	if ((Checking() && Age > 1.5f) || (!Shots.IsEmpty() && Age > 12.f) || (!GroupFolder().IsEmpty() && Age > 3.f))
 	{
 		Start();
 	}
@@ -443,6 +459,10 @@ void AStreetMode::BeginPlay()
 		Routes.Read(FPaths::Combine(FPaths::GetPath(StreetJson), TEXT("../../unreal/Source_models/routes.json")));
 	}
 	SendSurvivorsWalking();
+	if (!GroupFolder().IsEmpty())
+	{
+		ShotsDir.Reset(); // its own run, below
+	}
 	if (!Checking() && GEngine && GEngine->GameViewport && FApp::CanEverRender())
 	{
 		// Pipelines and shaders of the buildings compile while the first frames draw, and a mesh whose pipelines
@@ -557,7 +577,7 @@ void AStreetMode::ReadTries(const FString& StreetJson)
 		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Street))
 	{
 		UE_LOG(LogMakeAlive, Error, TEXT("CHECK FAIL: cannot read %s"), *StreetJson);
-		FPlatformMisc::RequestExitWithStatus(false, 1);
+		Leave(1);
 		return;
 	}
 	for (const TSharedPtr<FJsonValue>& Value : Street->GetArrayField(TEXT("buildings")))
@@ -605,6 +625,10 @@ void AStreetMode::Tick(float DeltaSeconds)
 	{
 		TickShots(DeltaSeconds);
 	}
+	else if (!GroupFolder().IsEmpty() && !Gate)
+	{
+		TickGroupShots(DeltaSeconds);
+	}
 }
 
 void AStreetMode::TickCheck(float DeltaSeconds)
@@ -620,8 +644,8 @@ void AStreetMode::TickCheck(float DeltaSeconds)
 		{
 			const int32 Bad = Failed + Routes.Failed;
 			UE_LOG(LogMakeAlive, Display, TEXT("CHECK DONE: %d failed of %d"), Bad,
-				Tries.Num() + 6 + Routes.Passed + Routes.Failed);
-			FPlatformMisc::RequestExitWithStatus(false, Bad ? 1 : 0);
+				Tries.Num() + 7 + GroupChecks + Routes.Passed + Routes.Failed);
+			Leave(Bad ? 1 : 0);
 			Tries.Reset();
 		}
 		return;
@@ -655,7 +679,11 @@ void AStreetMode::TickCheck(float DeltaSeconds)
 				bGrounded ? TEXT("PASS") : TEXT("FAIL"), Walker->GetActorLocation().Z);
 			CheckSurvivors();
 		}
-		if (!TickViews(Walker, DeltaSeconds))
+		if (!bViewed && !(bViewed = TickViews(Walker, DeltaSeconds)))
+		{
+			return;
+		}
+		if (!TickGroupCheck(Walker, DeltaSeconds))
 		{
 			return;
 		}
@@ -681,7 +709,7 @@ void AStreetMode::TickCheck(float DeltaSeconds)
 	Walker->SetActorLocation(Tries[Index].From, false, nullptr, ETeleportType::TeleportPhysics);
 }
 
-/** The player's body and both views: run in third person, back to first, crouch. True when done. */
+/** The player's body and the view behind: running, aiming with the right button, crouching. True when done. */
 bool AStreetMode::TickViews(AWalker* Walker, float DeltaSeconds)
 {
 	auto Say = [this](bool bOk, const FString& What)
@@ -689,13 +717,14 @@ bool AStreetMode::TickViews(AWalker* Walker, float DeltaSeconds)
 		Failed += bOk ? 0 : 1;
 		UE_LOG(LogMakeAlive, Display, TEXT("CHECK %s: %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), *What);
 	};
+	const UNightGunsComponent* Guns = Walker->FindComponentByClass<UNightGunsComponent>();
 	ViewAge += DeltaSeconds;
 	if (ViewStep == 0)
 	{
 		Walker->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		PlayerFoot = Walker->FootPlace();
+		ViewFrom = Walker->GetActorLocation();
 		FootSwing = 0.0;
-		Walker->ToggleView();
 		ViewStep = 1;
 		ViewAge = 0.f;
 	}
@@ -705,11 +734,23 @@ bool AStreetMode::TickViews(AWalker* Walker, float DeltaSeconds)
 		FootSwing = FMath::Max(FootSwing, FVector::Dist(Walker->FootPlace(), PlayerFoot));
 		if (ViewAge > 1.f)
 		{
-			Say(Walker->Wearing() && FootSwing > 10, FString::Printf(TEXT("your body runs (a foot swung %.0f cm)"), FootSwing));
-			Say(Walker->CameraDistance() > 150, FString::Printf(TEXT("V: third person (camera %.0f cm back)"), Walker->CameraDistance()));
-			Walker->ToggleView();
-			Walker->Crouch();
+			Say(Walker->Wearing() && FootSwing > 10, FString::Printf(TEXT("your body runs (a foot swung %.0f cm, went %.0f cm)"),
+				FootSwing, FVector::Dist2D(Walker->GetActorLocation(), ViewFrom)));
+			Say(Walker->CameraDistance() > 220, FString::Printf(TEXT("seen from behind (camera %.0f cm back)"), Walker->CameraDistance()));
+			Key(EKeys::RightMouseButton, true);
 			ViewStep = 2;
+			ViewAge = 0.f;
+		}
+	}
+	else if (ViewStep == 2)
+	{
+		if (ViewAge > 1.f)
+		{
+			Say(Walker->CameraDistance() < 200 && Guns && Guns->Raised() > 0.9f, FString::Printf(
+				TEXT("right button: the camera closes in (%.0f cm) and the gun comes up"), Walker->CameraDistance()));
+			Key(EKeys::RightMouseButton, false);
+			Walker->Crouch();
+			ViewStep = 3;
 			ViewAge = 0.f;
 		}
 	}
@@ -717,8 +758,8 @@ bool AStreetMode::TickViews(AWalker* Walker, float DeltaSeconds)
 	{
 		const double Floor = Walker->GetActorLocation().Z - Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 		const double Foot = Walker->GetMesh()->GetSocketLocation(TEXT("foot_l")).Z - Floor;
-		Say(Walker->CameraDistance() < 25 && Walker->IsCrouched() && Foot > -5 && Foot < 30,
-			FString::Printf(TEXT("V again: first person, crouched (camera %.0f cm, foot %.0f cm up)"), Walker->CameraDistance(), Foot));
+		Say(Walker->IsCrouched() && Foot > -5 && Foot < 30, FString::Printf(TEXT("crouched (camera %.0f cm, foot %.0f cm up)"),
+			Walker->CameraDistance(), Foot));
 		Walker->UnCrouch();
 		return true;
 	}
@@ -730,15 +771,15 @@ void AStreetMode::TickPlayerShots(float Since)
 {
 	AWalker* Walker = Cast<AWalker>(UGameplayStatics::GetPlayerPawn(this, 0));
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
-	struct FMine { const TCHAR* Name; bool bBehind, bRun; float Pitch; };
+	struct FMine { const TCHAR* Name; bool bAim, bRun; float Pitch; };
 	static const FMine Mine[] = {
-		{ TEXT("eyes_down"), false, false, -65 }, { TEXT("eyes_running"), false, true, -25 },
-		{ TEXT("behind"), true, false, -10 }, { TEXT("behind_running"), true, true, -10 },
+		{ TEXT("walking"), false, false, -4 }, { TEXT("running"), false, true, -8 },
+		{ TEXT("aiming"), true, false, -5 }, { TEXT("down"), false, false, -45 },
 	};
 	const int32 Now = FMath::FloorToInt32(Since / 3.f);
 	if (!Walker || !Player || Now >= UE_ARRAY_COUNT(Mine))
 	{
-		FPlatformMisc::RequestExit(false);
+		Leave(0);
 		return;
 	}
 	const FMine& View = Mine[Now];
@@ -749,10 +790,7 @@ void AStreetMode::TickPlayerShots(float Since)
 		Walker->GetCharacterMovement()->StopMovementImmediately();
 		Walker->SetActorLocation(FVector(0, 320, 100), false, nullptr, ETeleportType::TeleportPhysics);
 		Player->SetControlRotation(FRotator(View.Pitch, -90, 0));
-		if (View.bBehind != (Walker->CameraDistance() > 100))
-		{
-			Walker->ToggleView();
-		}
+		Key(EKeys::RightMouseButton, View.bAim);
 	}
 	if (View.bRun)
 	{
@@ -783,7 +821,7 @@ void AStreetMode::TickShots(float DeltaSeconds)
 	{
 		if (Age > 5.f)
 		{
-			FPlatformMisc::RequestExit(false);
+			Leave(0);
 		}
 		return;
 	}
@@ -799,7 +837,7 @@ void AStreetMode::TickShots(float DeltaSeconds)
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player)
 	{
-		FPlatformMisc::RequestExit(false);
+		Leave(0);
 		return;
 	}
 	if (Now >= UE_ARRAY_COUNT(Views))
@@ -828,5 +866,188 @@ void AStreetMode::TickShots(float DeltaSeconds)
 	{
 		++Shot;
 		FScreenshotRequest::RequestScreenshot(ShotsDir / FString(TEXT("survivors_")) + View.Name + TEXT(".png"), false, false);
+	}
+}
+
+/** New Game's three: all in the street, and TAB with the wheel really switches, there and back. */
+bool AStreetMode::TickGroupCheck(AWalker* Walker, float DeltaSeconds)
+{
+	UGroupPlay* Group = Walker->Group();
+	if (!Group)
+	{
+		return true; // a build without her models: nothing to switch
+	}
+	auto Say = [this](bool bOk, const FString& What)
+	{
+		++GroupChecks;
+		Failed += bOk ? 0 : 1;
+		UE_LOG(LogMakeAlive, Display, TEXT("CHECK %s: %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), *What);
+	};
+	GroupAge += DeltaSeconds;
+	if (GroupStep > 0 && GroupAge < 0.5f)
+	{
+		return false;
+	}
+	GroupAge = 0.f;
+	switch (GroupStep++)
+	{
+	case 0:
+	{
+		int32 Standing = 0;
+		for (const ACompanion* One : Group->Companions())
+		{
+			Standing += One && One->Look && One->GetCharacterMovement()->IsMovingOnGround() ? 1 : 0;
+		}
+		Say(Standing == 2 && Group->Dressed(), FString::Printf(TEXT("New Game's three are in the street (you and %d standing)"), Standing));
+		if (Standing != 2)
+		{
+			return true;
+		}
+		GroupWas = Walker->GetActorLocation();
+		GroupThere = Group->Companions()[0]->GetActorLocation();
+		Key(EKeys::Tab, true);
+		return false;
+	}
+	case 1:
+		Say(Group->Picking(), TEXT("TAB shows the three"));
+		Wheel(EKeys::MouseScrollDown);
+		return false;
+	case 2:
+		Say(Group->Pointing() == 1, TEXT("the wheel moves to the next"));
+		Key(EKeys::Tab, false);
+		return false;
+	case 3:
+		Say(Group->Playing() == 1 && !Group->Picking() && FVector::Dist2D(Walker->GetActorLocation(), GroupThere) < 20
+			&& FVector::Dist2D(Group->Companions()[0]->GetActorLocation(), GroupWas) < 20,
+			TEXT("letting go of TAB switches: you are where they stood, they where you did"));
+		Key(EKeys::Tab, true);
+		return false;
+	case 4:
+		Wheel(EKeys::MouseScrollUp);
+		return false;
+	case 5:
+		Key(EKeys::Tab, false);
+		return false;
+	default:
+		Say(Group->Playing() == 0 && FVector::Dist2D(Walker->GetActorLocation(), GroupWas) < 20, TEXT("and back again"));
+		return true;
+	}
+}
+
+/** The pictures of the group and the view: walking, aiming (and from the side), the menu, a switch, running. */
+void AStreetMode::TickGroupShots(float DeltaSeconds)
+{
+	AWalker* Walker = Cast<AWalker>(UGameplayStatics::GetPlayerPawn(this, 0));
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Walker || !Player || !Walker->Group())
+	{
+		UE_LOG(LogMakeAlive, Error, TEXT("GROUP no group in the street"));
+		Leave(0);
+		return;
+	}
+	auto Picture = [this](const TCHAR* Name)
+	{
+		FScreenshotRequest::RequestScreenshot(GroupFolder() / (FString(Name) + TEXT(".png")), true, false);
+	};
+	auto Aim = [Player](float Pitch)
+	{
+		Player->SetControlRotation(FRotator(Pitch, -90, 0)); // down the street
+	};
+	// A camera of its own beside, in front of or above you, to see how the gun is held.
+	auto From = [this, Walker, Player](const FVector& Offset, float Height = 40.f, float Fov = 40.f)
+	{
+		if (!Portrait)
+		{
+			Portrait = GetWorld()->SpawnActor<ACameraActor>();
+			Portrait->GetCameraComponent()->bConstrainAspectRatio = false;
+		}
+		Portrait->GetCameraComponent()->SetFieldOfView(Fov);
+		const FVector At = Walker->GetActorLocation() + FVector(0, 0, Height);
+		const FVector Eye = At + Walker->GetActorRotation().RotateVector(Offset);
+		Portrait->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
+		Player->SetViewTarget(Portrait);
+	};
+	GroupAge += DeltaSeconds;
+	if (GroupStep == 22 || GroupStep == 40) // running
+	{
+		Walker->Push(FVector2D(0, 1));
+	}
+	if (GroupStep == 40)
+	{
+		From(FVector(0, 420, 10), 0.f, 55.f); // beside her as she runs, head to feet
+	}
+	if (GroupStep == 1 && GroupAge > 1.f)
+	{
+		Frames += 1;
+		Timed += FApp::GetDeltaTime();
+	}
+	const float Wait[] = { 6.f, 3.f, 1.f, 1.2f, 1.f, 0.5f, 0.8f, 0.5f, 0.8f, 0.5f, 0.8f, 1.f, 1.f, 0.5f, 0.5f, 1.f, 0.5f, 2.f,
+		1.2f, 1.f, 1.f, 0.5f, 1.5f, 1.f, 1.5f, 1.f, 0.5f, 0.5f, 1.f, 0.5f, 3.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0.5f, 8.f, 0.5f, 0.9f, 1.f, 0.5f };
+	if (GroupStep >= UE_ARRAY_COUNT(Wait))
+	{
+		Leave(0);
+		return;
+	}
+	if (GroupAge < Wait[GroupStep])
+	{
+		return;
+	}
+	GroupAge = 0.f;
+	switch (GroupStep++)
+	{
+	case 0: Aim(-2.f); break;
+	case 1: UE_LOG(LogMakeAlive, Display, TEXT("GROUP all three: %.1f ms a frame"), Frames ? 1000.f * Timed / Frames : 0.f); break;
+	case 2: Picture(TEXT("1_walking")); break;
+	case 3: Key(EKeys::RightMouseButton, true); Aim(-5.f); break;
+	case 4: Picture(TEXT("2_aiming")); break;
+	case 5: From(FVector(20, 230, 20)); break;
+	case 6: Picture(TEXT("side_right")); break;
+	case 7: From(FVector(20, -230, 20)); break;
+	case 8: Picture(TEXT("side_left")); break;
+	case 9: From(FVector(230, 40, 20)); break;
+	case 10: Picture(TEXT("front")); break;
+	case 11: Player->SetViewTarget(Walker); Key(EKeys::RightMouseButton, false); break;
+	case 12: break;
+	case 13: Key(EKeys::Tab, true); break;
+	case 14: Wheel(EKeys::MouseScrollDown); break;
+	case 15: Picture(TEXT("3_menu")); break;
+	case 16: Key(EKeys::Tab, false); break;
+	case 17: Picture(TEXT("4_switched")); break;
+	case 18: From(FVector(-230, 0, 40)); break;
+	case 19: Picture(TEXT("back")); break;
+	case 20: Player->SetViewTarget(Walker); Aim(-8.f); break;
+	case 21: break;
+	case 22: Picture(TEXT("5_running")); break;
+	case 23: Key(EKeys::One, true); Key(EKeys::One, false); Aim(-2.f); break; // the pistol
+	case 24: Picture(TEXT("6_pistol")); break;
+	case 25: Key(EKeys::RightMouseButton, true); Aim(-5.f); break;
+	case 26: break;
+	case 27: Picture(TEXT("7_pistol_aiming")); break;
+	case 28:
+		Key(EKeys::RightMouseButton, false);
+		Walker->SetActorLocation(FVector(1583, -900, 600), false, nullptr, ETeleportType::TeleportPhysics); // upstairs
+		Player->SetControlRotation(FRotator(-8, -90, 0));
+		break;
+	case 29: Picture(TEXT("in_corridor")); break;
+	case 30: Player->SetControlRotation(FRotator(-8, 0, 0)); break; // the wall right behind
+	case 31: Picture(TEXT("in_wall")); break;
+	case 32: Key(EKeys::RightMouseButton, true); break;
+	case 33: Picture(TEXT("in_wall_aiming")); break;
+	case 34: // back in the street: the pistol aimed, from the side
+		Walker->SetActorLocation(FVector(0, 320, 100), false, nullptr, ETeleportType::TeleportPhysics);
+		Aim(0.f);
+		break;
+	case 35: From(FVector(20, 230, 20)); break;
+	case 36: Picture(TEXT("pistol_side")); break;
+	case 37: // away from the other two, the gun let down
+		Key(EKeys::RightMouseButton, false);
+		Wheel(EKeys::Four); // the rifle again
+		Walker->SetActorLocation(FVector(0, -700, 100), false, nullptr, ETeleportType::TeleportPhysics);
+		From(FVector(0, 420, 10), 0.f, 55.f);
+		break;
+	case 38: From(FVector(0, 420, 10), 0.f, 55.f); Picture(TEXT("side_standing")); break;
+	case 39: break;
+	case 40: Picture(TEXT("side_running")); break;
+	default: break;
 	}
 }

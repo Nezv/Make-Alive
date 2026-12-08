@@ -74,12 +74,18 @@ private:
 	void TickShots(float DeltaSeconds);
 	void SendSurvivorsWalking();
 	void CheckSurvivors();
+	bool TickGroupCheck(class AWalker* Walker, float DeltaSeconds);
+	void TickGroupShots(float DeltaSeconds);
+	FVector GroupWas, GroupThere;
+	float GroupAge = 0.f;
+	int32 GroupStep = 0, GroupChecks = 0;
+	bool bViewed = false;
 	void CheckPlayer(class AWalker* Walker);
 	bool TickViews(class AWalker* Walker, float DeltaSeconds);
 	void TickPlayerShots(float Since);
 	int32 ViewStep = 0, MineStep = 0;
 	float ViewAge = 0.f;
-	FVector PlayerFoot;
+	FVector PlayerFoot, ViewFrom;
 	double FootSwing = 0.0;
 
 	// The cover over the first seconds (F006): black until nothing is compiling, so the first frame has the street.

@@ -222,7 +222,7 @@ void UNightGunsComponent::SolveArm(UPoseableMeshComponent* Body, bool bRight, co
 }
 
 /** Each tick, after the gun is placed: the body takes the walker's pose, and its arms go to the gun. */
-void UNightGunsComponent::PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand)
+void UNightGunsComponent::PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand, const FTransform& Frame, float Hands)
 {
 	if (!ArmsFP || !BodyTP)
 	{
@@ -230,13 +230,22 @@ void UNightGunsComponent::PoseBody(const FVector& RightAt, const FVector& LeftAt
 	}
 	UPoseableMeshComponent* Body = bViewThird ? BodyTP.Get() : ArmsFP.Get();
 	Body->CopyPoseFromSkeletalComponent(OwnerMesh);
-	const FTransform Frame = Pivot->GetComponentTransform();
+	if (Hands < 0.05f)
+	{
+		return; // the gun is put away: the arms are the walk's own
+	}
+	// On their way to or from the gun, between where the walk has them and the grips.
+	auto Reaching = [&](bool bRight, const FVector& Grips)
+	{
+		const FVector Own = Body->GetBoneLocationByName(bRight ? TEXT("hand_r") : TEXT("hand_l"), EBoneSpaces::WorldSpace);
+		return FMath::Lerp(Own, Grips, Hands);
+	};
 	auto Grip = [&](const FGrip& G) { return FGripWorld{ Frame.TransformVectorNoScale(G.Fingers).GetSafeNormal(), Frame.TransformVectorNoScale(G.Palm).GetSafeNormal(), G.Curl }; };
 	const FVector Down = FVector(0.f, 0.f, -1.f);
 	const FVector Back = Frame.TransformVectorNoScale(FVector(-0.4f, 0.f, 0.f));
 	const FVector Side = Frame.TransformVectorNoScale(FVector(0.f, 1.f, 0.f));
 	// From the eyes the torso is not drawn, so a shoulder may come a long way forward to reach the gun's front grip.
 	const float Reach = bViewThird ? Protract : 30.f;
-	SolveArm(Body, true, Frame.TransformPosition(RightAt), Grip(bBoltHand ? GripOpen : GripRight), (Down * 0.8f + Back * 0.4f + Side * 0.7f).GetSafeNormal(), Reach);
-	SolveArm(Body, false, Frame.TransformPosition(LeftAt), Grip(bLeftOpen ? GripOpen : GripLeft), (Down * 0.8f + Back * 0.4f - Side * 0.7f).GetSafeNormal(), Reach);
+	SolveArm(Body, true, Reaching(true, Frame.TransformPosition(RightAt)), Grip(bBoltHand ? GripOpen : GripRight), (Down * 0.8f + Back * 0.4f + Side * 0.7f).GetSafeNormal(), Reach);
+	SolveArm(Body, false, Reaching(false, Frame.TransformPosition(LeftAt)), Grip(bLeftOpen ? GripOpen : GripLeft), (Down * 0.8f + Back * 0.4f - Side * 0.7f).GetSafeNormal(), Reach);
 }

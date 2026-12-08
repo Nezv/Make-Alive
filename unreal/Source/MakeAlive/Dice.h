@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "UObject/Object.h"
 #include "Dice.generated.h"
 
 class ACameraActor;
@@ -35,6 +36,42 @@ namespace Dice
 	TArray<FRolledSurvivor> RollGroup(int32 Seed);
 }
 
+/** Her and everything a roll puts on her: the new-game screen's three and the street's use the same (S104, S031). */
+UCLASS()
+class UDiceWardrobe : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	static constexpr float BuiltHeight = 169.8f; // cm, as MetaHuman built her
+
+	/** False when her model or the dice content is not in this build (unreal.ps1 -Hero, -Dice). */
+	bool Load();
+	/** The built woman, not yet dressed. */
+	AActor* Spawn(UWorld& World, const FTransform& At) const;
+	/** Everything the roll says but the height, which is the scale of whatever carries her. */
+	void Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const;
+	/** Her body's mesh: what a walking pawn animates, with the dressed woman following it. */
+	USkeletalMesh* BodyMesh() const { return Shape; }
+	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { return Clothes.IsValidIndex(Who.Top) ? Clothes[Who.Top] : nullptr; }
+	static FLinearColor TopColour(const FRolledSurvivor& Who);
+	static USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name);
+	/** "Ginger hair, olive hoodie": how to tell them apart, as they have no names (SPECS 2.10). */
+	static FString Describe(const FRolledSurvivor& Who);
+
+private:
+	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour) const;
+
+	UPROPERTY() TObjectPtr<UClass> Her;
+	UPROPERTY() TObjectPtr<USkeletalMesh> Shape;
+	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> Grooms;
+	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> Bindings;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
+	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
+	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
+	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
+};
+
 /** The new-game screen's three: the built MetaHuman woman, three times, each dressed and coloured by a roll. */
 UCLASS()
 class ADiceStage : public AActor
@@ -43,7 +80,7 @@ class ADiceStage : public AActor
 
 public:
 	ADiceStage();
-	/** The camera, the lights and the three. False when she is not in this build (unreal.ps1 -Hero, dice/setup.py). */
+	/** The camera, the lights and the three. False when she is not in this build. */
 	bool Build();
 	void Show(const TArray<FRolledSurvivor>& Group);
 	AActor* Camera() const;
@@ -52,17 +89,9 @@ public:
 
 private:
 	void Light(const FRotator& From, float Lux, const FLinearColor& Colour, bool bShadows = true, int32 Priority = 0);
-	void Dress(int32 Slot, const FRolledSurvivor& Who);
-	USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name) const;
-	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour);
 
+	UPROPERTY() TObjectPtr<UDiceWardrobe> Wardrobe;
 	UPROPERTY() TArray<TObjectPtr<AActor>> People;
 	UPROPERTY() TObjectPtr<ACameraActor> View;
-	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> Grooms;
-	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> Bindings;
-	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
-	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
-	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
-	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
 };

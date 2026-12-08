@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameFramework/Actor.h"
 #include "NightGunsEvents.h"
 #include "NightGunsComponent.generated.h"
 
@@ -67,6 +68,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Guns") bool IsReloading() const;
 	/** 0 at the hip, 1 with the sights up (eased). */
 	UFUNCTION(BlueprintPure, Category = "Guns") float AimAlpha() const;
+	/** Seen from behind, the gun is put away until aimed or fired: 0 away, 1 at the shoulder. */
+	UFUNCTION(BlueprintPure, Category = "Guns") float Raised() const { return Raise; }
+	UFUNCTION(BlueprintPure, Category = "Guns") bool SeenFromBehind() const { return bViewThird; }
 	/** The scoped guns' eyepiece in the world; false on a gun without a scope. */
 	UFUNCTION(BlueprintPure, Category = "Guns") bool ScopeLens(FTransform& Out) const;
 	UFUNCTION(BlueprintPure, Category = "Guns") FTransform Muzzle() const;
@@ -103,7 +107,11 @@ private:
 	// The body in the guns' hands: arms from the eyes, the whole body from behind (NightGunsBody.cpp).
 	void BuildBody();
 	void SetView(bool bThird);
-	void PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand);
+	void PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand, const FTransform& Frame, float Hands);
+	/** Seen from behind: where the gun is at the shoulder (in the eyes' frame), and where it is carried when put away. */
+	FVector AtShoulder() const;
+	FTransform PutAway() const;
+	float ButtX() const;
 	void SolveArm(UPoseableMeshComponent* Body, bool bRight, const FVector& PointWorld, const FGripWorld& Grip, const FVector& PoleWorld, float Protraction);
 	void ShowGun(int32 Id);
 	void BindInput();
@@ -119,8 +127,9 @@ private:
 	void OnFireUp() { SetTrigger(false); }
 	void OnAimDown() { SetAim(true); }
 	void OnAimUp() { SetAim(false); }
-	void OnWheelUp() { NextGun(-1); }
-	void OnWheelDown() { NextGun(1); }
+	// The tag: the game is using the wheel for something else (choosing a survivor, S031).
+	void OnWheelUp() { if (!GetOwner()->ActorHasTag(TEXT("WheelTaken"))) { NextGun(-1); } }
+	void OnWheelDown() { if (!GetOwner()->ActorHasTag(TEXT("WheelTaken"))) { NextGun(1); } }
 	void OnSlot1() { SelectGun(0); }
 	void OnSlot2() { SelectGun(1); }
 	void OnSlot3() { SelectGun(2); }
@@ -149,6 +158,7 @@ private:
 	FVector HandFingers[2], HandPalm[2]; // in each hand bone's own frame; [1] is the right
 	float HandLength[2] = { 9.f, 9.f };  // wrist to the middle of the palm, in the body's own units
 	bool bViewThird = false;
+	float Raise = 0.f, UpHold = 0.f; // seen from behind: how far the gun is up, and for how much longer it stays
 	UPROPERTY() TObjectPtr<USceneComponent> FlashRoot;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FlashPlanes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> GunMeshes; // body, mag, action for each of the nine

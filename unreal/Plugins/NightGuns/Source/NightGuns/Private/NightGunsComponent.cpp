@@ -47,9 +47,12 @@ namespace
 	constexpr float MetalHeldBack = 0.55f;
 	/** The camera is out behind past this (cm): the body is seen and holds the gun at the shoulder. */
 	constexpr float ThirdFrom = 60.f, EyesAheadThird = 18.f;
-	/** From the eyes the gun is brought in this much (cm) at the hip; from behind it is shifted so both hands reach. */
+	/** From the eyes the gun is brought in this much (cm) at the hip. */
 	constexpr float HipPull = 10.f;
-	const FVector ThirdShift(-14.f, 7.f, -2.f);
+	/** From behind: the butt this far ahead of the head's middle, this far right, the sights this far under the eyes. */
+	constexpr float ButtAhead = -2.f, ShoulderRight = 11.f, SightUnderEye = 6.f;
+	/** The gun stays up this long after the last aim or shot (s), and takes this long to come up and to go away. */
+	constexpr float StaysUp = 2.f, ComesUp = 0.12f, GoesAway = 0.3f;
 
 	float Ease(float X) { return X * X * (3.f - 2.f * X); }
 	float Smooth(float From, float To, float X) { return Ease(FMath::Clamp((X - From) / (To - From), 0.f, 1.f)); }
@@ -385,6 +388,40 @@ int32 UNightGunsComponent::RoundsInReserve() const { return State->InReserve(); 
 FString UNightGunsComponent::ModeName() const { return State->Def().Cycle == ECycle::Pump ? TEXT("PUMP") : State->Def().Cycle == ECycle::Bolt ? TEXT("BOLT") : ModeNames[(int32)State->Mode()]; }
 bool UNightGunsComponent::IsReloading() const { return State->IsReloading(); }
 
+/** The back end of the gun in hand, cm along it from where it is held in the models (they point along -Y). */
+float UNightGunsComponent::ButtX() const
+{
+	const UStaticMesh* Mesh = BodyMesh->GetStaticMesh();
+	return Mesh ? -Mesh->GetBoundingBox().Max.Y : -25.f;
+}
+
+FVector UNightGunsComponent::AtShoulder() const
+{
+	const FGunAnchors& A = GunAnchors[Shown];
+	if (State->Def().Casing == ECasing::Pistol && A.Muzzle.X < 20.f)
+	{
+		return FVector(46.f - EyesAheadThird, 5.f, -9.f) - A.Sight; // a pistol, at arm's length
+	}
+	// The butt in the shoulder, the sights just under the eye.
+	return FVector(ButtAhead - EyesAheadThird - ButtX(), ShoulderRight, -SightUnderEye - A.Sight.Z);
+}
+
+/** Put away: a long gun slung across the back, a pistol at the right thigh. In the world. */
+FTransform UNightGunsComponent::PutAway() const
+{
+	const FGunAnchors& A = GunAnchors[Shown];
+	const FVector Ahead = GetOwner()->GetActorForwardVector(), Right = GetOwner()->GetActorRightVector(), Top = FVector::UpVector;
+	const bool bPistol = State->Def().Casing == ECasing::Pistol && A.Muzzle.X < 20.f;
+	const FName Bone = bPistol ? TEXT("thigh_r") : TEXT("spine_04");
+	const FVector On = OwnerMesh ? OwnerMesh->GetSocketLocation(Bone) : GetOwner()->GetActorLocation();
+	const FVector Point = bPistol ? On + Right * 9.f - Top * 14.f : On - Ahead * 16.f;
+	const FVector Barrel = bPistol ? -Top : (Top * 0.82f - Right * 0.57f).GetSafeNormal();
+	const FVector Sights = bPistol ? Ahead : (Right * 0.82f + Top * 0.57f).GetSafeNormal();
+	const FQuat Turn = FRotationMatrix::MakeFromXZ(Barrel, Sights).ToQuat();
+	const float Middle = bPistol ? A.Muzzle.X * 0.5f : (ButtX() + A.Muzzle.X) * 0.5f;
+	return FTransform(Turn, Point - Turn.RotateVector(FVector(Middle, 0.f, 0.f)));
+}
+
 float UNightGunsComponent::AimAlpha() const
 {
 	const float X = FMath::Clamp(Aim, 0.f, 1.f);
@@ -661,7 +698,9 @@ void UNightGunsComponent::Pose(float Dt)
 	// From behind (a camera arm drawn out) the gun is held at the shoulder in a frame of its own, not on the camera.
 	const USceneComponent* EyeParent = Camera->GetAttachParent();
 	const APawn* Pawn = Cast<APawn>(GetOwner());
-	const bool bThird = EyeParent && FVector::Dist(Camera->GetComponentLocation(), EyeParent->GetComponentLocation()) > ThirdFrom;
+	// A game that keeps the view behind tags its pawn: a camera pushed in by a wall is still behind.
+	const bool bThird = EyeParent && (GetOwner()->ActorHasTag(TEXT("SeenFromBehind"))
+		|| FVector::Dist(Camera->GetComponentLocation(), EyeParent->GetComponentLocation()) > ThirdFrom);
 	if (bThird != bViewThird)
 	{
 		SetView(bThird);
@@ -702,6 +741,7 @@ void UNightGunsComponent::Pose(float Dt)
 	const FVector AdsAt = -Eye + FVector(P.AdsDist, 0, 0);
 	FVector Pos = FMath::Lerp(P.Hip, AdsAt, Aimed);
 	Pos.X -= HipPull * (1.f - Aimed); // the gun is brought in toward the body, where arms can hold it
+	if (bThird) { Pos = AtShoulder(); } // aimed or not, it is up at the shoulder
 	FRotator Rot = FRotator::ZeroRotator;
 	float W = Ease(Sprint);
 	Pos = FMath::Lerp(Pos, Def.bCarryHigh ? G(0.13f, -0.3f, -0.44f) : G(0.2f, -0.42f, -0.55f), W);
@@ -781,9 +821,16 @@ void UNightGunsComponent::Pose(float Dt)
 
 	// Aimed, the gun turns about the eye point, so the sight stays on the eye line whatever tilts it.
 	const FQuat Turned = Rot.Quaternion();
-	FVector At = Pos + (Eye - Turned.RotateVector(Eye)) * Aimed;
-	if (bThird) { At += ThirdShift; }
+	FVector At = Pos + (Eye - Turned.RotateVector(Eye)) * (bThird ? 0.f : Aimed);
 	Pivot->SetRelativeLocationAndRotation(At, Turned);
+	const FTransform Held = Pivot->GetComponentTransform(); // where the hands go to
+	const float Hands = bThird ? Ease(Raise) : 1.f;
+	if (bThird && Raise < 1.f)
+	{
+		FTransform Carried = PutAway();
+		Carried.BlendWith(Held, Hands);
+		Pivot->SetWorldLocationAndRotation(Carried.GetLocation(), Carried.GetRotation());
+	}
 
 	// Hands: the right on the grip (or the bolt), the left on the front, the pump, the magazine or the port.
 	FVector Right = A.Grip, Left = A.Support;
@@ -799,12 +846,14 @@ void UNightGunsComponent::Pose(float Dt)
 		Left = FMath::Lerp(A.Port + G(-0.05f, -0.28f, 0.1f), A.Port, Pulse(U, 0.f, 1.f));
 	}
 	const bool bPalmOpen = bReloading && Def.bShells;
-	PoseBody(Right, Left, bPalmOpen, Def.Cycle == ECycle::Bolt && Cycle > 0.3f);
+	PoseBody(Right, Left, bPalmOpen, Def.Cycle == ECycle::Bolt && Cycle > 0.3f, Held, Hands);
 
 	// The view zooms with the sights.
 	// A walker that sets its own field of view each frame (S097) keeps it: the sights zoom from where it put it.
 	if (!FMath::IsNearlyEqual(Camera->FieldOfView, LastFov, 0.01f)) { BaseFov = Camera->FieldOfView; }
-	LastFov = FMath::Lerp(BaseFov, Across(Def.AdsFov), AimAlpha());
+	// From behind the camera's own closing in is the zoom; only a scope narrows the view further.
+	const float Zoomed = bThird ? BaseFov * (A.bHasLens ? 0.7f : 1.f) : Across(Def.AdsFov);
+	LastFov = FMath::Lerp(BaseFov, Zoomed, AimAlpha());
 	Camera->SetFieldOfView(LastFov);
 	const bool bScoped = bFlatScope && A.bHasLens && Aimed > 0.92f && !bThird;
 	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
@@ -833,7 +882,10 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	{
 		bClicked = false;
 	}
-	if (Pending < 0 && State->Pulls(bFireHeld, bClicked))
+	// Seen from behind, the gun comes up to be aimed or fired (it fires once it is up) and is put away again.
+	UpHold = bFireHeld || bClicked || bAimHeld || State->IsReloading() ? StaysUp : FMath::Max(0.f, UpHold - DeltaTime); // real seconds
+	Raise = Toward(Raise, UpHold > 0.f ? 1.f : 0.f, Dt / (UpHold > 0.f ? ComesUp : GoesAway));
+	if (Pending < 0 && (!bViewThird || Raise > 0.9f) && State->Pulls(bFireHeld, bClicked))
 	{
 		if (State->TryFire())
 		{

@@ -3,14 +3,14 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). New Game opens the dice screen: three rolled women, with height, skin, dirt, eyes, hair and clothes changing (S104, library/gated/S104/REPORT.md); Start still goes to the street with the old bodies. Next, on Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13). Night interiors and flashlight are lighting wave 1 (6.18). Editor scripts run in one editor kept open (tools/unreal/live.py, 7.19).
+**Update this file on every task:** the `**Now:**` line when you start; the ticks when you finish; a new item for work
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). Rain fixed and on at the start (S094, 6.13). Night interiors: flashlight beam in the rig and the flashlight model in three colours (S105, 6.14). S099: the hero is built at High quality (124k triangles) and drawn beside prop 3 from its camera; her face, hair and the outfit wait. Editor scripts and pictures run in one editor kept open (tools/unreal/live.py, 7.19).
+**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Next: the lighting routines with Shader Model 6 (S111). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -235,8 +235,8 @@ What comes after the port.
 > id: S030 | needs: S043 | size: L | tags: #survivors #menu #wave1
 - [ ] 3.1.3.1 · A survivor as data, SOD2's way: name, age, four skills (Cardio, Wits, Fighting, Shooting) with stars, a fifth slot (a community skill or a quirk), traits with their effects, standing, health and stamina;
 - [x] 3.1.3.2 · A roll makes three survivors from one seed: same seed, same group
-- [ ] 3.1.3.3 · The new-game screen: the three side by side, each a 3D body (stub until S029) with their stats; one dice at the bottom centre rolls all three; a button starts the game with them
-- [ ] 3.1.3.4 · Starting saves the group (user://saves/) so Load Game finds it
+- [x] 3.1.3.3 · The new-game screen: the three side by side, each a 3D body (stub until S029) with their stats; one dice at the bottom centre rolls all three; a button starts the game with them
+- [ ] 3.1.3.4 · Starting saves the group (user://saves/) so Load Game finds it (not for now: SPECS 2.12)
 - [x] 3.1.3.5 · Pictures of the new-game screen and rolls
 
 ### [~] 3.1.4 · Survivor bodies
@@ -251,10 +251,10 @@ What comes after the port.
 - [ ] 3.1.4.8 · The pair cleaned up and buildable from the project: the patch under the male's arm gone, the build scripts in tools/
 - [x] 3.1.4.9 · The standard male and female faces, baseline: ready to use, not final (perfected in S061)
 
-### [ ] 3.1.5 · Switching survivors with Q
+### [~] 3.1.5 · Switching survivors with TAB
 > id: S031 | needs: S043 | size: M | tags: #survivors #player #wave1
-- [ ] 3.1.5.1 · Q (rebindable) shows the other survivors and lets you pick one
-- [ ] 3.1.5.2 · The switch is animated: the camera moves from one survivor to the other
+- [x] 3.1.5.1 · All three spawn; holding TAB shows them, the mouse wheel picks, letting go switches at once and the one left stays standing (SPECS 2.6, 2.12)
+- [ ] 3.1.5.2 · The switch is animated: the camera moves from one survivor to the other (later)
 
 ### [x] 3.1.6 · Player view: first and third person
 > id: S064 | needs: S038 | size: M | tags: #ue5 #player #wave1
@@ -268,6 +268,11 @@ What comes after the port.
 ### [ ] 3.1.8 · Upper floors, rendered and walkable
 > id: S102 | needs: S101 | size: M | tags: #ue5 #buildings #wave1
 - [ ] 3.1.8.1 · The upper floors rendered and walked through
+
+### [x] 3.1.9 · Third person, State of Decay 2's way
+> id: S112 | needs: S064 | size: M | tags: #ue5 #player #wave2
+- [x] 3.1.9.1 · The game stays in third person: the default view and the closer one on the right button, from Nez's two pictures (SPECS 2.13)
+- [x] 3.1.9.2 · The gun is carried (a rifle on the back, a pistol at the thigh) and comes up to aim or fire
 
 ## 3.2 · Zombie models
 
@@ -454,6 +459,11 @@ What comes after the port.
 - [ ] 3.6.4.8 · Rooms lit by a few fixtures in the game, `failing` flicker on some of them, not all (SPECS 6.17); today fixtures exist only as test commands (`MA.Fixture`)
 - [ ] 3.6.4.3 · The flashlight as an item in the game: in the hand (first and third person), the model in Unreal, a click on the switch, picked up in the world
 - [ ] 3.6.4.4 · Grimy walls and furniture so the lit pool reads like the references (the rooms are bare and clean now)
+
+### [~] 3.6.5 · Real virtual shadows (lighting wave 2, improves S105)
+> id: S111 | needs: S105 | size: S | tags: #render #ue5 #wave2
+- [ ] 3.6.5.1 · Every lighting routine taken without and with Shader Model 6, frame times beside them (`library/gated/S111`)
+- [ ] 3.6.5.2 · In the game once Nez passes it
 
 ## 3.7 · Fog, particles, water
 

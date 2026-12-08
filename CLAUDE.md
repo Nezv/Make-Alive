@@ -40,7 +40,7 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 
 | Where | What |
 |---|---|
-| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Modes` (title menu, the street, check and picture runs), `Walker` (player, first and third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
+| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Group` (the three in the street, TAB switching, S031; `Cards` draws their cards), `Modes` (title menu, the street, check and picture runs), `Walker` (player, third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
 | `unreal\Plugins` | `MALighting`, `NightGuns`, `GunSounds`, `MakeAliveScope`, `NightRain`, `GroundWater`, `NightGlass`, `StreetAcoustics` (not joined to the game) |
 | `tools\unreal` | Street and survivor import (`prep.py`, `build_street.py`, `routes.py`, `survivors\`), MetaHumans and garments (`characters\`) |
 | `tools\night\S0xx` | One folder per item. **Not scratch:** `-Night` runs content scripts from S089, S091-S096 |

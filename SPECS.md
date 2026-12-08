@@ -15,7 +15,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.4** "The game is set without a location for now, no Brazilian, no French" (12-05)
 - **1.5** A very large open world, loaded piece by piece around the player. (12-04, as the agent noted it)
 - **1.6** "Map creation, not just a city." (12-05)
-- **1.7** Camera, first or third person: "Consider both." (12-05)
+- **1.7** Camera, first or third person: "Consider both." (12-05) For now third person only: 2.13.
 - **1.8** "60 FPS is a must" (12-05)
 - **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
 
@@ -28,8 +28,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **2.4** "New game will show 3 survivors in the screen, 3D model plus their stats. One dice in the bottom center, rolls
   all 3 survivors." (12-04)
 - **2.5** "They may have the same survivor logic as SOD2 for now, the skills and etc." (12-04)
-- **2.6** "In-game control can be set to Q, clicking it should somehow display the other survivors and allow to switch.
-  Switching should have some animation." (12-04)
+- **2.6** "The player must be able to switch between characters and control all 3 using TAB, for now it can be instant
+  but still open a menu, that enables the player to scroll the mouse wheel, releasing switches." (12-07) This replaces
+  the Q of 12-04. "Switching should have some animation." (12-04) comes later.
 - **2.7** "They need to be normal people and run full time. Space and zombies around the survivors are buffered. They'd
   help killing nearby zombies if their stats allow." (12-04)
 - **2.8** "we can right click them to start a conversation, they respond hi and we might either continue the
@@ -38,6 +39,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **2.10** "Survivor names, shall not be Brazilian, should not even exist since I didn't specify." (12-05)
 - **2.11** "Unpause 104 and make the New Game button take us to the dice group role, let it run 3 characters, we'll have to
   think on how to balance multiplayer later." (12-07)
+- **2.12** "It doesn't need to save the group for now but it must spawn all 3." (12-07)
+- **2.13** The view: "Let's fix the game in 3rd person for now. Try to achieve this angle. The gun details must match."
+  (12-07, with a State of Decay 2 picture of a rifle aimed) And: "That's when zooming btw. Here's default" (12-07, with the
+  farther view, the gun put away). The right mouse button goes between the two; V does nothing. S112.
 
 ## 3 · Co-op
 
@@ -164,6 +169,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   Lootable props are made in pairs: "If it makes sense for it to be lootable, like a cabinet, a shelf, a freeze, then the props must
   be doubled, if there's something inside it shall be closed, if it's empty it shall be open, a door, missing boxes, books or whatever.
   Like in 7DTD looting." The closed one is the full container, the open one the same piece looted. A prop that cannot be looted is one model.
+
+- **6.20** Shadows: "Let's do it, run all previous routines for lightning with the new setting, I'll tell if my decisions
+  from before change." (12-07) The setting is Shader Model 6, which the virtual shadow maps need and never had (S111,
+  lighting wave 2 beside 6.18).
 
 ## 7 · How the work goes
 
