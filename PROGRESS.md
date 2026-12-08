@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The Shader Model 6 run (S111) would add cost: ask first. On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The project is on Shader Model 6 (S111, 6.21): virtual shadows and Lumen are on; frame rate and lighting pictures being taken. On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -462,8 +462,9 @@ What comes after the port.
 
 ### [~] 3.6.5 · Real virtual shadows (lighting wave 2, improves S105)
 > id: S111 | needs: S105 | size: S | tags: #render #ue5 #wave2
-- [ ] 3.6.5.1 · Every lighting routine taken without and with Shader Model 6, frame times beside them (`library/gated/S111`)
-- [ ] 3.6.5.2 · In the game once Nez passes it
+- [x] 3.6.5.1 · The whole project on Shader Model 6: game, editor and scripts; compile and door and stair check pass (6.21)
+- [ ] 3.6.5.2 · Every lighting routine taken with it, frame times beside them (`library/gated/S111`)
+- [ ] 3.6.5.3 · Back to 60 FPS in the street, measured in the packaged game
 
 ### [x] 3.6.6 · Where the frame time goes, in the packaged game
 > id: S113 | needs: S112 | size: S | tags: #render #ue5 #wave1

@@ -62,6 +62,8 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 - Always build with `-NoUBA`: UBA opens a port to the network.
 - A commandlet has no mesh editor subsystems: set the asset's properties.
 - A plugin's content mounts only if its `Content` folder exists at start.
+- Shader Model 6 only (`DefaultEngine.ini`). `r.Shadow.CSM*` settings do nothing: the shadows are virtual
+  (`r.Shadow.Virtual.*`).
 
 ## Waves
 

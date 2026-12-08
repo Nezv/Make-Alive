@@ -176,6 +176,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.20** Shadows: "Let's do it, run all previous routines for lightning with the new setting, I'll tell if my decisions
   from before change." (12-07) The setting is Shader Model 6, which the virtual shadow maps need and never had (S111,
   lighting wave 2 beside 6.18).
+- **6.21** "No, change scripts config, project configz everything" (12-08, of Shader Model 6 tried by a command-line
+  switch only). The project itself is on Shader Model 6: the game, the editor and every script run it, without waiting
+  for the pictures to be passed first.
 
 ## 7 · How the work goes
 
