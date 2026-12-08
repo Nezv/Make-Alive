@@ -465,6 +465,10 @@ What comes after the port.
 - [ ] 3.6.5.1 · Every lighting routine taken without and with Shader Model 6, frame times beside them (`library/gated/S111`)
 - [ ] 3.6.5.2 · In the game once Nez passes it
 
+### [x] 3.6.6 · Where the frame time goes, in the packaged game
+> id: S113 | needs: S112 | size: S | tags: #render #ue5 #wave1
+- [x] 3.6.6.1 · Traced and reported (`library/gated/S113`): 27 ms a frame, the graphics card is the limit
+
 ## 3.7 · Fog, particles, water
 
 ### [ ] 3.7.1 · Fog, particles, water
