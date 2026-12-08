@@ -18,6 +18,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.7** Camera, first or third person: "Consider both." (12-05) For now third person only: 2.13.
 - **1.8** "60 FPS is a must" (12-05)
 - **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
+- **1.10** "optimize, we need this." (12-08, with a State of Decay 2 picture of a crowd on a forest road,
+  `library/gated/S114/ref_sod2_road.jpg`) The street gets its 60 FPS by `unreal/Source/MakeAlive/Speed.cpp`;
+  the console's `MA.Fast 0` puts the look from before back.
 
 ## 2 · Survivors
 

@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Next: the lighting routines with Shader Model 6 (S111). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The Shader Model 6 run (S111) would add cost: ask first. On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -468,6 +468,12 @@ What comes after the port.
 ### [x] 3.6.6 · Where the frame time goes, in the packaged game
 > id: S113 | needs: S112 | size: S | tags: #render #ue5 #wave1
 - [x] 3.6.6.1 · Traced and reported (`library/gated/S113`): 27 ms a frame, the graphics card is the limit
+
+### [~] 3.6.7 · 60 FPS in the street (improves S105)
+> id: S114 | needs: S113 | size: M | tags: #render #ue5 #wave2
+- [x] 3.6.7.1 · TAA, flat-strip hair in the street, fewer and cached moon shadows: 27 to 14 ms a frame (`library/gated/S114`)
+- [ ] 3.6.7.2 · Nez passes the look (`MA.Fast 0` shows the one before)
+- [ ] 3.6.7.3 · Measured with a crowd, indoors, firing, and after ten minutes of heat
 
 ## 3.7 · Fog, particles, water
 

@@ -14,6 +14,7 @@
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Speed.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 
@@ -344,6 +345,10 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	TInlineComponentArray<UGroomComponent*> Hairs(Person);
 	for (UGroomComponent* Hair : Hairs)
 	{
+		if (!bCloseUp)
+		{
+			Speed::StreetHair(*Hair); // lashes too: they have no flat version and are not drawn from there
+		}
 		const bool bHead = Hair->GetName() == TEXT("Hair");
 		if (!bHead && Hair->GetName() != TEXT("Eyebrows"))
 		{
@@ -355,9 +360,13 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			Hair->SetGroomAsset(Grooms[Who.Hair], Bindings[Who.Hair]);
 			Hair->SetForcedLOD(bCloseUp ? 0 : -1); // in the street her hair thins with distance
 		}
+		const TArray<FName> Slots = Hair->GetMaterialSlotNames();
 		for (int32 I = 0; I < Hair->GetNumMaterials(); ++I)
 		{
-			if (bHead && HairLook && !Cast<UMaterialInstanceDynamic>(Hair->GetMaterial(I)))
+			// Her strand material goes on strands only: the flat strips and the far-off shell have their own.
+			const FString Slot = Slots.IsValidIndex(I) ? Slots[I].ToString() : FString();
+			const bool bStrands = !Slot.Contains(TEXT("Cards")) && !Slot.Contains(TEXT("Helmet"));
+			if (bHead && bStrands && HairLook && !Cast<UMaterialInstanceDynamic>(Hair->GetMaterial(I)))
 			{
 				Hair->SetMaterial(I, HairLook);
 			}
