@@ -27,6 +27,7 @@ SLOTS = {
     "metal": (0.22, 0.35, 1.0),
     "paper": (0.52, 0.8, 0.0),
     "plastic": (0.055, 0.5, 0.0),
+    "enamel": (0.55, 0.22, 0.0),    # white goods and china
 }
 kit.SLOTS.extend(s for s in SLOTS if s not in kit.SLOTS)
 
@@ -202,7 +203,7 @@ class Prop:
         self.pair = pair
         self.lootable = lootable
         self.parts = {}      # name -> [pieces], in prop coordinates, doors shut
-        self.hinges = {}     # part -> (pivot, turn about y in radians)
+        self.hinges = {}     # part -> (pivot, turn in radians, axis)
         self.slides = {}     # part -> (origin, how far it is pulled out along +z)
         self.anchors = {}
         self.col = []        # (x0, x1, y0, y1, z0, z1)
@@ -210,8 +211,9 @@ class Prop:
     def add(self, part, *pieces):
         self.parts.setdefault(part, []).extend(pieces)
 
-    def hinge(self, part, pivot, turn=0.0):
-        self.hinges[part] = (tuple(pivot), turn)
+    def hinge(self, part, pivot, turn=0.0, axis="y"):
+        """axis "x" with a positive turn folds an upright part forward and down; "z" tips it sideways."""
+        self.hinges[part] = (tuple(pivot), turn, axis)
         self.anchors["hinge_" + part] = tuple(pivot)
 
     def slide(self, part, origin, pull=0.0):
@@ -312,11 +314,12 @@ def build(prop, coll):
         target.name = part
         me.name = f"{prop.group}_{part}"
         if part in prop.hinges:
-            pivot, turn = prop.hinges[part]
+            pivot, turn, axis = prop.hinges[part]
             at = kit.TO_BLENDER @ Vector(pivot)
             me.transform(Matrix.Translation(-at))
             target.location = at
-            target.rotation_euler = (0.0, 0.0, turn)  # the game's y is Blender's z
+            # the game's x is Blender's x, its y is Blender's z, its z is Blender's -y
+            target.rotation_euler = {"x": (turn, 0.0, 0.0), "y": (0.0, 0.0, turn), "z": (0.0, -turn, 0.0)}[axis]
         if part in prop.slides:
             origin, pull = prop.slides[part]
             at = kit.TO_BLENDER @ Vector(origin)

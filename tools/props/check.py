@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROPS = ROOT / "assets" / "props"
 KEYS = ["id", "file", "group", "lootable", "state", "pair", "size_m", "triangles", "slots"]
-SLOTS = {"wood", "fabric", "metal", "paper", "plastic"}
+SLOTS = {"wood", "fabric", "metal", "paper", "plastic", "enamel"}
 LIMIT = 20000
 CONTENTS = {"books", "boxes", "binders", "clutter"}   # what may differ between a pair
 
@@ -65,10 +65,18 @@ def main():
         if not ok:
             bad.append(text)
 
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+
+    def wanted(pid):
+        return not only or any(pid == o or pid.startswith(o + "_") for o in only)
+
     entries = json.loads((PROPS / "props.json").read_text(encoding="utf-8"))
     by_id = {e["id"]: e for e in entries}
+    entries = [e for e in entries if wanted(e["id"])]
     files = {}
-    need({e["file"] for e in entries} == {p.name for p in PROPS.glob("*.glb")}, "props.json and the .glb files differ")
+    need(entries, "nothing to check")
+    need({e["file"] for e in entries} == {p.name for p in PROPS.glob("*.glb") if wanted(p.stem)},
+         "props.json and the .glb files differ")
     for e in entries:
         pid = e["id"]
         need(sorted(e) == sorted(KEYS), f"{pid}: keys {sorted(e)}")
@@ -126,7 +134,7 @@ def main():
                 need(p[:2] == q[:2] and q[2] > p[2], f"{a}/{b}: `{name}` is not just pulled out")
             else:
                 need(x.get("translation") == y.get("translation"), f"{a}/{b}: `{name}` is placed differently")
-            if not name.startswith("door"):
+            if not name.startswith(("door", "flap", "lid")):
                 need(x.get("rotation") == y.get("rotation"), f"{a}/{b}: `{name}` is turned differently")
             if "mesh" in x:
                 need(mesh_bytes(da, ba, x["mesh"]) == mesh_bytes(db, bb, y["mesh"]), f"{a}/{b}: `{name}` meshes differ")

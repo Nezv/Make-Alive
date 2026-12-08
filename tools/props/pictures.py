@@ -36,6 +36,26 @@ BATCHES = {
         "sideboard_closed": ("sideboard_closed", 0.0), "sofa": ("sofa", 0.0), "coffee_table": ("coffee_table", 0.0),
         "sideboard_open": ("sideboard_open", 0.0), "sofa_back": ("sofa", 145.0),
         "coffee_table_high": ("coffee_table", 0.0, 50)}},
+    "4": {"size": (640, 800), "pitch": 18, "shots": {
+        "fridge_closed": ("fridge_closed", 0.0), "stove_closed": ("stove_closed", 0.0),
+        "kitchen_base_closed": ("kitchen_base_closed", 0.0), "fridge_open": ("fridge_open", 0.0),
+        "stove_open": ("stove_open", 0.0), "kitchen_base_open": ("kitchen_base_open", 0.0)}},
+    "5": {"size": (640, 560), "pitch": 18, "shots": {
+        "kitchen_wall_closed": ("kitchen_wall_closed", 0.0), "dining_table": ("dining_table", 0.0),
+        "dining_chair": ("dining_chair", 0.0), "kitchen_wall_open": ("kitchen_wall_open", 0.0),
+        "dining_table_high": ("dining_table", 0.0, 50), "dining_chair_back": ("dining_chair", 145.0)}},
+    "6": {"size": (640, 640), "pitch": 22, "shots": {
+        "bed": ("bed", 0.0), "wardrobe_closed": ("wardrobe_closed", 0.0),
+        "nightstand_closed": ("nightstand_closed", 0.0), "bed_high": ("bed", 0.0, 45),
+        "wardrobe_open": ("wardrobe_open", 0.0), "nightstand_open": ("nightstand_open", 0.0)}},
+    "7": {"size": (640, 560), "pitch": 26, "shots": {
+        "toilet": ("toilet", 0.0), "washbasin_closed": ("washbasin_closed", 0.0), "bathtub": ("bathtub", 0.0),
+        "toilet_side": ("toilet", 90.0), "washbasin_open": ("washbasin_open", 0.0),
+        "bathtub_high": ("bathtub", 0.0, 50)}},
+    "8": {"size": (640, 720), "pitch": 18, "shots": {
+        "floor_lamp": ("floor_lamp", 0.0), "tv": ("tv", 0.0),
+        "cardboard_box_closed": ("cardboard_box_closed", 0.0), "floor_lamp_high": ("floor_lamp", 0.0, 45),
+        "tv_back": ("tv", 145.0), "cardboard_box_open": ("cardboard_box_open", 0.0)}},
 }
 YAW, LENS = math.radians(27), 85.0
 SIZE, PITCH = BATCHES["3"]["size"], math.radians(BATCHES["3"]["pitch"])   # main() sets them for the batch asked
@@ -204,10 +224,18 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if a["close"]:
         for pid in a["close"].split(","):
-            for i, (yaw, pitch, (x, h, z), dist) in enumerate(CLOSE[pid]):
+            # a model with no looks written down gets two: from the front right, and from above on the other side
+            for i, view in enumerate(CLOSE.get(pid) or [(30, 18), (-24, 45)]):
                 scene()
-                load(pid)
-                camera(math.radians(yaw), math.radians(pitch), (x, -z, h), dist)
+                got = load(pid)
+                if len(view) == 2:
+                    pts = corners(got)
+                    lo = Vector([min(p[k] for p in pts) for k in range(3)])
+                    hi = Vector([max(p[k] for p in pts) for k in range(3)])
+                    camera(math.radians(view[0]), math.radians(view[1]), (lo + hi) / 2, (hi - lo).length * 2.5)
+                else:
+                    yaw, pitch, (x, h, z), dist = view
+                    camera(math.radians(yaw), math.radians(pitch), (x, -z, h), dist)
                 shoot(out / f"{pid}_close_{i + 1}.png", (900, 900))
                 print(f"rendered {pid}_close_{i + 1}", flush=True)
         return

@@ -3,7 +3,7 @@
 #   tools\props.ps1 -Only cabinet,armchair   just those (a group or an id)
 #   tools\props.ps1 -Sheet                   and the latest batch's pictures into renders\props\, its sheets into
 #                                            library\gated\S107\ (-Batch 1 for an earlier batch)
-param([string]$Only = "", [switch]$Sheet, [ValidateSet(1, 2, 3)][int]$Batch = 3)
+param([string]$Only = "", [switch]$Sheet, [ValidateSet(1, 2, 3, 4, 5, 6, 7, 8)][int]$Batch = 3)
 $root = Split-Path -Parent $PSScriptRoot
 # library\ is not in git and the Blender slots are shared: both are the main folder's, from any tree
 $main = Split-Path -Parent (git -C $root rev-parse --path-format=absolute --git-common-dir)
@@ -15,12 +15,19 @@ if ($Only) { $rest = @('--', '--only', ($Only -replace ' ', ',')) }
 python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\make.py') @rest |
     Where-Object { $_ -match '^prop |Error|Traceback|^  File ' }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-python (Join-Path $root 'tools\props\check.py')
+$mine = @()
+if ($Only) { $mine = @('--only', ($Only -replace ' ', ',')) }
+python (Join-Path $root 'tools\props\check.py') @mine
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Sheet) {
     $close = @{ 1 = 'cabinet_closed,cabinet_open,shelf_full,armchair'
                 2 = 'drawers_closed,drawers_open,desk_closed,desk_open,office_chair'
-                3 = 'sideboard_closed,sideboard_open,sofa,coffee_table' }[$Batch]
+                3 = 'sideboard_closed,sideboard_open,sofa,coffee_table'
+                4 = 'fridge_closed,fridge_open,stove_closed,stove_open,kitchen_base_closed,kitchen_base_open'
+                5 = 'kitchen_wall_closed,kitchen_wall_open,dining_table,dining_chair'
+                6 = 'bed,wardrobe_closed,wardrobe_open,nightstand_closed,nightstand_open'
+                7 = 'toilet,washbasin_closed,washbasin_open,bathtub'
+                8 = 'floor_lamp,tv,cardboard_box_closed,cardboard_box_open' }[$Batch]
     python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\pictures.py') -- --batch $Batch |
         Where-Object { $_ -match '^rendered |Error|Traceback|^  File ' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

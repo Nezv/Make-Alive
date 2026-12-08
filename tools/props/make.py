@@ -5,7 +5,9 @@
 --only takes groups (cabinet, shelf, armchair) or ids (shelf_full). Each .glb holds the mesh objects named by part,
 the unseen collision boxes `col`, and the anchors `front`, `interact`, `hinge_<part>` and `slide_<part>` as empties. The materials
 are the grey slots (wood, fabric, metal, paper, plastic)."""
+import importlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -29,6 +31,46 @@ ROOT = HERE.parents[1]
 BUILDERS = {**cabinet.BUILDERS, **shelf.BUILDERS, **armchair.BUILDERS,
             **drawers.BUILDERS, **desk.BUILDERS, **office_chair.BUILDERS,
             **sofa.BUILDERS, **coffee_table.BUILDERS, **sideboard.BUILDERS}
+# batches 4 to 8, one module a piece, written side by side
+LATER = ["fridge", "stove", "kitchen_base", "kitchen_wall", "dining_table", "dining_chair", "bed", "wardrobe",
+         "nightstand", "toilet", "washbasin", "bathtub", "floor_lamp", "tv", "cardboard_box"]
+
+
+def wanted(name, only):
+    return any(name == o or name.startswith(o + "_") for o in only)
+
+
+def later(only):
+    """Takes in the later modules there are. A broken one stops the run only if it was asked for."""
+    for name in LATER:
+        if not (HERE / f"{name}.py").exists():
+            continue
+        try:
+            BUILDERS.update(importlib.import_module(name).BUILDERS)
+        except Exception as err:  # noqa: BLE001
+            if only and (wanted(name, only) or any(o.startswith(name + "_") for o in only)):
+                raise
+            print(f"prop {name}: left out, {type(err).__name__}: {err}", flush=True)
+
+
+def save(info_path, new):
+    """props.json is shared by whoever is building: read, merge and write under a lock."""
+    lock = info_path.with_suffix(".lock")
+    for _ in range(600):
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+            break
+        except (FileExistsError, PermissionError):
+            time.sleep(0.1)
+    else:
+        raise RuntimeError(f"{lock} is held: delete it if no build is running")
+    try:
+        info = {e["id"]: e for e in json.loads(info_path.read_text(encoding="utf-8"))} if info_path.exists() else {}
+        info.update(new)
+        order = [k for k in BUILDERS if k in info] + sorted(k for k in info if k not in BUILDERS)
+        info_path.write_text(json.dumps([info[k] for k in order], indent=1) + "\n", encoding="utf-8", newline="\n")
+    finally:
+        lock.unlink()
 
 
 def args():
@@ -57,11 +99,11 @@ def main():
     a = args()
     out = Path(a["out"])
     out.mkdir(parents=True, exist_ok=True)
-    info_path = out / "props.json"
-    info = {e["id"]: e for e in json.loads(info_path.read_text(encoding="utf-8"))} if info_path.exists() else {}
+    info = {}
+    later(a["only"])
     for pid, builder in BUILDERS.items():
         prop = None
-        if a["only"] and pid not in a["only"] and pid.split("_")[0] not in a["only"]:
+        if a["only"] and not wanted(pid, a["only"]):
             continue
         t = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -86,8 +128,7 @@ def main():
         print(f"prop {pid}: {tris} triangles {per}", flush=True)
         print("prop " + pid + " reaches " + " ".join(f"{k} {a_:+.4f}..{b_:+.4f}" for k, a_, b_ in zip("xyz", lo, hi))
               + f" in {time.time() - t:.1f}s", flush=True)
-    entries = [info[k] for k in BUILDERS if k in info]
-    info_path.write_text(json.dumps(entries, indent=1) + "\n", encoding="utf-8", newline="\n")
+    save(out / "props.json", info)
 
 
 if __name__ == "__main__":

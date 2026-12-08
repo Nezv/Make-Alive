@@ -32,6 +32,24 @@ DETAILS = {
     "batch3": [["sideboard_closed_close_1", "sofa_close_1", "coffee_table_close_1"],
                ["sideboard_open_close_1", "sofa_close_2", "coffee_table_close_2"]],
 }
+# the later batches: the picture names are pictures.py's, the nearer looks its two for a model with none written down
+NOTES = {"_back": ", from behind", "_high": ", from higher up", "_side": ", from the side"}
+for _batch, _top, _bottom in (
+        ("batch4", "fridge_closed stove_closed kitchen_base_closed", "fridge_open stove_open kitchen_base_open"),
+        ("batch5", "kitchen_wall_closed dining_table dining_chair",
+         "kitchen_wall_open dining_table_high dining_chair_back"),
+        ("batch6", "bed wardrobe_closed nightstand_closed", "bed_high wardrobe_open nightstand_open"),
+        ("batch7", "toilet washbasin_closed bathtub", "toilet_side washbasin_open bathtub_high"),
+        ("batch8", "floor_lamp tv cardboard_box_closed", "floor_lamp_high tv_back cardboard_box_open")):
+    ROWS[_batch] = []
+    for _names in (_top, _bottom):
+        _row = []
+        for _name in _names.split():
+            _end = next((e for e in NOTES if _name.endswith(e)), "")
+            _row.append((_name, _name[:len(_name) - len(_end)], NOTES.get(_end, "")))
+        ROWS[_batch].append(_row)
+    _a, _b = ([pid for _, pid, _ in row] for row in ROWS[_batch])
+    DETAILS[_batch] = [[f"{p}_close_1" for p in _a], [f"{q}_close_{2 if p == q else 1}" for p, q in zip(_a, _b)]]
 CAPTION = 52
 GAP = 4
 BACK = (22, 22, 24)

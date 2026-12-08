@@ -271,5 +271,457 @@
    "plastic",
    "wood"
   ]
+ },
+ {
+  "id": "fridge_closed",
+  "file": "fridge_closed.glb",
+  "group": "fridge",
+  "lootable": true,
+  "state": "closed",
+  "pair": "fridge_open",
+  "size_m": [
+   0.6,
+   1.7,
+   0.65
+  ],
+  "triangles": 9364,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "fridge_open",
+  "file": "fridge_open.glb",
+  "group": "fridge",
+  "lootable": true,
+  "state": "open",
+  "pair": "fridge_closed",
+  "size_m": [
+   0.6,
+   1.7,
+   0.65
+  ],
+  "triangles": 3876,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "stove_closed",
+  "file": "stove_closed.glb",
+  "group": "stove",
+  "lootable": true,
+  "state": "closed",
+  "pair": "stove_open",
+  "size_m": [
+   0.6,
+   0.9,
+   0.6
+  ],
+  "triangles": 8082,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "stove_open",
+  "file": "stove_open.glb",
+  "group": "stove",
+  "lootable": true,
+  "state": "open",
+  "pair": "stove_closed",
+  "size_m": [
+   0.6,
+   0.9,
+   0.6
+  ],
+  "triangles": 5774,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "kitchen_base_closed",
+  "file": "kitchen_base_closed.glb",
+  "group": "kitchen_base",
+  "lootable": true,
+  "state": "closed",
+  "pair": "kitchen_base_open",
+  "size_m": [
+   1.2,
+   0.9,
+   0.6
+  ],
+  "triangles": 7772,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "kitchen_base_open",
+  "file": "kitchen_base_open.glb",
+  "group": "kitchen_base",
+  "lootable": true,
+  "state": "open",
+  "pair": "kitchen_base_closed",
+  "size_m": [
+   1.2,
+   0.9,
+   0.6
+  ],
+  "triangles": 4508,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "kitchen_wall_closed",
+  "file": "kitchen_wall_closed.glb",
+  "group": "kitchen_wall",
+  "lootable": true,
+  "state": "closed",
+  "pair": "kitchen_wall_open",
+  "size_m": [
+   1.2,
+   0.7,
+   0.35
+  ],
+  "triangles": 7208,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "wood"
+  ]
+ },
+ {
+  "id": "kitchen_wall_open",
+  "file": "kitchen_wall_open.glb",
+  "group": "kitchen_wall",
+  "lootable": true,
+  "state": "open",
+  "pair": "kitchen_wall_closed",
+  "size_m": [
+   1.2,
+   0.7,
+   0.35
+  ],
+  "triangles": 2564,
+  "slots": [
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "dining_table",
+  "file": "dining_table.glb",
+  "group": "dining_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.4,
+   0.76,
+   0.85
+  ],
+  "triangles": 4836,
+  "slots": [
+   "wood"
+  ]
+ },
+ {
+  "id": "dining_chair",
+  "file": "dining_chair.glb",
+  "group": "dining_chair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.45,
+   0.92,
+   0.5
+  ],
+  "triangles": 4500,
+  "slots": [
+   "fabric",
+   "wood"
+  ]
+ },
+ {
+  "id": "bed",
+  "file": "bed.glb",
+  "group": "bed",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.6,
+   1.0,
+   2.05
+  ],
+  "triangles": 12804,
+  "slots": [
+   "fabric",
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "wardrobe_closed",
+  "file": "wardrobe_closed.glb",
+  "group": "wardrobe",
+  "lootable": true,
+  "state": "closed",
+  "pair": "wardrobe_open",
+  "size_m": [
+   1.2,
+   2.0,
+   0.6
+  ],
+  "triangles": 11416,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "wardrobe_open",
+  "file": "wardrobe_open.glb",
+  "group": "wardrobe",
+  "lootable": true,
+  "state": "open",
+  "pair": "wardrobe_closed",
+  "size_m": [
+   1.2,
+   2.0,
+   0.6
+  ],
+  "triangles": 7080,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "nightstand_closed",
+  "file": "nightstand_closed.glb",
+  "group": "nightstand",
+  "lootable": true,
+  "state": "closed",
+  "pair": "nightstand_open",
+  "size_m": [
+   0.45,
+   0.55,
+   0.4
+  ],
+  "triangles": 4760,
+  "slots": [
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "nightstand_open",
+  "file": "nightstand_open.glb",
+  "group": "nightstand",
+  "lootable": true,
+  "state": "open",
+  "pair": "nightstand_closed",
+  "size_m": [
+   0.45,
+   0.55,
+   0.4
+  ],
+  "triangles": 4040,
+  "slots": [
+   "metal",
+   "wood"
+  ]
+ },
+ {
+  "id": "toilet",
+  "file": "toilet.glb",
+  "group": "toilet",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.4,
+   0.8,
+   0.7
+  ],
+  "triangles": 4800,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "washbasin_closed",
+  "file": "washbasin_closed.glb",
+  "group": "washbasin",
+  "lootable": true,
+  "state": "closed",
+  "pair": "washbasin_open",
+  "size_m": [
+   0.8,
+   0.85,
+   0.5
+  ],
+  "triangles": 9346,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "washbasin_open",
+  "file": "washbasin_open.glb",
+  "group": "washbasin",
+  "lootable": true,
+  "state": "open",
+  "pair": "washbasin_closed",
+  "size_m": [
+   0.8,
+   0.85,
+   0.5
+  ],
+  "triangles": 8022,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bathtub",
+  "file": "bathtub.glb",
+  "group": "bathtub",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.7,
+   0.6,
+   0.75
+  ],
+  "triangles": 4964,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "floor_lamp",
+  "file": "floor_lamp.glb",
+  "group": "floor_lamp",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.45,
+   1.65,
+   0.45
+  ],
+  "triangles": 5138,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "tv",
+  "file": "tv.glb",
+  "group": "tv",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.7,
+   0.55,
+   0.5
+  ],
+  "triangles": 5780,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cardboard_box_closed",
+  "file": "cardboard_box_closed.glb",
+  "group": "cardboard_box",
+  "lootable": true,
+  "state": "closed",
+  "pair": "cardboard_box_open",
+  "size_m": [
+   0.5,
+   0.4,
+   0.4
+  ],
+  "triangles": 2464,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cardboard_box_open",
+  "file": "cardboard_box_open.glb",
+  "group": "cardboard_box",
+  "lootable": true,
+  "state": "open",
+  "pair": "cardboard_box_closed",
+  "size_m": [
+   0.5,
+   0.4,
+   0.4
+  ],
+  "triangles": 632,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic"
+  ]
  }
 ]
