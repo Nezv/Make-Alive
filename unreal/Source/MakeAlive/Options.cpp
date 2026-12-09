@@ -13,6 +13,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RHI.h"
 #include "Styling/CoreStyle.h"
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
@@ -121,8 +122,22 @@ namespace
 		return Chosen ? *Chosen != 0 : !ByItself();
 	}
 
+	/** Lumen and virtual shadows run only here. */
+	bool HasSM6()
+	{
+		return GMaxRHIFeatureLevel >= ERHIFeatureLevel::SM6;
+	}
+
 	void Apply(UWorld* World)
 	{
+		if (const int32* Value = Saved.Find(TEXT("Lighting")); Value && HasSM6())
+		{
+			const bool bFull = *Value == 6;
+			Set(TEXT("r.Shadow.Virtual.Enable"), bFull ? 1 : 0);
+			Set(TEXT("r.DynamicGlobalIlluminationMethod"), bFull ? 1 : 0); // Lumen, or none
+			Set(TEXT("r.ReflectionMethod"), bFull ? 1 : 2);                // Lumen, or screen space
+			Set(TEXT("r.Shadow.DistanceScale"), bFull ? 1.f : 0.5f);       // Speed.cpp's half is for the old shadows
+		}
 		if (const int32* Value = Saved.Find(TEXT("AntiAliasing")))
 		{
 			Set(TEXT("r.AntiAliasingMethod"), *Value);
@@ -256,6 +271,11 @@ namespace
 		Out.Add(Numbers(TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
 			[]() { return Setting(TEXT("t.MaxFPS")); }));
 		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") }, []() { return ShowFps() ? 1 : 0; }, [](int32 I) { Keep(TEXT("ShowFps"), I); } });
+		if (HasSM6())
+		{
+			Out.Add(Numbers(TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
+				[]() { return Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6.f : 5.f; }));
+		}
 		return Out;
 	}
 

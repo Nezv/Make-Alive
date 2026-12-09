@@ -3,7 +3,7 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Esc opens the options page, with smoothing, render scale and an FPS counter (S005, 1.11). Shader Model 5 again, about 64 FPS walking the street (6.27); not in `main` or Nez's game yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Esc opens the options page, with smoothing, render scale and an FPS counter (S005, 1.11). The game starts on the SM5 look, about 62 FPS walking the street; SM6 is a switch on that page (6.28); not in `main` or Nez's game yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
@@ -473,6 +473,7 @@ What comes after the port.
 - [x] 3.6.5.6 · Edge smoothing and resolution: the player picks them on the options page (6.27)
 - [x] 3.6.5.8 · Shader Model 6 against 5, the street walked: 24 against 64 FPS (`library/gated/lighting/sm5_vs_sm6.png`) #wave1
 - [x] 3.6.5.4 · Back to 60 FPS in the street: Shader Model 5 again, 64 FPS walking in the packaged game (6.27)
+- [x] 3.6.5.9 · Lighting SM5 or SM6 switched on the options page, per PC: 62 and 29 FPS walking (6.28) #wave1
 - [ ] 3.6.5.5 · In `main` and in the game Nez plays
 
 ### [x] 3.6.6 · Where the frame time goes, in the packaged game

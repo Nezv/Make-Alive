@@ -179,7 +179,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   be doubled, if there's something inside it shall be closed, if it's empty it shall be open, a door, missing boxes, books or whatever.
   Like in 7DTD looting." The closed one is the full container, the open one the same piece looted. A prop that cannot be looted is one model.
 
-- **6.20, 6.21** Shader Model 6, for virtual shadows: tried, and dropped for its speed (6.27).
+- **6.20, 6.21** Shader Model 6, for virtual shadows: not the default, for its speed (6.27, 6.28).
 - **6.22** The lighting comparisons: "The idea is that we actually go back to our comparisons. We save this routine and
   it's subroutines for future runs and delete the existing light routines. We also create a definition of which settings
   were choosen. The pkayer won't be able to change much of the brightness." (12-08) Set up on Shader Model 6, on a floor
@@ -211,6 +211,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   AA in-game? Implement that and we'll stop these analyses." (12-08) The project is back on Shader Model 5 with S114's
   settings. The player picks the smoothing (Off, FXAA, TAA, TSR) and the render scale on the options page (1.11),
   which settles 6.23's comparison. No more lighting or speed comparisons unless Nez asks.
+- **6.28** "Can't we switch in-game too? Per client." (12-08, of Shader Model 6.) The options page's Lighting, SM5 or
+  SM6, turns Lumen and virtual shadows off or on at once, kept per PC. SM5 is the default. The shader model itself is
+  fixed at startup, so a PC that can runs 6 either way; one that cannot has no such line. Walking the street on this
+  laptop: about 62 FPS on SM5, 29 on SM6.
 
 ## 7 · How the work goes
 
