@@ -1,4 +1,4 @@
-"""The gun kit (S026): rounded parts built with bmesh, written in Godot's axes, turned into Blender objects.
+"""The gun kit (S026): rounded parts built with bmesh, written in glTF's axes, turned into Blender objects.
 
 Every coordinate here is the game's: metres, x right, y up, z back, the barrel pointing -z, the origin near the
 trigger. Blender gets (x, -z, y), so the exported .glb (Y up) lands back on the same numbers.
@@ -30,7 +30,7 @@ from mathutils import Matrix, Vector
 SLOTS = ["metal", "metal_worn", "polymer", "wood", "rubber", "glass"]
 TEX = {"plain": 0, "stipple": 1, "checker": 2, "lines_z": 3, "lines_x": 4, "knurl": 5}
 
-# Godot (x, y, z) -> Blender (x, -z, y)
+# glTF (x, y, z) -> Blender (x, -z, y)
 TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
 QUARTER = 4  # arc segments per quarter turn of a fillet

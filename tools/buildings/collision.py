@@ -1,4 +1,4 @@
-"""S013 · Collision meshes for one building, named for Godot's scene import (`-colonly`: a static body, no mesh).
+"""S013 · Collision meshes for one building, each named with the `-colonly` suffix (collision only, never drawn).
 
     add_collision(building) -> {group: object}       (Blender; building as build.build_one returns it)
 
@@ -10,8 +10,7 @@ In lot space, Blender axes, like everything else. One object per group, `<id>_co
   inner   partitions and core walls, with their doorways open (`<id>_int_walls_*`)
   stairs  one smooth ramp per flight and the half landings: the player has no step-up, so steps would stop him
   steps   a ramp from the road's level up to floor 0 in front of every street-floor door (1.4 m out)
-Godot's editor import turns each into a static body; tools and the game that load a glb at run time
-(street.gd) do the same by the name: any mesh whose name ends in `-colonly` becomes a concave shape.
+tools/unreal/prep.py takes every mesh whose name ends in `-colonly` into the building's unseen `<id>_col` mesh.
 """
 import math
 
@@ -115,7 +114,7 @@ def _door_steps(spec, openings, soup):
             return (a[0] + dx * u + nx * out, a[1] + dy * u + ny * out, z)
 
         u0, u1 = op["u"] - 0.2, op["u"] + op["w"] + 0.2
-        # down to the road's level: the game walks its pavements at the road's height (street.gd's ground)
+        # down to the road's level: the game walks its pavements at the road's height
         side = [(0.0, 0.0), (STEP_RUN, ROAD_Z), (STEP_RUN, ROAD_Z - 0.1), (0.0, -0.1)]
         soup.prism([p(u0, out, z) for out, z in side], [p(u1, out, z) for out, z in side])
 

@@ -5,7 +5,7 @@ One master material, /MALighting/Materials/M_MABuilding, draws plaster, brick, s
 bare metal, roof tiles, sheet metal and tar from the world position (the building meshes have no UVs); its code is
 unreal/Plugins/MALighting/Shaders/MABuilding.ush. Each building's each slot gets one instance of it: the kind of
 stuff and the colours come from the building's sector, style and seed, as the old game's picked them
-(game/world/materials.gd, read as a reference: its numbers are here, nothing of it is loaded).
+(its numbers are here, nothing of it is loaded).
 """
 import hashlib
 import random

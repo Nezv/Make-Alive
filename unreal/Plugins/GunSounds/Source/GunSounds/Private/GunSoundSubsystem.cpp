@@ -26,7 +26,7 @@ namespace
 	constexpr float CasingGain = 0.55f;   // a case or a magazine landing
 	constexpr float ImpactGain = 0.8f;
 
-	// Mirrors game/guns/weapons.gd: seconds between shots, seconds a reload takes (per shell on the SPAS-12),
+	// Per gun: seconds between shots, seconds a reload takes (per shell on the SPAS-12),
 	// what the action does after a shot, what case it throws.
 	struct FGun
 	{
@@ -313,7 +313,7 @@ void UGunSoundSubsystem::Shot(FName GunId, const FTransform& Muzzle, AActor* Sho
 	{
 		return;
 	}
-	// game/guns/viewmodel.gd cycle_events: the moves start 0.18 s after the shot and end 0.12 s before the next.
+	// The cycle: the moves start 0.18 s after the shot and end 0.12 s before the next.
 	const float A = 0.18f;
 	const float B = Gun->Interval - 0.12f;
 	TArray<TPair<float, EGunPart>> Moves;
@@ -365,7 +365,7 @@ void UGunSoundSubsystem::Reload(FName GunId, const FTransform& At, AActor* Shoot
 		return;
 	}
 	Cancel(Shooter);
-	// game/guns/viewmodel.gd reload_events: shares of the reload time.
+	// The reload: shares of the reload time.
 	TArray<TPair<float, EGunPart>> Moves;
 	if (bEmpty)
 	{

@@ -872,10 +872,10 @@ def make_block(seed: int, count: int, frontage: float | None = None, sector: str
 
 # ---------------------------------------------------------------- the game's shop street (S012)
 #
-# Godot's axes: Y up, the street runs along -Z from the spawn end (z = STREET_END_Z). The road is x in [-4, 4], the
+# The street's axes (glTF's): Y up, the street runs along -Z from the spawn end (z = STREET_END_Z). The road is x in [-4, 4], the
 # game's pavements run to x = +-7 (STREET_FRONT_X). Every lot's front line stands on that pavement line, so the lot's
 # own apron carries the pavement on to the building; the backs go away from the road. A glb exported with +Y up
-# holds the lot as (x, z_up, -y); a building's node in Godot is that glb turned about Y by placement.rot degrees,
+# holds the lot as (x, z_up, -y); a building in the street is that glb turned about Y by placement.rot degrees,
 # at (placement.x, STREET_FLOOR_Y, -placement.y). placement is also the contract's Blender placement (Z up).
 
 STREET_END_Z = 6.0
@@ -883,7 +883,7 @@ STREET_FRONT_X = 7.0
 STREET_ROAD_HALF = 4.0
 STREET_PAVEMENT_Y = 0.12     # top of the game's pavement
 LOT_PAVEMENT_Z = -0.30       # top of a lot's apron below its floor 0 (exterior.PAVEMENT_Z)
-STREET_FLOOR_Y = round(STREET_PAVEMENT_Y - LOT_PAVEMENT_Z, 2)  # floor 0 of every building, in Godot
+STREET_FLOOR_Y = round(STREET_PAVEMENT_Y - LOT_PAVEMENT_Z, 2)  # floor 0 of every building, in the street's axes
 SIDE_STREET_W = 9.0          # between the lot lines either side of the side street
 STREET_SECTORS = {"old_town": 0.65, "centre": 0.35}
 STREET_USES = {"mixed": 5.0, "commercial": 4.0, "residential": 0.6}
@@ -1003,21 +1003,21 @@ def _fill_section(seed: int, k0: int, length: float, corners: tuple, rng: random
     return lots
 
 
-def godot_point(spec: dict, x: float, y: float, z: float) -> list[float]:
-    """A lot-space point (Blender axes) in Godot's world: [x, y, z]."""
+def street_point(spec: dict, x: float, y: float, z: float) -> list[float]:
+    """A lot-space point (Blender axes) in the street's axes: [x, y, z]."""
     bx, by = world_points(spec, [(x, y)])[0]
     return [_r(bx), _r(z + STREET_FLOOR_Y), _r(-by)]
 
 
-def godot_dir(spec: dict, nx: float, ny: float) -> list[float]:
-    """A lot-space direction on the ground in Godot's world: [x, z]."""
+def street_dir(spec: dict, nx: float, ny: float) -> list[float]:
+    """A lot-space direction on the ground in the street's axes: [x, z]."""
     a = math.radians(spec["placement"]["rot"])
     c, s = math.cos(a), math.sin(a)
     return [_r(nx * c - ny * s), _r(-(nx * s + ny * c))]
 
 
 def street_fronts(spec: dict, openings: list | None = None) -> dict:
-    """The street doors, shopfronts and sign blanks of one placed building, in Godot's axes.
+    """The street doors, shopfronts and sign blanks of one placed building, in the street's axes.
     Every point stands on the wall's outer face; `normal` is the way out, on the ground (x, z)."""
     if openings is None:
         from openings import plan_openings
@@ -1038,7 +1038,7 @@ def street_fronts(spec: dict, openings: list | None = None) -> dict:
         u = o["u"] + o["w"] / 2
         px, py = a[0] + dx * u, a[1] + dy * u
         entry = {"id": o["id"], "kind": o["kind"], "edge": o["edge"], "w": _r(o["w"]), "h": _r(o["h"]),
-                 "at": godot_point(spec, px, py, 0.0), "normal": godot_dir(spec, nx, ny),
+                 "at": street_point(spec, px, py, 0.0), "normal": street_dir(spec, nx, ny),
                  "front": o["edge"] == spec["street_edges"][0]}
         if o["kind"] in DOOR_KINDS:
             doors.append(entry)
@@ -1046,7 +1046,7 @@ def street_fronts(spec: dict, openings: list | None = None) -> dict:
             fronts.append(entry)
         if shop and o["w"] >= 1.2 and z_sign > o["h"] + 0.25:
             w = min(o["w"] + 0.3, 4.6)
-            blanks.append({"id": o["id"], "w": _r(w), "h": 0.5, "at": godot_point(spec, px + nx * 0.06, py + ny * 0.06, z_sign),
+            blanks.append({"id": o["id"], "w": _r(w), "h": 0.5, "at": street_point(spec, px + nx * 0.06, py + ny * 0.06, z_sign),
                            "normal": entry["normal"], "front": entry["front"], "over": o["kind"]})
     return {"doors": doors, "shopfronts": fronts, "sign_blanks": blanks}
 
@@ -1055,7 +1055,7 @@ def make_street(seed: int, length: float = 92.0) -> dict:
     """The shop street: two rows of lots facing the road, a side street halfway, corner lots on it and at the far
     end. Old town and centre, mostly mixed and commercial, sizes 2-4 with a few size 1 and one size 5 tower.
     Returns {"seed", "length", "end_z", "far_z", "side_street": [z_hi, z_lo], "front_x", "floor_y",
-    "buildings": [spec + "row", "section", "godot"]}. Same seed, same street."""
+    "buildings": [spec + "row", "section", "placed"]}. Same seed, same street."""
     rng = random.Random(f"street:{seed}")
     z0 = STREET_END_Z
     z1 = _r(z0 - length)
@@ -1085,7 +1085,7 @@ def make_street(seed: int, length: float = 92.0) -> dict:
                 out.append(s)
     for s in out:
         p = s["placement"]
-        s["godot"] = {"origin": [p["x"], STREET_FLOOR_Y, _r(-p["y"]) + 0.0], "rot_y": p["rot"]}
+        s["placed"] = {"origin": [p["x"], STREET_FLOOR_Y, _r(-p["y"]) + 0.0], "rot_y": p["rot"]}
     return {"seed": seed, "length": length, "end_z": z0, "far_z": z1, "side_street": list(side),
             "front_x": STREET_FRONT_X, "road_half": STREET_ROAD_HALF, "floor_y": STREET_FLOOR_Y,
             "pavement_y": STREET_PAVEMENT_Y, "buildings": out}
@@ -1093,24 +1093,24 @@ def make_street(seed: int, length: float = 92.0) -> dict:
 
 def street_json(street: dict) -> dict:
     """What models/street/street.json holds: the street, and per building its spec (for the build), where it
-    stands in Godot, its street doors, shopfronts and sign blanks, and its footprint on the ground (x, z)."""
+    stands in the street, its street doors, shopfronts and sign blanks, and its footprint on the ground (x, z)."""
     from openings import plan_openings
     out = {k: v for k, v in street.items() if k != "buildings"}
-    out["axes"] = "Godot: Y up, the street along -Z; a glb is placed at godot.origin turned godot.rot_y degrees about Y"
+    out["axes"] = "Y up, the street along -Z; a glb is placed at placed.origin turned placed.rot_y degrees about Y"
     out["buildings"] = []
     for s in street["buildings"]:
         ops = plan_openings(s)
         fronts = street_fronts(s, ops)
         lot = s["lot"]
-        spec = {k: v for k, v in s.items() if k not in ("row", "section", "godot")}
+        spec = {k: v for k, v in s.items() if k not in ("row", "section", "placed")}
         out["buildings"].append({
             "id": s["id"], "seed": s["seed"], "glb": f"{s['id']}.glb", "row": s["row"], "section": s["section"],
             "sector": s["sector"], "use": s["use"], "size": s["size"], "floors": s["floors"], "corner": s["corner"],
             "height": _r(height(s)), "top": _r(top_height(s)), "roof": s["roof"]["kind"],
-            "placement": s["placement"], "godot": s["godot"],
-            "lot": [[p[0], p[2]] for p in (godot_point(s, x, y, 0) for x, y in rect_points(0, 0, lot["w"], lot["d"]))],
-            "footprint": [[p[0], p[2]] for p in (godot_point(s, x, y, 0) for x, y in s["footprint"])],
-            "core": [[p[0], p[2]] for p in (godot_point(s, x, y, 0) for x, y in rect_points(
+            "placement": s["placement"], "placed": s["placed"],
+            "lot": [[p[0], p[2]] for p in (street_point(s, x, y, 0) for x, y in rect_points(0, 0, lot["w"], lot["d"]))],
+            "footprint": [[p[0], p[2]] for p in (street_point(s, x, y, 0) for x, y in s["footprint"])],
+            "core": [[p[0], p[2]] for p in (street_point(s, x, y, 0) for x, y in rect_points(
                 s["core"]["x"], s["core"]["y"], s["core"]["w"], s["core"]["d"]))],
             **fronts, "spec": spec,
         })

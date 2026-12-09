@@ -41,12 +41,12 @@ MATERIALS = {
 SPACES = ["open_street", "between_buildings", "room", "stairwell", "roof"]
 
 
-def b_from_godot(x, y, z):
+def b_from_street(x, y, z):
     return Vector((x, -z, y))
 
 
 def ue_from_b(p):
-    # Blender (x, y, z) = Godot (x, z, -y); Unreal = Godot (x, z, y) * 100
+    # Blender (x, y, z) = street (x, z, -y); Unreal = street (x, z, y) * 100
     return [round(p.x * 100, 1), round(-p.y * 100, 1), round(p.z * 100, 1)]
 
 
@@ -61,8 +61,8 @@ class Soup:
             self.faces.append([base + i for i in f])
             self.kind.append(kind)
 
-    def box(self, x0, x1, z0, z1, top, thick, kind):  # Godot axes
-        pts = [b_from_godot(x, y, z) for y in (top - thick, top) for z in (z0, z1) for x in (x0, x1)]
+    def box(self, x0, x1, z0, z1, top, thick, kind):  # street axes
+        pts = [b_from_street(x, y, z) for y in (top - thick, top) for z in (z0, z1) for x in (x0, x1)]
         self.add(pts, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], kind)
 
 
@@ -71,9 +71,9 @@ def load_street():
     for b in STREET["buildings"]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(ROOT / "models/street" / b["glb"]))
-        at = b["godot"]
-        origin = b_from_godot(*at["origin"])
-        turn = math.radians(at["rot_y"])  # about Godot Y = Blender Z
+        at = b["placed"]
+        origin = b_from_street(*at["origin"])
+        turn = math.radians(at["rot_y"])  # about street Y = Blender Z
         cos, sin = math.cos(turn), math.sin(turn)
         for ob in bpy.context.scene.objects:
             if ob.type != "MESH" or "-colonly" not in ob.name:
@@ -153,7 +153,7 @@ def inside(poly, x, y):
     return c
 
 
-STAIR_CORES = [([(p[0], p[1]) for p in b["core"]]) for b in STREET["buildings"] if b.get("core")]  # Godot x, z
+STAIR_CORES = [([(p[0], p[1]) for p in b["core"]]) for b in STREET["buildings"] if b.get("core")]  # street x, z
 
 
 def in_stairwell(p):
@@ -189,20 +189,20 @@ def pick_spots():
         for _ in range(160):
             x, z = random.uniform(min(xs), max(xs)), random.uniform(min(zs), max(zs))
             if inside(foot, x, z) and not inside(core, x, z):
-                rooms.append(b_from_godot(x, STREET["floor_y"] + ground + 1.6, z))
+                rooms.append(b_from_street(x, STREET["floor_y"] + ground + 1.6, z))
         for dx in (-0.9, -0.45, 0.0, 0.45, 0.9):
             for dz in (-1.8, -0.9, 0.0, 0.9, 1.8):
                 for up in (1.2, 1.7, 2.3):
-                    wells.append(b_from_godot(cx + dx, STREET["floor_y"] + ground + up, cz + dz))
+                    wells.append(b_from_street(cx + dx, STREET["floor_y"] + ground + up, cz + dz))
         for _ in range(40):
             x, z = random.uniform(min(xs), max(xs)), random.uniform(min(zs), max(zs))
             if inside(foot, x, z) and not inside(core, x, z) and b["roof"].startswith(("parapet", "flat")):
-                roofs.append(b_from_godot(x, STREET["floor_y"] + b["height"] + 1.8, z))
+                roofs.append(b_from_street(x, STREET["floor_y"] + b["height"] + 1.8, z))
         lx, lz = [p[0] for p in b["lot"]], [p[1] for p in b["lot"]]
         for _ in range(120):
             x, z = random.uniform(min(lx) - 1, max(lx) + 1), random.uniform(min(lz) - 1, max(lz) + 1)
             if not inside(foot, x, z) and abs(x) > STREET["front_x"] + 1:
-                gaps.append(b_from_godot(x, 1.8, z))
+                gaps.append(b_from_street(x, 1.8, z))
     random.shuffle(rooms)
     random.shuffle(gaps)
 

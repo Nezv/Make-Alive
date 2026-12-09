@@ -1,7 +1,7 @@
 """Unreal editor: the grey street as /Game/Maps/Street, from the prepared building models.
 
-Run by tools/unreal.ps1. The street's data is Godot's (metres, Y up, along -Z); Unreal's is
-centimetres, Z up: (x, y, z) -> (x, z, y) * 100, and a turn about Godot Y is the opposite yaw.
+Run by tools/unreal.ps1. The street's data is metres, Y up, along -Z; Unreal's is
+centimetres, Z up: (x, y, z) -> (x, z, y) * 100, and a turn about its Y is the opposite yaw.
 """
 import json
 from pathlib import Path
@@ -10,6 +10,8 @@ import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 STREET = json.loads((ROOT / "models/street/street.json").read_text())
+if any("placed" not in b for b in STREET["buildings"]):  # a street.json written before 2026-12-09
+    raise SystemExit("models/street/street.json is out of date: run tools\\buildings.ps1 -Street, then -Build again")
 MODELS = ROOT / "unreal/Source_models"
 BOUNDS = json.loads((MODELS / "bounds.json").read_text())
 MESHES = "/Game/Street/Buildings"
@@ -125,7 +127,7 @@ def ground(road, pavement):
 
 
 def walls(grey_wall):
-    """The street closed as in Godot: a wall across each end and behind the lots, two low buildings beyond."""
+    """The street closed: a wall across each end and behind the lots, two low buildings beyond."""
     z0, z1 = STREET["end_z"], STREET["far_z"]
     back = max(abs(p[0]) for b in STREET["buildings"] for p in b["lot"]) + 0.5
     back = max(back, STREET["front_x"] + 10.0)
@@ -209,7 +211,7 @@ def main():
     if not level.new_level(MAP):
         raise RuntimeError("could not make the level")
     for b in STREET["buildings"]:
-        at = b["godot"]
+        at = b["placed"]
         mesh = meshes[b["id"]]
         for i, slot in enumerate(mesh.get_editor_property("static_materials")):
             name = str(slot.get_editor_property("imported_material_slot_name")).lower()

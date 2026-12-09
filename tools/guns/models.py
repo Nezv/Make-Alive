@@ -1,6 +1,6 @@
 """The nine guns (S026), built from kit.py's rounded parts, in the game's axes (x right, y up, z back, the barrel
 along -z, the origin near the trigger, metres). Each keeps the silhouette and the anchors of the box guns it
-replaces (game/guns/guns.gd before S026), so the viewmodel's poses, reloads and firing still fit.
+replaces (before S026), so the viewmodel's poses, reloads and firing still fit.
 
 Tints are linear colours. Order and file names follow Weapons (P19, P90, TYPE95, AK47, ASVAL, USAS12, SPAS12,
 T5000, DRAGUNOV)."""
