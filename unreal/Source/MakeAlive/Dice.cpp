@@ -14,6 +14,7 @@
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
 #include "Speed.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
@@ -21,6 +22,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 namespace
 {
 	const TCHAR* const HeroClass = TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/BP_MHC_HeroFemale.BP_MHC_HeroFemale_C");
+	const TCHAR* const HeroManClass = TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/BP_MHC_HeroMale.BP_MHC_HeroMale_C");
 	constexpr float Apart = 105.f, Away = 628.f;
 
 	// The order of tools/unreal/characters/dice/setup.py. The first is the one she was built with.
@@ -28,6 +30,14 @@ namespace
 		TEXT("Hair_M_SideSweptFringe"), TEXT("Hair_L_Straight"), TEXT("Hair_L_StraightBangs"), TEXT("Hair_M_BobStraight"),
 		TEXT("Hair_M_Layered"), TEXT("Hair_M_BobCurly"), TEXT("Hair_S_Pixie"), TEXT("Hair_S_LowPonytail"),
 		TEXT("Hair_S_UpdoBuns"), TEXT("Hair_S_Cornrows") };
+	// His, the same way (setup.py with DICE_WHO=male). The first is the one he was built with.
+	const TCHAR* const ManHairStyles[Dice::Hairs] = {
+		TEXT("Hair_S_SlickBack"), TEXT("Hair_S_Casual"), TEXT("Hair_S_BuzzCut"), TEXT("Hair_S_CurlyFade"), TEXT("Hair_S_AfroFade"),
+		TEXT("Hair_S_Messy"), TEXT("Hair_S_RecedeMessy"), TEXT("Hair_S_CoilBuzzCut"), TEXT("Hair_S_360Waves"), TEXT("Hair_M_SideSweptFringe") };
+	// Beard 1 to 6: folder and name, as setup.py's BEARDS.
+	const TCHAR* const BeardStyles[Dice::Beards - 1][2] = {
+		{ TEXT("Beards"), TEXT("Beard_S_Stubble") }, { TEXT("Beards"), TEXT("Goatee_S_ChinStrap") }, { TEXT("Beards"), TEXT("Beard_S_Full") },
+		{ TEXT("Beards"), TEXT("Beard_S_Uneven") }, { TEXT("Mustaches"), TEXT("Mustache_S_Full") }, { TEXT("Beards"), TEXT("Goatee_S_SoulpatchStrip") } };
 	// Tops, then bottoms, then the boots.
 	const TCHAR* const Garments[] = { TEXT("tee"), TEXT("shirt"), TEXT("hoodie"), TEXT("jacket_work"), TEXT("jacket_leather"),
 		TEXT("jeans"), TEXT("skirt"), TEXT("boots") };
@@ -63,6 +73,13 @@ namespace
 	}
 }
 
+bool Dice::HasMen()
+{
+	static const bool bThere = FPackageName::DoesPackageExist(TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/BP_MHC_HeroMale"))
+		&& FPackageName::DoesPackageExist(TEXT("/Game/Dice/Male/Clothes/SK_tee"));
+	return bThere;
+}
+
 TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 {
 	FRandomStream Random(Seed);
@@ -70,7 +87,10 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 	for (int32 I = 0; I < 3; ++I)
 	{
 		FRolledSurvivor One;
-		One.Height = Random.FRandRange(Shortest, Tallest);
+		One.bMale = Random.RandRange(0, 1) == 1 && HasMen(); // women and men alike (S117)
+		One.Height = One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest);
+		const int32 BeardOf = Random.RandRange(1, Beards - 1);
+		One.Beard = One.bMale && Random.RandRange(0, 99) < 55 ? BeardOf : 0;
 		One.Skin = Random.RandRange(0, Skins - 1);
 		One.Dirt = FMath::Max(0.f, Random.FRandRange(-0.3f, 0.9f));
 		One.Eyes = Random.RandRange(0, EyeColours - 1);
@@ -79,7 +99,7 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.HairColour = HairOf14[Random.RandRange(0, UE_ARRAY_COUNT(HairOf14) - 1)];
 		One.Top = Random.RandRange(0, Tops - 1);
 		One.TopColour = Random.RandRange(0, ClothColours - 1);
-		One.Bottom = Random.RandRange(0, 9) < 8 ? 0 : 1; // mostly trousers
+		One.Bottom = !One.bMale && Random.RandRange(0, 9) >= 8 ? 1 : 0; // mostly trousers; a skirt is hers
 		One.BottomColour = Random.RandRange(0, UE_ARRAY_COUNT(BottomTones) - 1);
 		One.BootColour = Random.RandRange(0, BootColours - 1);
 		One.Age = Random.RandRange(18, 45); // the one face there is stays young
@@ -92,31 +112,61 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 	return Group;
 }
 
-bool UDiceWardrobe::Load()
+bool UDiceWardrobe::LoadKit(bool bMale)
 {
-	Her = LoadClass<AActor>(nullptr, HeroClass);
-	Shape = LoadObject<USkeletalMesh>(nullptr,
-		TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/Body/SKM_MHC_HeroFemale_BodyMesh.SKM_MHC_HeroFemale_BodyMesh"));
-	DirtLayer = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Dice/M_Dirt.M_Dirt"));
-	if (!Her || !Shape || !DirtLayer)
+	FDiceKit Kit;
+	const TCHAR* Sex = bMale ? TEXT("HeroMale") : TEXT("HeroFemale");
+	const FString Folder = bMale ? TEXT("/Game/Dice/Male") : TEXT("/Game/Dice");
+	Kit.Who = LoadClass<AActor>(nullptr, bMale ? HeroManClass : HeroClass);
+	Kit.Shape = LoadObject<USkeletalMesh>(nullptr,
+		*FString::Printf(TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Body/SKM_MHC_%s_BodyMesh.SKM_MHC_%s_BodyMesh"), Sex, Sex, Sex));
+	if (!Kit.Who || !Kit.Shape)
 	{
-		UE_LOG(LogDice, Warning, TEXT("DICE no models: she (%d) or /Game/Dice (%d) is not in this build"), Her != nullptr, DirtLayer != nullptr);
 		return false;
 	}
-	for (const TCHAR* Style : HairStyles)
+	for (const TCHAR* Style : bMale ? ManHairStyles : HairStyles)
 	{
 		const FString Groom = FString::Printf(TEXT("/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/%s/%s.%s"), Style, Style, Style);
-		const FString Binding = FString::Printf(TEXT("/Game/Dice/Hair/%s_Binding.%s_Binding"), Style, Style);
-		Grooms.Add(LoadObject<UGroomAsset>(nullptr, *Groom));
-		Bindings.Add(LoadObject<UGroomBindingAsset>(nullptr, *Binding));
+		const FString Binding = FString::Printf(TEXT("%s/Hair/%s_Binding.%s_Binding"), *Folder, Style, Style);
+		Kit.Grooms.Add(LoadObject<UGroomAsset>(nullptr, *Groom));
+		Kit.Bindings.Add(LoadObject<UGroomBindingAsset>(nullptr, *Binding));
+	}
+	if (bMale)
+	{
+		Kit.BeardGrooms.Add(nullptr); // 0: none
+		Kit.BeardBindings.Add(nullptr);
+		for (const TCHAR* const* Style : BeardStyles)
+		{
+			const FString Groom = FString::Printf(TEXT("/MetaHumanCharacter/Optional/Grooms/GroomAssets/%s/%s/%s.%s"), Style[0], Style[1], Style[1], Style[1]);
+			const FString Binding = FString::Printf(TEXT("%s/Beard/%s_Binding.%s_Binding"), *Folder, Style[1], Style[1]);
+			Kit.BeardGrooms.Add(LoadObject<UGroomAsset>(nullptr, *Groom));
+			Kit.BeardBindings.Add(LoadObject<UGroomBindingAsset>(nullptr, *Binding));
+		}
 	}
 	for (const TCHAR* Name : Garments)
 	{
-		Clothes.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Dice/Clothes/SK_%s.SK_%s"), Name, Name)));
+		Kit.Clothes.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
-	HairLook = LoadObject<UMaterialInterface>(nullptr,
-		TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/Grooms/MI_WI_Hair_M_SideSweptFringe_Hair.MI_WI_Hair_M_SideSweptFringe_Hair"));
-	// The eye colours other than her own, as dress.py makes them: left's, then right's.
+	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
+		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
+		bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe"), bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe")));
+	Kits.Add(Kit);
+	return true;
+}
+
+bool UDiceWardrobe::Load()
+{
+	DirtLayer = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Dice/M_Dirt.M_Dirt"));
+	if (!DirtLayer || !LoadKit(false))
+	{
+		UE_LOG(LogDice, Warning, TEXT("DICE no models: she or /Game/Dice (%d) is not in this build"), DirtLayer != nullptr);
+		return false;
+	}
+	if (Dice::HasMen() && !LoadKit(true))
+	{
+		UE_LOG(LogDice, Warning, TEXT("DICE his model did not load: the women only"));
+	}
+	// The eye colours other than her own, as dress.py makes them: left's, then right's. His are the same pattern and colour.
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
 	{
 		for (int32 Colour = 1; Colour < Dice::EyeColours; ++Colour)
@@ -127,11 +177,11 @@ bool UDiceWardrobe::Load()
 	return true;
 }
 
-AActor* UDiceWardrobe::Spawn(UWorld& World, const FTransform& At) const
+AActor* UDiceWardrobe::Spawn(UWorld& World, const FTransform& At, bool bMale) const
 {
 	FActorSpawnParameters How;
 	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	return World.SpawnActor<AActor>(Her, At, How);
+	return World.SpawnActor<AActor>(Kit(bMale).Who, At, How);
 }
 
 ADiceStage::ADiceStage()
@@ -180,24 +230,40 @@ bool ADiceStage::Build()
 
 	for (int32 Slot = 0; Slot < 3; ++Slot)
 	{
-		// The camera looks down -X, so +Y is its left. She faces +Y as built: turned to face the camera.
-		AActor* Person = Wardrobe->Spawn(*GetWorld(), FTransform(FRotator(0, -90, 0), FVector(0, (1 - Slot) * Apart, 0)));
-		if (!Person)
+		People.Add(nullptr);
+		Men.Add(false);
+		if (!Place(Slot, false))
 		{
 			return false;
 		}
-		if (ULODSyncComponent* Levels = Person->FindComponentByClass<ULODSyncComponent>())
-		{
-			Levels->ForcedLOD = 0; // the screen is theirs: full detail
-		}
-		if (USkeletalMeshComponent* Body = UDiceWardrobe::Part(Person, TEXT("Body")); Body && Idle)
-		{
-			Body->PlayAnimation(Idle, true);
-			Body->SetPosition(1.3f * Slot, false); // not breathing in step
-		}
-		People.Add(Person);
 	}
 	return true;
+}
+
+AActor* ADiceStage::Place(int32 Slot, bool bMale)
+{
+	if (People[Slot])
+	{
+		People[Slot]->Destroy();
+	}
+	// The camera looks down -X, so +Y is its left. They face +Y as built: turned to face the camera.
+	AActor* Person = Wardrobe->Spawn(*GetWorld(), FTransform(FRotator(0, -90, 0), FVector(0, (1 - Slot) * Apart, 0)), bMale);
+	People[Slot] = Person;
+	Men[Slot] = bMale;
+	if (!Person)
+	{
+		return nullptr;
+	}
+	if (ULODSyncComponent* Levels = Person->FindComponentByClass<ULODSyncComponent>())
+	{
+		Levels->ForcedLOD = 0; // the screen is theirs: full detail
+	}
+	if (USkeletalMeshComponent* Body = UDiceWardrobe::Part(Person, TEXT("Body")); Body && Idle)
+	{
+		Body->PlayAnimation(Idle, true);
+		Body->SetPosition(1.3f * Slot, false); // not breathing in step
+	}
+	return Person;
 }
 
 void ADiceStage::Look(int32 Who)
@@ -214,7 +280,8 @@ void ADiceStage::Look(int32 Who)
 	}
 	else
 	{
-		View->SetActorLocationAndRotation(FVector(190, (1 - Who) * Apart, 155), FRotator(0, 180, 0));
+		const float Tall = Shown.IsValidIndex(Who) ? Shown[Who].Height : 170.f; // the eyes are higher on a tall man
+		View->SetActorLocationAndRotation(FVector(190, (1 - Who) * Apart, 155 + (Tall - 170.f) * 0.92f), FRotator(0, 180, 0));
 		View->GetCameraComponent()->SetFieldOfView(20.f);
 	}
 }
@@ -264,9 +331,14 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 
 void ADiceStage::Show(const TArray<FRolledSurvivor>& Group)
 {
+	Shown = Group;
 	for (int32 Slot = 0; Slot < People.Num() && Slot < Group.Num(); ++Slot)
 	{
-		People[Slot]->SetActorScale3D(FVector(Group[Slot].Height / UDiceWardrobe::BuiltHeight));
+		if (Men[Slot] != Group[Slot].bMale && !Place(Slot, Group[Slot].bMale))
+		{
+			continue;
+		}
+		People[Slot]->SetActorScale3D(FVector(Group[Slot].Height / UDiceWardrobe::BuiltHeightOf(Group[Slot])));
 		Wardrobe->Dress(People[Slot], Group[Slot], true);
 	}
 }
@@ -283,11 +355,12 @@ FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 	static const TCHAR* const Colour[Dice::ClothColours] = { TEXT("charcoal"), TEXT("olive"), TEXT("blue"), TEXT("rust"), TEXT("sand"),
 		TEXT("white"), TEXT("burgundy"), TEXT("grey"), TEXT("teal"), TEXT("black") };
 	static const TCHAR* const Top[Dice::Tops] = { TEXT("tee"), TEXT("shirt"), TEXT("long top"), TEXT("long jacket"), TEXT("short jacket") };
-	return FString::Printf(TEXT("%s hair, %s %s"), Hair[Who.HairColour], Colour[Who.TopColour], Top[Who.Top]);
+	return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Colour[Who.TopColour], Top[Who.Top]);
 }
 
 void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const
 {
+	const FDiceKit& Kit = this->Kit(Who.bMale);
 	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
 	{
@@ -342,6 +415,41 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 
 	// Hair: the style, then its colour, and the brows with it.
 	const FHairTone& Tone = HairTones[Who.HairColour];
+	if (Who.bMale)
+	{
+		// His beard is a groom of its own on his head, made when the first bearded man is dressed and hidden on a clean-shaven one.
+		TInlineComponentArray<UGroomComponent*> Grooms(Person);
+		UGroomComponent* Scalp = nullptr;
+		UGroomComponent* Chin = nullptr;
+		for (UGroomComponent* One : Grooms)
+		{
+			if (One->GetName() == TEXT("Hair"))
+			{
+				Scalp = One;
+			}
+			else if (One->GetName() == TEXT("Beard"))
+			{
+				Chin = One;
+			}
+		}
+		const bool bWants = Kit.BeardGrooms.IsValidIndex(Who.Beard) && Kit.BeardGrooms[Who.Beard] && Kit.BeardBindings[Who.Beard];
+		if (bWants && !Chin && Scalp)
+		{
+			Chin = NewObject<UGroomComponent>(Person, TEXT("Beard"));
+			Chin->SetupAttachment(Scalp->GetAttachParent(), Scalp->GetAttachSocketName());
+			Chin->RegisterComponent();
+		}
+		if (Chin)
+		{
+			Chin->SetVisibility(bWants);
+			if (bWants && Chin->GroomAsset != Kit.BeardGrooms[Who.Beard])
+			{
+				Chin->EmptyOverrideMaterials();
+				Chin->SetGroomAsset(Kit.BeardGrooms[Who.Beard], Kit.BeardBindings[Who.Beard]);
+				Chin->SetForcedLOD(bCloseUp ? 0 : -1);
+			}
+		}
+	}
 	TInlineComponentArray<UGroomComponent*> Hairs(Person);
 	for (UGroomComponent* Hair : Hairs)
 	{
@@ -350,14 +458,14 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			Speed::StreetHair(*Hair); // lashes too: they have no flat version and are not drawn from there
 		}
 		const bool bHead = Hair->GetName() == TEXT("Hair");
-		if (!bHead && Hair->GetName() != TEXT("Eyebrows"))
+		if (!bHead && Hair->GetName() != TEXT("Eyebrows") && Hair->GetName() != TEXT("Beard"))
 		{
 			continue;
 		}
-		if (bHead && Grooms[Who.Hair] && Bindings[Who.Hair] && Hair->GroomAsset != Grooms[Who.Hair])
+		if (bHead && Kit.Grooms[Who.Hair] && Kit.Bindings[Who.Hair] && Hair->GroomAsset != Kit.Grooms[Who.Hair])
 		{
 			Hair->EmptyOverrideMaterials();
-			Hair->SetGroomAsset(Grooms[Who.Hair], Bindings[Who.Hair]);
+			Hair->SetGroomAsset(Kit.Grooms[Who.Hair], Kit.Bindings[Who.Hair]);
 			Hair->SetForcedLOD(bCloseUp ? 0 : -1); // in the street her hair thins with distance
 		}
 		const TArray<FName> Slots = Hair->GetMaterialSlotNames();
@@ -366,9 +474,9 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			// Her strand material goes on strands only: the flat strips and the far-off shell have their own.
 			const FString Slot = Slots.IsValidIndex(I) ? Slots[I].ToString() : FString();
 			const bool bStrands = !Slot.Contains(TEXT("Cards")) && !Slot.Contains(TEXT("Helmet"));
-			if (bHead && bStrands && HairLook && !Cast<UMaterialInstanceDynamic>(Hair->GetMaterial(I)))
+			if (bHead && bStrands && Kit.HairLook && !Cast<UMaterialInstanceDynamic>(Hair->GetMaterial(I)))
 			{
-				Hair->SetMaterial(I, HairLook);
+				Hair->SetMaterial(I, Kit.HairLook);
 			}
 			if (UMaterialInstanceDynamic* Strands = Own(Hair, I))
 			{
@@ -379,7 +487,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 	}
 
-	Wear(Person, TEXT("Top"), Clothes[Who.Top], ClothTones[Who.TopColour]);
-	Wear(Person, TEXT("Bottom"), Clothes[Dice::Tops + Who.Bottom], ClothTones[BottomTones[Who.BottomColour]]);
-	Wear(Person, TEXT("Boots"), Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour]);
+	Wear(Person, TEXT("Top"), Kit.Clothes[Who.Top], ClothTones[Who.TopColour]);
+	Wear(Person, TEXT("Bottom"), Kit.Clothes[Dice::Tops + Who.Bottom], ClothTones[BottomTones[Who.BottomColour]]);
+	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour]);
 }

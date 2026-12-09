@@ -5,14 +5,19 @@
 Clothes (sew.py, dress.py) on her skeleton with a colourable cloth material, hairstyles bound to her head, a dirt layer for
 the skin, and her skeleton told that the mannequin's animations are hers too. Run again after `unreal.ps1 -Hero`.
 """
+import os
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-SRC = ROOT / "unreal/Source_models/dice"
-DEST = "/Game/Dice"
-HERO = "/Game/Characters/Hero/MetaHumans/MHC_HeroFemale"
+MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man; his clothes, hair and beards in /Game/Dice/Male, her shared dirt and eyes stay
+P = "his" if MALE else "her"
+SRC = ROOT / ("unreal/Source_models/dice_male" if MALE else "unreal/Source_models/dice")
+DICE = "/Game/Dice"
+DEST = DICE + "/Male" if MALE else DICE
+NAME = "HeroMale" if MALE else "HeroFemale"
+HERO = "/Game/Characters/Hero/MetaHumans/MHC_" + NAME
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -20,10 +25,15 @@ mel = unreal.MaterialEditingLibrary
 # The order is the game's (Dice.cpp): the hairstyles it rolls.
 HAIR = ["Hair_M_SideSweptFringe", "Hair_L_Straight", "Hair_L_StraightBangs", "Hair_M_BobStraight", "Hair_M_Layered",
         "Hair_M_BobCurly", "Hair_S_Pixie", "Hair_S_LowPonytail", "Hair_S_UpdoBuns", "Hair_S_Cornrows"]
+if MALE:  # the first is the one he was built with
+    HAIR = ["Hair_S_SlickBack", "Hair_S_Casual", "Hair_S_BuzzCut", "Hair_S_CurlyFade", "Hair_S_AfroFade", "Hair_S_Messy",
+            "Hair_S_RecedeMessy", "Hair_S_CoilBuzzCut", "Hair_S_360Waves", "Hair_M_SideSweptFringe"]
+BEARDS = ["Beards/Beard_S_Stubble", "Beards/Goatee_S_ChinStrap", "Beards/Beard_S_Full", "Beards/Beard_S_Uneven",
+          "Mustaches/Mustache_S_Full", "Beards/Goatee_S_SoulpatchStrip"] if MALE else []  # Dice.cpp: 0 is no beard
 CLOTHES = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "boots"]
 
-body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_HeroFemale_BodyMesh")
-face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_HeroFemale_FaceMesh")
+body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME)
+face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)
 skeleton = body_mesh.get_editor_property("skeleton")
 
 
@@ -49,7 +59,7 @@ def node(mat, cls, x, y, **props):
 # ---- the cloth: one colour, the garment's own baked folds and seams (dress.py's cleaned copies) ------------------------------------------
 def picture(name):
     task = unreal.AssetImportTask()
-    task.filename = str(SRC / ("her_%s.png" % name))
+    task.filename = str(SRC / ("%s_%s.png" % (P, name)))
     task.destination_path = DEST + "/Clothes"
     task.destination_name = "T_" + name
     task.automated = True
@@ -142,54 +152,67 @@ for style in HAIR:
     assets.save_loaded_asset(binding)
     unreal.log("HERO hair %s (from %s)" % (style, made_on.get_name() if made_on else None))
 
-# ---- dirt: a see-through layer over the skin, in patches that stay on the skin as she moves --------------------
-dirt = fresh("M_Dirt", DEST, unreal.Material, unreal.MaterialFactoryNew())
-dirt.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-dirt.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
-dirt.set_editor_property("used_with_skeletal_mesh", True)
-dirt.set_editor_property("used_with_morph_targets", True)
-where = node(dirt, unreal.MaterialExpressionPreSkinnedPosition, -900, 200)
-patches = node(dirt, unreal.MaterialExpressionNoise, -650, 200, scale=0.16, levels=5, output_min=0.0, output_max=1.0,
-               noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
-mel.connect_material_expressions(where, "", patches, "Position")
-grain = node(dirt, unreal.MaterialExpressionNoise, -650, 330, scale=1.1, levels=4, output_min=0.0, output_max=1.0,
-             noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
-mel.connect_material_expressions(where, "", grain, "Position")
-amount = node(dirt, unreal.MaterialExpressionScalarParameter, -650, 450, parameter_name="Dirt", default_value=0.5)
-# soft smudges, broken up by a fine grain; more dirt makes them wider and stronger
-code = node(dirt, unreal.MaterialExpressionCustom, -300, 300, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
-            code="return smoothstep(0.48 - 0.16 * Dirt, 1.05 - 0.10 * Dirt, Noise) * saturate(0.4 + 1.2 * Grain)"
-                 " * saturate(Dirt * 1.2) * 0.55;")
-a, b, c = unreal.CustomInput(), unreal.CustomInput(), unreal.CustomInput()
-c.set_editor_property("input_name", "Grain")
-a.set_editor_property("input_name", "Noise")
-b.set_editor_property("input_name", "Dirt")
-code.set_editor_property("inputs", [a, b, c])
-mel.connect_material_expressions(patches, "", code, "Noise")
-mel.connect_material_expressions(grain, "", code, "Grain")
-mel.connect_material_expressions(amount, "", code, "Dirt")
-mud = node(dirt, unreal.MaterialExpressionConstant3Vector, -300, 0, constant=unreal.LinearColor(0.022, 0.017, 0.012, 1))
-mel.connect_material_property(mud, "", unreal.MaterialProperty.MP_BASE_COLOR)
-matt = node(dirt, unreal.MaterialExpressionConstant, -300, 120, r=0.9)
-mel.connect_material_property(matt, "", unreal.MaterialProperty.MP_ROUGHNESS)
-mel.connect_material_property(code, "", unreal.MaterialProperty.MP_OPACITY)
-mel.recompile_material(dirt)
-assets.save_loaded_asset(dirt)
+# ---- the beards, bound to his head (S117) ---------------------------------------------------------------------
+for entry in BEARDS:
+    folder, style = entry.split("/")
+    groom = assets.load_asset("%s/GroomAssets/%s/%s/%s" % (shipped, folder, style, style))
+    made_on = assets.load_asset("%s/Bindings/%s/%s_Binding" % (shipped, folder, style)).get_editor_property("target_skeletal_mesh")
+    path = "%s/Beard/%s_Binding" % (DEST, style)
+    binding = assets.load_asset(path) if assets.does_asset_exist(path) else         unreal.GroomLibrary.create_new_groom_binding_asset_with_path(path, groom, face_mesh, 100, made_on, 0)
+    if binding is None:
+        raise RuntimeError("%s: no binding" % style)
+    assets.save_loaded_asset(binding)
+    unreal.log("HERO beard %s" % style)
 
-# ---- eye colours: her own iris picture in other colours (dress.py), swapped in by the game ---------------------
-for side in ("L", "R"):
-    for colour in range(1, 5):
-        task = unreal.AssetImportTask()
-        task.filename = str(SRC / ("her_iris_%s_%d.png" % (side, colour)))
-        task.destination_path = DEST + "/Eyes"
-        task.destination_name = "T_Iris%s_%d" % (side, colour)
-        task.automated = True
-        task.replace_existing = True
-        tools.import_asset_tasks([task])
-        assets.save_loaded_asset(assets.load_asset("%s/Eyes/T_Iris%s_%d" % (DEST, side, colour)))
-for side in ("L", "R"):  # an earlier try's material copies
-    if assets.does_asset_exist("%s/Eyes/MI_DiceEye%s" % (DEST, side)):
-        assets.delete_asset("%s/Eyes/MI_DiceEye%s" % (DEST, side))
+if not MALE:  # shared by both: his dirt and eyes are hers
+    # ---- dirt: a see-through layer over the skin, in patches that stay on the skin as she moves --------------------
+    dirt = fresh("M_Dirt", DEST, unreal.Material, unreal.MaterialFactoryNew())
+    dirt.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    dirt.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    dirt.set_editor_property("used_with_skeletal_mesh", True)
+    dirt.set_editor_property("used_with_morph_targets", True)
+    where = node(dirt, unreal.MaterialExpressionPreSkinnedPosition, -900, 200)
+    patches = node(dirt, unreal.MaterialExpressionNoise, -650, 200, scale=0.16, levels=5, output_min=0.0, output_max=1.0,
+                   noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
+    mel.connect_material_expressions(where, "", patches, "Position")
+    grain = node(dirt, unreal.MaterialExpressionNoise, -650, 330, scale=1.1, levels=4, output_min=0.0, output_max=1.0,
+                 noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
+    mel.connect_material_expressions(where, "", grain, "Position")
+    amount = node(dirt, unreal.MaterialExpressionScalarParameter, -650, 450, parameter_name="Dirt", default_value=0.5)
+    # soft smudges, broken up by a fine grain; more dirt makes them wider and stronger
+    code = node(dirt, unreal.MaterialExpressionCustom, -300, 300, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                code="return smoothstep(0.48 - 0.16 * Dirt, 1.05 - 0.10 * Dirt, Noise) * saturate(0.4 + 1.2 * Grain)"
+                     " * saturate(Dirt * 1.2) * 0.55;")
+    a, b, c = unreal.CustomInput(), unreal.CustomInput(), unreal.CustomInput()
+    c.set_editor_property("input_name", "Grain")
+    a.set_editor_property("input_name", "Noise")
+    b.set_editor_property("input_name", "Dirt")
+    code.set_editor_property("inputs", [a, b, c])
+    mel.connect_material_expressions(patches, "", code, "Noise")
+    mel.connect_material_expressions(grain, "", code, "Grain")
+    mel.connect_material_expressions(amount, "", code, "Dirt")
+    mud = node(dirt, unreal.MaterialExpressionConstant3Vector, -300, 0, constant=unreal.LinearColor(0.022, 0.017, 0.012, 1))
+    mel.connect_material_property(mud, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    matt = node(dirt, unreal.MaterialExpressionConstant, -300, 120, r=0.9)
+    mel.connect_material_property(matt, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(code, "", unreal.MaterialProperty.MP_OPACITY)
+    mel.recompile_material(dirt)
+    assets.save_loaded_asset(dirt)
+
+    # ---- eye colours: her own iris picture in other colours (dress.py), swapped in by the game ---------------------
+    for side in ("L", "R"):
+        for colour in range(1, 5):
+            task = unreal.AssetImportTask()
+            task.filename = str(SRC / ("her_iris_%s_%d.png" % (side, colour)))
+            task.destination_path = DEST + "/Eyes"
+            task.destination_name = "T_Iris%s_%d" % (side, colour)
+            task.automated = True
+            task.replace_existing = True
+            tools.import_asset_tasks([task])
+            assets.save_loaded_asset(assets.load_asset("%s/Eyes/T_Iris%s_%d" % (DEST, side, colour)))
+    for side in ("L", "R"):  # an earlier try's material copies
+        if assets.does_asset_exist("%s/Eyes/MI_DiceEye%s" % (DEST, side)):
+            assets.delete_asset("%s/Eyes/MI_DiceEye%s" % (DEST, side))
 
 # ---- the mannequin's animations are hers too -----------------------------------------------------------------
 manny = assets.load_asset("/Game/Characters/Mannequins/Meshes/SK_Mannequin")

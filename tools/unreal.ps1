@@ -8,14 +8,14 @@
 #   tools\unreal.ps1 -Package  the standalone game into %LOCALAPPDATA%\Programs\MakeAlive, checked, and the
 #                              Desktop shortcut "Make Alive". The old one is replaced only if everything passes
 #   tools\unreal.ps1 -Dice     the new-game screen's content (S104): clothes sewn on the MetaHuman woman, hairstyles,
-#                              dirt. After -Hero, in the editor kept open; about 15 min the first time
+#                              dirt; the man's too (S117; -DiceWho male|female for one). After -Hero, in the editor kept open; about 15 min the first time
 # Unreal is $env:UNREAL (the engine's folder) or the Epic Games default for 5.8.
 #   tools\unreal.ps1 -Hero     the hero woman (S099) built from tools\unreal\characters\hero_female.json, no window. Needs the Epic sign-in below
 #              -HeroRender  with -HeroScript pool_sheet.py: the pictures of S100's generated people (needs the editor's ticks)
 #              -HeroScript <file>  runs another script of tools\unreal\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
 #   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
 #   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
-param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice)
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
@@ -208,20 +208,28 @@ if ($Package) {
     "Packaged: $home_ and the Desktop shortcut"
 }
 if ($Dice) {
+    # Her, then him (S117: DICE_WHO=male; his files are *_male / /Game/Dice/Male). `-DiceWho female` or `male` does one.
     $live = Join-Path $PSScriptRoot 'unreal\live.py'
     $scripts = Join-Path $PSScriptRoot 'unreal\characters\dice'
-    & python $live run (Join-Path $scripts 'export_hero.py')
-    if ($LASTEXITCODE) { throw 'Her export failed (is she built: -Hero?)' }
-    & python (Join-Path $scripts 'sew.py')
-    if ($LASTEXITCODE) { throw 'Sewing her clothes failed' }
     $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
-    $ErrorActionPreference = 'Continue'
-    $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $scripts 'dress.py') -- (Join-Path $root 'models\dice') (Join-Path $root 'unreal\Source_models\dice') 2>&1
-    $ErrorActionPreference = 'Stop'
-    if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw 'Weighting her clothes failed' }
-    $out | Select-String '^DRESS '
-    & python $live run (Join-Path $scripts 'setup.py')
-    if ($LASTEXITCODE) { throw 'Putting the content into the game failed' }
+    foreach ($who in @('female', 'male')) {
+        if ($DiceWho -ne 'both' -and $DiceWho -ne $who) { continue }
+        $env:DICE_WHO = $who
+        $made = if ($who -eq 'male') { 'models\dice_male' } else { 'models\dice' }
+        $src = if ($who -eq 'male') { 'unreal\Source_models\dice_male' } else { 'unreal\Source_models\dice' }
+        & python $live run (Join-Path $scripts 'export_hero.py') "DICE_WHO=$who"
+        if ($LASTEXITCODE) { throw "Export failed for $who (is the character built: -Hero?)" }
+        & python (Join-Path $scripts 'sew.py')
+        if ($LASTEXITCODE) { throw "Sewing the $who's clothes failed" }
+        $ErrorActionPreference = 'Continue'
+        $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $scripts 'dress.py') -- (Join-Path $root $made) (Join-Path $root $src) 2>&1
+        $ErrorActionPreference = 'Stop'
+        if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw "Weighting the $who's clothes failed" }
+        $out | Select-String '^DRESS '
+        & python $live run (Join-Path $scripts 'setup.py') "DICE_WHO=$who"
+        if ($LASTEXITCODE) { throw "Putting the $who content into the game failed" }
+    }
+    Remove-Item Env:DICE_WHO -ErrorAction SilentlyContinue
 }
 if ($HeroSignIn) {
     $script = (Join-Path $PSScriptRoot 'unreal\characters\signin.py') -replace '\\', '/'

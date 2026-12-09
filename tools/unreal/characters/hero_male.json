@@ -1,0 +1,96 @@
+{
+  "_about": "The hero man (S117), read by build_hero.py: the woman's workflow on a male body. References: library/reference/ref_body_male_proportions_2.jpeg (lean adult man, about 1.80 m, long-limbed, narrow hips) and ref_face_male.jpg (angular face, strong brow, swept hair). Built beside the woman, never over her.",
+  "name": "HeroMale",
+  "package": "/Game/Characters/Hero",
+  "face": {
+    "_about": "Shipped male presets blended by weight (Victor: lean, angular).",
+    "presets": {
+      "Victor": 0.7,
+      "Trey": 0.3
+    },
+    "head_scale": 1.0
+  },
+  "body": {
+    "_about": "Parametric body constraints, centimetres (Fat, Masculine/Feminine and Muscularity are unit-less). Names are the editor's.",
+    "constraints": {
+      "Height": 180.0,
+      "Chest": 100.0,
+      "Waist": 82.0,
+      "Hip": 97.0,
+      "Thigh": 56.0,
+      "Neck": 38.5,
+      "Fat": -0.4,
+      "Masculine/Feminine": -1.1,
+      "Muscularity": 0.1
+    }
+  },
+  "skin": {
+    "u": 0.3,
+    "v": 0.8,
+    "roughness": 1.0,
+    "face_texture_index": 0,
+    "body_texture_index": 2,
+    "freckles": {
+      "density": 0.0,
+      "strength": 0.0,
+      "saturation": 0.0,
+      "tone_shift": 0.0
+    },
+    "accents": {
+      "cheeks": [
+        0.03,
+        0.11,
+        0.36
+      ],
+      "lips": [
+        0.0,
+        0.24,
+        0.4
+      ],
+      "under_eye": [
+        -0.05,
+        0.11,
+        0.3
+      ]
+    }
+  },
+  "eyes": {
+    "iris_pattern": "IRIS002",
+    "primary_color_u": 0.25,
+    "primary_color_v": 0.35,
+    "limbal_ring_size": 0.5,
+    "sclera_vascularity_intensity": 0.1
+  },
+  "head_model": {
+    "eyelashes_type": "LONG_SLIGHT_CURL",
+    "eyelashes_melanin": 0.9,
+    "eyelashes_enable_grooms": true
+  },
+  "makeup": {
+    "_about": "none",
+    "lips_opacity": 0.0
+  },
+  "groom": {
+    "hair": "WI_Hair_S_SlickBack",
+    "eyebrows": "WI_Eyebrows_M_Dense",
+    "peachfuzz": "WI_Peachfuzz_M_Thin",
+    "hair_params": {
+      "Melanin": 0.9,
+      "Redness": 0.0,
+      "Whiteness": 0.0,
+      "Roughness": 0.65,
+      "Lightness": 0.0
+    },
+    "eyebrow_params": {
+      "Melanin": 0.92,
+      "Redness": 0.0
+    }
+  },
+  "build": {
+    "pipeline": "OPTIMIZED",
+    "quality": "HIGH",
+    "path": "/Game/Characters/Hero/MetaHumans",
+    "common": "/Game/Characters/Hero/MetaHumans/Common"
+  },
+  "sex": "male"
+}

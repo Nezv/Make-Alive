@@ -24,7 +24,10 @@ WARM_S = float(os.environ.get("PREVIEW_WARM_S", "150"))  # the hair builds in wa
 EYE, LOOK, FOV, SIZE = (0, 374, 110), (0, 0, 107), 15.7, (2208, 3405)
 # key from the front right and above, a soft fill from the left, a rim from behind: the references' studio light
 LIGHT = {"KEY": (9.0, unreal.Rotator(0, -30, -110)), "FILL": (4.0, unreal.Rotator(0, -10, -50)), "RIM": (4.5, unreal.Rotator(0, -25, 60))}
-BP = "/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/BP_MHC_HeroFemale"
+WHO = os.environ.get("PREVIEW_WHO", "female")  # "male": the man (S117), the whole body from further off (ref_body_male_proportions_2)
+if WHO == "male":
+    EYE, LOOK = (0, 480, 92), (0, 0, 92)
+BP = "/Game/Characters/Hero/MetaHumans/MHC_Hero%s/BP_MHC_Hero%s" % (WHO.capitalize(), WHO.capitalize())
 BUILT = bool(os.environ.get("PREVIEW_BUILT"))
 KEPT = globals().get("LIVE")  # the editor kept open (tools/unreal/live_editor.py); None: this run closes the editor itself
 
@@ -73,7 +76,7 @@ class Stage:
                     c.set_forced_lod(1)  # 1 = LOD0
             else:
                 sub = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
-                ch = unreal.load_asset("/Game/Characters/Hero/MHC_HeroFemale")
+                ch = unreal.load_asset("/Game/Characters/Hero/MHC_Hero" + WHO.capitalize())
                 assert sub.try_add_object_to_edit(ch)
                 sub.assemble_for_preview(character=ch)
                 actor = sub.spawn_meta_human_actor(character=ch)
@@ -128,7 +131,7 @@ class Shoot:
             unreal.SystemLibrary.quit_editor()
 
 
-kept = KEPT.state.get("hero_stage") if KEPT else None  # the stage's plain data, so this file as edited works on it
+kept = KEPT.state.get("hero_stage_" + WHO) if KEPT else None  # the stage's plain data, so this file as edited works on it
 stage = None
 if kept:
     stage = Stage.__new__(Stage)
@@ -136,5 +139,5 @@ if kept:
 if stage is None or not stage.alive():
     stage = Stage()
     if KEPT:
-        KEPT.state["hero_stage"] = stage.__dict__
+        KEPT.state["hero_stage_" + WHO] = stage.__dict__
 SHOOT = Shoot(stage, KEPT.defer() if KEPT else None)

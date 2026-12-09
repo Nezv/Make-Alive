@@ -125,12 +125,12 @@ bool UGroupPlay::Begin(const TArray<FRolledSurvivor>& Three)
 /** Her height is her body's size: the capsule stays the same for all three. */
 void UGroupPlay::Size(ACharacter* Carrier, const FRolledSurvivor& Who)
 {
-	Carrier->GetMesh()->SetRelativeScale3D(FVector(Who.Height / UDiceWardrobe::BuiltHeight));
+	Carrier->GetMesh()->SetRelativeScale3D(FVector(Who.Height / UDiceWardrobe::BuiltHeightOf(Who)));
 }
 
 AActor* UGroupPlay::Make(const FRolledSurvivor& Who, ACharacter* Carrier)
 {
-	AActor* Person = Wardrobe->Spawn(*GetWorld(), Carrier->GetMesh()->GetComponentTransform());
+	AActor* Person = Wardrobe->Spawn(*GetWorld(), Carrier->GetMesh()->GetComponentTransform(), Who.bMale);
 	if (Person)
 	{
 		Wardrobe->Dress(Person, Who, false);

@@ -383,6 +383,13 @@ What comes after the port.
 - [ ] 3.3.18.1 · A way chosen and tried on her: one hair mesh that follows a length value, moves, is not blocky and not too detailed; shown at three lengths beside a strand groom of S104
 - [ ] 3.3.18.2 · What a new variant takes to make, and its cost in the game against the strand grooms
 
+### [x] 3.3.19 · The male character, and men in the New Game roll
+> id: S117 | needs: S099, S104 | size: M | tags: #survivors #ue5 #wave1
+- [x] 3.3.19.1 · The man built beside the woman by the same script: `hero_male.json` (Victor and Trey, lean 1.80 m, `ref_body_male_proportions_2`, `ref_face_male`) into `MHC_HeroMale`; she is not touched
+- [x] 3.3.19.2 · His clothes sewn on him, male hairstyles and beards bound to his head, in `/Game/Dice/Male` (`unreal.ps1 -Dice -DiceWho male`)
+- [x] 3.3.19.3 · The roll draws women and men (height 1.68 to 1.92 m, beards, no skirts), on the New Game screen and in the street
+- [x] 3.3.19.4 · Pictures: the man beside the reference, a men's sheet, a rolled New Game screen
+
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 
 ### [ ] 3.4.1 · Zombie variants, skeleton, wounds, clothing

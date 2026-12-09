@@ -3,16 +3,19 @@ and her iris pictures, so the other eye colours can be made from them.
 
     python tools/unreal/live.py run tools/unreal/characters/dice/export_hero.py
 """
+import os
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "unreal/Source_models/dice"
+MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man; his files go beside hers
+OUT = ROOT / ("unreal/Source_models/dice_male" if MALE else "unreal/Source_models/dice")
 OUT.mkdir(parents=True, exist_ok=True)
-HERO = "/Game/Characters/Hero/MetaHumans/MHC_HeroFemale"
+NAME = "HeroMale" if MALE else "HeroFemale"
+HERO = "/Game/Characters/Hero/MetaHumans/MHC_" + NAME
 
-for part, path in (("body", HERO + "/Body/SKM_MHC_HeroFemale_BodyMesh"), ("face", HERO + "/Face/SKM_MHC_HeroFemale_FaceMesh")):
+for part, path in (("body", HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME), ("face", HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)):
     task = unreal.AssetExportTask()
     task.object = unreal.EditorAssetLibrary.load_asset(path)
     task.filename = str(OUT / ("%s.fbx" % part))
@@ -30,7 +33,7 @@ for part, path in (("body", HERO + "/Body/SKM_MHC_HeroFemale_BodyMesh"), ("face"
     unreal.log("HERO %s exported" % part)
 
 # her irises as built: dress.py makes the other eye colours from them
-for side in ("L", "R"):
+for side in (() if MALE else ("L", "R")):  # his irises are hers: the same pattern and colour
     task = unreal.AssetExportTask()
     task.object = unreal.EditorAssetLibrary.load_asset("%s/Face/Baked/T_EyeIris%s_BC" % (HERO, side))
     task.filename = str(OUT / ("iris_%s.png" % side))

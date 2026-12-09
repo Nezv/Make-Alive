@@ -305,6 +305,21 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		}
 		Add(TEXT("clothes0"), Three([](FRolledSurvivor& W, int32 I) { W.Top = I; W.TopColour = 5 - I * 2; W.BottomColour = I; }), false);
 		Add(TEXT("clothes1"), Three([](FRolledSurvivor& W, int32 I) { W.Top = (3 + I) % Dice::Tops; W.TopColour = I * 3; W.Bottom = I == 2; W.BootColour = I; }), false);
+		if (Dice::HasMen()) // S117: the men's own parts
+		{
+			auto Men = [&Three](TFunction<void(FRolledSurvivor&, int32)> Change)
+			{
+				return Three([Change](FRolledSurvivor& W, int32 I) { W.bMale = true; W.Height = 180.f; Change(W, I); });
+			};
+			Add(TEXT("men_height"), Men([](FRolledSurvivor& W, int32 I) { W.Height = FMath::Lerp(Dice::ShortestMan, Dice::TallestMan, I / 2.f); }), false);
+			Add(TEXT("men_beard0"), Men([](FRolledSurvivor& W, int32 I) { W.Beard = 1 + I; W.HairColour = 2; }), true);
+			Add(TEXT("men_beard1"), Men([](FRolledSurvivor& W, int32 I) { W.Beard = 4 + I; W.HairColour = 1; }), true);
+			for (int32 First = 0; First < Dice::Hairs; First += 3)
+			{
+				Add(FString::Printf(TEXT("men_hair%d"), First / 3), Men([First](FRolledSurvivor& W, int32 I) { W.Hair = (First + I) % Dice::Hairs; W.HairColour = 2; }), true);
+			}
+			Add(TEXT("men_clothes"), Men([](FRolledSurvivor& W, int32 I) { W.Top = I * 2; W.TopColour = 1 + I * 3; W.BottomColour = I; W.BootColour = I; }), false);
+		}
 		for (int32 With = 1; With <= 4; ++With)
 		{
 			Add(FString::Printf(TEXT("rolled%d"), With), Dice::RollGroup(With), false);

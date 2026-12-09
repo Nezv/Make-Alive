@@ -13,9 +13,11 @@ class UMaterialInterface;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
-/** One rolled survivor: how she looks (S104: what can change while the game runs) and what she can do (S030). */
+/** One rolled survivor: how they look (S104: what can change while the game runs) and what they can do (S030). Women and men (S117). */
 struct FRolledSurvivor
 {
+	bool bMale = false;
+	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/unreal/characters/dice/setup.py
 	float Height = 170.f; // cm
 	int32 Skin = 1;
 	float Dirt = 0.f;     // 0 to 1
@@ -30,11 +32,32 @@ struct FRolledSurvivor
 namespace Dice
 {
 	constexpr int32 Skins = 6, EyeColours = 5, Hairs = 10, HairColours = 8, Tops = 5, Bottoms = 2, ClothColours = 10, BootColours = 3;
+	constexpr int32 Beards = 7; // none and six
 	constexpr float Shortest = 158.f, Tallest = 182.f;
+	constexpr float ShortestMan = 168.f, TallestMan = 192.f;
+
+	/** True when the man's model and his dice content are in this build (-Hero with hero_male.json, then -Dice): the roll draws men only then. */
+	bool HasMen();
 
 	/** The same seed rolls the same three (S030). */
 	TArray<FRolledSurvivor> RollGroup(int32 Seed);
 }
+
+/** What one sex is made of: the built person, the hairstyles and beards bound to the head, the clothes sewn on the body (S104, S117). */
+USTRUCT()
+struct FDiceKit
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<UClass> Who;
+	UPROPERTY() TObjectPtr<USkeletalMesh> Shape;
+	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> Grooms;
+	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> Bindings;
+	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> BeardGrooms;
+	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> BeardBindings;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
+	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
+};
 
 /** Her and everything a roll puts on her: the new-game screen's three and the street's use the same (S104, S031). */
 UCLASS()
@@ -44,16 +67,18 @@ class UDiceWardrobe : public UObject
 
 public:
 	static constexpr float BuiltHeight = 169.8f; // cm, as MetaHuman built her
+	static constexpr float BuiltHeightMan = 178.9f; // and him
+	static float BuiltHeightOf(const FRolledSurvivor& Who) { return Who.bMale ? BuiltHeightMan : BuiltHeight; }
 
 	/** False when her model or the dice content is not in this build (unreal.ps1 -Hero, -Dice). */
 	bool Load();
-	/** The built woman, not yet dressed. */
-	AActor* Spawn(UWorld& World, const FTransform& At) const;
+	/** The built woman or man, not yet dressed. */
+	AActor* Spawn(UWorld& World, const FTransform& At, bool bMale = false) const;
 	/** Everything the roll says but the height, which is the scale of whatever carries her. */
 	void Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const;
 	/** Her body's mesh: what a walking pawn animates, with the dressed woman following it. */
-	USkeletalMesh* BodyMesh() const { return Shape; }
-	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { return Clothes.IsValidIndex(Who.Top) ? Clothes[Who.Top] : nullptr; }
+	USkeletalMesh* BodyMesh() const { return Kits[0].Shape; }
+	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { const FDiceKit& K = Kit(Who.bMale); return K.Clothes.IsValidIndex(Who.Top) ? K.Clothes[Who.Top] : nullptr; }
 	static FLinearColor TopColour(const FRolledSurvivor& Who);
 	static USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name);
 	/** "Ginger hair, olive hoodie": how to tell them apart, as they have no names (SPECS 2.10). */
@@ -61,14 +86,11 @@ public:
 
 private:
 	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour) const;
+	bool LoadKit(bool bMale);
+	const FDiceKit& Kit(bool bMale) const { return Kits[bMale && Kits.Num() > 1 && Kits[1].Who ? 1 : 0]; }
 
-	UPROPERTY() TObjectPtr<UClass> Her;
-	UPROPERTY() TObjectPtr<USkeletalMesh> Shape;
-	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> Grooms;
-	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> Bindings;
-	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
+	UPROPERTY() TArray<FDiceKit> Kits; // her, then him when he is in this build
 	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
-	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
 	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
 };
 
@@ -86,12 +108,16 @@ public:
 	AActor* Camera() const;
 	/** Close in on one of them (-1: all three again), for the pictures of faces. */
 	void Look(int32 Who);
+	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
+	AActor* Place(int32 Slot, bool bMale);
 
 private:
 	void Light(const FRotator& From, float Lux, const FLinearColor& Colour, bool bShadows = true, int32 Priority = 0);
 
 	UPROPERTY() TObjectPtr<UDiceWardrobe> Wardrobe;
 	UPROPERTY() TArray<TObjectPtr<AActor>> People;
+	TArray<bool> Men;
+	TArray<FRolledSurvivor> Shown;
 	UPROPERTY() TObjectPtr<ACameraActor> View;
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
 };

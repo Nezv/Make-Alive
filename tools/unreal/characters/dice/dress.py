@@ -23,6 +23,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 dice, out = sys.argv[sys.argv.index("--") + 1:][:2]
+MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man (his.blend), the same work
+P = "his" if MALE else "her"
 os.makedirs(out, exist_ok=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "garments"))
 import arrange  # noqa: E402
@@ -182,7 +184,7 @@ def folds(name, source):
         bad = np.maximum(bad, (np.roll(bad, 1, 0) + np.roll(bad, -1, 0) + np.roll(bad, 1, 1) + np.roll(bad, -1, 1)) / 4)
     pixels[..., :3] += (np.array((0.5, 0.5, 1.0), np.float32) - pixels[..., :3]) * bad[..., None].astype(np.float32)
     image.pixels.foreach_set(pixels.ravel())
-    image.filepath_raw, image.file_format = f"{out}/her_{name}_normal.png", "PNG"
+    image.filepath_raw, image.file_format = f"{out}/{P}_{name}_normal.png", "PNG"
     image.save()
     bpy.data.images.remove(image)
 
@@ -292,17 +294,18 @@ def boots(skin):
 
 
 # The solver's pose of her: where every point of the skin went, and so how far round each was swung.
-measured = body.Body.load(f"{dice}/her.blend")
+measured = body.Body.load(f"{dice}/{P}.blend")
 fit = arrange.Fit(measured)
 rest, swung, joint, angle = measured.v.copy(), fit.v.copy(), fit.joint, math.radians(fit.arm_deg)
 
-bpy.ops.wm.open_mainfile(filepath=f"{dice}/her_rig.blend")
+bpy.ops.wm.open_mainfile(filepath=f"{dice}/{P}_rig.blend")
 rig = bpy.data.objects["root"]
-skin = bpy.data.objects["her_skin"]
+skin = bpy.data.objects[P + "_skin"]
+K = max(v.co.z for v in skin.data.vertices) / 1.698  # the heights below were found on her, 1.70 m tall
 count = len(skin.data.vertices)  # her.blend is the body's points, then the face's
 apart = max((v.co - Vector(rest[v.index])).length for v in skin.data.vertices)
 if apart > 0.001:
-    raise RuntimeError(f"her.blend and her_rig.blend are not the same body ({apart:.3f} m apart)")
+    raise RuntimeError(f"{P}.blend and {P}_rig.blend are not the same body ({apart:.3f} m apart)")
 
 posed = skin.copy()
 posed.data = skin.data.copy()
@@ -340,8 +343,8 @@ for name in ("l", "r"):
     top = rig.data.bones[f"upperarm_{name}"].head_local
     shoulders.append(top + (rig.data.bones[f"lowerarm_{name}"].head_local - top).normalized() * 0.075)
 made = []
-for path in sorted(glob.glob(f"{dice}/finished/her/her_*_game.glb")):
-    name = os.path.basename(path)[len("her_"):-len("_game.glb")]
+for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
+    name = os.path.basename(path)[len(P + "_"):-len("_game.glb")]
     if name == "boots":
         continue
     before = set(bpy.data.objects)
@@ -375,7 +378,7 @@ for path in sorted(glob.glob(f"{dice}/finished/her/her_*_game.glb")):
     if cloth.data.has_custom_normals:  # they point as the raised arms did
         only([cloth])
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    folds(name, f"{dice}/finished/her/her_{name}_normal.png")
+    folds(name, f"{dice}/finished/{P}/{P}_{name}_normal.png")
     made.append(cloth)
 
 boot = boots(skin)
@@ -384,7 +387,7 @@ for cloth in made:
     if cloth.name not in BOTTOMS:
         share = [max(min(1.0, max(0.0, (0.125 - (v.co - c).length) / 0.045)) for c in shoulders) for v in cloth.data.vertices]
         relax(cloth.data, share, 60, skin_tree, 0.008)
-        belly = [0.8 if 0.9 < v.co.z < 1.14 and abs(v.co.x) < 0.2 else 0.0 for v in cloth.data.vertices]
+        belly = [0.8 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.2 else 0.0 for v in cloth.data.vertices]
         relax(cloth.data, belly, 40, sleek_tree, 0.008)  # not the shoulders: smoothing sinks what sticks out
 if "jeans" in by_name:
     trim(by_name["jeans"], 0.095, drop_above=False)  # they pooled on the floor: end them at the ankle, over the boot
@@ -395,7 +398,7 @@ for cloth in made:
             if name in by_name:
                 over(cloth, by_name[name], skin_tree)
         # the navel still showed through as a hole
-        fill_pits(cloth.data, [1.0 if 0.9 < v.co.z < 1.14 and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],
+        fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],
              60)
 made.append(boot)
 
@@ -404,9 +407,9 @@ for cloth in made:
     # and each point moves as the skin nearest to it does
     carry(skin, cloth)
     if name == "skirt":
-        soften(cloth, [min(1.0, max(0.0, (0.98 - v.co.z) / 0.12)) for v in cloth.data.vertices], 40)
+        soften(cloth, [min(1.0, max(0.0, (0.98 * K - v.co.z) / 0.12)) for v in cloth.data.vertices], 40)
     elif name not in ("jeans", "boots"):
-        soften(cloth, [min(1.0, max(0.0, (1.02 - v.co.z) / 0.12)) for v in cloth.data.vertices], 25)
+        soften(cloth, [min(1.0, max(0.0, (1.02 * K - v.co.z) / 0.12)) for v in cloth.data.vertices], 25)
     only([cloth])
     bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=8)
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
@@ -431,4 +434,5 @@ for cloth in made:
                              bake_anim=False, apply_scale_options="FBX_SCALE_NONE")
     print("DRESS %s %d triangles" % (cloth.name, sum(len(p.vertices) - 2 for p in cloth.data.polygons)))
 
-irises()
+if not MALE:  # his irises are hers
+    irises()

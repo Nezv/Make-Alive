@@ -13,11 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 GARMENTS = ROOT / "tools/unreal/characters/garments"
-OUT = ROOT / "models/dice"
+MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man
+P, SEX = ("his", "male") if MALE else ("her", "female")
+SRC = ROOT / ("unreal/Source_models/dice_male" if MALE else "unreal/Source_models/dice")
+OUT = ROOT / ("models/dice_male" if MALE else "models/dice")
 PATTERNS = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt"]  # the boots: dress.py
 BLENDER = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "tools/blender.ps1")],
                          capture_output=True, text=True, check=True).stdout.strip()
-ENV = dict(os.environ, BLENDER=BLENDER, NOSHOW="1", GARMENT_BODY=str(OUT / "her.blend"))
+ENV = dict(os.environ, BLENDER=BLENDER, NOSHOW="1", GARMENT_BODY=str(OUT / (P + ".blend")))
 
 
 def blender(script, *args):
@@ -29,15 +32,15 @@ def blender(script, *args):
 
 
 def main():
-    (OUT / "garments/her").mkdir(parents=True, exist_ok=True)
-    blender(ROOT / "tools/unreal/characters/dice/her_body.py", ROOT / "unreal/Source_models/dice", OUT)
+    (OUT / "garments" / P).mkdir(parents=True, exist_ok=True)
+    blender(ROOT / "tools/unreal/characters/dice/her_body.py", SRC, OUT)
     for pat in sys.argv[1:] or PATTERNS:
-        if (OUT / f"finished/her/her_{pat}_game.glb").exists():
+        if (OUT / f"finished/{P}/{P}_{pat}_game.glb").exists():
             continue
         start = time.time()
-        subprocess.run([sys.executable, str(GARMENTS / "garment.py"), "female", pat, str(OUT / "garments/her"),
+        subprocess.run([sys.executable, str(GARMENTS / "garment.py"), SEX, pat, str(OUT / "garments" / P),
                         "0.016", "300", "700", "2"], check=True, env=ENV, stdout=subprocess.DEVNULL)
-        blender(GARMENTS / "finish.py", OUT / "garments", "her", "female", pat, OUT / "finished")
+        blender(GARMENTS / "finish.py", OUT / "garments", P, SEX, pat, OUT / "finished")
         print("SEWN %s in %.0f s" % (pat, time.time() - start), flush=True)
 
 
