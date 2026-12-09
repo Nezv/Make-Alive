@@ -133,6 +133,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   meshes on the body's own skeleton, with no cloth physics in the game; they scale with the body; and they can be torn or
   cut anywhere while the game runs: a lost limb takes its sleeve or trouser leg with it, and a zombie can spawn with
   torn, bloody places (S118; 4.6, 4.7).
+- **5.23** Clothes colours (12-09): "Also prefer all neutral tones. Nothing green, blue or red, looks weird. Very dark tones are ok. Green pants look clownish." The wave 2 palettes (S118) are blacks, greys, off-whites and the low-saturation warm neutrals (brown, tan, khaki, oatmeal): no green, blue or red, no navy, olive, denim blue or plaid red. Wave 1's roll is left as shipped (CLAUDE.md, Waves) and goes when wave 2 replaces it.
 
 ## 6 · World and looks
 

@@ -19,41 +19,43 @@ namespace
 		int32 Weight;
 	};
 
+	// Nez (12-09): neutral tones only, nothing green, blue or red; very dark ones are fine. Blacks, greys, off-whites and the
+	// warm neutrals (brown, tan, khaki, oatmeal), kept low in saturation.
 	const FDye Denim[] = {
-		{ TEXT("indigo"), TEXT("22304A"), TEXT("6E7C98"), nullptr, 40 }, { TEXT("stone wash"), TEXT("3E5878"), TEXT("90A2BA"), nullptr, 30 },
-		{ TEXT("light blue"), TEXT("7891AE"), TEXT("B4C2D2"), nullptr, 10 }, { TEXT("black"), TEXT("2B2B2F"), TEXT("56565A"), nullptr, 12 },
-		{ TEXT("grey"), TEXT("5B5F66"), TEXT("8C8C90"), nullptr, 8 } };
+		{ TEXT("black"), TEXT("232326"), TEXT("4C4C50"), nullptr, 38 }, { TEXT("washed black"), TEXT("3A3A3D"), TEXT("6E6E72"), nullptr, 28 },
+		{ TEXT("charcoal"), TEXT("4A4B4F"), TEXT("7A7A7E"), nullptr, 18 }, { TEXT("grey"), TEXT("6A6B6E"), TEXT("9C9C9E"), nullptr, 8 },
+		{ TEXT("stone"), TEXT("8E8A80"), TEXT("B8B4AA"), nullptr, 4 } };
 	const FDye Twill[] = {
-		{ TEXT("khaki"), TEXT("8F8466"), nullptr, nullptr, 28 }, { TEXT("olive"), TEXT("545A3D"), nullptr, nullptr, 22 },
-		{ TEXT("charcoal"), TEXT("38393C"), nullptr, nullptr, 18 }, { TEXT("navy"), TEXT("2C3346"), nullptr, nullptr, 18 },
-		{ TEXT("black"), TEXT("232325"), nullptr, nullptr, 14 } };
+		{ TEXT("khaki"), TEXT("8C8470"), nullptr, nullptr, 26 }, { TEXT("stone"), TEXT("77746C"), nullptr, nullptr, 22 },
+		{ TEXT("charcoal"), TEXT("38393C"), nullptr, nullptr, 20 }, { TEXT("dark brown"), TEXT("3A2F27"), nullptr, nullptr, 16 },
+		{ TEXT("black"), TEXT("232325"), nullptr, nullptr, 16 } };
 	const FDye Canvas[] = {
-		{ TEXT("brown"), TEXT("7E5F3D"), nullptr, nullptr, 28 }, { TEXT("olive"), TEXT("565A3A"), nullptr, nullptr, 22 },
-		{ TEXT("navy"), TEXT("2A3245"), nullptr, nullptr, 18 }, { TEXT("black"), TEXT("222224"), nullptr, nullptr, 14 },
-		{ TEXT("moss grey"), TEXT("696857"), nullptr, nullptr, 18 } };
+		{ TEXT("brown"), TEXT("5E4A38"), nullptr, nullptr, 26 }, { TEXT("sand"), TEXT("85795F"), nullptr, nullptr, 20 },
+		{ TEXT("charcoal"), TEXT("3C3D40"), nullptr, nullptr, 20 }, { TEXT("black"), TEXT("222224"), nullptr, nullptr, 16 },
+		{ TEXT("stone grey"), TEXT("6F6E69"), nullptr, nullptr, 18 } };
 	const FDye Jersey[] = {
-		{ TEXT("heather grey"), TEXT("8E8E8E"), nullptr, nullptr, 20 }, { TEXT("off-white"), TEXT("D6D0C2"), nullptr, nullptr, 18 },
-		{ TEXT("faded black"), TEXT("2E2E31"), nullptr, nullptr, 16 }, { TEXT("navy"), TEXT("2D3447"), nullptr, nullptr, 14 },
-		{ TEXT("olive"), TEXT("5B5C42"), nullptr, nullptr, 10 }, { TEXT("faded maroon"), TEXT("5C3035"), nullptr, nullptr, 8 },
-		{ TEXT("mustard"), TEXT("A07E3C"), nullptr, nullptr, 7 }, { TEXT("brick"), TEXT("7B4B3B"), nullptr, nullptr, 7 } };
+		{ TEXT("heather grey"), TEXT("8E8E8E"), nullptr, nullptr, 22 }, { TEXT("off-white"), TEXT("D6D0C2"), nullptr, nullptr, 20 },
+		{ TEXT("faded black"), TEXT("2E2E31"), nullptr, nullptr, 18 }, { TEXT("charcoal"), TEXT("424346"), nullptr, nullptr, 14 },
+		{ TEXT("oatmeal"), TEXT("B4A88F"), nullptr, nullptr, 12 }, { TEXT("taupe"), TEXT("6F655B"), nullptr, nullptr, 8 },
+		{ TEXT("dark brown"), TEXT("3A2F28"), nullptr, nullptr, 6 } };
 	const FDye Henley[] = {
 		{ TEXT("oatmeal"), TEXT("B4A88F"), nullptr, nullptr, 26 }, { TEXT("grey"), TEXT("7D7D7D"), nullptr, nullptr, 22 },
-		{ TEXT("charcoal"), TEXT("3B3C3F"), nullptr, nullptr, 20 }, { TEXT("olive"), TEXT("5A5B42"), nullptr, nullptr, 16 },
-		{ TEXT("navy"), TEXT("2C3346"), nullptr, nullptr, 16 } };
-	const FDye Flannel[] = { // the ground, then the stripes; the chambray is woven plain
-		{ TEXT("red plaid"), TEXT("7A2524"), TEXT("1D1B1B"), nullptr, 24 }, { TEXT("blue plaid"), TEXT("2F4A60"), TEXT("2E4A3A"), TEXT("1C1C22"), 24 },
-		{ TEXT("grey plaid"), TEXT("8A8A88"), TEXT("3A3A3C"), TEXT("C2BFB6"), 18 }, { TEXT("brown plaid"), TEXT("5C4332"), TEXT("9C8464"), TEXT("2A2420"), 18 },
-		{ TEXT("chambray"), TEXT("7D93AE"), TEXT("7F95B0"), TEXT("7B91AB"), 16 } };
+		{ TEXT("charcoal"), TEXT("3B3C3F"), nullptr, nullptr, 22 }, { TEXT("black"), TEXT("252527"), nullptr, nullptr, 16 },
+		{ TEXT("taupe"), TEXT("70665C"), nullptr, nullptr, 14 } };
+	const FDye Flannel[] = { // the ground, then the stripes; plain grey is woven plain
+		{ TEXT("grey plaid"), TEXT("8A8A88"), TEXT("3A3A3C"), TEXT("C2BFB6"), 24 }, { TEXT("brown plaid"), TEXT("5C4A3C"), TEXT("9C8A70"), TEXT("2A2420"), 22 },
+		{ TEXT("charcoal plaid"), TEXT("3A3A3D"), TEXT("151516"), TEXT("6A6A6C"), 22 }, { TEXT("stone plaid"), TEXT("A39B88"), TEXT("5C5648"), TEXT("2A2824"), 18 },
+		{ TEXT("plain grey"), TEXT("7A7A78"), TEXT("7C7C7A"), TEXT("787876"), 14 } };
 	const FDye Fleece[] = {
-		{ TEXT("heather grey"), TEXT("8A8A8C"), nullptr, nullptr, 22 }, { TEXT("charcoal"), TEXT("3A3B3E"), nullptr, nullptr, 20 },
-		{ TEXT("black"), TEXT("202022"), nullptr, nullptr, 16 }, { TEXT("navy"), TEXT("263046"), nullptr, nullptr, 16 },
-		{ TEXT("forest"), TEXT("2F4234"), nullptr, nullptr, 14 }, { TEXT("oatmeal"), TEXT("B3A894"), nullptr, nullptr, 12 } };
+		{ TEXT("heather grey"), TEXT("8A8A8C"), nullptr, nullptr, 24 }, { TEXT("charcoal"), TEXT("3A3B3E"), nullptr, nullptr, 22 },
+		{ TEXT("black"), TEXT("202022"), nullptr, nullptr, 18 }, { TEXT("dark brown"), TEXT("3A2F29"), nullptr, nullptr, 14 },
+		{ TEXT("oatmeal"), TEXT("B3A894"), nullptr, nullptr, 14 }, { TEXT("taupe"), TEXT("6C645B"), nullptr, nullptr, 8 } };
 	const FDye LeatherJacket[] = {
-		{ TEXT("black"), TEXT("1B1B1C"), nullptr, nullptr, 36 }, { TEXT("dark brown"), TEXT("3C2B21"), nullptr, nullptr, 30 },
-		{ TEXT("tan"), TEXT("6E4C33"), nullptr, nullptr, 20 }, { TEXT("oxblood"), TEXT("3F201E"), nullptr, nullptr, 14 } };
+		{ TEXT("black"), TEXT("1B1B1C"), nullptr, nullptr, 40 }, { TEXT("dark brown"), TEXT("3C2B21"), nullptr, nullptr, 32 },
+		{ TEXT("tan"), TEXT("6E5440"), nullptr, nullptr, 18 }, { TEXT("espresso"), TEXT("261D18"), nullptr, nullptr, 10 } };
 	const FDye Boots[] = {
 		{ TEXT("dark brown"), TEXT("3C2B21"), nullptr, nullptr, 45 }, { TEXT("black"), TEXT("1C1C1C"), nullptr, nullptr, 35 },
-		{ TEXT("wheat nubuck"), TEXT("8C6A45"), nullptr, nullptr, 20 } };
+		{ TEXT("wheat nubuck"), TEXT("86705A"), nullptr, nullptr, 20 } };
 
 	struct FSet
 	{
