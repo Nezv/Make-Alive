@@ -251,7 +251,7 @@ namespace
 		Out.Add(Numbers(TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
 			[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
 		Out.Add(Numbers(TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
-		Out.Add(Numbers(TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("TAA"), TEXT("TSR") }, { 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
+		Out.Add(Numbers(TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
 		Out.Add(Numbers(TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
 		Out.Add(Numbers(TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
 			[]() { return Setting(TEXT("t.MaxFPS")); }));

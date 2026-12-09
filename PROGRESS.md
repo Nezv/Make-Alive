@@ -3,7 +3,7 @@
 A checklist, nothing else. Decisions, Nez's words and open questions go in `SPECS.md`; how the code works goes in
 `CLAUDE.md`; reports and pictures go in `library/gated/<item>/`.
 
-**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Esc opens the options page, with an FPS counter (S005, 1.11). The project is on Shader Model 6 (S111, 6.21) with Nez's lighting picks (6.26), and walks the street at 24 FPS where Shader Model 5 does 64: waiting for Nez's word on which (and on smoothing and resolution, 6.23); not in `main` yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Update this file on every task:** the `**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). Esc opens the options page, with smoothing, render scale and an FPS counter (S005, 1.11). Shader Model 5 again, about 64 FPS walking the street (6.27); not in `main` or Nez's game yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
 that has none.
 
 - Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
@@ -464,15 +464,15 @@ What comes after the port.
 - [ ] 3.6.4.3 · The flashlight as an item in the game: in the hand (first and third person), the model in Unreal, a click on the switch, picked up in the world
 - [ ] 3.6.4.4 · Grimy walls and furniture so the lit pool reads like the references (the rooms are bare and clean now)
 
-### [~] 3.6.5 · Real virtual shadows (lighting wave 2, improves S105)
+### [~] 3.6.5 · Real virtual shadows (lighting wave 2, improves S105): tried, dropped for speed (6.27)
 > id: S111 | needs: S105 | size: S | tags: #render #ue5 #wave2
 - [x] 3.6.5.1 · The whole project on Shader Model 6: game, editor and scripts; compile and door and stair check pass (6.21)
 - [x] 3.6.5.2 · The lighting comparisons (`tools/unreal/lighting/`) on the furnished floor, the old routines deleted (6.22)
 - [x] 3.6.5.3 · Nez picks; the picks into `[MALighting.Chosen]` (`unreal/Config/DefaultGame.ini`)
 - [x] 3.6.5.7 · The game's window drawn at the screen's own 1920 x 1080 (it was 1536 x 864, stretched); the GPU hang in the shadow maps fixed (`DefaultEngine.ini`)
-- [ ] 3.6.5.6 · Edge smoothing and resolution compared (`sharp_aa_resolution`), Nez picks (6.23)
+- [x] 3.6.5.6 · Edge smoothing and resolution: the player picks them on the options page (6.27)
 - [x] 3.6.5.8 · Shader Model 6 against 5, the street walked: 24 against 64 FPS (`library/gated/lighting/sm5_vs_sm6.png`) #wave1
-- [ ] 3.6.5.4 · Back to 60 FPS in the street, measured in the packaged game
+- [x] 3.6.5.4 · Back to 60 FPS in the street: Shader Model 5 again, 64 FPS walking in the packaged game (6.27)
 - [ ] 3.6.5.5 · In `main` and in the game Nez plays
 
 ### [x] 3.6.6 · Where the frame time goes, in the packaged game

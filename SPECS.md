@@ -179,12 +179,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   be doubled, if there's something inside it shall be closed, if it's empty it shall be open, a door, missing boxes, books or whatever.
   Like in 7DTD looting." The closed one is the full container, the open one the same piece looted. A prop that cannot be looted is one model.
 
-- **6.20** Shadows: "Let's do it, run all previous routines for lightning with the new setting, I'll tell if my decisions
-  from before change." (12-07) The setting is Shader Model 6, which the virtual shadow maps need and never had (S111,
-  lighting wave 2 beside 6.18).
-- **6.21** "No, change scripts config, project configz everything" (12-08, of Shader Model 6 tried by a command-line
-  switch only). The project itself is on Shader Model 6: the game, the editor and every script run it, without waiting
-  for the pictures to be passed first.
+- **6.20, 6.21** Shader Model 6, for virtual shadows: tried, and dropped for its speed (6.27).
 - **6.22** The lighting comparisons: "The idea is that we actually go back to our comparisons. We save this routine and
   it's subroutines for future runs and delete the existing light routines. We also create a definition of which settings
   were choosen. The pkayer won't be able to change much of the brightness." (12-08) Set up on Shader Model 6, on a floor
@@ -212,6 +207,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   inside), "38 Degrees" (flashlight), "Bright" (a lit room's lamp), "Little 6 cd" (light from the windows),
   "2700K (not in the picture, 2200K too yellow)" (street lamps), "-1 STOP outside as well" (12-08). They are in
   `[MALighting.Chosen]`. Not said: window light sharp or spread, which stays as it was.
+- **6.27** After the street walked at 64 FPS on Shader Model 5 and 24 on 6: "Whoa that's good enough, so we can change
+  AA in-game? Implement that and we'll stop these analyses." (12-08) The project is back on Shader Model 5 with S114's
+  settings. The player picks the smoothing (Off, FXAA, TAA, TSR) and the render scale on the options page (1.11),
+  which settles 6.23's comparison. No more lighting or speed comparisons unless Nez asks.
 
 ## 7 · How the work goes
 

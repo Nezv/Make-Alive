@@ -20,8 +20,12 @@ namespace
 	FKnob Knobs[] = {
 		{ TEXT("r.AntiAliasingMethod"), TEXT("2") },    // TAA, 1 ms where TSR took 5
 		{ TEXT("r.HairStrands.Simulation"), TEXT("0") }, // flat hair does not sway
+		{ TEXT("r.Shadow.CSM.MaxCascades"), TEXT("2") }, // the moon's shadows: two steps, out to 60 m
+		{ TEXT("r.Shadow.DistanceScale"), TEXT("0.5") },
 		{ TEXT("r.Shadow.RadiusThreshold"), TEXT("0.04") }, // tiny things cast none
+		{ TEXT("r.Shadow.CSMCaching"), TEXT("1") },         // what stands still keeps its moon shadow
 	};
+	// Not the shadow resolution: at 1024 the moon leaks into the corridors.
 
 	void Apply()
 	{
@@ -56,7 +60,7 @@ namespace
 	}
 
 	FAutoConsoleVariableRef FastSetting(TEXT("MA.Fast"), Fast,
-		TEXT("1: the 60 FPS settings (S114). 0: strand hair, full edge smoothing, small things cast shadows."),
+		TEXT("1: the 60 FPS settings (S114). 0: strand hair, full edge smoothing and moon shadows."),
 		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { Apply(); }));
 
 	FDelayedAutoRegisterHelper AtStart(EDelayedRegisterRunPhase::EndOfEngineInit, [] { Apply(); });
