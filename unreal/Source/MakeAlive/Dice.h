@@ -59,6 +59,8 @@ struct FDiceKit
 	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> BeardGrooms;
 	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> BeardBindings;
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
+	/** Wave 2's jeans (S118): sewn with a waistband, pockets, loops and hardware; worn instead of the first bottom when MA.Clothes is 2. */
+	UPROPERTY() TObjectPtr<USkeletalMesh> Jeans2;
 	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
 };
 
@@ -114,6 +116,9 @@ public:
 	AActor* Camera() const;
 	/** Close in on one of them (-1: all three again), for the pictures of faces. */
 	void Look(int32 Who);
+	/** S118: the middle survivor alone, seen as the jeans pictures want: 0 front, 1 side, 2 back, 3 three quarters, then close on 4 the front pocket,
+	 *  5 the fly, 6 a back pocket, 7 the hem. */
+	void JeansView(int32 Which);
 	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
 	AActor* Place(int32 Slot, bool bMale);
 	/** A square of one fabric in the stage's light, close up, in place of the three (S118's swatches). -1: the three again. */

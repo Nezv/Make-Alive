@@ -31,6 +31,7 @@ if MALE:  # the first is the one he was built with
 BEARDS = ["Beards/Beard_S_Stubble", "Beards/Goatee_S_ChinStrap", "Beards/Beard_S_Full", "Beards/Beard_S_Uneven",
           "Mustaches/Mustache_S_Full", "Beards/Goatee_S_SoulpatchStrip"] if MALE else []  # Dice.cpp: 0 is no beard
 CLOTHES = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "boots"]
+WAVE2 = ["jeans2"]  # S118: wave 2's own meshes, on M_Garment (fabrics.py); the rest of wave 2 wears wave 1's
 
 body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME)
 face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)
@@ -73,7 +74,25 @@ def picture(name):
     return tex
 
 
-textures = {name: picture(name + "_normal") for name in CLOTHES}
+textures = {name: picture(name + "_normal") for name in CLOTHES + WAVE2}
+
+
+def detail_picture(name):
+    """S118: a garment's stitches, seams and pockets (garments/construction.py): data, not colour."""
+    task = unreal.AssetImportTask()
+    task.filename = str(SRC / ("%s_%s_detail.png" % (P, name)))
+    task.destination_path = DEST + "/Clothes"
+    task.destination_name = "T_%s_detail" % name
+    task.automated = True
+    task.replace_existing = True
+    tools.import_asset_tasks([task])
+    tex = assets.load_asset("%s/Clothes/T_%s_detail" % (DEST, name))
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    tex.set_editor_property("compression_no_alpha", False)
+    tex.set_editor_property("flip_green_channel", True)  # as the fold maps: Blender's green is the other way up
+    assets.save_loaded_asset(tex)
+    return tex
 
 cloth = fresh("M_Cloth", DEST + "/Clothes", unreal.Material, unreal.MaterialFactoryNew())
 uv = node(cloth, unreal.MaterialExpressionTextureCoordinate, -900, 200, coordinate_index=1)
@@ -94,10 +113,15 @@ assets.save_loaded_asset(cloth)
 # ---- the garments --------------------------------------------------------------------------------------------
 # the older FBX importer takes a given skeleton as told (survivors/import_survivors.py)
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-for name in CLOTHES:
+for name in CLOTHES + WAVE2:
     inst = fresh("MI_" + name, DEST + "/Clothes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(inst, cloth)
-    mel.set_material_instance_texture_parameter_value(inst, "Normal", textures[name])
+    if name in WAVE2:  # a child of the fabric material: the folds on its FoldNormal, the stitches on its DetailMap
+        mel.set_material_instance_parent(inst, assets.load_asset("/Game/Dice/Fabric/M_Garment"))
+        mel.set_material_instance_texture_parameter_value(inst, "FoldNormal", textures[name])
+        mel.set_material_instance_texture_parameter_value(inst, "DetailMap", detail_picture(name))
+    else:
+        mel.set_material_instance_parent(inst, cloth)
+        mel.set_material_instance_texture_parameter_value(inst, "Normal", textures[name])
     assets.save_loaded_asset(inst)
     options = unreal.FbxImportUI()
     options.import_mesh = True
@@ -128,8 +152,9 @@ for name in CLOTHES:
     if mesh.get_editor_property("skeleton") != skeleton:
         raise RuntimeError("%s: not on her skeleton" % name)
     slots = []
-    for slot in mesh.get_editor_property("materials"):
-        slot.set_editor_property("material_interface", inst)
+    for number, slot in enumerate(mesh.get_editor_property("materials")):
+        # the second slot of a wave 2 garment is its rivets and buttons (finish.py)
+        slot.set_editor_property("material_interface", inst if number == 0 or name not in WAVE2 else assets.load_asset("/Game/Dice/Fabric/M_Hardware"))
         slots.append(slot)
     mesh.set_editor_property("materials", slots)
     assets.save_loaded_asset(mesh)

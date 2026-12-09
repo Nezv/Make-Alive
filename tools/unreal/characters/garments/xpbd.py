@@ -43,8 +43,20 @@ def hinges_of(F):
 
 
 class Solver:
-    def __init__(self, V, F, UV, seam, BP, BN, fabric, h, thickness=0.0035, verbose=True):
+    def __init__(self, V, F, UV, seam, BP, BN, fabric, h, thickness=0.0035, verbose=True, stiff=None, pin=None):
         self.n = len(V)
+        # S118: a waistband hangs from its own level: the z each pinned vertex is held at (NaN: free)
+        self.pin = None if pin is None else np.asarray(pin, float)
+        self.pinned = None if pin is None else ~np.isnan(self.pin)
+        # S118: cloth with some cling (jeans press on the thigh, they do not hang straight over its hollows): per sub-step, a
+        # vertex near the body moves this share of the gap beyond xp_cling_gap toward it; none at the hem (the lowest third) or at the crotch
+        self.cling = float(fabric.get('xp_cling', 0.0))
+        self.cling_on = False
+        zlo, zhi = float(V[:, 2].min()), float(V[:, 2].max())
+        span = zhi - zlo  # in from the lowest third, out again toward the crotch (the seat and the crotch are cut with room)
+        self.cling_k = (np.clip((V[:, 2] - (zlo + 0.35 * span)) / (0.15 * span), 0.0, 1.0)
+                        * np.clip(1.0 - (V[:, 2] - (zlo + 0.62 * span)) / (0.10 * span), 0.0, 1.0))
+        self.stiff = np.ones(len(V)) if stiff is None else np.asarray(stiff, float)  # per vertex, times the fabric's (S118)
         self.x = V.astype(np.float64).copy()
         self.v = np.zeros_like(self.x)
         self.F = F
@@ -60,6 +72,12 @@ class Solver:
         self.rest_e = np.linalg.norm(UV[self.E[:, 0]] - UV[self.E[:, 1]], axis=1)
         H = hinges_of(F)
         self.H = H
+        self.k_e = 0.5 * (self.stiff[self.E[:, 0]] + self.stiff[self.E[:, 1]])
+        # woven cloth gives on the bias (S118): an edge at 45 degrees to the warp and weft stretches more easily
+        d_uv = UV[self.E[:, 1]] - UV[self.E[:, 0]]
+        bias = np.abs(np.sin(2.0 * np.arctan2(d_uv[:, 1], d_uv[:, 0])))
+        self.k_e = self.k_e * (1.0 - fabric.get('xp_bias', 0.0) * bias)
+        self.k_h = 0.25 * (self.stiff[H[:, 0]] + self.stiff[H[:, 1]] + self.stiff[H[:, 2]] + self.stiff[H[:, 3]]) if len(H) else np.zeros(0)
         self.rest_h = np.linalg.norm(UV[H[:, 2]] - UV[H[:, 3]], axis=1) if len(H) else np.zeros(0)
         self.verbose = verbose
         # neighbourhood for self collision: vertices within 2 edges (also through the seams) never repel each other
@@ -96,12 +114,12 @@ class Solver:
         cnt = np.zeros(self.n)
         # stretch / shear
         i, j = self.E[:, 0], self.E[:, 1]
-        corr = self._project_pairs(i, j, self.rest_e, f['xp_stretch'])
+        corr = self._project_pairs(i, j, self.rest_e, np.minimum(f['xp_stretch'] * self.k_e, 1.0))
         self._accumulate(i, j, corr, dx, cnt)
         # bending across hinges
         if len(self.H):
             i, j = self.H[:, 2], self.H[:, 3]
-            corr = self._project_pairs(i, j, self.rest_h, f['xp_bend'])
+            corr = self._project_pairs(i, j, self.rest_h, np.minimum(f['xp_bend'] * self.k_h, 1.0))
             self._accumulate(i, j, corr, dx, cnt)
         # sewing
         if k_sew > 0 and len(self.seam):
@@ -116,6 +134,11 @@ class Solver:
         sc = np.where(mag > cap, cap / np.maximum(mag, 1e-12), 1.0)
         x += step * sc[:, None]
         self._body(prev)
+        if self.cling > 0 and self.cling_on:
+            self._cling()
+        if self.pinned is not None and self.pinned.any():
+            m = self.pinned
+            x[m, 2] += (self.pin[m] - x[m, 2]) * 0.7
         if collide_self:
             self._self_collide(prev)
         self.v = (x - prev) / dt
@@ -136,6 +159,16 @@ class Solver:
             xn = xn - tan * self.fab.get('xp_friction', 0.35)
             x[hit] = xn
         return hit
+
+    def _cling(self):
+        x = self.x
+        dist, idx = self.tree.query(x)
+        n = self.BN[idx]
+        s = np.einsum('ij,ij->i', x - self.BP[idx], n)
+        gap = s - self.thick - float(self.fab.get('xp_cling_gap', 0.012))  # only what stands off further than this is pulled in
+        near = (gap > 0) & (s < 0.09)
+        pull = np.where(near, gap * self.cling * self.cling_k, 0.0)
+        x -= pull[:, None] * n
 
     def _self_collide(self, prev):
         x = self.x
@@ -178,6 +211,7 @@ class Solver:
                 a = min(1.0, (s - steps_close) / 80.0)
                 grav = 0.15 + 0.85 * a
                 k_sew = 0.9
+            self.cling_on = s >= steps_close
             if s > total - steps_drape // 3:
                 self.fab = dict(self.fab, xp_damp=0.15)       # the last third settles: heavy damping
             self.substep(dt, grav, k_sew, collide_self=(s % 2 == 0))
@@ -188,7 +222,24 @@ class Solver:
         return self.x
 
 
-def subdivide(V, F, UV, seam):
+def smooth(sol, iters, lam=0.5, mu=-0.53):
+    """Taubin smoothing of the draped cloth (S118): folds shorter than about 2 cm are noise from the refine steps, so a few
+    passes take them out and keep the larger folds (the shrinking of one pass is undone by the next). The cloth is put
+    back outside the body afterwards."""
+    E = sol.E
+    n = sol.n
+    deg = np.maximum(np.bincount(E.ravel(), minlength=n), 1)
+    for _ in range(iters):
+        for k in (lam, mu):
+            nb = np.zeros_like(sol.x)
+            for ax in range(3):
+                nb[:, ax] = np.bincount(E[:, 0], weights=sol.x[E[:, 1], ax], minlength=n) + np.bincount(
+                    E[:, 1], weights=sol.x[E[:, 0], ax], minlength=n)
+            sol.x += k * (nb / deg[:, None] - sol.x)
+    sol._body(sol.x.copy())
+
+
+def subdivide(V, F, UV, seam, stiff=None, pin=None):
     """One midpoint subdivision (each triangle into four). Sewn pairs follow: the midpoints of two partner edges are
     sewn together. Positions and flat coordinates are interpolated."""
     n = len(V)
@@ -213,14 +264,18 @@ def subdivide(V, F, UV, seam):
                 k2 = (min(pa, pb), max(pa, pb))
                 if k2 in key and k2 != (a, b) and (a, b) < k2:
                     new_pairs.append((m, key[k2]))
-    return V2, np.array(F2), UV2, np.array(new_pairs, int).reshape(-1, 2)
+    S2 = None if stiff is None else np.concatenate([stiff, 0.5 * (stiff[E[:, 0]] + stiff[E[:, 1]])])
+    P2 = None if pin is None else np.concatenate([pin, 0.5 * (pin[E[:, 0]] + pin[E[:, 1]])])  # NaN if either end is free
+    return V2, np.array(F2), UV2, np.array(new_pairs, int).reshape(-1, 2), S2, P2
 
 
 def main():
     inp, out = sys.argv[1], sys.argv[2]
     d = np.load(inp, allow_pickle=True)
     fab = d['fabric'].item()
-    sol = Solver(d['V'], d['F'], d['UV'], d['seam'], d['BP'], d['BN'], fab, float(d['h']))
+    stiff = d['stiff'] if 'stiff' in d else None
+    pin = d['pin'] if 'pin' in d else None
+    sol = Solver(d['V'], d['F'], d['UV'], d['seam'], d['BP'], d['BN'], fab, float(d['h']), stiff=stiff, pin=pin)
     close = int(d['close']) if 'close' in d else 300
     drape = int(d['drape']) if 'drape' in d else 500
     if len(sys.argv) > 3:
@@ -229,14 +284,17 @@ def main():
     V, F, UV, seam, h = X, d['F'], d['UV'], d['seam'], float(d['h'])
     levels = int(d['refine']) if 'refine' in d else 0
     for lv in range(levels):
-        V, F, UV, seam = subdivide(V, F, UV, seam)
+        V, F, UV, seam, stiff, pin = subdivide(V, F, UV, seam, stiff, pin)
         h /= 2
         print(f"refine {lv + 1}: {len(V)} vertices {len(F)} triangles, spacing {h * 1000:.1f} mm", flush=True)
-        sol = Solver(V, F, UV, seam, d['BP'], d['BN'], fab, h, thickness=min(0.0035, 0.5 * h * 2))
+        sol = Solver(V, F, UV, seam, d['BP'], d['BN'], fab, h, thickness=min(0.0035, 0.5 * h * 2), stiff=stiff, pin=pin)
         sol.fab = dict(fab, xp_damp=0.12)
+        sol.cling_on = True
         steps = 160
         for s in range(steps):
             sol.substep(1 / 600.0, 0.35, 0.9, collide_self=(s % 2 == 0))
+        if levels and lv == levels - 1 and fab.get('xp_smooth', 0):
+            smooth(sol, int(fab['xp_smooth']))
         V = sol.x
         m, M = sol.seam_gap()
         print(f"  seam gap mean {m * 1000:.1f} max {M * 1000:.1f} mm", flush=True)

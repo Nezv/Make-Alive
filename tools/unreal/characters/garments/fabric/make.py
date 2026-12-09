@@ -200,6 +200,8 @@ def main():
         Image.fromarray(to8(normal_of(h, FABRICS[name]["normal"])), "RGB").save(out / f"{name}_n.png")
         print("FABRIC", name, "%.2f m a tile" % FABRICS[name]["tile_m"], flush=True)
     (out / "fabric.json").write_text(json.dumps(FABRICS, indent=1), encoding="utf-8")
+    # the detail map of a garment with no construction: flat (R, G), no thread (B), no cavity (A)
+    Image.new("RGBA", (4, 4), (128, 128, 0, 255)).save(out / "detail_flat.png")
     print("FABRIC done:", out)
 
 

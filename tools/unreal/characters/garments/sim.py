@@ -61,10 +61,14 @@ class Garment:
         g.h = h
         g.pattern = pattern
         ns = dict(fit.m)
+        ns['girth'] = lambda z: fit.trunk_loop(float(z)).L  # the body's girth at a height (S118: a waistband sits where it is)
         pans = P.build_panels(pattern, ns)
         seams = pattern.get('seams', [])
+        g.construction = P.construction_of(pattern, pans, P.evaluate_vars(pattern, ns)) if pattern.get('construction') else []
         counts = P.seam_segment_counts(pans, seams, h)
         V, F, UV, panel_of, eidx = [], [], [], [], {}
+        pin = []
+        stiff = []  # a panel's own stiffness, times the fabric's (a waistband is stiffer than the denim)
         uv_by = {}
         tri_by = {}
         edge_by = {}
@@ -115,6 +119,13 @@ class Garment:
             V.append(pos[nm])
             UV.append(uv_by[nm])
             panel_of += [nm] * n
+            stiff += [float(pan.meta.get('stiff', 1.0))] * n
+            if pan.meta.get('hang') or pan.meta.get('hang_hem'):  # S118: its top edge (a waistband), its bottom edge (a hem), stays at the height it was laid at
+                top = uv_by[nm][:, 1] >= uv_by[nm][:, 1].max() - 1e-6
+                held = (top if pan.meta.get('hang') else np.zeros(n, bool)) |                        ((uv_by[nm][:, 1] <= uv_by[nm][:, 1].min() + 1e-6) if pan.meta.get('hang_hem') else np.zeros(n, bool))
+                pin += list(np.where(held, pos[nm][:, 2], np.nan))
+            else:
+                pin += [np.nan] * n
             for t in tri_by[nm]:
                 F.append([off + t[0], off + t[1], off + t[2]])
             for en, ids in edge_by[nm].items():
@@ -149,6 +160,8 @@ class Garment:
                 if i != j:
                     pairs.append((i, j))
         g.verts, g.faces, g.uv, g.panel_of, g.seam_pairs = V, F, UV, np.array(panel_of), pairs
+        g.stiff = np.array(stiff)
+        g.pin = np.array(pin)
         g.edge_index = eidx
         g.fit = fit
         log(g.name, "panels", len(pans), "verts", len(V), "tris", len(F), "seam pairs", len(pairs))
@@ -169,7 +182,7 @@ class Garment:
         BP = np.vstack([v, cen])
         BN = np.vstack([vn, fn])
         np.savez(path, V=self.verts, F=self.faces, UV=self.uv, seam=np.array(self.seam_pairs, int),
-                 panel_of=self.panel_of, BP=BP, BN=BN, fabric=np.array(self.fabric, dtype=object), h=self.h,
+                 panel_of=self.panel_of, stiff=self.stiff, pin=self.pin, construction=np.array(json.dumps(self.construction)), BP=BP, BN=BN, fabric=np.array(self.fabric, dtype=object), h=self.h,
                  close=close, drape=drape, refine=refine)
 
     def weld(self, V):

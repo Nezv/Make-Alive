@@ -1,0 +1,767 @@
+{
+  "name": "jeans2",
+  "fabric": "denim2",
+  "doc": "S118 step 2. Straight jeans with a waistband, mid rise, snug on the hips and thighs, the leg straight to a hem that stacks once on the boot. Per leg a front and a back panel, sewn along the outseam, the inseam and, above the crotch, the centre seams; a 38 mm waistband in two pieces on each leg (front, back), sewn to the tops and to each other. Widths are the body's girths plus ease from a size chart (waist +1.2 cm, hip +4.5, thigh +5.5, knee +4.5), so any build gets its own size. The construction (stitching, pockets, fly, rivets) is the `construction` block, in each panel's flat coordinates, so it lands in the right place on every body.",
+  "vars": {
+    "band_h": "0.038",
+    "z_top": "waist - 0.045",
+    "z_topb": "z_top",
+    "g_top": "girth(z_top)",
+    "z_hem": "ankle_z + 0.15",
+    "hw_top": "(g_top + 0.012) / 8",
+    "hw_hip": "(hip_girth + 0.045) / 8",
+    "hw_th": "(thigh_girth + 0.055) / 4",
+    "hw_kn": "(knee_girth + 0.045) / 4",
+    "hw_hem": "hw_kn * 0.97",
+    "hw_cr": "hw_th * 1.04"
+  },
+  "panels": {
+    "front": {
+      "wrap": {
+        "type": "column",
+        "face": "front",
+        "exact": true
+      },
+      "instances": [
+        "R",
+        "L"
+      ],
+      "flip": true,
+      "edges": [
+        {
+          "name": "outer",
+          "pts": [
+            [
+              "hw_top",
+              "z_top"
+            ],
+            [
+              "hw_hip",
+              "hip"
+            ],
+            [
+              "hw_th",
+              "thigh_z"
+            ],
+            [
+              "hw_kn",
+              "knee_z"
+            ],
+            [
+              "hw_hem",
+              "z_hem"
+            ]
+          ]
+        },
+        {
+          "name": "hem",
+          "pts": [
+            [
+              "hw_hem",
+              "z_hem"
+            ],
+            [
+              "-hw_hem",
+              "z_hem"
+            ]
+          ]
+        },
+        {
+          "name": "inseam",
+          "pts": [
+            [
+              "-hw_hem",
+              "z_hem"
+            ],
+            [
+              "-hw_kn",
+              "knee_z"
+            ],
+            [
+              "-hw_th",
+              "thigh_z"
+            ],
+            [
+              "-hw_cr",
+              "crotch"
+            ]
+          ]
+        },
+        {
+          "name": "cf",
+          "pts": [
+            [
+              "-hw_cr",
+              "crotch"
+            ],
+            [
+              "-hw_hip",
+              "hip"
+            ],
+            [
+              "-hw_top",
+              "z_top"
+            ]
+          ]
+        },
+        {
+          "name": "waist",
+          "pts": [
+            [
+              "-hw_top",
+              "z_top"
+            ],
+            [
+              "hw_top",
+              "z_top"
+            ]
+          ]
+        }
+      ]
+    },
+    "back": {
+      "wrap": {
+        "type": "column",
+        "face": "back",
+        "exact": true
+      },
+      "instances": [
+        "R",
+        "L"
+      ],
+      "flip": true,
+      "edges": [
+        {
+          "name": "outer",
+          "pts": [
+            [
+              "hw_top",
+              "z_topb"
+            ],
+            [
+              "hw_hip * 1.04",
+              "hip"
+            ],
+            [
+              "hw_th * 1.02",
+              "thigh_z"
+            ],
+            [
+              "hw_kn",
+              "knee_z"
+            ],
+            [
+              "hw_hem",
+              "z_hem"
+            ]
+          ]
+        },
+        {
+          "name": "hem",
+          "pts": [
+            [
+              "hw_hem",
+              "z_hem"
+            ],
+            [
+              "-hw_hem",
+              "z_hem"
+            ]
+          ]
+        },
+        {
+          "name": "inseam",
+          "pts": [
+            [
+              "-hw_hem",
+              "z_hem"
+            ],
+            [
+              "-hw_kn",
+              "knee_z"
+            ],
+            [
+              "-hw_th * 1.02",
+              "thigh_z"
+            ],
+            [
+              "-hw_cr * 1.06",
+              "crotch"
+            ]
+          ]
+        },
+        {
+          "name": "cb",
+          "pts": [
+            [
+              "-hw_cr * 1.06",
+              "crotch"
+            ],
+            [
+              "-hw_hip * 1.04",
+              "hip"
+            ],
+            [
+              "-hw_top",
+              "z_topb"
+            ]
+          ]
+        },
+        {
+          "name": "waist",
+          "pts": [
+            [
+              "-hw_top",
+              "z_topb"
+            ],
+            [
+              "hw_top",
+              "z_topb"
+            ]
+          ]
+        }
+      ]
+    },
+    "fband": {
+      "wrap": {
+        "type": "column",
+        "face": "front",
+        "exact": true
+      },
+      "instances": [
+        "R",
+        "L"
+      ],
+      "flip": true,
+      "stiff": 3.0,
+      "edges": [
+        {
+          "name": "side",
+          "pts": [
+            [
+              "hw_top",
+              "z_top + band_h"
+            ],
+            [
+              "hw_top",
+              "z_top"
+            ]
+          ]
+        },
+        {
+          "name": "bot",
+          "pts": [
+            [
+              "hw_top",
+              "z_top"
+            ],
+            [
+              "-hw_top",
+              "z_top"
+            ]
+          ]
+        },
+        {
+          "name": "cf",
+          "pts": [
+            [
+              "-hw_top",
+              "z_top"
+            ],
+            [
+              "-hw_top",
+              "z_top + band_h"
+            ]
+          ]
+        },
+        {
+          "name": "top",
+          "pts": [
+            [
+              "-hw_top",
+              "z_top + band_h"
+            ],
+            [
+              "hw_top",
+              "z_top + band_h"
+            ]
+          ]
+        }
+      ],
+      "hang": true
+    },
+    "bband": {
+      "wrap": {
+        "type": "column",
+        "face": "back",
+        "exact": true
+      },
+      "instances": [
+        "R",
+        "L"
+      ],
+      "flip": true,
+      "stiff": 3.0,
+      "edges": [
+        {
+          "name": "side",
+          "pts": [
+            [
+              "hw_top",
+              "z_topb + band_h"
+            ],
+            [
+              "hw_top",
+              "z_topb"
+            ]
+          ]
+        },
+        {
+          "name": "bot",
+          "pts": [
+            [
+              "hw_top",
+              "z_topb"
+            ],
+            [
+              "-hw_top",
+              "z_topb"
+            ]
+          ]
+        },
+        {
+          "name": "cb",
+          "pts": [
+            [
+              "-hw_top",
+              "z_topb"
+            ],
+            [
+              "-hw_top",
+              "z_topb + band_h"
+            ]
+          ]
+        },
+        {
+          "name": "top",
+          "pts": [
+            [
+              "-hw_top",
+              "z_topb + band_h"
+            ],
+            [
+              "hw_top",
+              "z_topb + band_h"
+            ]
+          ]
+        }
+      ],
+      "hang": true
+    }
+  },
+  "seams": [
+    [
+      "front.R.outer",
+      "back.R.outer"
+    ],
+    [
+      "front.L.outer",
+      "back.L.outer"
+    ],
+    [
+      "front.R.inseam",
+      "back.R.inseam"
+    ],
+    [
+      "front.L.inseam",
+      "back.L.inseam"
+    ],
+    [
+      "front.R.cf",
+      "front.L.cf"
+    ],
+    [
+      "back.R.cb",
+      "back.L.cb"
+    ],
+    [
+      "front.R.waist",
+      "fband.R.bot",
+      "rev"
+    ],
+    [
+      "front.L.waist",
+      "fband.L.bot",
+      "rev"
+    ],
+    [
+      "back.R.waist",
+      "bband.R.bot",
+      "rev"
+    ],
+    [
+      "back.L.waist",
+      "bband.L.bot",
+      "rev"
+    ],
+    [
+      "fband.R.side",
+      "bband.R.side"
+    ],
+    [
+      "fband.L.side",
+      "bband.L.side"
+    ],
+    [
+      "fband.R.cf",
+      "fband.L.cf"
+    ],
+    [
+      "bband.R.cb",
+      "bband.L.cb"
+    ]
+  ],
+  "construction": [
+    {
+      "panel": "front",
+      "let": {
+        "pk": "[[hw_top - 0.058, z_top], [hw_top - 0.056, z_top - 0.025], [hw_top - 0.046, z_top - 0.065], [at('outer', z_top - 0.10) - 0.02, z_top - 0.10], [at('outer', z_top - 0.125), z_top - 0.125]]",
+        "yk_a": "z_topb - 0.065"
+      }
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "pk",
+      "offset": 0.0,
+      "width": 0.0035,
+      "height": 0.9
+    },
+    {
+      "panel": "front",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "pk",
+      "offset": 0.006
+    },
+    {
+      "panel": "front",
+      "kind": "bartack",
+      "at": "[hw_top - 0.058 + 0.003, z_top - 0.004]",
+      "dir": [
+        1,
+        0
+      ],
+      "length": 0.007,
+      "width": 0.002
+    },
+    {
+      "panel": "front",
+      "kind": "bartack",
+      "at": "[at('outer', z_top - 0.125) - 0.004, z_top - 0.125 + 0.002]",
+      "dir": [
+        1,
+        0.4
+      ],
+      "length": 0.008,
+      "width": 0.002
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "rivet",
+      "at": "[hw_top - 0.058 + 0.004, z_top - 0.014]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "rivet",
+      "at": "[at('outer', z_top - 0.125) - 0.013, z_top - 0.125 + 0.005]"
+    },
+    {
+      "panel": "front",
+      "on": "L",
+      "kind": "patch",
+      "pts": "[[hw_top - 0.040, z_top - 0.004], [hw_top - 0.004, z_top - 0.004], [hw_top - 0.004, z_top - 0.052], [hw_top - 0.040, z_top - 0.052]]",
+      "height": 0.7,
+      "inset": 0.004,
+      "stitch": "single"
+    },
+    {
+      "panel": "front",
+      "on": "L",
+      "kind": "hardware",
+      "part": "rivet",
+      "at": "[hw_top - 0.036, z_top - 0.048]"
+    },
+    {
+      "panel": "front",
+      "on": "L",
+      "kind": "hardware",
+      "part": "rivet",
+      "at": "[hw_top - 0.008, z_top - 0.048]"
+    },
+    {
+      "panel": "front",
+      "on": "R",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[at('cf', z_top) + 0.034, z_top], [at('cf', z_top - 0.09) + 0.034, z_top - 0.09], [at('cf', z_top - 0.125) + 0.028, z_top - 0.125], [at('cf', z_top - 0.152) + 0.012, z_top - 0.152]]"
+    },
+    {
+      "panel": "front",
+      "on": "R",
+      "kind": "bartack",
+      "at": "[at('cf', z_top - 0.152) + 0.013, z_top - 0.152]",
+      "dir": [
+        1,
+        0.3
+      ],
+      "length": 0.009,
+      "width": 0.0025
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "inset('waist', 0.002)",
+      "width": 0.004,
+      "height": 0.9
+    },
+    {
+      "panel": "front",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('waist', 0.005)"
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "pts('outer')",
+      "width": 0.004,
+      "height": 0.5
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "pts('inseam')",
+      "width": 0.006,
+      "height": 0.7
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "pts('cf')",
+      "width": 0.005,
+      "height": 0.6
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "inset('hem', 0.0075)",
+      "width": 0.015,
+      "height": 1.1
+    },
+    {
+      "panel": "front",
+      "kind": "stitch",
+      "type": "chain",
+      "pts": "inset('hem', 0.0105)"
+    },
+    {
+      "panel": "back",
+      "let": {
+        "yk_u0": "at('outer', z_topb - 0.065)",
+        "yk_u1": "at('cb', z_topb - 0.105)",
+        "pk_z": "z_topb - 0.100",
+        "pk_c": "at('cb', z_topb - 0.16) + 0.46 * (at('outer', z_topb - 0.16) - at('cb', z_topb - 0.16))"
+      }
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "[[yk_u0, z_topb - 0.065], [yk_u1, z_topb - 0.105]]",
+      "width": 0.005,
+      "height": 0.9
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "double",
+      "gap": 0.005,
+      "pts": "[[yk_u0, z_topb - 0.068], [yk_u1, z_topb - 0.108]]"
+    },
+    {
+      "panel": "back",
+      "kind": "patch",
+      "pts": "[[pk_c - 0.0675, pk_z], [pk_c + 0.0675, pk_z], [pk_c + 0.0675, pk_z - 0.105], [pk_c, pk_z - 0.152], [pk_c - 0.0675, pk_z - 0.105]]",
+      "height": 0.8,
+      "inset": 0.006,
+      "stitch": "double",
+      "gap": 0.004
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[pk_c - 0.0600, pk_z - 0.014], [pk_c + 0.0600, pk_z - 0.014]]"
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[pk_c - 0.0600, pk_z - 0.020], [pk_c + 0.0600, pk_z - 0.020]]"
+    },
+    {
+      "panel": "back",
+      "kind": "bartack",
+      "at": "[pk_c - 0.0640, pk_z - 0.006]",
+      "dir": [
+        0,
+        1
+      ],
+      "length": 0.007,
+      "width": 0.002
+    },
+    {
+      "panel": "back",
+      "kind": "bartack",
+      "at": "[pk_c + 0.0640, pk_z - 0.006]",
+      "dir": [
+        0,
+        1
+      ],
+      "length": 0.007,
+      "width": 0.002
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "inset('waist', 0.002)",
+      "width": 0.004,
+      "height": 0.9
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('waist', 0.005)"
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "pts('outer')",
+      "width": 0.004,
+      "height": 0.5
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "inset('inseam', 0.004)",
+      "width": 0.012,
+      "height": 0.9
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "double",
+      "gap": 0.006,
+      "pts": "inset('inseam', 0.008)"
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "inset('cb', 0.004)",
+      "width": 0.01,
+      "height": 0.8
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "double",
+      "gap": 0.006,
+      "pts": "inset('cb', 0.007)"
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "inset('hem', 0.0075)",
+      "width": 0.015,
+      "height": 1.1
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "chain",
+      "pts": "inset('hem', 0.0105)"
+    },
+    {
+      "panel": "fband",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('top', 0.003)"
+    },
+    {
+      "panel": "fband",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('bot', 0.003)"
+    },
+    {
+      "panel": "fband",
+      "kind": "ridge",
+      "pts": "pts('bot')",
+      "width": 0.004,
+      "height": 0.8
+    },
+    {
+      "panel": "fband",
+      "kind": "loop",
+      "u": "-hw_top * 0.30",
+      "w0": "z_top - 0.006",
+      "w1": "z_top + band_h + 0.003",
+      "width": 0.011
+    },
+    {
+      "panel": "fband",
+      "on": "R",
+      "kind": "hardware",
+      "part": "shank",
+      "at": "[-hw_top + 0.013, z_top + band_h * 0.5]"
+    },
+    {
+      "panel": "bband",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('top', 0.003)"
+    },
+    {
+      "panel": "bband",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "inset('bot', 0.003)"
+    },
+    {
+      "panel": "bband",
+      "kind": "ridge",
+      "pts": "pts('bot')",
+      "width": 0.004,
+      "height": 0.8
+    },
+    {
+      "panel": "bband",
+      "kind": "loop",
+      "u": "hw_top * 0.50",
+      "w0": "z_topb - 0.006",
+      "w1": "z_topb + band_h + 0.003",
+      "width": 0.011
+    },
+    {
+      "panel": "bband",
+      "kind": "loop",
+      "u": "-hw_top + 0.006",
+      "w0": "z_topb - 0.006",
+      "w1": "z_topb + band_h + 0.003",
+      "width": 0.012
+    }
+  ]
+}

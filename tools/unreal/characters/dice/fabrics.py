@@ -79,6 +79,27 @@ unreal.EditorAssetLibrary.make_directory(DEST)
 flat = assets.load_asset("/Engine/EngineMaterials/FlatNormal")  # not DefaultNormal: that one is bumpy
 tiles = {name: (tile(name, False), tile(name, True)) for name in manifest}
 
+
+def masks(name, source, flip=False):
+    """A picture that is data, not colour (S118's detail map: R, G the stitches' and seams' normal, B the thread, A the cavity)."""
+    task = unreal.AssetImportTask()
+    task.filename = str(source)
+    task.destination_path = DEST
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    tools.import_asset_tasks([task])
+    tex = assets.load_asset("%s/%s" % (DEST, name))
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    tex.set_editor_property("compression_no_alpha", False)
+    tex.set_editor_property("flip_green_channel", flip)
+    assets.save_loaded_asset(tex)
+    return tex
+
+
+no_detail = masks("T_DetailFlat", SRC / "detail_flat.png")
+
 # ---- M_Garment ----------------------------------------------------------------------------------------------------
 mat = fresh("M_Garment", DEST, unreal.Material, unreal.MaterialFactoryNew())
 uv0 = node(mat, unreal.MaterialExpressionTextureCoordinate, -1500, 0, coordinate_index=0)
@@ -106,6 +127,13 @@ folds = node(mat, unreal.MaterialExpressionTextureSampleParameter2D, -800, 550, 
              sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
 mel.connect_material_expressions(uv1, "", folds, "UVs")
 
+dmap = node(mat, unreal.MaterialExpressionTextureSampleParameter2D, -800, 1000, parameter_name="DetailMap", texture=no_detail,
+            sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+mel.connect_material_expressions(uv1, "", dmap, "UVs")
+thread = node(mat, unreal.MaterialExpressionVectorParameter, -800, -550, parameter_name="Thread",
+              default_value=unreal.LinearColor(0.30, 0.24, 0.15, 1))
+stitch_n = node(mat, unreal.MaterialExpressionScalarParameter, -800, 1080, parameter_name="DetailStrength", default_value=1.0)
+
 dye_a = node(mat, unreal.MaterialExpressionVectorParameter, -800, -450, parameter_name="Colour",
              default_value=unreal.LinearColor(0.1, 0.1, 0.12, 1))
 dye_b = node(mat, unreal.MaterialExpressionVectorParameter, -800, -350, parameter_name="Colour2",
@@ -122,25 +150,44 @@ colour = custom(mat, -350, -150,
                 "float3 c = lerp(A, B, saturate(L.r)); c = lerp(c, C, saturate(L.g));"
                 "float shade = 1 + (L.b - 0.5) * Detail * 2;"
                 "float slub = 1 + ((L.a * 0.7 + Big.a * 0.3) - 0.5) * Dye * 2;"
-                "return c * max(shade, 0) * max(slub, 0);",
-                ["A", "B", "C", "L", "Big", "Detail", "Dye"])
+                "float3 d = c * max(shade, 0) * max(slub, 0);"
+                "return lerp(d, T, saturate(M.b) * 0.92);",   # the stitches: the thread's own colour over the cloth
+                ["A", "B", "C", "L", "Big", "Detail", "Dye", "T", "M"])
 for src, out, pin in ((dye_a, "", "A"), (dye_b, "", "B"), (dye_c, "", "C"), (look, "RGBA", "L"), (blotch, "RGBA", "Big"),
-                       (detail, "", "Detail"), (uneven, "", "Dye")):
+                       (detail, "", "Detail"), (uneven, "", "Dye"), (thread, "", "T"), (dmap, "RGBA", "M")):
     mel.connect_material_expressions(src, out, colour, pin)
 mel.connect_material_property(colour, "", MP.MP_BASE_COLOR)
 
 # the weave bends the light as the garment's own folds do: the folds' direction, with the weave's slopes added
-shape = custom(mat, -350, 450, "float2 xy = F.xy + W.xy * S; return normalize(float3(xy, max(F.z, 0.2)));", ["W", "F", "S"])
+# and the construction's: the seams' ridges and the stitches (S118, the detail map's R and G, a normal's xy)
+shape = custom(mat, -350, 450, "float2 xy = F.xy + W.xy * S + (M.xy * 2 - 1) * K; return normalize(float3(xy, max(F.z, 0.2)));",
+               ["W", "F", "S", "M", "K"])
 mel.connect_material_expressions(weave, "", shape, "W")
 mel.connect_material_expressions(folds, "", shape, "F")
 mel.connect_material_expressions(bend, "", shape, "S")
+mel.connect_material_expressions(dmap, "RGBA", shape, "M")
+mel.connect_material_expressions(stitch_n, "", shape, "K")
 mel.connect_material_property(shape, "", MP.MP_NORMAL)
+mel.connect_material_property(dmap, "A", MP.MP_AMBIENT_OCCLUSION)
 mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
 
 mat.set_editor_property("two_sided", True)
 mat.set_editor_property("used_with_skeletal_mesh", True)
 mel.recompile_material(mat)
 assets.save_loaded_asset(mat)
+
+# ---- M_Hardware: the rivets and buttons (S118), plain steel, a little worn ---------------------------------------------
+hw = fresh("M_Hardware", DEST, unreal.Material, unreal.MaterialFactoryNew())
+steel = node(hw, unreal.MaterialExpressionVectorParameter, -600, -100, parameter_name="Colour",
+             default_value=unreal.LinearColor(0.42, 0.42, 0.43, 1))
+mel.connect_material_property(steel, "", MP.MP_BASE_COLOR)
+shiny = node(hw, unreal.MaterialExpressionConstant, -600, 100, r=1.0)
+mel.connect_material_property(shiny, "", MP.MP_METALLIC)
+dull = node(hw, unreal.MaterialExpressionConstant, -600, 200, r=0.38)
+mel.connect_material_property(dull, "", MP.MP_ROUGHNESS)
+hw.set_editor_property("used_with_skeletal_mesh", True)
+mel.recompile_material(hw)
+assets.save_loaded_asset(hw)
 
 # ---- one instance a fabric ----------------------------------------------------------------------------------------
 for name, how in manifest.items():

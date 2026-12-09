@@ -264,7 +264,7 @@ void AMenuMode::CheckDice()
 void AMenuMode::TickSheet(float DeltaSeconds)
 {
 	const FString Folder = SheetFolder();
-	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; int32 Swatch = -1; int32 Wave = 0; };
+	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; int32 Swatch = -1; int32 Wave = 0; int32 Jeans = -1; };
 	static double TimedBy[3] = { 0, 0, 0 }; // S118: the frame time with each wave's clothes, 1 and 2
 	static int32 FramesBy[3] = { 0, 0, 0 };
 	static TArray<FShot> Shots;
@@ -341,6 +341,32 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 				Shots.Add({ FString::Printf(TEXT("after%d"), With), Dice::RollGroup(With), -1, -1, 2 });
 			}
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("MAJeansShots"))) // S118: the wave 2 jeans on her and on him, whole and close
+		{
+			Shots.Reset();
+			static const TCHAR* const Views[8] = { TEXT("front"), TEXT("side"), TEXT("back"), TEXT("three"), TEXT("pocket"), TEXT("fly"),
+				TEXT("backpocket"), TEXT("hem") };
+			for (int32 Man = 0; Man < 2; ++Man)
+			{
+				FRolledSurvivor Who;
+				Who.bMale = Man == 1 && Dice::HasMen();
+				Who.Height = Who.bMale ? 180.f : 168.f;
+				Who.Top = 0;
+				Who.Bottom = 0;
+				Who.Skin = 1;
+				Who.Hair = 0;
+				Who.HairColour = 1;
+				FRandomStream Dyes(11);
+				Who.Cloth2[0] = Fabric::Swatch(Fabric::Jersey, 1);
+				Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2); // charcoal: the stitches and pockets read on it
+				Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
+				const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
+				for (int32 V = 0; V < 8; ++V)
+				{
+					Shots.Add({ FString::Printf(TEXT("jeans_%s_%s"), Man ? TEXT("his") : TEXT("her"), Views[V]), Posed, -1, -1, 2, V });
+				}
+			}
+		}
 		int32 Only = 0; // -MADiceShots=<n>: the first n, for a quick look
 		if (FParse::Value(FCommandLine::Get(), TEXT("MADiceShots="), Only) && Only > 0 && Only < Shots.Num())
 		{
@@ -378,6 +404,10 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		if (Now.Swatch < 0)
 		{
 			Stage->Look(Now.Close);
+		}
+		if (Now.Jeans >= 0)
+		{
+			Stage->JeansView(Now.Jeans);
 		}
 		if (Menu)
 		{

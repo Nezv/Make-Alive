@@ -111,5 +111,25 @@
   "xp_damp": 0.03,
   "xp_friction": 0.35,
   "texture": "Leather026"
+ },
+ "denim2": {
+  "density": 0.38,
+  "tension": 45,
+  "compression": 45,
+  "shear": 40,
+  "bending": 6.0,
+  "damping": 6,
+  "thickness": 0.0018,
+  "friction": 6.0,
+  "tile_m": 0.14,
+  "xp_stretch": 0.8,
+  "xp_bend": 0.32,
+  "xp_damp": 0.04,
+  "xp_friction": 0.35,
+  "texture": "Fabric077",
+  "xp_bias": 0.5,
+  "xp_smooth": 8,
+  "xp_cling": 0.005,
+  "xp_cling_gap": 0.024
  }
 }

@@ -11,12 +11,14 @@ Reads `<root>/<build>/<sex>_<pattern>_in.npz` + `_res.npz` (or `<sex>_boots_mast
 and prints a JSON line with the counts.
 """
 import json
+import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,7 +27,7 @@ import body as B
 import sim
 import view
 
-BUDGET = {"tee": 12000, "shirt": 12000, "jeans": 16000, "skirt": 8000, "hoodie": 16000, "jacket_leather": 12000,
+BUDGET = {"jeans2": 16000, "tee": 12000, "shirt": 12000, "jeans": 16000, "skirt": 8000, "hoodie": 16000, "jacket_leather": 12000,
           "jacket_work": 16000, "boots": 8000}
 
 
@@ -64,7 +66,7 @@ def weld_mesh(res, inp):
         p2[rb] = ra
         p2[f2(c)] = f2(a)
     comp = np.array([f2(f[0]) for f in F])
-    return W, F2[keep], UV[F][keep], comp[keep]
+    return W, F2[keep], UV[F][keep], comp[keep], np.array([f2(i) for i in range(n)])
 
 
 def pack_atlas(face_uv, comp):
@@ -94,10 +96,12 @@ def pack_atlas(face_uv, comp):
             break
         scale *= 0.93
     out = np.zeros_like(face_uv)
+    where = {}
     for c in ids:
         m = comp == c
         out[m] = (face_uv[m] - boxes[c][0]) * scale + np.array(pos[c]) + 0.005
-    return out
+        where[int(c)] = (boxes[c][0].tolist(), float(scale), (np.array(pos[c]) + 0.005).tolist())
+    return out, where
 
 
 def make_mesh(name, V, F, face_uvs):
@@ -182,6 +186,95 @@ def bake(high, low, kind, img, px, extra=None):
     nt.nodes.remove(node)
 
 
+def lathe(bm, profile, sides, to_world):
+    """A turned part: `profile` is [(radius, height), ...] from the rim up to the centre; made round `sides` times, then moved by to_world."""
+    rings = []
+    for r, h in profile:
+        if r <= 1e-9:
+            rings.append([bm.verts.new(to_world @ Vector((0, 0, h)))])
+        else:
+            rings.append([bm.verts.new(to_world @ Vector((r * math.cos(2 * math.pi * k / sides), r * math.sin(2 * math.pi * k / sides), h)))
+                          for k in range(sides)])
+    made = []
+    for a, b in zip(rings[:-1], rings[1:]):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            if len(b) == 1:
+                made.append(bm.faces.new([a[k], a[k2], b[0]]))
+            else:
+                made.append(bm.faces.new([a[k], a[k2], b[k2], b[k]]))
+    for f in made:
+        f.smooth = True
+    return made
+
+
+PROFILES = {  # (radius, height) in metres, rim first: the rivet's head is a low dome, the shank button a rimmed disc with a boss
+    "rivet": ([(0.00475, 0.0), (0.00475, 0.0004), (0.00440, 0.0013), (0.00330, 0.0019), (0.00170, 0.0022), (0.0, 0.0023)], 10),
+    "shank": ([(0.0085, 0.0), (0.0085, 0.0012), (0.0082, 0.0032), (0.0071, 0.0037), (0.0064, 0.0031), (0.0050, 0.0028),
+               (0.0024, 0.0033), (0.0, 0.0034)], 14),
+}
+
+
+def place_hardware(game, V, F, fuv, comp, panel_comp, parts):
+    """Each hardware part at its flat place (u, w) on its panel: found in the welded surface, set on it facing outward."""
+    bm = bmesh.new()
+    bm.from_mesh(game.data)
+    uvs = [bm.loops.layers.uv[k] for k in bm.loops.layers.uv.keys()]
+    wear = bm.verts.layers.float_color.get("wear")
+    if len(game.data.materials) < 2:
+        mt = bpy.data.materials.new("metal")
+        game.data.materials.append(mt)
+    placed = 0
+    for part in parts:
+        cid = panel_comp.get(part['panel'])
+        if cid is None:
+            continue
+        at = np.asarray(part['at'], float)
+        faces = np.nonzero(comp == cid)[0]
+        hit = None
+        for fi in faces:
+            tri = fuv[fi]
+            a, b, c = tri
+            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(d) < 1e-12:
+                continue
+            l1 = ((b[1] - c[1]) * (at[0] - c[0]) + (c[0] - b[0]) * (at[1] - c[1])) / d
+            l2 = ((c[1] - a[1]) * (at[0] - c[0]) + (a[0] - c[0]) * (at[1] - c[1])) / d
+            l3 = 1 - l1 - l2
+            if min(l1, l2, l3) >= -1e-6:
+                hit = (fi, l1, l2, l3)
+                break
+        if hit is None:
+            print("HARDWARE no place for", part)
+            continue
+        fi, l1, l2, l3 = hit
+        pa, pb, pc = (Vector(V[i]) for i in F[fi])
+        point = pa * l1 + pb * l2 + pc * l3
+        normal = (pb - pa).cross(pc - pa).normalized()
+        near = V[np.abs(V[:, 2] - point.z) < 0.1]
+        radial = Vector((point.x - near[:, 0].mean(), point.y - near[:, 1].mean(), 0))
+        if normal.dot(radial) < 0:
+            normal = -normal
+        z = normal
+        x = (Vector((0, 0, 1)) - z * z.z)
+        x = x.normalized() if x.length > 1e-4 else Vector((1, 0, 0))
+        y = z.cross(x)
+        frame = Matrix(((x.x, y.x, z.x, 0), (x.y, y.y, z.y, 0), (x.z, y.z, z.z, 0), (0, 0, 0, 1)))
+        frame.translation = point - normal * 0.0003
+        profile, sides = PROFILES[part['part']]
+        for f in lathe(bm, profile, sides, frame):
+            f.material_index = 1
+            for loop in f.loops:
+                for layer in uvs:
+                    loop[layer].uv = (0.0, 0.0)
+                if wear:
+                    loop.vert[wear] = (0.0, 0.0, 1.0, 1.0)
+        placed += 1
+    bm.to_mesh(game.data)
+    bm.free()
+    return placed
+
+
 def main():
     a = sys.argv[sys.argv.index("--") + 1:]
     root, build, sex, pat, out = a[:5]
@@ -198,11 +291,11 @@ def main():
         thick = float(d['thickness'])
     else:
         res = np.load(os.path.join(root, build, f"{sex}_{pat}_res.npz"))
-        V, F, fuv, comp = weld_mesh(res, None)
+        V, F, fuv, comp, roots = weld_mesh(res, None)
         import panels as P
         pattern = P.load_pattern(os.path.join(HERE, pat + ".json"))
         thick = fab[pattern['fabric']]['thickness']
-    atlas = pack_atlas(fuv, comp) if pat != "boots" else fuv
+    atlas, where = pack_atlas(fuv, comp) if pat != "boots" else (fuv, {})
     # keep only vertices in use
     master = make_mesh(name + "_surface", V, F, {"UV_flat": fuv, "UV_atlas": atlas})
     for p in master.data.polygons:
@@ -282,6 +375,18 @@ def main():
     img.filepath_raw = os.path.join(outb, f"{name}_wear.png")
     img.file_format = 'PNG'
     img.save()
+    # S118: the construction's hardware (rivets, the shank button) added to the game mesh as a second material, and where each
+    # panel sits in the atlas, for detail.py's picture of the stitches
+    if pat != "boots" and pattern.get('construction'):
+        inp = np.load(os.path.join(root, build, f"{sex}_{pat}_in.npz"), allow_pickle=True)
+        features = json.loads(str(inp['construction']))
+        names = inp['panel_of']
+        by_name = {n: where[int(roots[int(np.nonzero(names == n)[0][0])])] for n in set(names.tolist()) if n in {f['panel'] for f in features}}
+        panel_comp = {n: int(roots[int(np.nonzero(names == n)[0][0])]) for n in by_name}
+        json.dump({"size": px, "panels": by_name, "features": features}, open(os.path.join(outb, f"{name}_construction.json"), "w"))
+        parts = [f for f in features if f.get('kind') == 'hardware']
+        placed = place_hardware(game, V, F, fuv, comp, panel_comp, parts)
+        print("HARDWARE", placed, "placed of", len(parts))
     # export the game mesh
     for o in bpy.data.objects:
         o.select_set(False)

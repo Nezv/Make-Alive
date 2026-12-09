@@ -355,6 +355,9 @@ def arrange(fit, panels, uv_by_panel, gap_min=0.012):
 
     def total_width(group, wv):
         tot = 0.0
+        exact = any(p.wrap.get('exact') for p in group)  # S118: only the panels that are there at this height (waistbands, yokes)
+        if exact and any(p.width_at(wv) is not None for p in group):
+            return sum(p.width_at(wv) or 0.0 for p in group)
         for p in group:
             x = p.width_at(wv)
             if x is None:

@@ -14,6 +14,7 @@ painted the lower part of every top black.
 import glob
 import math
 import os
+import shutil
 import sys
 
 import bmesh
@@ -31,7 +32,7 @@ import arrange  # noqa: E402
 import body  # noqa: E402
 
 SIDES = (1, -1)  # her left (+x), her right
-BOTTOMS = ("jeans", "skirt")
+BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 
 
 def only(objs):
@@ -338,6 +339,7 @@ bpy.ops.object.modifier_apply(modifier=fill.name)
 sleek_tree = tree(sleek.data)
 bpy.data.objects.remove(sleek)
 cloth_material = bpy.data.materials.new("cloth")
+metal_material = bpy.data.materials.new("metal")
 shoulders = []  # where each sleeve joins: a little way down the upper arm
 for name in ("l", "r"):
     top = rig.data.bones[f"upperarm_{name}"].head_local
@@ -360,8 +362,11 @@ for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
         if o != cloth:
             bpy.data.objects.remove(o)
     cloth.name = cloth.data.name = name
+    slots = len(cloth.data.materials)
     cloth.data.materials.clear()
     cloth.data.materials.append(cloth_material)
+    if slots > 1:  # S118: rivets and buttons (finish.py), a slot of their own
+        cloth.data.materials.append(metal_material)
     # down from the solver's pose
     carry(posed, cloth)
     for s in SIDES:
@@ -379,6 +384,9 @@ for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
         only([cloth])
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     folds(name, f"{dice}/finished/{P}/{P}_{name}_normal.png")
+    detail = f"{dice}/finished/{P}/{P}_{name}_detail.png"  # S118: the stitches, seams and pockets, on the same atlas
+    if os.path.exists(detail):
+        shutil.copyfile(detail, f"{out}/{P}_{name}_detail.png")
     made.append(cloth)
 
 boot = boots(skin)
@@ -392,10 +400,12 @@ for cloth in made:
 if "jeans" in by_name:
     trim(by_name["jeans"], 0.095, drop_above=False)  # they pooled on the floor: end them at the ankle, over the boot
     over(by_name["jeans"], boot, skin_tree)
+if "jeans2" in by_name:
+    over(by_name["jeans2"], boot, skin_tree)  # cut to the ankle by the pattern: no trim
 for cloth in made:
     if cloth.name not in BOTTOMS:
         for name in BOTTOMS:
-            if name in by_name:
+            if name in by_name and name != "jeans2":  # wave 1's tops stay as shipped; wave 2's tops (step 3) go over the jeans2
                 over(cloth, by_name[name], skin_tree)
         # the navel still showed through as a hole
         fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],
@@ -408,7 +418,7 @@ for cloth in made:
     carry(skin, cloth)
     if name == "skirt":
         soften(cloth, [min(1.0, max(0.0, (0.98 * K - v.co.z) / 0.12)) for v in cloth.data.vertices], 40)
-    elif name not in ("jeans", "boots"):
+    elif name not in ("jeans", "jeans2", "boots"):
         soften(cloth, [min(1.0, max(0.0, (1.02 * K - v.co.z) / 0.12)) for v in cloth.data.vertices], 25)
     only([cloth])
     bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=8)

@@ -17,7 +17,7 @@ MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man
 P, SEX = ("his", "male") if MALE else ("her", "female")
 SRC = ROOT / ("unreal/Source_models/dice_male" if MALE else "unreal/Source_models/dice")
 OUT = ROOT / ("models/dice_male" if MALE else "models/dice")
-PATTERNS = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt"]  # the boots: dress.py
+PATTERNS = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "jeans2"]  # the boots: dress.py; jeans2: S118, wave 2
 BLENDER = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "tools/blender.ps1")],
                          capture_output=True, text=True, check=True).stdout.strip()
 ENV = dict(os.environ, BLENDER=BLENDER, NOSHOW="1", GARMENT_BODY=str(OUT / (P + ".blend")))
@@ -41,6 +41,10 @@ def main():
         subprocess.run([sys.executable, str(GARMENTS / "garment.py"), SEX, pat, str(OUT / "garments" / P),
                         "0.016", "300", "700", "2"], check=True, env=ENV, stdout=subprocess.DEVNULL)
         blender(GARMENTS / "finish.py", OUT / "garments", P, SEX, pat, OUT / "finished")
+        made = OUT / "finished" / P / f"{P}_{pat}_construction.json"
+        if made.exists():  # S118: the stitches, seams and pockets, drawn on the atlas
+            subprocess.run([sys.executable, str(GARMENTS / "detail.py"), str(made), str(made.with_name(f"{P}_{pat}_detail.png")), "2048"],
+                           check=True, stdout=subprocess.DEVNULL)
         print("SEWN %s in %.0f s" % (pat, time.time() - start), flush=True)
 
 

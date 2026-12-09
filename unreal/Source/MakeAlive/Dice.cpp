@@ -154,6 +154,7 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	{
 		Kit.Clothes.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
+	Kit.Jeans2 = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_jeans2.SK_jeans2"), *Folder)); // may be missing: wave 1 never asks
 	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
 		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
 		bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe"), bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe")));
@@ -332,6 +333,42 @@ void ADiceStage::Look(int32 Who)
 	}
 }
 
+void ADiceStage::JeansView(int32 Which)
+{
+	for (int32 Slot = 0; Slot < People.Num(); ++Slot)
+	{
+		if (People[Slot])
+		{
+			People[Slot]->SetActorHiddenInGame(Slot != 1);
+		}
+	}
+	AActor* One = People.IsValidIndex(1) ? People[1] : nullptr;
+	if (!One || !View || Which < 0 || Which > 7)
+	{
+		return;
+	}
+	const float K = (Shown.IsValidIndex(1) ? Shown[1].Height : 170.f) / 170.f;
+	// The person turns (the lights stay where they are); the camera stays on the +X side looking down -X.
+	struct FView { float Yaw, Lateral, Up, Away, Fov; };
+	static const FView Views[8] = {
+		{ -90.f, 0.f, 63.f, 360.f, 38.f },   // front
+		{ 180.f, 0.f, 63.f, 360.f, 38.f },   // side
+		{ 90.f, 0.f, 63.f, 360.f, 38.f },    // back
+		{ -135.f, 0.f, 63.f, 360.f, 38.f },  // three quarters
+		{ -90.f, -12.f, 101.f, 85.f, 32.f }, // the front pocket and the waistband
+		{ -90.f, 0.f, 95.f, 85.f, 32.f },    // the fly
+		{ 90.f, 9.f, 88.f, 85.f, 32.f },     // a back pocket
+		{ -90.f, -9.f, 15.f, 80.f, 34.f } }; // the hem
+	const FView& V = Views[Which];
+	if (USkeletalMeshComponent* Top = UDiceWardrobe::Part(One, TEXT("Top"))) // the jeans alone: a top would hide the waistband and the pockets
+	{
+		Top->SetHiddenInGame(true);
+	}
+	One->SetActorRotation(FRotator(0, V.Yaw, 0));
+	View->SetActorLocationAndRotation(FVector(V.Away, V.Lateral * K, V.Up * K), FRotator(0, 180, 0));
+	View->GetCameraComponent()->SetFieldOfView(V.Fov);
+}
+
 USkeletalMeshComponent* UDiceWardrobe::Part(AActor* Person, const TCHAR* Name)
 {
 	TInlineComponentArray<USkeletalMeshComponent*> Meshes(Person);
@@ -373,9 +410,18 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 		{
 			// S118: the fabric's instance, in this garment's dyes, with the folds the garment already has (wave 1's own Normal).
 			UTexture* Folds = nullptr;
+			UTexture* Stitches = nullptr; // wave 2's own meshes: their seams, stitches and pockets (the detail map)
 			if (const UMaterialInterface* Now = Cloth->GetMaterial(I))
 			{
-				Now->GetTextureParameterValue(FName(TEXT("Normal")), Folds);
+				if (Now->GetName() == TEXT("M_Hardware")) // rivets and buttons: plain steel, no dye
+				{
+					continue;
+				}
+				if (!Now->GetTextureParameterValue(FName(TEXT("FoldNormal")), Folds) || !Folds)
+				{
+					Now->GetTextureParameterValue(FName(TEXT("Normal")), Folds);
+				}
+				Now->GetTextureParameterValue(FName(TEXT("DetailMap")), Stitches);
 			}
 			UMaterialInstanceDynamic* Made = UMaterialInstanceDynamic::Create(Fabrics[Look.Fabric], Cloth);
 			Cloth->SetMaterial(I, Made);
@@ -385,6 +431,10 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 			if (Folds)
 			{
 				Made->SetTextureParameterValue(TEXT("FoldNormal"), Folds);
+			}
+			if (Stitches)
+			{
+				Made->SetTextureParameterValue(TEXT("DetailMap"), Stitches);
 			}
 			if (bBoots) // their flat pattern is the whole boot, not metres: a tile a hand across
 			{
@@ -576,6 +626,11 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 
 	Wear(Person, TEXT("Top"), Kit.Clothes[Who.Top], ClothTones[Who.TopColour], Who.Cloth2[0]);
-	Wear(Person, TEXT("Bottom"), Kit.Clothes[Dice::Tops + Who.Bottom], ClothTones[BottomTones[Who.BottomColour]], Who.Cloth2[1]);
+	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];
+	if (Fabric::Wave() == 2 && Who.Bottom == 0 && Kit.Jeans2) // S118: wave 2's jeans, wave 1's stay as they are
+	{
+		Bottom = Kit.Jeans2;
+	}
+	Wear(Person, TEXT("Bottom"), Bottom, ClothTones[BottomTones[Who.BottomColour]], Who.Cloth2[1]);
 	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour], Who.Cloth2[2], true);
 }
