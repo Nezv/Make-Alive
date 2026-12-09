@@ -4,11 +4,11 @@
   "doc": "S118 step 2. Straight jeans with a waistband, mid rise, snug on the hips and thighs, the leg straight to a hem that stacks once on the boot. Per leg a front and a back panel, sewn along the outseam, the inseam and, above the crotch, the centre seams; a 38 mm waistband in two pieces on each leg (front, back), sewn to the tops and to each other. Widths are the body's girths plus ease from a size chart (waist +1.2 cm, hip +4.5, thigh +5.5, knee +4.5), so any build gets its own size. The construction (stitching, pockets, fly, rivets) is the `construction` block, in each panel's flat coordinates, so it lands in the right place on every body.",
   "vars": {
     "band_h": "0.038",
-    "z_top": "waist - 0.045 + 0.04 * male",
+    "z_top": "waist - 0.045 - 0.08 * male",
     "z_topb": "z_top",
     "g_top": "girth(z_top)",
     "z_hem": "ankle_z + 0.15",
-    "hw_top": "(g_top + 0.012 + 0.03 * male) / 8",
+    "hw_top": "(g_top + 0.012 + 0.02 * male) / 8",
     "hw_hip": "(hip_girth + 0.045) / 8",
     "hw_th": "(thigh_girth + 0.055) / 4",
     "hw_kn": "(knee_girth + 0.045) / 4",
