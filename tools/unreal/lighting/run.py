@@ -2,7 +2,8 @@
 
     python tools/unreal/lighting/run.py [name ...] [--out <folder>] [--size 1920 1080]
 
-A name is a file's start: in3, out. Without names, all of them. Pictures go to library/gated/lighting/<name>/ and the
+A name is a file's start: in3, out. Without names, all of them. One with a `# walk:` line is walked and its
+frame rate measured (tools/unreal/walk.py). Pictures go to library/gated/lighting/<name>/ and the
 sheet to library/gated/lighting/<name>.png, frame times beside each tile. What Nez picks is written into
 unreal/Config/DefaultGame.ini, [MALighting.Chosen]; every comparison starts from those, so run them again after.
 """
@@ -35,6 +36,10 @@ def main():
     failed, sheets = [], []
     for file in views:
         folder = out / file.stem
+        if re.search(r"^# walk: ", file.read_text(), re.M):  # walked: its own runner and sheets
+            if subprocess.run([sys.executable, str(ROOT / "tools/unreal/walk.py"), str(file), str(folder), "--package"]).returncode:
+                failed.append(file.stem)
+            continue
         done = subprocess.run([sys.executable, str(ROOT / "tools/unreal/shots.py"), str(file), str(folder), *size],
                               capture_output=True, text=True)
         folder.mkdir(parents=True, exist_ok=True)

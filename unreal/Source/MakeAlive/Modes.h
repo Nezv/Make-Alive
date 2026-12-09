@@ -4,6 +4,7 @@
 #include "Dice.h"
 #include "GameFramework/GameModeBase.h"
 #include "RouteCheck.h"
+#include "Walk.h"
 #include "Modes.generated.h"
 
 class ACameraActor;
@@ -76,6 +77,8 @@ private:
 	void CheckSurvivors();
 	bool TickGroupCheck(class AWalker* Walker, float DeltaSeconds);
 	void TickGroupShots(float DeltaSeconds);
+	void TickWalk(float DeltaSeconds);
+	FWalkRun Walk;
 	FVector GroupWas, GroupThere;
 	float GroupAge = 0.f;
 	int32 GroupStep = 0, GroupChecks = 0;

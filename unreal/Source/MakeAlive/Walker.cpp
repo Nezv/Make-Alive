@@ -15,9 +15,9 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
-#include "Kismet/GameplayStatics.h"
 #include "Loot.h"
 #include "NightGunsComponent.h"
+#include "Options.h"
 #include "ScopeLookModifier.h"
 
 namespace
@@ -207,7 +207,7 @@ void AWalker::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &AWalker::StopSprint);
 	Input->BindAction(CrouchAction, ETriggerEvent::Started, this, &AWalker::StartCrouch);
 	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &AWalker::StopCrouch);
-	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &AWalker::ToMenu);
+	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &AWalker::OpenOptions);
 	Input->BindAction(SearchAction, ETriggerEvent::Started, this, &AWalker::Search);
 }
 
@@ -323,7 +323,7 @@ void AWalker::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed
 void AWalker::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
 void AWalker::StartCrouch() { Crouch(); }
 void AWalker::StopCrouch() { UnCrouch(); }
-void AWalker::ToMenu() { UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Menu")); }
+void AWalker::OpenOptions() { MAOptions::Open(GetWorld(), true); } // its page has the way to the main menu
 
 void AWalker::Search()
 {

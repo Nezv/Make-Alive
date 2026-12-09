@@ -22,7 +22,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
 | `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\props\check.py`) |
-| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each, into `library\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
+| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `library\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
 | `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
@@ -41,7 +41,7 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 
 | Where | What |
 |---|---|
-| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Group` (the three in the street, TAB switching, S031; `Cards` draws their cards), `Modes` (title menu, the street, check and picture runs), `Walker` (player, third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, `Speed` (the 60 FPS settings, `MA.Fast`, S114), and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
+| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Group` (the three in the street, TAB switching, S031; `Cards` draws their cards), `Modes` (title menu, the street, check and picture runs), `Walker` (player, third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, `Walk` (the player walks a route by itself and FPS is measured: `tools\unreal\walk.py`), `Options` (the options page on Esc and the FPS counter), `Speed` (the 60 FPS settings, `MA.Fast`, S114), and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
 | `unreal\Plugins` | `MALighting`, `NightGuns`, `GunSounds`, `MakeAliveScope`, `NightRain`, `GroundWater`, `NightGlass`, `StreetAcoustics` (not joined to the game) |
 | `tools\unreal` | Street and survivor import (`prep.py`, `build_street.py`, `routes.py`, `survivors\`), MetaHumans and garments (`characters\`) |
 | `tools\night\S0xx` | One folder per item. **Not scratch:** `-Night` runs content scripts from S089, S091-S096 |

@@ -1,26 +1,42 @@
-# Edge smoothing and render resolution (SPECS 6.23): which keeps the picture clean for the least frame time.
-# Stills only: shimmer and trails in motion do not show.
+# Edge smoothing and render resolution (SPECS 6.23), walked (tools/unreal/walk.py): the packaged game, the three in the
+# rain, the frame rate measured while walking the street and the furnished floor (flashlight on), pictures on the way.
 # columns: TAA at 73% (as now)|TSR at 58%|TSR at 73%|TSR at 100%
-# rows: living room|street
+# walk: r.AntiAliasingMethod 2,r.ScreenPercentage 73|r.AntiAliasingMethod 4,r.ScreenPercentage 58|r.AntiAliasingMethod 4,r.ScreenPercentage 73|r.AntiAliasingMethod 4,r.ScreenPercentage 100
+# pictures: street living|corridor kitchen
+
+cmd MA.ShowFps 1
+cmd csvprofile start
 cmd MA.Flashlight 0
+jump 0 1.0 3.0 -90
+part street
+walk 0 -10
+film street
+walk -2 -22
+shot street
+walk 2 -36
+walk 0 -48
+look 90
+walk 0 -30
 
-cmd r.AntiAliasingMethod 2
-cmd r.ScreenPercentage 73
-shot a1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
-shot a2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
-
-cmd r.AntiAliasingMethod 4
-cmd r.ScreenPercentage 58
-shot b1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
-shot b2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
-
-cmd r.AntiAliasingMethod 4
-cmd r.ScreenPercentage 73
-shot c1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
-shot c2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
-
-cmd r.AntiAliasingMethod 4
-cmd r.ScreenPercentage 100
-shot d1  night  14.60 6.55 -17.05   11.60 5.55 -14.55   90
-shot d2  night   0.0 1.7 3.2         0.0 3.5 -30.0      85
-
+cmd MA.Flashlight 1
+jump 15.83 6.0 -3.0 -90
+part indoors
+walk 15.83 -10
+shot corridor
+walk 15.83 -17.2
+walk 14.4 -17.1
+look 150
+wait 1
+shot living
+walk 13.0 -16.4
+walk 12.5 -15.6
+look -40
+wait 1
+walk 11.9 -17.4
+walk 11.9 -18.7
+walk 13.0 -18.9
+look -25
+wait 1
+shot kitchen
+cmd csvprofile stop
+wait 1

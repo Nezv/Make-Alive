@@ -12,7 +12,7 @@ struct FInputActionValue;
 
 /** The player on foot: Unreal's own character movement (walking, steps, jump, crouch), animated by the mannequin's
  *  own Animation Blueprint, seen from behind over the right shoulder on Unreal's camera arm: farther back walking,
- *  close in aiming (S112). WASD, mouse, right button aim, Shift sprint, Space jump, Ctrl or C crouch, E searches, Esc menu.
+ *  close in aiming (S112). WASD, mouse, right button aim, Shift sprint, Space jump, Ctrl or C crouch, E searches, Esc options.
  *  Walking into a fire escape gets on it: keep holding to climb, the other way to go back. */
 UCLASS()
 class AWalker : public ACharacter
@@ -65,7 +65,7 @@ private:
 	void StopSprint();
 	void StartCrouch();
 	void StopCrouch();
-	void ToMenu();
+	void OpenOptions();
 	void Search();
 
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;

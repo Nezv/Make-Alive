@@ -1,0 +1,462 @@
+#include "Options.h"
+
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Styling/CoreStyle.h"
+#include "UnrealClient.h"
+#include "UnrealEngine.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+	TMap<FString, int32> Saved; // only what the player changed
+	bool bRead = false;
+	TSharedPtr<SWidget> Page, Counter;
+	TWeakObjectPtr<UWorld> PageWorld;
+	bool bPageInStreet = false;
+	float ScaleAtStart = -1.f; // r.ScreenPercentage before the player chose one: what Auto goes back to
+
+	/** A run without a player: the game as it is, whatever this PC's player chose. */
+	bool ByItself()
+	{
+		FString Ignored;
+		for (const TCHAR* Run : { TEXT("MAWalk="), TEXT("MakeAliveCheck="), TEXT("MakeAliveShots="), TEXT("MAGroupShots="), TEXT("MADiceSheet="), TEXT("ScopeShots=") })
+		{
+			if (FParse::Value(FCommandLine::Get(), Run, Ignored))
+			{
+				return true;
+			}
+		}
+		return !FPlatformMisc::GetEnvironmentVariable(TEXT("MA_SHOTS")).IsEmpty();
+	}
+
+	/** -MAOptionsFile=<path>: another file, which a run without a player uses too (to try the page). */
+	bool OwnFile(FString& Path)
+	{
+		return FParse::Value(FCommandLine::Get(), TEXT("MAOptionsFile="), Path);
+	}
+
+	FString File()
+	{
+		FString Own;
+		return OwnFile(Own) ? Own : FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("MakeAlive"), TEXT("options.txt"));
+	}
+
+	bool UsesFile()
+	{
+		FString Own;
+		return OwnFile(Own) || !ByItself();
+	}
+
+	void Read()
+	{
+		if (bRead)
+		{
+			return;
+		}
+		bRead = true;
+		TArray<FString> Lines;
+		if (UsesFile() && FFileHelper::LoadFileToStringArray(Lines, *File()))
+		{
+			for (const FString& Line : Lines)
+			{
+				FString Name, Value;
+				if (Line.Split(TEXT("="), &Name, &Value))
+				{
+					Saved.Add(Name, FCString::Atoi(*Value));
+				}
+			}
+		}
+	}
+
+	void Keep(const TCHAR* Name, int32 Value)
+	{
+		Saved.Add(Name, Value);
+		if (!UsesFile())
+		{
+			return;
+		}
+		TArray<FString> Lines;
+		for (const TPair<FString, int32>& One : Saved)
+		{
+			Lines.Add(FString::Printf(TEXT("%s=%d"), *One.Key, One.Value));
+		}
+		FFileHelper::SaveStringArrayToFile(Lines, *File());
+	}
+
+	float Setting(const TCHAR* Name)
+	{
+		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name);
+		return Found ? Found->GetFloat() : 0.f;
+	}
+
+	void Set(const TCHAR* Name, float Value)
+	{
+		if (IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			Found->Set(*FString::SanitizeFloat(Value), ECVF_SetByCode);
+		}
+	}
+
+	bool ShowFps()
+	{
+		const int32* Chosen = Saved.Find(TEXT("ShowFps"));
+		return Chosen ? *Chosen != 0 : !ByItself();
+	}
+
+	void Apply(UWorld* World)
+	{
+		if (const int32* Value = Saved.Find(TEXT("AntiAliasing")))
+		{
+			Set(TEXT("r.AntiAliasingMethod"), *Value);
+		}
+		if (const int32* Value = Saved.Find(TEXT("RenderScale")))
+		{
+			if (ScaleAtStart < 0.f)
+			{
+				ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
+			}
+			Set(TEXT("r.ScreenPercentage"), *Value ? *Value : ScaleAtStart);
+		}
+		if (const int32* Value = Saved.Find(TEXT("VSync")))
+		{
+			Set(TEXT("r.VSync"), *Value);
+		}
+		if (const int32* Value = Saved.Find(TEXT("FpsLimit")))
+		{
+			Set(TEXT("t.MaxFPS"), *Value);
+		}
+		const int32* Wide = Saved.Find(TEXT("Width"));
+		const int32* High = Saved.Find(TEXT("Height"));
+		const int32* Mode = Saved.Find(TEXT("WindowMode"));
+		if ((Wide && High) || Mode)
+		{
+			const int32 How = Mode ? *Mode : GSystemResolution.WindowMode;
+			GEngine->Exec(World, *FString::Printf(TEXT("r.SetRes %dx%d%s"), Wide ? *Wide : static_cast<int32>(GSystemResolution.ResX),
+				High ? *High : static_cast<int32>(GSystemResolution.ResY), How == 0 ? TEXT("f") : How == 1 ? TEXT("wf") : TEXT("w")));
+		}
+	}
+
+	/** The frame rate of the last half second, top left. */
+	class SFpsCounter : public SCompoundWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SFpsCounter) {}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&)
+		{
+			SetVisibility(TAttribute<EVisibility>::CreateLambda([]() { return ShowFps() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }));
+			ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14.f, 8.f)
+			[
+				SAssignNew(Words, STextBlock)
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 20))
+				.ColorAndOpacity(FLinearColor::White)
+				.ShadowOffset(FVector2D(2.f, 2.f))
+				.ShadowColorAndOpacity(FLinearColor::Black)
+			];
+		}
+
+		virtual void Tick(const FGeometry&, const double, const float) override
+		{
+			// A screenshot stalls and paints again: the number in it is the one from before it was asked for.
+			if (GFrameCounter == Counted || FScreenshotRequest::IsScreenshotRequested())
+			{
+				return;
+			}
+			Counted = GFrameCounter;
+			const double Now = FPlatformTime::Seconds();
+			if (Now - Since > 2.0) // was hidden
+			{
+				Since = Now;
+				Frames = 0;
+				return;
+			}
+			++Frames;
+			if (Now - Since >= 0.5)
+			{
+				const double Fps = Frames / (Now - Since);
+				Words->SetText(FText::FromString(FString::Printf(TEXT("%.0f FPS   %.1f ms"), Fps, 1000.0 / Fps)));
+				Since = Now;
+				Frames = 0;
+			}
+		}
+
+	private:
+		TSharedPtr<STextBlock> Words;
+		double Since = 0.0;
+		uint64 Counted = 0;
+		int32 Frames = 0;
+	};
+
+	/** One line of the page: what it is called, what it can be, and which of those it is. */
+	struct FRow
+	{
+		FString Label;
+		TArray<FString> Names;
+		TFunction<int32()> Which;   // index into Names
+		TFunction<void(int32)> Take;
+	};
+
+	int32 Near(const TArray<int32>& Values, float Now)
+	{
+		int32 Best = 0;
+		for (int32 I = 1; I < Values.Num(); ++I)
+		{
+			if (FMath::Abs(Values[I] - Now) < FMath::Abs(Values[Best] - Now))
+			{
+				Best = I;
+			}
+		}
+		return Best;
+	}
+
+	/** A row over a number: saved under Key, read from the saved choice or else from the game as it is. */
+	FRow Numbers(const TCHAR* Label, const TCHAR* Key, TArray<FString> Names, TArray<int32> Values, TFunction<float()> AsIs)
+	{
+		return { Label, Names,
+			[Key, Values, AsIs]() { const int32* Chosen = Saved.Find(Key); return Near(Values, Chosen ? *Chosen : AsIs()); },
+			[Key, Values](int32 I) { Keep(Key, Values[I]); Apply(PageWorld.Get()); } };
+	}
+
+	TArray<FRow> Rows()
+	{
+		TArray<FRow> Out;
+		Out.Add({ TEXT("Resolution"), { TEXT("1280 x 720"), TEXT("1600 x 900"), TEXT("1920 x 1080") },
+			[]() { const int32* Chosen = Saved.Find(TEXT("Width")); return Near({ 1280, 1600, 1920 }, Chosen ? *Chosen : GSystemResolution.ResX); },
+			[](int32 I)
+			{
+				static const int32 Of[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 } };
+				Keep(TEXT("Width"), Of[I][0]);
+				Keep(TEXT("Height"), Of[I][1]);
+				Apply(PageWorld.Get());
+			} });
+		Out.Add(Numbers(TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
+			[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
+		Out.Add(Numbers(TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
+		Out.Add(Numbers(TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("TAA"), TEXT("TSR") }, { 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
+		Out.Add(Numbers(TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
+		Out.Add(Numbers(TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
+			[]() { return Setting(TEXT("t.MaxFPS")); }));
+		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") }, []() { return ShowFps() ? 1 : 0; }, [](int32 I) { Keep(TEXT("ShowFps"), I); } });
+		return Out;
+	}
+
+	const float PageWide = 1000.f, PageHigh = 600.f;
+	const FLinearColor Line(0.75f, 0.75f, 0.75f), Grey(0.2f, 0.2f, 0.2f), Faint(0.06f, 0.06f, 0.06f);
+
+	TSharedRef<STextBlock> Words(const FString& Text, int32 Size, const FLinearColor& Colour)
+	{
+		return SNew(STextBlock).Text(FText::FromString(Text)).Font(FCoreStyle::GetDefaultFontStyle("Bold", Size)).ColorAndOpacity(Colour);
+	}
+
+	TSharedRef<SButton> Bare(const TSharedRef<SWidget>& Inside, TFunction<void()> Press)
+	{
+		return SNew(SButton)
+			.ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+			.ContentPadding(FMargin(12.f, 4.f))
+			.OnClicked_Lambda([Press]() { Press(); return FReply::Handled(); })
+			[Inside];
+	}
+
+	class SOptions : public SCompoundWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SOptions) {}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&)
+		{
+			TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
+			// Placed by its middle (X, Y) on the page.
+			auto At = [&Canvas](float X, float Y, const TSharedRef<SWidget>& What)
+			{
+				Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D(0.5f, 0.5f)).Offset(FMargin(X, Y, 0.f, 0.f)).AutoSize(true)[What];
+			};
+			auto Bar = [&Canvas](float X, float Y, float Wide, float High)
+			{
+				Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D::ZeroVector).Offset(FMargin(X, Y, Wide, High))
+					[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Line)];
+			};
+			// The frame, its top edge open around the title.
+			Bar(0, 30, 360, 3);
+			Bar(640, 30, PageWide - 640, 3);
+			Bar(0, 30, 3, PageHigh - 30);
+			Bar(PageWide - 3, 30, 3, PageHigh - 30);
+			Bar(0, PageHigh - 3, PageWide, 3);
+			At(500, 30, Words(TEXT("OPTIONS"), 30, FLinearColor::White));
+			// Only VIDEO has anything in it yet.
+			const TCHAR* Tabs[] = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("GAMEPLAY") };
+			const float Across[] = { 120, 295, 485, 665, 860 };
+			for (int32 I = 0; I < 5; ++I)
+			{
+				At(Across[I], 90, Words(Tabs[I], 18, I == 3 ? FLinearColor::White : Faint));
+			}
+			const TArray<FRow> All = Rows();
+			for (int32 I = 0; I < All.Num(); ++I)
+			{
+				const FRow Row = All[I];
+				const float Down = 160.f + 50.f * I;
+				const auto Step = [Row](int32 By) { Row.Take((Row.Which() + By + Row.Names.Num()) % Row.Names.Num()); };
+				const TSharedRef<SButton> Left = Bare(Words(TEXT("«"), 24, Line), [Step]() { Step(-1); });
+				const TSharedRef<SButton> Right = Bare(Words(TEXT("»"), 24, Line), [Step]() { Step(1); });
+				const TWeakPtr<SButton> WeakLeft = Left, WeakRight = Right;
+				Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D(0.f, 0.5f)).Offset(FMargin(235, Down, 0, 0)).AutoSize(true)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(Row.Label))
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
+					.ColorAndOpacity_Lambda([WeakLeft, WeakRight]()
+					{
+						const bool bOver = (WeakLeft.IsValid() && WeakLeft.Pin()->IsHovered()) || (WeakRight.IsValid() && WeakRight.Pin()->IsHovered());
+						return FSlateColor(bOver ? FLinearColor::White : Grey);
+					})
+				];
+				At(565, Down, Left);
+				At(675, Down, SNew(STextBlock)
+					.Text_Lambda([Row]() { return FText::FromString(Row.Names[Row.Which()]); })
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+					.ColorAndOpacity(Line));
+				At(785, Down, Right);
+			}
+			At(135, PageHigh - 45, Bare(Words(bPageInStreet ? TEXT("BACK TO GAME") : TEXT("BACK"), 18, Line), []() { MAOptions::Close(); }));
+			if (bPageInStreet)
+			{
+				At(880, PageHigh - 45, Bare(Words(TEXT("MAIN MENU"), 18, Line), []()
+				{
+					UWorld* World = PageWorld.Get();
+					MAOptions::Close();
+					if (World)
+					{
+						UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/Menu"));
+					}
+				}));
+			}
+			ChildSlot
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.9f))
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+					[
+						SNew(SBox).WidthOverride(PageWide).HeightOverride(PageHigh)[Canvas]
+					]
+				]
+			];
+		}
+
+		virtual bool SupportsKeyboardFocus() const override { return true; }
+
+		virtual FReply OnKeyDown(const FGeometry&, const FKeyEvent& Pressed) override
+		{
+			if (Pressed.GetKey() == EKeys::Escape)
+			{
+				MAOptions::Close();
+				return FReply::Handled();
+			}
+			return FReply::Unhandled();
+		}
+
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+	};
+
+	FAutoConsoleCommandWithWorldAndArgs FpsCommand(TEXT("MA.ShowFps"), TEXT("MA.ShowFps 0|1: the FPS counter in the top left."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld*)
+		{
+			Keep(TEXT("ShowFps"), Args.Num() > 0 ? FCString::Atoi(*Args[0]) : !ShowFps());
+		}));
+
+	FAutoConsoleCommandWithWorld PageCommand(TEXT("MA.Options"), TEXT("Opens the options page."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World) { MAOptions::Open(World, true); }));
+}
+
+void MAOptions::Begin(UWorld* World)
+{
+	if (!World || !GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	Read();
+	Apply(World);
+	if (Counter)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Counter.ToSharedRef());
+	}
+	Counter = SNew(SFpsCounter);
+	GEngine->GameViewport->AddViewportWidgetContent(Counter.ToSharedRef(), 60);
+}
+
+void MAOptions::Open(UWorld* World, bool bInStreet)
+{
+	if (!World || !GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	Close();
+	Read();
+	PageWorld = World;
+	bPageInStreet = bInStreet;
+	Page = SNew(SOptions);
+	GEngine->GameViewport->AddViewportWidgetContent(Page.ToSharedRef(), 50);
+	if (APlayerController* Player = World->GetFirstPlayerController())
+	{
+		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Page));
+		Player->bShowMouseCursor = true;
+		if (bInStreet && !ByItself()) // a run without a player goes on by the game's clock
+		{
+			UGameplayStatics::SetGamePaused(World, true);
+		}
+	}
+}
+
+void MAOptions::Close()
+{
+	if (!Page)
+	{
+		return;
+	}
+	if (GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	Page.Reset();
+	UWorld* World = PageWorld.Get();
+	APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+	if (!Player)
+	{
+		return;
+	}
+	if (bPageInStreet)
+	{
+		UGameplayStatics::SetGamePaused(World, false);
+		Player->SetInputMode(FInputModeGameOnly());
+		Player->bShowMouseCursor = false;
+	}
+	else
+	{
+		Player->SetInputMode(FInputModeGameAndUI());
+		Player->bShowMouseCursor = true;
+	}
+	FSlateApplication::Get().SetAllUserFocusToGameViewport(); // the title screen's keys again
+}

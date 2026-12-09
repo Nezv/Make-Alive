@@ -18,6 +18,7 @@
 #include "Misc/FileHelper.h"
 #include "MALightingShots.h"
 #include "NightGunsComponent.h"
+#include "Options.h"
 #include "PipelineStateCache.h"
 #include "Misc/Parse.h"
 #include "Serialization/JsonReader.h"
@@ -25,6 +26,7 @@
 #include "Styling/CoreStyle.h"
 #include "Survivor.h"
 #include "UnrealClient.h"
+#include "Walk.h"
 #include "Walker.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -137,6 +139,7 @@ void AMenuMode::BeginPlay()
 		Player->SetInputMode(FInputModeGameAndUI());
 		Player->bShowMouseCursor = true;
 	}
+	MAOptions::Begin(GetWorld());
 }
 
 void AMenuMode::Put(const TSharedRef<SWidget>& Screen)
@@ -163,7 +166,10 @@ void AMenuMode::ShowTitle()
 		.VAlign(VAlign_Center)
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
-			Button(TEXT("New Game"), [this]() { ShowDice(); }, 32)
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowDice(); }, 32)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 24, 0, 0)
+				[Button(TEXT("Options"), [this]() { MAOptions::Open(GetWorld(), false); }, 20)]
 		]);
 }
 
@@ -366,6 +372,7 @@ void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
 		GEngine->GameViewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
 	}
 	Menu.Reset();
+	MAOptions::Close();
 	Super::EndPlay(Reason);
 }
 
@@ -431,11 +438,12 @@ void AMenuMode::Tick(float DeltaSeconds)
 	{
 		CheckDice();
 	}
-	if (!GroupFolder().IsEmpty() && Age > 0.5f && !bDice)
+	const bool bBySelf = !GroupFolder().IsEmpty() || !FWalkRun::Folder().IsEmpty(); // New Game pressed for the run
+	if (bBySelf && Age > 0.5f && !bDice)
 	{
 		ShowDice();
 	}
-	if ((Checking() && Age > 1.5f) || (!Shots.IsEmpty() && Age > 12.f) || (!GroupFolder().IsEmpty() && Age > 3.f))
+	if ((Checking() && Age > 1.5f) || (!Shots.IsEmpty() && Age > 12.f) || (bBySelf && Age > 3.f))
 	{
 		Start();
 	}
@@ -450,6 +458,7 @@ AStreetMode::AStreetMode()
 void AStreetMode::BeginPlay()
 {
 	Super::BeginPlay();
+	MAOptions::Begin(GetWorld());
 	ShotsDir = ShotsFolder();
 	FString StreetJson;
 	if (FParse::Value(FCommandLine::Get(), TEXT("MakeAliveCheck="), StreetJson))
@@ -459,7 +468,7 @@ void AStreetMode::BeginPlay()
 		Routes.Read(FPaths::Combine(FPaths::GetPath(StreetJson), TEXT("../../unreal/Source_models/routes.json")));
 	}
 	SendSurvivorsWalking();
-	if (!GroupFolder().IsEmpty())
+	if (!GroupFolder().IsEmpty() || !FWalkRun::Folder().IsEmpty())
 	{
 		ShotsDir.Reset(); // its own run, below
 	}
@@ -492,6 +501,7 @@ void AStreetMode::DropGate()
 void AStreetMode::EndPlay(const EEndPlayReason::Type Reason)
 {
 	DropGate();
+	MAOptions::Close();
 	Super::EndPlay(Reason);
 }
 
@@ -628,6 +638,20 @@ void AStreetMode::Tick(float DeltaSeconds)
 	else if (!GroupFolder().IsEmpty() && !Gate)
 	{
 		TickGroupShots(DeltaSeconds);
+	}
+	else if (!FWalkRun::Folder().IsEmpty() && !Gate)
+	{
+		TickWalk(DeltaSeconds);
+	}
+}
+
+void AStreetMode::TickWalk(float DeltaSeconds)
+{
+	AWalker* Walker = Cast<AWalker>(UGameplayStatics::GetPlayerPawn(this, 0));
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Walker && Player && Walk.Tick(Walker, Player, DeltaSeconds))
+	{
+		Leave(0);
 	}
 }
 

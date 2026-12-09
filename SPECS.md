@@ -21,6 +21,12 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.10** "optimize, we need this." (12-08, with a State of Decay 2 picture of a crowd on a forest road,
   `library/gated/S114/ref_sod2_road.jpg`) The street gets its 60 FPS by `unreal/Source/MakeAlive/Speed.cpp`;
   the console's `MA.Fast 0` puts the look from before back.
+- **1.11** "It measures no FPS in the picture, create an FPS display in the top left, considering it a feature of the
+  game, wire a toggle to the settings page, which we can also implement, it has a reference in the library." (12-08)
+  The page follows `library/reference/ref_menu_in-game.jpg`: **Esc** in the street opens it over the paused game, with
+  the way to the main menu on it, and the title screen has Options. VIDEO is the tab with settings. What the player
+  changed is kept in `%LOCALAPPDATA%\MakeAlive\options.txt` (`unreal/Source/MakeAlive/Options.cpp`). The counter is
+  on unless switched off.
 
 ## 2 · Survivors
 
@@ -164,7 +170,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   buzz of dips), on some rooms and some lamps, not on every one.
 - **6.18** "With it is, this is lightning verification wave 1, we might carry wave two but for now it's fine." (12-07) The
   night interiors, flashlight, windows, rain and gun lighting as they stand are lighting wave 1, passed, including the warm
-  street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`). Anything
+  street light through windows (`DarkShaftWarm 1`, `DarkShaftCandelas 12`; 6 since 6.26). Anything
   better is a `#wave2` item that names this one and builds beside it (CLAUDE.md, Waves).
 - **6.19** Props to fill a room: "pick a furniture reference, the most room complete one, and dispatch a sub account sonnet xhigh agent to
   create the props, detailed ones, for now just grey models. We'll use to fill a room internally and level up those light analyses from
@@ -191,7 +197,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   game starts with; the player has no brightness control.
 - **6.23** "I'd rather have lower resolution and lower triangles but good AA and VXF than the other way around." (12-08)
   And: "there's a lot to do in the models themselves." Clean edges and effects come before pixels and triangle counts.
-  `tools/unreal/lighting/sharp_aa_resolution.txt` is the comparison to pick the smoothing and resolution from.
+  `tools/unreal/lighting/sharp_aa_resolution.txt` is the comparison to pick the smoothing and resolution from. And:
+  "You forgot to measure FPS in the AA analysis, carry the subroutine again measuring it, take pictures and walk
+  around." (12-08) It is walked: a test copy of the packaged game, once per setting, the frame rate measured while the
+  player walks the street and the furnished floor (`tools/unreal/walk.py`).
 - **6.24** "You may try a kitchen or bedroom. References for those already exist btw." (12-08) A kitchen and a bedroom on
   the living room's floor are furnished beside it, from S107's batches 4 to 8. References: `ref_furniture_2.jpg` (bedroom),
   `ref_furniture_5.jpg` and `_7.jpg` (kitchen), in `library/reference`.
@@ -199,6 +208,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   closed, which will change in-game when searched, a visual aid that it has been looted." (12-08) Storage is placed shut
   and full; **E** searches the one in front and it shows its open, empty model (S115, `Loot.cpp`). What is left to model
   is `tools/props/batches.py`. A piece that differs only in colour or a little in shape from one already made counts as in.
+- **6.26** The picks on Shader Model 6, in the order of the sheets: "2700K" (lamps inside), "-1 STOP" (dark
+  inside), "38 Degrees" (flashlight), "Bright" (a lit room's lamp), "Little 6 cd" (light from the windows),
+  "2700K (not in the picture, 2200K too yellow)" (street lamps), "-1 STOP outside as well" (12-08). They are in
+  `[MALighting.Chosen]`. Not said: window light sharp or spread, which stays as it was.
 
 ## 7 · How the work goes
 
