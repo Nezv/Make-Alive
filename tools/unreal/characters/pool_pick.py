@@ -1,5 +1,5 @@
-"""The pool join (S100): which built person is which survivor. The rule, written once;
-tools/unreal/characters/check_pool.py holds the vectors it must give.
+"""The pool join (S100): which built person is which survivor. The rule, written once; game/survivors/survivor_pool.gd is the
+same rule in GDScript and tools/unreal/characters/check_pool.py holds the vectors both must give.
 
 A survivor group is three (sex, age) rolled by S030 from the survivor seed. For survivor i (0, 1, 2), in order:
   candidates = pool people of that sex, not yet taken by an earlier survivor of the group, sorted by id;
