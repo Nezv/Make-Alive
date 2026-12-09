@@ -10,7 +10,7 @@ that has none.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history.
 - A new id is the highest one plus one, and ids never change. Every item has a wave tag.
 
-**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The project is on Shader Model 6 (S111, 6.21): virtual shadows and Lumen are on, the screen is true 1080p; the lighting comparisons are waiting for Nez's picks (6.22); about 43 FPS in the editor's build; not in `main` yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13).
+**Now:** One chat until about 12-09 (7.16). The street is third person, two views (S112); New Game's three are all there and TAB switches between them (S031). The street runs at 70 FPS (S114), for Nez to pass. The project is on Shader Model 6 (S111, 6.21): virtual shadows and Lumen are on, the screen is true 1080p; the lighting comparisons are waiting for Nez's picks (6.22); about 43 FPS in the editor's build; not in `main` yet. Storage is searched with E (S115). On Nez's word: hair that answers to length (S109), shape controls (S108). Rain on at the start (S094, 6.13). Clothes wave 2 (S118): step 1 is built (eight fabrics, palettes, true-scale weave; `MA.Clothes 2` or the new game's default stays wave 1) and waits for Nez's look at `library/gated/S118/`; steps 2 to 7 follow.
 
 # 1 · Setup and tools
 What is on the PC, and how the agents work.
@@ -389,6 +389,18 @@ What comes after the port.
 - [x] 3.3.19.2 · His clothes sewn on him, male hairstyles and beards bound to his head, in `/Game/Dice/Male` (`unreal.ps1 -Dice -DiceWho male`)
 - [x] 3.3.19.3 · The roll draws women and men (height 1.68 to 1.92 m, beards, no skirts), on the New Game screen and in the street
 - [x] 3.3.19.4 · Pictures: the man beside the reference, a men's sheet, a rolled New Game screen
+
+### [~] 3.3.20 · Survivor clothes, wave 2: fabrics, construction, wear
+> id: S118 | needs: S100, S104, S117 | size: L | tags: #survivors #ue5 #wave2 | improves S100's and S104's clothes, which stay ticked and playable until Nez passes this
+> Plan: the doc "Survivor clothes, wave 2: plan" (claude.ai artifact 5a078f2f), the brief `library/prompts/S118_clothes_wave2.md`. Our own sewing pipeline, no bought outfits (Nez, 12-09). Each step ends with a sheet in `library/gated/S118/` for Nez to pass; the next starts after.
+- [x] 3.3.20.1 · Step 1 (S): fabrics and colours on today's clothes, women and men: the tile generator (`garments/fabric/make.py`), `M_Garment` (`dice/fabrics.py`), the palettes and the dice rolling from them (`Fabric.cpp`, `MA.Clothes 1|2`); swatches 4x2, before and after 3x2, frame time; built 12-09, sheets in `library/gated/S118/`: wave 2 costs +0.2 ms a frame in the game window (14.1 against 13.9 ms), the packaged game's is measured after `-Package`; wave 1 stays the default
+- [ ] 3.3.20.2 · Step 2 (M): the construction kit and the jeans: seams, hems, pockets, fly, waistband in the pattern data, hardware kit v1 (rivets, shank button), solver fixes; work trousers on the same kit
+- [ ] 3.3.20.3 · Step 3 (M): inner tops: tee, henley, flannel shirt, with collar, placket, cuffs, rib bands, buttons
+- [ ] 3.3.20.4 · Step 4 (L): outer layers and layering: denim jacket, work jacket, leather jacket, hoodie, open flannel, linings, the tucked morph; a walk-and-jog GIF for poke-through
+- [ ] 3.3.20.5 · Step 5 (M): boots and belt, and the rest of the hardware (zips, snaps, eyelets, buckles); alongside 3 and 4
+- [ ] 3.3.20.6 · Step 6 (M): wear, dirt and wetness: the four masks, the Dirt roll on clothes, rain
+- [ ] 3.3.20.7 · Step 7 (M): into the game: palettes and weights in the dice, the outer slot, detail levels, skin hiding; then wave 1's clothes and `MA.Clothes` come out once Nez has played and passed it
+- [ ] 3.3.20.8 · Torn and cut cloth (Nez, 12-09; SPECS 5.22): built into steps 2 and 6, used by the zombies (S047). Every garment is skinned on the body's own skeleton with clean weights at the joints and its panel number in the vertex colours, so a lost limb takes its sleeve or trouser leg with it; the material tears and cuts anywhere (holes, a ragged cut edge, blood), so a zombie can spawn wounded. Shown on a sheet: a man with an arm lost, a woman torn at the hem and the shoulder
 
 ## 3.4 · Zombie variants, skeleton, wounds, clothing
 

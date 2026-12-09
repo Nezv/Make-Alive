@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Fabric.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
@@ -263,7 +264,9 @@ void AMenuMode::CheckDice()
 void AMenuMode::TickSheet(float DeltaSeconds)
 {
 	const FString Folder = SheetFolder();
-	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; };
+	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; int32 Swatch = -1; int32 Wave = 0; };
+	static double TimedBy[3] = { 0, 0, 0 }; // S118: the frame time with each wave's clothes, 1 and 2
+	static int32 FramesBy[3] = { 0, 0, 0 };
 	static TArray<FShot> Shots;
 	if (SheetStep < 0)
 	{
@@ -325,6 +328,19 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 			Add(FString::Printf(TEXT("rolled%d"), With), Dice::RollGroup(With), false);
 			Add(FString::Printf(TEXT("rolled%d_face"), With), Dice::RollGroup(With), true);
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("MAClothShots"))) // S118: the fabrics, then three rolled groups in wave 1 and in wave 2
+		{
+			Shots.Reset();
+			for (int32 F = 0; F < Fabric::Count; ++F)
+			{
+				Shots.Add({ FString::Printf(TEXT("swatch%d_%s"), F, Fabric::Name(F)), {}, -1, F, 2 });
+			}
+			for (int32 With = 1; With <= 3; ++With)
+			{
+				Shots.Add({ FString::Printf(TEXT("before%d"), With), Dice::RollGroup(With), -1, -1, 1 });
+				Shots.Add({ FString::Printf(TEXT("after%d"), With), Dice::RollGroup(With), -1, -1, 2 });
+			}
+		}
 		int32 Only = 0; // -MADiceShots=<n>: the first n, for a quick look
 		if (FParse::Value(FCommandLine::Get(), TEXT("MADiceShots="), Only) && Only > 0 && Only < Shots.Num())
 		{
@@ -341,6 +357,11 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		{
 			UE_LOG(LogMakeAlive, Display, TEXT("DICE sheet done: %d pictures, %.1f ms a frame with three on screen"),
 				Stage ? SheetStep : 0, Frames ? 1000.f * Timed / Frames : 0.f);
+			if (FramesBy[1] && FramesBy[2])
+			{
+				UE_LOG(LogMakeAlive, Display, TEXT("DICE clothes frame time: wave 1 %.2f ms, wave 2 %.2f ms (%d and %d frames)"),
+					1000.0 * TimedBy[1] / FramesBy[1], 1000.0 * TimedBy[2] / FramesBy[2], FramesBy[1], FramesBy[2]);
+			}
 			Leave(0);
 		}
 		return;
@@ -348,8 +369,16 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 	const FShot& Now = Shots[SheetStep];
 	if (!bShot)
 	{
+		if (Now.Wave)
+		{
+			Fabric::SetWave(Now.Wave);
+		}
 		Stage->Show(Now.Three);
-		Stage->Look(Now.Close);
+		Stage->Swatch(Now.Swatch);
+		if (Now.Swatch < 0)
+		{
+			Stage->Look(Now.Close);
+		}
 		if (Menu)
 		{
 			Menu->SetVisibility(EVisibility::Hidden);
@@ -360,6 +389,11 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 	{
 		Timed += FApp::GetDeltaTime();
 		++Frames;
+		if (Now.Swatch < 0 && Now.Wave)
+		{
+			TimedBy[Now.Wave] += FApp::GetDeltaTime();
+			++FramesBy[Now.Wave];
+		}
 	}
 	// Not while shaders or textures are still on their way (a minute at the most).
 	if (SheetAge > 2.f && !bDiceShot)

@@ -9,6 +9,9 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
@@ -83,6 +86,7 @@ bool Dice::HasMen()
 TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 {
 	FRandomStream Random(Seed);
+	FRandomStream Dyes(Seed * 7919 + 17); // wave 2's own, so that a seed rolls the same people and wave 1 clothes as before
 	TArray<FRolledSurvivor> Group;
 	for (int32 I = 0; I < 3; ++I)
 	{
@@ -102,6 +106,9 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Bottom = !One.bMale && Random.RandRange(0, 9) >= 8 ? 1 : 0; // mostly trousers; a skirt is hers
 		One.BottomColour = Random.RandRange(0, UE_ARRAY_COUNT(BottomTones) - 1);
 		One.BootColour = Random.RandRange(0, BootColours - 1);
+		One.Cloth2[0] = Fabric::Roll(One.Top, Dyes);
+		One.Cloth2[1] = Fabric::Roll(Fabric::Jeans + One.Bottom, Dyes);
+		One.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 		One.Age = Random.RandRange(18, 45); // the one face there is stays young
 		One.Cardio = Stars(Random);
 		One.Wits = Stars(Random);
@@ -165,6 +172,11 @@ bool UDiceWardrobe::Load()
 	if (Dice::HasMen() && !LoadKit(true))
 	{
 		UE_LOG(LogDice, Warning, TEXT("DICE his model did not load: the women only"));
+	}
+	// S118's fabrics, shared by both: without them (no -Dice since) wave 2 falls back to wave 1.
+	for (int32 F = 0; F < Fabric::Count; ++F)
+	{
+		Fabrics.Add(LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Dice/Fabric/MI_G_%s.MI_G_%s"), Fabric::Name(F), Fabric::Name(F))));
 	}
 	// The eye colours other than her own, as dress.py makes them: left's, then right's. His are the same pattern and colour.
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
@@ -266,6 +278,40 @@ AActor* ADiceStage::Place(int32 Slot, bool bMale)
 	return Person;
 }
 
+void ADiceStage::Swatch(int32 Which)
+{
+	for (AActor* One : People)
+	{
+		if (One)
+		{
+			One->SetActorHiddenInGame(Which >= 0);
+		}
+	}
+	if (Patch)
+	{
+		Patch->SetActorHiddenInGame(Which < 0);
+	}
+	if (Which < 0 || !Wardrobe || !View)
+	{
+		return;
+	}
+	if (!Patch)
+	{
+		// A metre of plane, whose UV runs 0 to 1 over it: a metre, as the garments' flat pattern is (M_Garment).
+		AStaticMeshActor* Sheet = GetWorld()->SpawnActor<AStaticMeshActor>(FVector(0, 0, 112), FRotator(-90, 0, 0));
+		Sheet->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+		Sheet->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
+		Sheet->GetStaticMeshComponent()->SetCastShadow(false);
+		Patch = Sheet;
+	}
+	if (UMaterialInstanceDynamic* Look = Wardrobe->Swatched(this, Fabric::Swatch(Which, 0)))
+	{
+		Cast<AStaticMeshActor>(Patch)->GetStaticMeshComponent()->SetMaterial(0, Look);
+	}
+	View->SetActorLocationAndRotation(FVector(60, 0, 112), FRotator(0, 180, 0));
+	View->GetCameraComponent()->SetFieldOfView(40.f);
+}
+
 void ADiceStage::Look(int32 Who)
 {
 	if (!View)
@@ -299,7 +345,7 @@ USkeletalMeshComponent* UDiceWardrobe::Part(AActor* Person, const TCHAR* Name)
 	return nullptr;
 }
 
-void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour) const
+void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour, const Fabric::FRolled& Look, bool bBoots) const
 {
 	USkeletalMeshComponent* Body = Part(Person, TEXT("Body"));
 	USkeletalMeshComponent* Cloth = Part(Person, Slot);
@@ -314,19 +360,57 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 		Cloth->RegisterComponent();
 		Cloth->bUseAttachParentBound = true;
 	}
+	Cloth->EmptyOverrideMaterials(); // from the mesh's own material, whichever wave this survivor wore before
 	if (Cloth->GetSkeletalMeshAsset() != Mesh)
 	{
-		Cloth->EmptyOverrideMaterials();
 		Cloth->SetSkeletalMesh(Mesh);
 		Cloth->SetLeaderPoseComponent(Body, true);
 	}
+	const bool bFabric = Fabric::Wave() == 2 && Fabrics.IsValidIndex(Look.Fabric) && Fabrics[Look.Fabric];
 	for (int32 I = 0; Mesh && I < Cloth->GetNumMaterials(); ++I)
 	{
-		if (UMaterialInstanceDynamic* Own_ = Own(Cloth, I))
+		if (bFabric)
+		{
+			// S118: the fabric's instance, in this garment's dyes, with the folds the garment already has (wave 1's own Normal).
+			UTexture* Folds = nullptr;
+			if (const UMaterialInterface* Now = Cloth->GetMaterial(I))
+			{
+				Now->GetTextureParameterValue(FName(TEXT("Normal")), Folds);
+			}
+			UMaterialInstanceDynamic* Made = UMaterialInstanceDynamic::Create(Fabrics[Look.Fabric], Cloth);
+			Cloth->SetMaterial(I, Made);
+			Made->SetVectorParameterValue(TEXT("Colour"), Look.A);
+			Made->SetVectorParameterValue(TEXT("Colour2"), Look.B);
+			Made->SetVectorParameterValue(TEXT("Colour3"), Look.C);
+			if (Folds)
+			{
+				Made->SetTextureParameterValue(TEXT("FoldNormal"), Folds);
+			}
+			if (bBoots) // their flat pattern is the whole boot, not metres: a tile a hand across
+			{
+				float Per = 10.f;
+				Fabrics[Look.Fabric]->GetScalarParameterValue(FName(TEXT("TilesPerM")), Per);
+				Made->SetScalarParameterValue(TEXT("TilesPerM"), Per * 0.3f);
+			}
+		}
+		else if (UMaterialInstanceDynamic* Own_ = Own(Cloth, I))
 		{
 			Own_->SetVectorParameterValue(TEXT("Colour"), Colour);
 		}
 	}
+}
+
+UMaterialInstanceDynamic* UDiceWardrobe::Swatched(UObject* Outer, const Fabric::FRolled& Look) const
+{
+	if (!Fabrics.IsValidIndex(Look.Fabric) || !Fabrics[Look.Fabric])
+	{
+		return nullptr;
+	}
+	UMaterialInstanceDynamic* Made = UMaterialInstanceDynamic::Create(Fabrics[Look.Fabric], Outer);
+	Made->SetVectorParameterValue(TEXT("Colour"), Look.A);
+	Made->SetVectorParameterValue(TEXT("Colour2"), Look.B);
+	Made->SetVectorParameterValue(TEXT("Colour3"), Look.C);
+	return Made;
 }
 
 void ADiceStage::Show(const TArray<FRolledSurvivor>& Group)
@@ -355,6 +439,10 @@ FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 	static const TCHAR* const Colour[Dice::ClothColours] = { TEXT("charcoal"), TEXT("olive"), TEXT("blue"), TEXT("rust"), TEXT("sand"),
 		TEXT("white"), TEXT("burgundy"), TEXT("grey"), TEXT("teal"), TEXT("black") };
 	static const TCHAR* const Top[Dice::Tops] = { TEXT("tee"), TEXT("shirt"), TEXT("long top"), TEXT("long jacket"), TEXT("short jacket") };
+	if (Fabric::Wave() == 2 && Who.Cloth2[0].Fabric >= 0)
+	{
+		return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Who.Cloth2[0].Word, Top[Who.Top]);
+	}
 	return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Colour[Who.TopColour], Top[Who.Top]);
 }
 
@@ -487,7 +575,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 	}
 
-	Wear(Person, TEXT("Top"), Kit.Clothes[Who.Top], ClothTones[Who.TopColour]);
-	Wear(Person, TEXT("Bottom"), Kit.Clothes[Dice::Tops + Who.Bottom], ClothTones[BottomTones[Who.BottomColour]]);
-	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour]);
+	Wear(Person, TEXT("Top"), Kit.Clothes[Who.Top], ClothTones[Who.TopColour], Who.Cloth2[0]);
+	Wear(Person, TEXT("Bottom"), Kit.Clothes[Dice::Tops + Who.Bottom], ClothTones[BottomTones[Who.BottomColour]], Who.Cloth2[1]);
+	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour], Who.Cloth2[2], true);
 }

@@ -80,32 +80,29 @@ it, the other agents can use it, render and so on, but then Wave Two could happe
 - Never overwrite a shipped wave: build beside it until Nez passes the new one.
 - Every new item carries a wave tag, `#wave1` unless it improves something shipped.
 
-## Work in the tree, play from main
+## One tree: the main folder
 
-Nez · chat 2026-12-06: "The tree is where they work, main is where I execute to play and must be error-free, bug-free
-would be too much to ask since it's my task to verify functionality in-game." And: "it cannot exist more than a single
-tree in .worktrees, agents that are working on the same files should keep a contract between them."
+Nez · chat 2026-12-09: "We shall keep only one tree, remember that. No multiple duplicates of main, in fact if main is
+pushed it should be a single tree in my computer, that runs the game and gets developed, no project tree should exist
+outside/Make Alive." This replaces 12-06's "the tree is where they work, main is where I execute".
 
-**The tree.**
-
-1. Work in one tree under `.worktrees\`, on a branch cut from `main`. If there is one already, join it; otherwise
-   `git worktree add .worktrees\work -b work main`. Never a second one, never a tree or project copy anywhere else.
-   The six older trees (`game`, `s029-*`, `s036-workflow`) do not count: leave them be.
-2. A new tree has none of the generated files: run `tools\buildings.ps1 -Street`, then `-Compile` and `-Build`.
-3. Already working on a `.worktrees\` branch? Finish there and commit the result to `main`.
-4. Task finished and tested: bring it into `main`, push `main`, then delete the tree and its branch. If another agent
-   still holds a claim in the tree, the last one out deletes it.
+1. **There is one copy of the project on this PC: `C:\Users\Nez\Desktop\GitHub\Make Alive`**, on `main`. Work, build, run
+   the editor and package there. Never `git worktree add`, never a branch checked out beside it, never a copy of the
+   project anywhere else. The scratch folders in `.worktrees\` are not trees: leave them be.
+2. Edit in place, on `main`, and commit your own paths when the work is finished and tested; push `main`. Work that is
+   not finished stays uncommitted (or in a stash of your own): `main`'s history only gets finished work. Nez plays the
+   packaged game, not the source folder, so edits in progress do no harm.
+3. Other agents work in the same folder: claim your files first (Contract, below).
 
 **`main` is error-free.** Only finished work goes in. Before it does: `python tools\quick_check.py` and `-Compile`
-pass. After it does: `-Package`, from the main folder only (from a tree it would replace Nez's game with unfinished
-work); it walks the routes itself, without a window. Whether it plays well is Nez's to judge.
+pass. After it does: `-Package`; it walks the routes itself, without a window. Whether it plays well is Nez's to judge.
 
 **`-Check` is rare** (Nez · chat 2026-12-08: "It should be something like very rare imo"). It takes about 7 minutes in a
 window. Run it only before work goes into `main`, once, and only if that work changes what it walks: buildings, doors,
 stairs, fire escapes, collision, the player's movement, or the renderer's settings. Not to try a fix: use a shorter run.
 
-**Contract.** Agents share the tree, so claim your files before editing, in
-`C:\Users\Nez\Desktop\GitHub\Make Alive\CONTRACTS.md` (the main folder's file, from any tree; not in git):
+**Contract.** Agents share the folder, so claim your files before editing, in
+`C:\Users\Nez\Desktop\GitHub\Make Alive\CONTRACTS.md` (not in git):
 
 1. Read it. Add one line: `- <item id> · <who you are> · <files or folders> · <what you are changing>`.
 2. If a file you need is already claimed, do not edit it yet. Agree with that agent who changes which part, in what
@@ -116,7 +113,7 @@ stairs, fire escapes, collision, the player's movement, or the renderer's settin
    the other agent's unfinished lines.
 5. Delete your line once your work is in `main`.
 
-One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py --ue`, from any tree.
+One Unreal build at a time on the PC: use `tools\night\turn.py --ue`.
 
 ## Rules
 
@@ -139,7 +136,7 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
   talking to tabs."). Work that splits into parts (several checks, pictures, files or reviews) runs as a dynamic flow
   (the `Workflow` tool) or as subagents, not as long-lived chat tabs the Master has to message. One flow per task, small
   (under 5 agents) unless Nez asks for more. The flow still obeys every rule here: one Unreal slot through `turn.py --ue`,
-  claims in `CONTRACTS.md`, one tree, `main` error-free. Its result goes to Nez as a picture, a finished thing or a
+  claims in `CONTRACTS.md`, one folder, `main` error-free. Its result goes to Nez as a picture, a finished thing or a
   question only he can answer.
 - **Wrap up when close to the usage limit** (Nez · chat 2026-12-07). When the 5-hour or weekly use is near its limit
   (check `get_usage`; about 85% of the 5 hours, or 95% of the week), start nothing new. Finish or stop cleanly what is
@@ -151,7 +148,7 @@ One Unreal build at a time on the PC: use the main folder's `tools\night\turn.py
   (the `ws` / Workstation ones are deleted).
 - **`library\reference` is Nez's** ("library/reference shall remain user only, not a dump for other stuff"). Briefs and
   prompts go in `library\prompts`, downloads in `models\`, pictures and reports in `library\gated\<item>`. `library\` is
-  not in git, so from a tree use the main folder's.
+  not in git.
 - **Update `PROGRESS.md` on every task.** It is a checklist only: ticks, the `**Now:**` line, new items. Decisions and
   Nez's words go in `SPECS.md`.
 - **Game assets live in `assets\`** (Nez · chat 2026-12-06: "game assets must be in source code, game or assets"). The

@@ -126,6 +126,13 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.21** "Oh hair... the enemy of fast workflow... After the dice screen is running and working, find a way of building faster
   variants for hair, maybe a mesh that responds to lenght, it cannot be blocky, not static, neither too detailed." (12-07)
   S109, after S104's screen works.
+- **5.22** What the clothes must be (12-09): "They must look like clothes, not necessarily a heavy tissue mesh with tissue
+  physics, but certainly not blocks, if made of blocks they must look like clothes." "They must fit it any character."
+  "They cannot blow up compute." And of the wave 2 plan: "as long as they are scalable to size, and allow tearing apart
+  random parts. Remember zombies will lose parts of their bodies. As well as spawn with wounds." So: clothes are baked
+  meshes on the body's own skeleton, with no cloth physics in the game; they scale with the body; and they can be torn or
+  cut anywhere while the game runs: a lost limb takes its sleeve or trouser leg with it, and a zombie can spawn with
+  torn, bloody places (S118; 4.6, 4.7).
 
 ## 6 · World and looks
 
@@ -265,6 +272,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   given these copies, and they are crossed again when it lands.
 - **7.23** The route check (`-Check`): "It should be something like very rare imo" (12-08). It runs only before work goes
   into `main`, and only when that work changes what it walks.
+- **7.24** "We shall keep only one tree, remember that. No multiple duplicates of main, in fact if main is pushed it should
+  be a single tree in my computer, that runs the game and gets developed, no project tree should exist outside/Make Alive"
+  (12-09) One copy of the project, the main folder on `main`: it is built, developed, run and packaged there. No
+  `.worktrees` tree, no copy elsewhere. This replaces 7.12 to 7.14's trees (the contract between agents on the same files stays).
 
 ## 8 · Open questions
 

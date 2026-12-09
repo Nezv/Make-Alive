@@ -230,6 +230,11 @@ if ($Dice) {
         if ($LASTEXITCODE) { throw "Putting the $who content into the game failed" }
     }
     Remove-Item Env:DICE_WHO -ErrorAction SilentlyContinue
+    # S118: the fabrics of wave 2's clothes, the same for both (tiles by script, then the material and its instances)
+    & python (Join-Path $PSScriptRoot 'unreal\characters\garments\fabric\make.py')
+    if ($LASTEXITCODE) { throw 'The fabric tiles failed' }
+    & python $live run (Join-Path $scripts 'fabrics.py')
+    if ($LASTEXITCODE) { throw 'Putting the fabrics into the game failed' }
 }
 if ($HeroSignIn) {
     $script = (Join-Path $PSScriptRoot 'unreal\characters\signin.py') -replace '\\', '/'

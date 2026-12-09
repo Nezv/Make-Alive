@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Fabric.h"
 #include "GameFramework/Actor.h"
 #include "UObject/Object.h"
 #include "Dice.generated.h"
@@ -9,6 +10,7 @@ class ACameraActor;
 class UAnimSequence;
 class UGroomAsset;
 class UGroomBindingAsset;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USkeletalMesh;
 class USkeletalMeshComponent;
@@ -24,6 +26,7 @@ struct FRolledSurvivor
 	int32 Eyes = 0;
 	int32 Hair = 0, HairColour = 0;
 	int32 Top = 0, TopColour = 0, Bottom = 0, BottomColour = 0, BootColour = 0;
+	Fabric::FRolled Cloth2[3]; // wave 2 (S118): the fabric and dyes of the top, the bottom and the boots, worn when MA.Clothes is 2
 
 	int32 Age = 25;
 	int32 Cardio = 1, Wits = 1, Fighting = 1, Shooting = 1; // stars, 0 to 5
@@ -81,17 +84,20 @@ public:
 	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { const FDiceKit& K = Kit(Who.bMale); return K.Clothes.IsValidIndex(Who.Top) ? K.Clothes[Who.Top] : nullptr; }
 	static FLinearColor TopColour(const FRolledSurvivor& Who);
 	static USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name);
+	/** A fabric as a dyed material, for its picture (S118); null when its content is not in this build. */
+	UMaterialInstanceDynamic* Swatched(UObject* Outer, const Fabric::FRolled& Look) const;
 	/** "Ginger hair, olive hoodie": how to tell them apart, as they have no names (SPECS 2.10). */
 	static FString Describe(const FRolledSurvivor& Who);
 
 private:
-	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour) const;
+	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour, const Fabric::FRolled& Look, bool bBoots = false) const;
 	bool LoadKit(bool bMale);
 	const FDiceKit& Kit(bool bMale) const { return Kits[bMale && Kits.Num() > 1 && Kits[1].Who ? 1 : 0]; }
 
 	UPROPERTY() TArray<FDiceKit> Kits; // her, then him when he is in this build
 	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
 	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Fabrics; // /Game/Dice/Fabric/MI_G_<fabric>, the order of Fabric::EFabric (S118)
 };
 
 /** The new-game screen's three: the built MetaHuman woman, three times, each dressed and coloured by a roll. */
@@ -110,6 +116,8 @@ public:
 	void Look(int32 Who);
 	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
 	AActor* Place(int32 Slot, bool bMale);
+	/** A square of one fabric in the stage's light, close up, in place of the three (S118's swatches). -1: the three again. */
+	void Swatch(int32 Which);
 
 private:
 	void Light(const FRotator& From, float Lux, const FLinearColor& Colour, bool bShadows = true, int32 Priority = 0);
@@ -120,4 +128,5 @@ private:
 	TArray<FRolledSurvivor> Shown;
 	UPROPERTY() TObjectPtr<ACameraActor> View;
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
+	UPROPERTY() TObjectPtr<AActor> Patch;
 };
