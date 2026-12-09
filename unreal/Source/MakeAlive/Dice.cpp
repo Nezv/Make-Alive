@@ -365,7 +365,8 @@ void ADiceStage::JeansView(int32 Which)
 		Top->SetHiddenInGame(true);
 	}
 	One->SetActorRotation(FRotator(0, V.Yaw, 0));
-	View->SetActorLocationAndRotation(FVector(V.Away, V.Lateral * K, V.Up * K), FRotator(0, 180, 0));
+	const float Lift = Shown.IsValidIndex(1) && Shown[1].bMale && Which >= 4 && Which <= 6 ? 4.f : 0.f; // his waistband sits 4 cm higher (jeans2.json)
+	View->SetActorLocationAndRotation(FVector(V.Away, V.Lateral * K, (V.Up + Lift) * K), FRotator(0, 180, 0));
 	View->GetCameraComponent()->SetFieldOfView(V.Fov);
 }
 

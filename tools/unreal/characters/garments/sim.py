@@ -62,6 +62,7 @@ class Garment:
         g.pattern = pattern
         ns = dict(fit.m)
         ns['girth'] = lambda z: fit.trunk_loop(float(z)).L  # the body's girth at a height (S118: a waistband sits where it is)
+        ns['male'] = 1.0 if getattr(fit.rest, 'sex', 'female') == 'male' else 0.0  # S118: a pattern may differ by a few cm for men
         pans = P.build_panels(pattern, ns)
         seams = pattern.get('seams', [])
         g.construction = P.construction_of(pattern, pans, P.evaluate_vars(pattern, ns)) if pattern.get('construction') else []
