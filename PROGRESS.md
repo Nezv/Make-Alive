@@ -56,12 +56,12 @@ What is on the PC, and how the agents work.
 - [ ] 1.2.6.1 · The token spend of the Make Alive threads, ranked by what it went on
 - [ ] 1.2.6.2 · The trivial, repeated work turned into scripts the threads are told to use
 
-### [~] 1.2.7 · Full port: main is Unreal, Godot off the machine
+### [x] 1.2.7 · Full port: main is Unreal, Godot off the machine
 > id: S062 | size: M | tags: #ue5 #setup #wave1
 - [x] 1.2.7.1 · The Unreal project merged into main
 - [x] 1.2.7.2 · Old folders inspected; Blender work and anything else worth keeping saved
 - [x] 1.2.7.3 · What the Unreal build needs no longer comes from Godot
-- [ ] 1.2.7.4 · Godot, the Godot game and the old worktrees removed
+- [x] 1.2.7.4 · Godot, the Godot game and the old worktrees removed
 
 # 2 · The port
 The parts brought to Unreal.
