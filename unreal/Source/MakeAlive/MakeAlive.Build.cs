@@ -7,5 +7,12 @@ public class MakeAlive : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "MALighting", "NightGuns", "GunSounds", "MakeAliveScope", "NightRain", "GroundWater", "HairStrandsCore" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore" });
+		// NVIDIA DLSS (S116): only where tools\dlss.ps1 has unpacked NVIDIA's plugins; without them no DLSS lines.
+		bool bDlss = System.IO.File.Exists(System.IO.Path.Combine(ModuleDirectory, "..", "..", "Plugins", "NVIDIA", "DLSS", "DLSS.uplugin"));
+		if (bDlss)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "DLSSBlueprint", "StreamlineBlueprint", "StreamlineDLSSGBlueprint", "StreamlineReflexBlueprint" });
+		}
+		PublicDefinitions.Add("MA_WITH_DLSS=" + (bDlss ? "1" : "0"));
 	}
 }

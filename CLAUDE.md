@@ -18,6 +18,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
 | `tools\unreal.ps1 -Dice` | The new-game screen's content (S104): her clothes, hairstyles and dirt. After `-Hero` |
+| `tools\dlss.ps1` | NVIDIA's DLSS plugins from the zip in Downloads into `unreal\Plugins\NVIDIA` (3.3 GB, not in git; S116). Once per PC, before `-Compile`; without them the game builds with no DLSS lines |
 | `tools\buildings.ps1 -Street` | The street's buildings into `models\street\` (cached; `-Only <id>`, `-Fresh`, `-Check`) |
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |

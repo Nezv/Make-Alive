@@ -653,6 +653,12 @@ Steps with no place in the sequence yet.
 - [ ] 4.1.3.2 · Daytime: time of day, and whether time passes
 - [ ] 4.1.3.3 · Save as default and Reset; the game launches with the saved settings
 
+### [~] 4.1.6 · NVIDIA DLSS
+> id: S116 | needs: S005 | size: S | tags: #render #ui #wave1
+- [x] 4.1.6.1 · NVIDIA's DLSS 4.5 plugins for UE 5.8 (v8.9.0) unpacked from Downloads by `tools\dlss.ps1` into `unreal\Plugins\NVIDIA`, not in git #wave1
+- [x] 4.1.6.2 · The options page's NVIDIA DLSS (Off, DLAA, Quality, Balanced, Performance, Ultra Performance), Frame Generation (RTX 40 and later only) and NVIDIA Reflex, shown only where the card can #wave1
+- [ ] 4.1.6.3 · Nez plays it: the look and the frame rate of each DLSS mode on the laptop #wave1
+
 ### [ ] 4.1.4 · Pictures, then Nez plays the new street
 > id: S017 | needs: S014, S015, S016 | size: S | tags: #render #wave1
 - [ ] 4.1.4.1 · The new street rendered, day and night, from the same spots as renders/street/street_day.png, beside the old pictures, gated

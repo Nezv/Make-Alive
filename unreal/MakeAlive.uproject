@@ -12,6 +12,9 @@
 		{ "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": [ "Editor" ] },
 		{ "Name": "MetaHumanCharacter", "Enabled": true },
 		{ "Name": "MetaHumanSDK", "Enabled": true },
-		{ "Name": "HairStrands", "Enabled": true }
+		{ "Name": "HairStrands", "Enabled": true },
+		{ "Name": "DLSS", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true }
 	]
 }

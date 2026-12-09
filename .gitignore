@@ -40,3 +40,6 @@ __pycache__/
 /artifacts/
 /agy_female_bust/
 /library/
+
+# NVIDIA's DLSS plugins, unpacked from their zip by tools/dlss.ps1 (about 3.3 GB, NVIDIA's own builds)
+/unreal/Plugins/NVIDIA/

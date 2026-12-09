@@ -24,6 +24,11 @@
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#if MA_WITH_DLSS
+#include "DLSSLibrary.h"
+#include "StreamlineLibraryDLSSG.h"
+#include "StreamlineLibraryReflex.h"
+#endif
 
 namespace
 {
@@ -128,8 +133,40 @@ namespace
 		return GMaxRHIFeatureLevel >= ERHIFeatureLevel::SM6;
 	}
 
+#if MA_WITH_DLSS
+	/** NVIDIA's DLSS (S116): on an RTX card only. Saved as NVIDIA's own numbers for the modes. */
+	bool HasDlss() { return UDLSSLibrary::IsDLSSSupported(); }
+	bool HasFrameGen() { return UStreamlineLibraryDLSSG::IsDLSSGSupported(); }
+	bool HasReflex() { return UStreamlineLibraryReflex::IsReflexSupported(); }
+
+	/** What DLSS draws at, in % of the screen: DLAA the whole screen, the others what NVIDIA says suits the mode. */
+	float DlssScale(UDLSSMode Mode)
+	{
+		if (Mode == UDLSSMode::DLAA)
+		{
+			return 100.f;
+		}
+		bool bSupported = false, bFixed = false;
+		float Optimal = 100.f, Least = 0.f, Most = 0.f, Unused = 0.f;
+		UDLSSLibrary::GetDLSSModeInformation(Mode, FVector2D(GSystemResolution.ResX, GSystemResolution.ResY), bSupported, Optimal, bFixed, Least, Most, Unused);
+		return bSupported && Optimal > 0.f ? Optimal : 100.f;
+	}
+
+	bool DlssOn()
+	{
+		const int32* Mode = Saved.Find(TEXT("Dlss"));
+		return Mode && *Mode != static_cast<int32>(UDLSSMode::Off) && HasDlss();
+	}
+#else
+	bool DlssOn() { return false; }
+#endif
+
 	void Apply(UWorld* World)
 	{
+		if (ScaleAtStart < 0.f)
+		{
+			ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
+		}
 		if (const int32* Value = Saved.Find(TEXT("Lighting")); Value && HasSM6())
 		{
 			const bool bFull = *Value == 6;
@@ -142,14 +179,35 @@ namespace
 		{
 			Set(TEXT("r.AntiAliasingMethod"), *Value);
 		}
-		if (const int32* Value = Saved.Find(TEXT("RenderScale")))
+		const int32* Scale = Saved.Find(TEXT("RenderScale"));
+		if (Scale || Saved.Contains(TEXT("Dlss")))
 		{
-			if (ScaleAtStart < 0.f)
-			{
-				ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
-			}
-			Set(TEXT("r.ScreenPercentage"), *Value ? *Value : ScaleAtStart);
+			Set(TEXT("r.ScreenPercentage"), Scale && *Scale ? *Scale : ScaleAtStart);
 		}
+#if MA_WITH_DLSS
+		// DLSS takes the place of the smoothing and the render scale while it is on.
+		if (const int32* Mode = Saved.Find(TEXT("Dlss")); Mode && HasDlss())
+		{
+			if (DlssOn())
+			{
+				const float Method = Setting(TEXT("r.AntiAliasingMethod"));
+				if (Method != 2.f && Method != 4.f) // DLSS stands in for a temporal one
+				{
+					Set(TEXT("r.AntiAliasingMethod"), 4);
+				}
+				Set(TEXT("r.ScreenPercentage"), DlssScale(static_cast<UDLSSMode>(*Mode)));
+			}
+			UDLSSLibrary::EnableDLSS(DlssOn());
+		}
+		if (const int32* Mode = Saved.Find(TEXT("FrameGen")); Mode && HasFrameGen())
+		{
+			UStreamlineLibraryDLSSG::SetDLSSGMode(static_cast<EStreamlineDLSSGMode>(*Mode));
+		}
+		if (const int32* Mode = Saved.Find(TEXT("Reflex")); Mode && HasReflex())
+		{
+			UStreamlineLibraryReflex::SetReflexMode(static_cast<EStreamlineReflexMode>(*Mode));
+		}
+#endif
 		if (const int32* Value = Saved.Find(TEXT("VSync")))
 		{
 			Set(TEXT("r.VSync"), *Value);
@@ -228,6 +286,7 @@ namespace
 		TArray<FString> Names;
 		TFunction<int32()> Which;   // index into Names
 		TFunction<void(int32)> Take;
+		bool bByDlss = false; // reads DLSS while DLSS is on, which stands in for it
 	};
 
 	int32 Near(const TArray<int32>& Values, float Now)
@@ -267,7 +326,9 @@ namespace
 			[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
 		Out.Add(Numbers(TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
 		Out.Add(Numbers(TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
+		Out.Last().bByDlss = true;
 		Out.Add(Numbers(TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
+		Out.Last().bByDlss = true;
 		Out.Add(Numbers(TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
 			[]() { return Setting(TEXT("t.MaxFPS")); }));
 		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") }, []() { return ShowFps() ? 1 : 0; }, [](int32 I) { Keep(TEXT("ShowFps"), I); } });
@@ -276,6 +337,45 @@ namespace
 			Out.Add(Numbers(TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
 				[]() { return Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6.f : 5.f; }));
 		}
+#if MA_WITH_DLSS
+		// Only what this PC's card can do (S116): an RTX card has DLSS and Reflex, an RTX 40 or later Frame Generation.
+		if (HasDlss())
+		{
+			TArray<FString> Names;
+			TArray<int32> Values;
+			const TArray<UDLSSMode> Can = UDLSSLibrary::GetSupportedDLSSModes();
+			for (const UDLSSMode Mode : { UDLSSMode::Off, UDLSSMode::DLAA, UDLSSMode::Quality, UDLSSMode::Balanced, UDLSSMode::Performance, UDLSSMode::UltraPerformance })
+			{
+				if (Mode == UDLSSMode::Off || Can.Contains(Mode))
+				{
+					Names.Add(StaticEnum<UDLSSMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
+					Values.Add(static_cast<int32>(Mode));
+				}
+			}
+			Out.Add(Numbers(TEXT("NVIDIA DLSS"), TEXT("Dlss"), Names, Values, []() { return static_cast<float>(UDLSSMode::Off); }));
+		}
+		if (HasFrameGen())
+		{
+			TArray<FString> Names = { TEXT("Off") };
+			TArray<int32> Values = { 0 };
+			const TArray<EStreamlineDLSSGMode> Can = UStreamlineLibraryDLSSG::GetSupportedDLSSGModes();
+			for (const EStreamlineDLSSGMode Mode : { EStreamlineDLSSGMode::On2X, EStreamlineDLSSGMode::On3X, EStreamlineDLSSGMode::On4X })
+			{
+				if (Can.Contains(Mode))
+				{
+					Names.Add(StaticEnum<EStreamlineDLSSGMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
+					Values.Add(static_cast<int32>(Mode));
+				}
+			}
+			Out.Add(Numbers(TEXT("Frame Generation"), TEXT("FrameGen"), Names, Values, []() { return static_cast<float>(UStreamlineLibraryDLSSG::GetDLSSGMode()); }));
+		}
+		if (HasReflex())
+		{
+			Out.Add(Numbers(TEXT("NVIDIA Reflex"), TEXT("Reflex"), { TEXT("Off"), TEXT("On"), TEXT("Boost") },
+				{ static_cast<int32>(EStreamlineReflexMode::Off), static_cast<int32>(EStreamlineReflexMode::Enabled), static_cast<int32>(EStreamlineReflexMode::Boost) },
+				[]() { return static_cast<float>(UStreamlineLibraryReflex::GetReflexMode()); }));
+		}
+#endif
 		return Out;
 	}
 
@@ -333,7 +433,8 @@ namespace
 			for (int32 I = 0; I < All.Num(); ++I)
 			{
 				const FRow Row = All[I];
-				const float Down = 160.f + 50.f * I;
+				// 50 apart, closer when there are more lines than fit (the DLSS ones)
+				const float Down = 160.f + FMath::Min(50.f, 340.f / FMath::Max(1, All.Num() - 1)) * I;
 				const auto Step = [Row](int32 By) { Row.Take((Row.Which() + By + Row.Names.Num()) % Row.Names.Num()); };
 				const TSharedRef<SButton> Left = Bare(Words(TEXT("«"), 24, Line), [Step]() { Step(-1); });
 				const TSharedRef<SButton> Right = Bare(Words(TEXT("»"), 24, Line), [Step]() { Step(1); });
@@ -351,7 +452,7 @@ namespace
 				];
 				At(565, Down, Left);
 				At(675, Down, SNew(STextBlock)
-					.Text_Lambda([Row]() { return FText::FromString(Row.Names[Row.Which()]); })
+					.Text_Lambda([Row]() { return FText::FromString(Row.bByDlss && DlssOn() ? FString(TEXT("DLSS")) : Row.Names[Row.Which()]); })
 					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
 					.ColorAndOpacity(Line));
 				At(785, Down, Right);
