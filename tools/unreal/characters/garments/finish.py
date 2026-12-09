@@ -27,7 +27,7 @@ import body as B
 import sim
 import view
 
-BUDGET = {"jeans2": 16000, "tee": 12000, "shirt": 12000, "jeans": 16000, "skirt": 8000, "hoodie": 16000, "jacket_leather": 12000,
+BUDGET = {"tee2": 12000, "henley2": 14000, "flannel2": 14000, "jeans2": 16000, "tee": 12000, "shirt": 12000, "jeans": 16000, "skirt": 8000, "hoodie": 16000, "jacket_leather": 12000,
           "jacket_work": 16000, "boots": 8000}
 
 
@@ -212,6 +212,8 @@ PROFILES = {  # (radius, height) in metres, rim first: the rivet's head is a low
     "rivet": ([(0.00475, 0.0), (0.00475, 0.0004), (0.00440, 0.0013), (0.00330, 0.0019), (0.00170, 0.0022), (0.0, 0.0023)], 10),
     "shank": ([(0.0085, 0.0), (0.0085, 0.0012), (0.0082, 0.0032), (0.0071, 0.0037), (0.0064, 0.0031), (0.0050, 0.0028),
                (0.0024, 0.0033), (0.0, 0.0034)], 14),
+    "button": ([(0.0055, 0.0), (0.0055, 0.0009), (0.0052, 0.0017), (0.0040, 0.0020), (0.0031, 0.0017), (0.0026, 0.0011),
+                (0.0012, 0.0010), (0.0, 0.0011)], 14),  # a shirt button: a rimmed disc with a dimple (S118 step 3)
 }
 
 

@@ -26,6 +26,7 @@ struct FRolledSurvivor
 	int32 Eyes = 0;
 	int32 Hair = 0, HairColour = 0;
 	int32 Top = 0, TopColour = 0, Bottom = 0, BottomColour = 0, BootColour = 0;
+	int32 Inner = -1;      // wave 2 only, for the pictures: 0 the tee, 1 the henley, 2 the button shirt, whatever Top is (-1: Top decides: the tee, the shirt)
 	Fabric::FRolled Cloth2[3]; // wave 2 (S118): the fabric and dyes of the top, the bottom and the boots, worn when MA.Clothes is 2
 
 	int32 Age = 25;
@@ -61,6 +62,8 @@ struct FDiceKit
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;
 	/** Wave 2's jeans (S118): sewn with a waistband, pockets, loops and hardware; worn instead of the first bottom when MA.Clothes is 2. */
 	UPROPERTY() TObjectPtr<USkeletalMesh> Jeans2;
+	/** Wave 2's inner tops (S118 step 3), in this order: the tee, the henley, the button shirt. May be missing: wave 1 never asks. */
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Tops2;
 	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
 };
 
@@ -117,8 +120,11 @@ public:
 	/** Close in on one of them (-1: all three again), for the pictures of faces. */
 	void Look(int32 Who);
 	/** S118: the middle survivor alone, seen as the jeans pictures want: 0 front, 1 side, 2 back, 3 three quarters, then close on 4 the front pocket,
-	 *  5 the fly, 6 a back pocket, 7 the hem. */
+	 *  5 the fly, 6 a back pocket, 7 the hem, 8 behind the knees, 9 the knee from the side. */
 	void JeansView(int32 Which);
+	/** S118 step 3: the middle survivor alone, seen as the tops' pictures want: 0 front, 1 three quarters, 2 back (the whole of them down to the knees), then
+	 *  close on 3 the collar, 4 the placket and chest, 5 the cuff, 6 the hem, 7 the back of the shoulders. */
+	void TopsView(int32 Which);
 	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
 	AActor* Place(int32 Slot, bool bMale);
 	/** A square of one fabric in the stage's light, close up, in place of the three (S118's swatches). -1: the three again. */

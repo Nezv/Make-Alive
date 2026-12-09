@@ -212,7 +212,36 @@ def loop(sh, f):
     stitch(sh, {"panel": pan, "pts": [[u + wd / 2 - 0.002, w0], [u + wd / 2 - 0.002, w1]], "type": "single", "pitch": 0.003})
 
 
-KINDS = {"stitch": stitch, "bartack": bartack, "ridge": ridge, "patch": patch, "loop": loop}
+def rib(sh, f):
+    """A knitted band along a curve (a neck, a cuff, a waist band): fine ribs across it, the band's seam a ridge, its edge a roll.
+    `pts` the band's outer edge, `width` the band across (towards the panel's `centre`), `pitch` between ribs."""
+    pan = f["panel"]
+    edge = catmull(f["pts"], 0.003)
+    q, t = resample(edge, f.get("pitch", 0.0019))
+    W = f.get("width", 0.014)
+    inner = offset(q, W, f["centre"])
+    h = f.get("height", 0.28)
+    for a, b in zip(q, inner):
+        sh.line(pan, [a, b], 0.00075, h, blur=0.5)
+    far = offset(edge, W, f["centre"])
+    sh.line(pan, far, 0.0030, f.get("seam", 0.6), blur=1.2)   # where the band is sewn on
+    sh.line(pan, edge, 0.0024, f.get("roll", 0.45), blur=1.0)  # the folded edge
+    if f.get("stitch", "double"):
+        stitch(sh, {"panel": pan, "pts": offset(edge, W + 0.0045, f["centre"]), "type": f.get("stitch", "double"), "gap": 0.0035})
+
+
+def buttonhole(sh, f):
+    """A worked buttonhole: a dense oval of thread, `length` m along `dir`."""
+    L = f.get("length", 0.011)
+    d = np.asarray(f.get("dir", [1.0, 0.0]), float)
+    d /= max(np.linalg.norm(d), 1e-9)
+    bartack(sh, {"panel": f["panel"], "at": f["at"], "dir": d.tolist(), "length": L, "width": 0.0034})
+    n = np.array([-d[1], d[0]])
+    a = np.asarray(f["at"], float)
+    sh.line(f["panel"], [a - d * L * 0.5, a + d * L * 0.5], 0.0008, 0.0, blur=0.5)
+
+
+KINDS = {"stitch": stitch, "bartack": bartack, "ridge": ridge, "patch": patch, "loop": loop, "rib": rib, "buttonhole": buttonhole}
 
 
 def render(features, atlas, size=2048):

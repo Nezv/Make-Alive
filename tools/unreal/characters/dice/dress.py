@@ -32,6 +32,7 @@ import arrange  # noqa: E402
 import body  # noqa: E402
 
 SIDES = (1, -1)  # her left (+x), her right
+WAVE2_TOPS = ("tee2", "henley2", "flannel2")  # S118 step 3
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 
 
@@ -86,6 +87,11 @@ def tree(mesh):
     return BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], [list(f.vertices) for f in mesh.polygons])
 
 
+def body_tree(mesh):
+    """The mesh's cloth without its hardware (second material: rivets, buttons), for what must go over the garment and not over its buttons."""
+    return BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], [list(f.vertices) for f in mesh.polygons if f.material_index == 0])
+
+
 def relax(mesh, share, rounds, skin_tree, gap):
     """Even out the surface where share > 0, never letting it nearer the skin than the gap."""
     at, near = welded(mesh)
@@ -130,7 +136,7 @@ def fill_pits(mesh, share, rounds):
 
 def over(cloth, under, skin_tree, gap=0.008, reach=0.045):
     """Where the two overlap, the cloth goes outside what is under it, easing off around the overlap."""
-    below = tree(under.data)
+    below = body_tree(under.data)
     outward = 0
     for face in list(under.data.polygons)[::7]:
         point = skin_tree.find_nearest(face.center)[0]
@@ -402,10 +408,12 @@ if "jeans" in by_name:
     over(by_name["jeans"], boot, skin_tree)
 if "jeans2" in by_name:
     over(by_name["jeans2"], boot, skin_tree)  # cut to the ankle by the pattern: no trim
+    # behind the knees the cloth hung in one long soft crease (Nez, 12-09: "wool"): evened out there, never nearer the skin than 6 mm
+    relax(by_name["jeans2"].data, [max(0.0, 1.0 - abs(v.co.z - 0.47 * K) / (0.14 * K)) for v in by_name["jeans2"].data.vertices], 60, skin_tree, 0.006)
 for cloth in made:
     if cloth.name not in BOTTOMS:
         for name in BOTTOMS:
-            if name in by_name and name != "jeans2":  # wave 1's tops stay as shipped; wave 2's tops (step 3) go over the jeans2
+            if name in by_name and (name != "jeans2" or cloth.name in WAVE2_TOPS):  # wave 1's tops stay as shipped; wave 2's tops go over the jeans2
                 over(cloth, by_name[name], skin_tree)
         # the navel still showed through as a hole
         fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],

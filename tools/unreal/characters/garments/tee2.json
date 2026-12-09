@@ -1,0 +1,49 @@
+{
+  "name": "tee2",
+  "extends": "tee",
+  "fabric": "jersey2",
+  "doc": "S118 step 3, wave 2: the t-shirt with its construction: a ribbed crew neck, double-needle hems, overlocked seams. Same panels as the wave 1 tee.",
+  "vars": {
+    "ease": 0.075,
+    "z_hem": "max(hip - 0.045, crotch + 0.02)",
+    "hem_k": "(hip_girth + 0.085) / 4",
+    "sleeve_len": 0.145,
+    "nkd": 0.07,
+    "rb": 0.0135
+  },
+  "construction": [
+    {"panel": "front", "let": {
+      "nk": "[[-xneck, z_neck], [-0.045, z_neck - nkd * 0.77], [0, z_neck - nkd], [0.045, z_neck - nkd * 0.77], [xneck, z_neck]]",
+      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]"}},
+    {"panel": "front", "kind": "rib", "pts": "nk", "width": "rb", "height": 0.3},
+    {"panel": "front", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
+    {"panel": "front", "kind": "stitch", "type": "double", "gap": 0.0055, "pts": "[[-hem_k + 0.004, z_hem + 0.021], [0, z_hem + 0.021], [hem_k - 0.004, z_hem + 0.021]]"},
+
+    {"panel": "back", "let": {
+      "nk": "[[-xneck, z_neck], [-0.045, z_neck - 0.012], [0, z_neck - 0.018], [0.045, z_neck - 0.012], [xneck, z_neck]]",
+      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]"}},
+    {"panel": "back", "kind": "rib", "pts": "nk", "width": "rb", "height": 0.3},
+    {"panel": "back", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
+    {"panel": "back", "kind": "stitch", "type": "double", "gap": 0.0055, "pts": "[[-hem_k + 0.004, z_hem + 0.021], [0, z_hem + 0.021], [hem_k - 0.004, z_hem + 0.021]]"},
+
+    {"panel": "sleeve", "let": {"top": "ua + sleeve_len"}},
+    {"panel": "sleeve", "kind": "ridge", "pts": "[[-Hh/2, top - 0.0015], [Hh/2, top - 0.0015]]", "width": 0.004, "height": 0.7},
+    {"panel": "sleeve", "kind": "stitch", "type": "double", "gap": 0.0055, "pts": "[[-Hh/2 + 0.003, top - 0.019], [Hh/2 - 0.003, top - 0.019]]"},
+    {"panel": "sleeve", "kind": "ridge", "pts": "[[C/2, ua], [Hh/2, top]]", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "sleeve", "kind": "ridge", "pts": "[[-C/2, ua], [-Hh/2, top]]", "offset": 0.0025, "width": 0.0042, "height": 0.55}
+  ]
+}

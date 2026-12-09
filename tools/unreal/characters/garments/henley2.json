@@ -1,0 +1,58 @@
+{
+  "name": "henley2",
+  "extends": "tee2",
+  "fabric": "jersey2",
+  "doc": "S118 step 3, wave 2: a long-sleeved henley: ribbed neck band, a three-button placket, ribbed cuffs, double-needle hem.",
+  "vars": {
+    "ease": 0.085,
+    "z_hem": "max(hip - 0.06, crotch + 0.02)",
+    "hem_k": "(hip_girth + 0.095) / 4",
+    "nkd": 0.092,
+    "sleeve_len": "arm_len - ua - 0.03",
+    "Hh": "wrist_g + 0.07",
+    "C": "upper_arm_girth + 0.06",
+    "rb": 0.0155,
+    "cuff": 0.05
+  },
+  "construction": [
+    {"panel": "front", "let": {
+      "nk": "[[-xneck, z_neck], [-0.045, z_neck - nkd * 0.77], [0, z_neck - nkd], [0.045, z_neck - nkd * 0.77], [xneck, z_neck]]",
+      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]",
+      "pt": "z_neck - nkd - 0.012",
+      "pl": "0.115"}},
+    {"panel": "front", "kind": "rib", "pts": "nk", "width": "rb", "height": 0.3},
+    {"panel": "front", "kind": "patch", "pts": "[[-0.0165, pt], [0.0165, pt], [0.0165, pt - pl], [-0.0165, pt - pl]]", "height": 0.85, "inset": 0.0035, "stitch": "single"},
+    {"panel": "front", "kind": "stitch", "type": "single", "pitch": 0.0026, "pts": "[[0, pt], [0, pt - pl]]"},
+    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0.0, pt - 0.022]"},
+    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0.0, pt - 0.057]"},
+    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0.0, pt - 0.092]"},
+    {"panel": "front", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "front", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
+    {"panel": "front", "kind": "stitch", "type": "double", "gap": 0.0055, "pts": "[[-hem_k + 0.004, z_hem + 0.021], [0, z_hem + 0.021], [hem_k - 0.004, z_hem + 0.021]]"},
+
+    {"panel": "back", "let": {
+      "nk": "[[-xneck, z_neck], [-0.045, z_neck - 0.012], [0, z_neck - 0.018], [0.045, z_neck - 0.012], [xneck, z_neck]]",
+      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]"}},
+    {"panel": "back", "kind": "rib", "pts": "nk", "width": "rb", "height": 0.3},
+    {"panel": "back", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "back", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
+    {"panel": "back", "kind": "stitch", "type": "double", "gap": 0.0055, "pts": "[[-hem_k + 0.004, z_hem + 0.021], [0, z_hem + 0.021], [hem_k - 0.004, z_hem + 0.021]]"},
+
+    {"panel": "sleeve", "let": {"top": "ua + sleeve_len"}},
+    {"panel": "sleeve", "kind": "rib", "pts": "[[-Hh/2, top], [Hh/2, top]]", "width": "cuff", "height": 0.3, "pitch": 0.002},
+    {"panel": "sleeve", "kind": "ridge", "pts": "[[C/2, ua], [Hh/2, top - cuff]]", "offset": 0.0025, "width": 0.0042, "height": 0.55},
+    {"panel": "sleeve", "kind": "ridge", "pts": "[[-C/2, ua], [-Hh/2, top - cuff]]", "offset": 0.0025, "width": 0.0042, "height": 0.55}
+  ]
+}

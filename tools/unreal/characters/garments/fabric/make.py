@@ -30,7 +30,7 @@ FABRICS = {
     "twill":   dict(tile_m=0.10, rough=0.88, normal=0.8, detail=0.30, dye=0.14),
     "canvas":  dict(tile_m=0.10, rough=0.92, normal=1.0, detail=0.40, dye=0.2),
     "jersey":  dict(tile_m=0.06, rough=0.90, normal=0.9, detail=0.35, dye=0.18),
-    "waffle":  dict(tile_m=0.08, rough=0.92, normal=1.2, detail=0.40, dye=0.15),
+    "waffle":  dict(tile_m=0.16, rough=0.92, normal=0.8, detail=0.40, dye=0.15),
     "flannel": dict(tile_m=0.10, rough=0.92, normal=0.7, detail=0.30, dye=0.14),
     "fleece":  dict(tile_m=0.08, rough=0.95, normal=0.6, detail=0.25, dye=0.2),
     "leather": dict(tile_m=0.12, rough=0.55, normal=1.1, detail=0.45, dye=0.26),

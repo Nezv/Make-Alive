@@ -155,6 +155,10 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 		Kit.Clothes.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
 	Kit.Jeans2 = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_jeans2.SK_jeans2"), *Folder)); // may be missing: wave 1 never asks
+	for (const TCHAR* Name : { TEXT("tee2"), TEXT("henley2"), TEXT("flannel2") })
+	{
+		Kit.Tops2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
+	}
 	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
 		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
 		bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe"), bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe")));
@@ -343,14 +347,14 @@ void ADiceStage::JeansView(int32 Which)
 		}
 	}
 	AActor* One = People.IsValidIndex(1) ? People[1] : nullptr;
-	if (!One || !View || Which < 0 || Which > 7)
+	if (!One || !View || Which < 0 || Which > 9)
 	{
 		return;
 	}
 	const float K = (Shown.IsValidIndex(1) ? Shown[1].Height : 170.f) / 170.f;
 	// The person turns (the lights stay where they are); the camera stays on the +X side looking down -X.
 	struct FView { float Yaw, Lateral, Up, Away, Fov; };
-	static const FView Views[8] = {
+	static const FView Views[10] = {
 		{ -90.f, 0.f, 63.f, 360.f, 38.f },   // front
 		{ 180.f, 0.f, 63.f, 360.f, 38.f },   // side
 		{ 90.f, 0.f, 63.f, 360.f, 38.f },    // back
@@ -358,7 +362,9 @@ void ADiceStage::JeansView(int32 Which)
 		{ -90.f, -12.f, 101.f, 85.f, 32.f }, // the front pocket and the waistband
 		{ -90.f, 0.f, 95.f, 85.f, 32.f },    // the fly
 		{ 90.f, 9.f, 88.f, 85.f, 32.f },     // a back pocket
-		{ -90.f, -9.f, 15.f, 80.f, 34.f } }; // the hem
+		{ -90.f, -9.f, 15.f, 80.f, 34.f },   // the hem
+		{ 90.f, 0.f, 47.f, 95.f, 34.f },     // behind the knees
+		{ 180.f, 0.f, 47.f, 95.f, 34.f } };  // the knee from the side
 	const FView& V = Views[Which];
 	if (USkeletalMeshComponent* Top = UDiceWardrobe::Part(One, TEXT("Top"))) // the jeans alone: a top would hide the waistband and the pockets
 	{
@@ -367,6 +373,37 @@ void ADiceStage::JeansView(int32 Which)
 	One->SetActorRotation(FRotator(0, V.Yaw, 0));
 	const float Lift = Shown.IsValidIndex(1) && Shown[1].bMale && Which >= 4 && Which <= 6 ? -8.f : 0.f; // his waistband sits 8 cm lower than hers (jeans2.json)
 	View->SetActorLocationAndRotation(FVector(V.Away, V.Lateral * K, (V.Up + Lift) * K), FRotator(0, 180, 0));
+	View->GetCameraComponent()->SetFieldOfView(V.Fov);
+}
+
+void ADiceStage::TopsView(int32 Which)
+{
+	for (int32 Slot = 0; Slot < People.Num(); ++Slot)
+	{
+		if (People[Slot])
+		{
+			People[Slot]->SetActorHiddenInGame(Slot != 1);
+		}
+	}
+	AActor* One = People.IsValidIndex(1) ? People[1] : nullptr;
+	if (!One || !View || Which < 0 || Which > 7)
+	{
+		return;
+	}
+	const float K = (Shown.IsValidIndex(1) ? Shown[1].Height : 170.f) / 170.f;
+	struct FView { float Yaw, Lateral, Up, Away, Fov; };
+	static const FView Views[8] = {
+		{ -90.f, 0.f, 118.f, 230.f, 34.f },  // front
+		{ -135.f, 0.f, 118.f, 230.f, 34.f }, // three quarters
+		{ 90.f, 0.f, 118.f, 230.f, 34.f },   // back
+		{ -90.f, 0.f, 146.f, 75.f, 32.f },   // the collar
+		{ -90.f, 0.f, 118.f, 90.f, 36.f },   // the placket and the chest
+		{ -90.f, -22.f, 82.f, 80.f, 32.f },  // the cuff
+		{ -90.f, 0.f, 98.f, 90.f, 36.f },    // the hem
+		{ 90.f, 0.f, 138.f, 85.f, 34.f } }; // the back of the shoulders
+	const FView& V = Views[Which];
+	One->SetActorRotation(FRotator(0, V.Yaw, 0));
+	View->SetActorLocationAndRotation(FVector(V.Away, V.Lateral * K, V.Up * K), FRotator(0, 180, 0));
 	View->GetCameraComponent()->SetFieldOfView(V.Fov);
 }
 
@@ -626,7 +663,16 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 	}
 
-	Wear(Person, TEXT("Top"), Kit.Clothes[Who.Top], ClothTones[Who.TopColour], Who.Cloth2[0]);
+	USkeletalMesh* Top = Kit.Clothes[Who.Top];
+	if (Fabric::Wave() == 2) // S118 step 3: wave 2's inner tops, the other tops stay wave 1's until step 4
+	{
+		const int32 Inner = Who.Inner >= 0 ? Who.Inner : (Who.Top == 0 ? 0 : (Who.Top == 1 ? 2 : -1));
+		if (Kit.Tops2.IsValidIndex(Inner) && Kit.Tops2[Inner])
+		{
+			Top = Kit.Tops2[Inner];
+		}
+	}
+	Wear(Person, TEXT("Top"), Top, ClothTones[Who.TopColour], Who.Cloth2[0]);
 	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];
 	if (Fabric::Wave() == 2 && Who.Bottom == 0 && Kit.Jeans2) // S118: wave 2's jeans, wave 1's stay as they are
 	{

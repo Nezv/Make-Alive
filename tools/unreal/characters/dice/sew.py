@@ -17,7 +17,7 @@ MALE = os.environ.get("DICE_WHO") == "male"  # S117: the man
 P, SEX = ("his", "male") if MALE else ("her", "female")
 SRC = ROOT / ("unreal/Source_models/dice_male" if MALE else "unreal/Source_models/dice")
 OUT = ROOT / ("models/dice_male" if MALE else "models/dice")
-PATTERNS = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "jeans2"]  # the boots: dress.py; jeans2: S118, wave 2
+PATTERNS = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "jeans2", "tee2", "henley2", "flannel2"]  # the boots: dress.py; jeans2: S118, wave 2
 BLENDER = subprocess.run(["powershell", "-NoProfile", "-File", str(ROOT / "tools/blender.ps1")],
                          capture_output=True, text=True, check=True).stdout.strip()
 ENV = dict(os.environ, BLENDER=BLENDER, NOSHOW="1", GARMENT_BODY=str(OUT / (P + ".blend")))

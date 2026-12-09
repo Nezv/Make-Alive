@@ -264,7 +264,7 @@ void AMenuMode::CheckDice()
 void AMenuMode::TickSheet(float DeltaSeconds)
 {
 	const FString Folder = SheetFolder();
-	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; int32 Swatch = -1; int32 Wave = 0; int32 Jeans = -1; };
+	struct FShot { FString Name; TArray<FRolledSurvivor> Three; int32 Close; int32 Swatch = -1; int32 Wave = 0; int32 Jeans = -1; int32 Tops = -1; };
 	static double TimedBy[3] = { 0, 0, 0 }; // S118: the frame time with each wave's clothes, 1 and 2
 	static int32 FramesBy[3] = { 0, 0, 0 };
 	static TArray<FShot> Shots;
@@ -344,8 +344,8 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		if (FParse::Param(FCommandLine::Get(), TEXT("MAJeansShots"))) // S118: the wave 2 jeans on her and on him, whole and close
 		{
 			Shots.Reset();
-			static const TCHAR* const Views[8] = { TEXT("front"), TEXT("side"), TEXT("back"), TEXT("three"), TEXT("pocket"), TEXT("fly"),
-				TEXT("backpocket"), TEXT("hem") };
+			static const TCHAR* const Views[10] = { TEXT("front"), TEXT("side"), TEXT("back"), TEXT("three"), TEXT("pocket"), TEXT("fly"),
+				TEXT("backpocket"), TEXT("hem"), TEXT("kneeback"), TEXT("kneeside") };
 			for (int32 Man = 0; Man < 2; ++Man)
 			{
 				FRolledSurvivor Who;
@@ -361,9 +361,39 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 				Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2); // charcoal: the stitches and pockets read on it
 				Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 				const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
-				for (int32 V = 0; V < 8; ++V)
+				for (int32 V = 0; V < 10; ++V)
 				{
 					Shots.Add({ FString::Printf(TEXT("jeans_%s_%s"), Man ? TEXT("his") : TEXT("her"), Views[V]), Posed, -1, -1, 2, V });
+				}
+			}
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("MATopShots"))) // S118 step 3: the wave 2 inner tops on her and on him, whole and close
+		{
+			Shots.Reset();
+			static const TCHAR* const Views[8] = { TEXT("front"), TEXT("three"), TEXT("back"), TEXT("collar"), TEXT("placket"), TEXT("cuff"),
+				TEXT("hem"), TEXT("shoulders") };
+			static const TCHAR* const Garment[3] = { TEXT("tee"), TEXT("henley"), TEXT("flannel") };
+			for (int32 Man = 0; Man < 2; ++Man)
+			{
+				for (int32 G = 0; G < 3; ++G)
+				{
+					FRolledSurvivor Who;
+					Who.bMale = Man == 1 && Dice::HasMen();
+					Who.Height = Who.bMale ? 180.f : 168.f;
+					Who.Inner = G;
+					Who.Bottom = 0;
+					Who.Skin = 1;
+					Who.Hair = 0;
+					Who.HairColour = 1;
+					FRandomStream Dyes(11);
+					Who.Cloth2[0] = G == 0 ? Fabric::Swatch(Fabric::Jersey, 1) : (G == 1 ? Fabric::Swatch(Fabric::Waffle, 1) : Fabric::Swatch(Fabric::Flannel, 1));
+					Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
+					Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
+					const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
+					for (int32 V = 0; V < 8; ++V)
+					{
+						Shots.Add({ FString::Printf(TEXT("top_%s_%s_%s"), Garment[G], Man ? TEXT("his") : TEXT("her"), Views[V]), Posed, -1, -1, 2, -1, V });
+					}
 				}
 			}
 		}
@@ -408,6 +438,10 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 		if (Now.Jeans >= 0)
 		{
 			Stage->JeansView(Now.Jeans);
+		}
+		if (Now.Tops >= 0)
+		{
+			Stage->TopsView(Now.Tops);
 		}
 		if (Menu)
 		{
