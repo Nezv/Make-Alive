@@ -309,7 +309,7 @@ def laser():
 # ================================================================== ammunition
 
 # per calibre, millimetres: case length, overall length, rim, base, shoulder diameter and where it ends,
-# neck diameter and where it starts, bullet diameter. `box` and `stripe` are game/guns/weapons.gd's.
+# neck diameter and where it starts, bullet diameter. `box` and `stripe` are the first game's.
 CALIBRES = {
     "9x19":    dict(label="9 mm", case=19.15, oal=29.7, rim=9.96, base=9.93, sh=None, neck=9.65, bullet=9.0,
                     nose="round", casing=BRASS, jacket=COPPER, box=15, stripe="e0c040", guns=["p19"]),

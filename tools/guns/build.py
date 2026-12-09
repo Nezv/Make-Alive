@@ -5,7 +5,7 @@
 Each .glb holds three mesh nodes, `body`, `mag` (absent on tube-fed guns) and `action`, every surface's material
 named after its slot (metal, metal_worn, polymer, wood, rubber, glass), and the anchors as empties (muzzle, sight,
 grip, support, mag_at, port, lens). `guns.json` beside them: per gun its lens radius (scoped guns) and its triangle
-counts per part. The game reads both (game/guns/guns.gd)."""
+counts per part. The game reads both."""
 import json
 import sys
 import time

@@ -1,4 +1,4 @@
-// The guns' numbers (from game/guns/weapons.gd and guns.gd) and what one player holds (weapon_state.gd).
+// The guns' numbers (carried over from the first version of the game) and what one player holds.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -23,7 +23,7 @@ namespace NightGuns
 		const TCHAR* Name;
 		float Interval; int32 Mag; float Reload; bool bShells; ECycle Cycle;
 		int32 Pellets; float PelletSpread, Spread, AdsSpread, Recoil, RecoilSide;
-		float AdsFov;   // vertical, degrees (Godot's)
+		float AdsFov;   // vertical, degrees (not Unreal's horizontal one)
 		bool bScoped, bCarryHigh;
 		float Range;    // metres
 		float Push;     // m/s of shove per bullet
@@ -53,17 +53,17 @@ namespace NightGuns
 		{ TEXT("9x39"), 60, 160 }, { TEXT("12 gauge"), 24, 64 }, { TEXT(".338"), 15, 40 }, { TEXT("7.62R"), 30, 80 },
 	};
 
-	/** Where a gun sits and how its parts move (guns.gd TUNING), camera axes in cm. Rotations: (pitch, yaw, roll). */
+	/** Where a gun sits and how its parts move , camera axes in cm. Rotations: (pitch, yaw, roll). */
 	struct FGunPose
 	{
 		FVector Hip; float AdsDist; FVector MagOut, ActionTravel; FRotator ReloadRot;
 		FVector EjectAt, EjectDir; float EjectSpeed; // m/s
 	};
 
-	/** Godot (x right, y up, z back, metres) to camera axes (cm). */
+	/** Gun axes (glTF's: x right, y up, z back, metres) to camera axes (cm). */
 	inline FVector G(float X, float Y, float Z) { return FVector(-Z * 100.f, X * 100.f, Y * 100.f); }
 	inline FVector GDir(float X, float Y, float Z) { return FVector(-Z, X, Y); }
-	/** Godot euler (up, left, left-side-down; radians) to a rotator. */
+	/** A gun-axes euler (up, left, left-side-down; radians) to a rotator. */
 	inline FRotator GRot(float X, float Y, float Z) { return FRotator(FMath::RadiansToDegrees(X), -FMath::RadiansToDegrees(Y), -FMath::RadiansToDegrees(Z)); }
 
 	inline const FGunPose& Pose(int32 Id)

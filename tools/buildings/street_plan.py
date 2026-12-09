@@ -4,7 +4,7 @@
 
 Writes street_plan_seed<N>.png to library/gated/buildings/S012/: the road and pavements, the side street, every lot
 (thin line), its footprint (filled by size), the stair core, street doors (red, with the way out), the spawn
-and the far end. North is the far end of the street (-Z in Godot).
+and the far end. North is the far end of the street (-Z in the street's axes).
 """
 import argparse
 import json
@@ -43,7 +43,7 @@ def draw(js: dict, out: Path) -> Path:
     img = Image.new("RGB", (W, H), (246, 245, 240))
     d = ImageDraw.Draw(img)
 
-    def P(x, z):  # Godot x, z -> pixel; the far end (low z) at the top
+    def P(x, z):  # street x, z -> pixel; the far end (low z) at the top
         return ((x - x0) * PX, margin_top + (z_hi - z) * PX)
 
     def poly(pts, **kw):

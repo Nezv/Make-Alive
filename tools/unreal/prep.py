@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python tools/unreal/prep.py -- <models/street> <out>
 
-Also writes <out>/bounds.json: each building's size in its own space, in Godot axes (Y up), which the
+Also writes <out>/bounds.json: each building's size in its own space, in the street's axes (Y up), which the
 Unreal side uses to prove the import kept axes and scale.
 """
 import json
@@ -60,7 +60,7 @@ for glb in sorted(src.glob("*.glb")):
     co = [v.co for v in joined.data.vertices]
     lo = Vector([min(c[i] for c in co) for i in range(3)])
     hi = Vector([max(c[i] for c in co) for i in range(3)])
-    # Blender (x, y, z) is glTF / Godot (x, z, -y).
+    # Blender (x, y, z) is glTF (x, z, -y).
     bounds[glb.stem] = {"min": [lo.x, lo.z, -hi.y], "max": [hi.x, hi.z, -lo.y]}
     joined.data.calc_loop_triangles()
     triangles = len(joined.data.loop_triangles)

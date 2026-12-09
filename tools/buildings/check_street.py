@@ -92,7 +92,7 @@ def check(seed: int, length: float = 92.0) -> list[str]:
                 faces = []
                 for e in s["street_edges"]:
                     a, c = S.edges_of(s["footprint"])[e]
-                    n = S.godot_dir(s, *S.outward(a, c))
+                    n = S.street_dir(s, *S.outward(a, c))
                     faces.append(n)
                 side_facing = [n for n in faces if abs(n[1]) > 0.7]
                 front_facing = [n for n in faces if n[0] * sign < -0.7]
