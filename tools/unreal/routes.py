@@ -63,9 +63,9 @@ def write(street_dir: Path, out: Path):
     street = json.loads((street_dir / "street.json").read_text())
     built = {v["id"]: v for v in json.loads((street_dir / "street_build.json").read_text())["buildings"]}
     climbs, stairs = [], []
-    for placed in street["buildings"]:
-        v = built[placed["id"]]
-        origin, yaw = placed["godot"]["origin"], math.radians(-placed["godot"]["rot_y"])
+    for lot in street["buildings"]:
+        v = built[lot["id"]]
+        origin, yaw = lot["placed"]["origin"], math.radians(-lot["placed"]["rot_y"])
 
         def world(p):
             # lot space (Blender, Z up) -> the building's own Unreal space (x, -y, z) -> turned and placed
@@ -80,11 +80,11 @@ def write(street_dir: Path, out: Path):
             # out of the wall: from the point over the roof edge back to the one outside it
             dx, dy = points[-3][0] - points[-2][0], points[-3][1] - points[-2][1]
             far = math.hypot(dx, dy)
-            climbs.append({"id": placed["id"], "points": points, "out": [round(dx / far, 3), round(dy / far, 3), 0]})
+            climbs.append({"id": lot["id"], "points": points, "out": [round(dx / far, 3), round(dy / far, 3), 0]})
         st = (v.get("rooms") or {}).get("stair")
         if st:
             points, roof = stair_points(v["spec"], st, v.get("roof_exit"))
-            stairs.append({"id": placed["id"], "floors": len(st["floors"]), "points": [world(p) for p in points],
+            stairs.append({"id": lot["id"], "floors": len(st["floors"]), "points": [world(p) for p in points],
                            "roof": round(100 * (origin[1] + roof), 1)})
     (out / "routes.json").write_text(json.dumps({"climbs": climbs, "stairs": stairs}))
     print(f"ROUTES done: {len(climbs)} fire escapes, {len(stairs)} stairs")

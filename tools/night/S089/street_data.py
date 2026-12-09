@@ -11,7 +11,7 @@ import sys
 import zlib
 from pathlib import Path
 
-LAMP_EVERY = 14.0  # game/config.gd
+LAMP_EVERY = 14.0
 
 
 def place(p):
@@ -125,8 +125,8 @@ def glass_by_node(path):
 def windows(street, folder):
     out = []
     for b in street["buildings"]:
-        turn = math.radians(b["godot"]["rot_y"])
-        origin = b["godot"]["origin"]
+        turn = math.radians(b["placed"]["rot_y"])
+        origin = b["placed"]["origin"]
 
         def world(p):
             return (origin[0] + p[0] * math.cos(turn) + p[2] * math.sin(turn), origin[1] + p[1],
@@ -157,12 +157,12 @@ def windows(street, folder):
 
 def buildings(street):
     return [{"id": b["id"], "footprint": [(p[0] * 100.0, p[1] * 100.0) for p in b["footprint"]],
-             "bottom": b["godot"]["origin"][1] * 100.0 - 20.0,
-             "top": (b["godot"]["origin"][1] + b["height"]) * 100.0} for b in street["buildings"]]
+             "bottom": b["placed"]["origin"][1] * 100.0 - 20.0,
+             "top": (b["placed"]["origin"][1] + b["height"]) * 100.0} for b in street["buildings"]]
 
 
 def lamps(street):
-    """Godot's posts (game/street.gd): every 14 m, sides in turn, the arm over the road.
+    """The lamp posts: every 14 m, sides in turn, the arm over the road.
     (place, yaw in degrees)"""
     side_far, side_near = sorted(street["side_street"])
     z = street["end_z"] - 3.0

@@ -1,7 +1,7 @@
 """Checks the generator and the pool join (plain Python, seconds):
     python tools/unreal/characters/check_pool.py   (--write: also refresh pool/pick_vectors.json)
 Same seed, same people; every draw inside the ranges; the pool has both sexes over the ages; the pick rule gives the vectors
-game/survivors/survivor_pool.gd also gives (survivors_check.gd compares)."""
+kept in pool/pick_vectors.json."""
 import json
 import sys
 from pathlib import Path
@@ -60,7 +60,7 @@ for (s, v), got in zip(vectors, GOT):
     ok(len(set(got)) == 3 and all(got), "seed %d: three different people (%s)" % (s, got))
     ok(all(next(p for p in people if p["id"] == g)["sex"] == sex for g, (sex, _) in zip(got, v)), "seed %d: each of the sex rolled" % s)
 ok(GOT == [pool_pick.pick_group(s, v, people) for s, v in vectors], "the pick is repeatable")
-if "--write" in sys.argv:  # after the pool is regenerated: the vectors survivors_check.gd reads
+if "--write" in sys.argv:  # after the pool is regenerated
     (Path(__file__).resolve().parent / "pool" / "pick_vectors.json").write_text(json.dumps(
         [{"seed": s, "survivors": [list(x) for x in v], "ids": g} for (s, v), g in zip(vectors, GOT)], indent=1) + chr(10), encoding="utf-8", newline=chr(10))
 else:

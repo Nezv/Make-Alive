@@ -60,7 +60,7 @@ What is on the PC, and how the agents work.
 > id: S062 | size: M | tags: #ue5 #setup #wave1
 - [x] 1.2.7.1 · The Unreal project merged into main
 - [x] 1.2.7.2 · Old folders inspected; Blender work and anything else worth keeping saved
-- [ ] 1.2.7.3 · What the Unreal build needs no longer comes from Godot
+- [x] 1.2.7.3 · What the Unreal build needs no longer comes from Godot
 - [ ] 1.2.7.4 · Godot, the Godot game and the old worktrees removed
 
 # 2 · The port

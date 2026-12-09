@@ -130,7 +130,6 @@ def finish(a) -> int:
     street = read(Path(p["street"]))
     dest = Path(a.dest)
     dest.mkdir(parents=True, exist_ok=True)
-    (dest.parent / ".gdignore").touch()  # Godot loads these at run time; it must not import them
     header["seed"] = street["seed"]
     entries = {i: e for i, (e, _) in found.items()}
     if p["only"]:  # the rest of the street stays as it was

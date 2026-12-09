@@ -37,7 +37,7 @@ namespace
 
 const FScopeSpec* FScopeSpec::Find(FName GunId)
 {
-	// Zoom, reticle and times are the game's (game/guns/weapons.gd); the lens is from tools/guns/models.py.
+	// Zoom, reticle and times are the game's (as the first version had them); the lens is from tools/guns/models.py.
 	static const FScopeSpec Specs[] = {
 		{ TEXT("t5000"), 6.f, EScopeReticle::Duplex, FVector(0.f, 18.6f, 11.8f), 1.65f, 0.36f, 0.2f, true },
 		{ TEXT("dragunov"), 4.f, EScopeReticle::Chevron, FVector(0.f, 12.4f, 10.8f), 1.35f, 0.32f, 0.19f },
