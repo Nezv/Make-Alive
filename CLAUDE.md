@@ -9,7 +9,7 @@ from the main chat took the main account to its 5-hour limit).
 - How: write the brief to a file in `library\prompts\` (it says what to read, what to touch, what done looks like, and that the
   task obeys every rule below), then run it in the background from the main folder:
   `cmd /c "claude-sub -p < library\prompts\<brief>.md > library\gated\<item>\<name>_out.txt 2>&1"`
-  (`claude-sub` is `%USERPROFILE%\.localin\claude-sub.cmd`: the sub account, `--dangerously-skip-permissions`, Sonnet). Read the
+  (`claude-sub` is `%USERPROFILE%\.local\bin\claude-sub.cmd`: the sub account, `--dangerously-skip-permissions`, Sonnet). Read the
   output file when it ends; its work is saved in the files it changed, so a task cut off by a limit is relaunched with the same
   brief plus "continue from the files as they are".
 - Under 5 tasks at once, one per independent piece of work, never two on the same files (claims in `CONTRACTS.md`). A task
