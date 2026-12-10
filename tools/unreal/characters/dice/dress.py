@@ -12,6 +12,7 @@ Out: <out>/SK_<garment>.fbx, one skeletal mesh each, in centimetres as Unreal re
 painted the lower part of every top black.
 """
 import glob
+import heapq
 import math
 import os
 import shutil
@@ -36,6 +37,8 @@ WAVE2_TOPS = ("tee2", "henley2", "flannel2", "polo2")  # S118 step 3
 TOP_TILE_M = {"tee2": 0.06, "henley2": 0.04, "flannel2": 0.04, "polo2": 0.03}  # their fabric's tile (jersey, rib, flannel, pique: make.py)
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 ON_JEANS2 = ("hoodie", "jacket_work", "jacket_leather")  # wave 1's tops that wave 2 still wears: each also as <name>_j2, over the jeans2
+OPEN_JACKETS = ("jacket_work", "jacket_leather")
+UNDER = ("tee2", "henley2", "flannel2")  # worn under those, each also as <name>_u
 
 
 def only(objs):
@@ -177,6 +180,69 @@ def over(cloth, under, skin_tree, gap=0.008, reach=0.045, straight_from=None):
     for v in cloth.data.vertices:
         v.co += push[at[v.index]]
     cloth.data.update()
+
+
+def tuck_under(cloth, jackets, trousers, skin_tree, keep_above, gap=0.004, margin=0.05):
+    """Where an open jacket lies over the cloth, the cloth comes in under it, easing off around, and never into the skin or
+    the trousers. What every jacket covers more than `margin` in from its edges is cut away, so nothing of it can come
+    through. Not above `keep_above`: the shoulders move more than the jackets over them, and her skin showed through.
+    Returns which points are left."""
+    above = [body_tree(j.data) for j in jackets]
+    below = [body_tree(t.data) for t in trousers]
+    at, near = welded(cloth.data)
+    need = [0.0] * len(near)  # how far in each point has to come
+    room = {}                 # which way is out there, and how far in it may
+    covered = [True] * len(near)
+    place = [None] * len(near)
+    for v in cloth.data.vertices:
+        point, normal, _, _ = skin_tree.find_nearest(v.co)
+        out = (v.co - point).dot(normal)
+        place[at[v.index]] = v.co.copy()
+        least = 0.0015
+        for t in below:
+            hit = t.ray_cast(point + normal * 0.05, -normal, 0.05)[0]  # from outside in: the trousers' outer face
+            if hit is not None:
+                least = max(least, (hit - point).dot(normal) + 0.0025)
+        room[v.index] = (normal, max(0.0, out - least))
+        for t in above:
+            hit, _, _, far = t.ray_cast(point, normal, 0.08)  # from the skin out: the jacket's inner face
+            if hit is not None:
+                need[at[v.index]] = max(need[at[v.index]], min(room[v.index][1], out - (hit - point).dot(normal) + gap))
+            if hit is None or far > 0.035:  # farther off is not over this spot: the far side of the neckline
+                covered[at[v.index]] = False
+    push = list(need)
+    for _ in range(10):
+        push = [max(need[i], sum(push[j] for j in beside) / len(beside)) if beside else need[i] for i, beside in enumerate(near)]
+    for v in cloth.data.vertices:
+        normal, far = room[v.index]
+        v.co -= normal * min(push[at[v.index]], far)
+    # how far along the cloth each covered point is from one that shows
+    from_open = [0.0 if not c else margin + 1.0 for c in covered]
+    queue = [(0.0, i) for i, c in enumerate(covered) if not c]
+    while queue:
+        far, i = heapq.heappop(queue)
+        if far > from_open[i]:
+            continue
+        for j in near[i]:
+            step = far + (place[j] - place[i]).length
+            if step < min(from_open[j], margin):
+                from_open[j] = step
+                heapq.heappush(queue, (step, j))
+    hidden = [from_open[at[v.index]] > margin and v.co.z < keep_above for v in cloth.data.vertices]
+    was = cloth.data.attributes.new("was", "INT", "POINT")
+    was.data.foreach_set("value", np.arange(len(hidden), dtype=np.int32))
+    bm = bmesh.new()
+    bm.from_mesh(cloth.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hidden[v.index] for v in f.verts)], context="FACES")
+    bm.to_mesh(cloth.data)
+    bm.free()
+    left = np.zeros(len(cloth.data.vertices), np.int32)
+    cloth.data.attributes["was"].data.foreach_get("value", left)
+    cloth.data.attributes.remove(cloth.data.attributes["was"])
+    cloth.data.update()
+    print("DRESS %s: %d of %d points left under the jackets" % (cloth.name, len(left), len(hidden)))
+    return left
 
 
 def smoothstep(a, b, x):
@@ -778,8 +844,22 @@ for cloth in made:
              60)
 for cloth in copies:
     over(cloth, by_name["jeans2"], skin_tree, straight_from=sleek_tree)
+    if cloth.name.startswith(OPEN_JACKETS):  # on the shoulders they lay on the skin, and the shirt under them came through
+        relax(cloth.data, [smoothstep(1.24 * K, 1.32 * K, v.co.z) for v in cloth.data.vertices], 12, skin_tree, 0.01)
     fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices], 60)
 made += copies
+# Wave 2: an open jacket has a shirt under it (SPECS 5.25). The tee, henley and flannel each get a copy for that.
+jackets = [o for o in copies if o.name.startswith(OPEN_JACKETS)] or [o for o in made if o.name.startswith(OPEN_JACKETS)]
+for name in UNDER:
+    if name in by_name and jackets:
+        copy = by_name[name].copy()
+        copy.data = by_name[name].data.copy()
+        copy.name = name + "_u"
+        bpy.context.scene.collection.objects.link(copy)
+        left = tuck_under(copy, jackets, [by_name["jeans2"]] if "jeans2" in by_name else [], skin_tree, 1.24 * K)
+        if name in collared:
+            collared[copy.name] = collared[name][left]
+        made.append(copy)
 made.append(boot)
 
 for cloth in made:

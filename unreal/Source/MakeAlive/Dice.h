@@ -28,6 +28,8 @@ struct FRolledSurvivor
 	int32 Top = 0, TopColour = 0, Bottom = 0, BottomColour = 0, BootColour = 0;
 	int32 Inner = -1;      // wave 2 only, for the pictures: 0 the tee, 1 the henley, 2 the button shirt, whatever Top is (-1: Top decides: the tee, the shirt)
 	Fabric::FRolled Cloth2[3]; // wave 2 (S118): the fabric and dyes of the top, the bottom and the boots, worn when MA.Clothes is 2
+	int32 Under = 0;           // wave 2: what is under an open jacket: 0 the tee, 1 the henley, 2 the button shirt (SPECS 5.25)
+	Fabric::FRolled UnderLook;
 
 	int32 Age = 25;
 	int32 Cardio = 1, Wits = 1, Fighting = 1, Shooting = 1; // stars, 0 to 5
@@ -66,6 +68,8 @@ struct FDiceKit
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Tops2;
 	/** Wave 1's long top and two jackets again, pushed out to sit over wave 2's jeans, which came through them (dress.py). */
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> OverJeans2;
+	/** Wave 2's tee, henley and button shirt again, shaped to go in under the open jackets (dress.py). */
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Under2;
 	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
 };
 

@@ -114,6 +114,9 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Wits = Stars(Random);
 		One.Fighting = Stars(Random);
 		One.Shooting = Stars(Random);
+		static const int32 UnderOf[] = { Fabric::Tee, Fabric::Henley, Fabric::Shirt };
+		One.Under = Dyes.RandRange(0, UE_ARRAY_COUNT(UnderOf) - 1); // from the dyes' stream: the rest of a seed's roll stays as it was
+		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
 		Group.Add(One);
 	}
 	return Group;
@@ -162,6 +165,10 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	for (const TCHAR* Name : { TEXT("hoodie_j2"), TEXT("jacket_work_j2"), TEXT("jacket_leather_j2") }) // tops 2 to 4
 	{
 		Kit.OverJeans2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
+	}
+	for (const TCHAR* Name : { TEXT("tee2_u"), TEXT("henley2_u"), TEXT("flannel2_u") })
+	{
+		Kit.Under2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
 	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
 		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
@@ -370,9 +377,12 @@ void ADiceStage::JeansView(int32 Which)
 		{ 90.f, 0.f, 47.f, 95.f, 34.f },     // behind the knees
 		{ 180.f, 0.f, 47.f, 95.f, 34.f } };  // the knee from the side
 	const FView& V = Views[Which];
-	if (USkeletalMeshComponent* Top = UDiceWardrobe::Part(One, TEXT("Top"))) // the jeans alone: a top would hide the waistband and the pockets
+	for (const TCHAR* Slot : { TEXT("Top"), TEXT("Under") }) // the jeans alone: a top would hide the waistband and the pockets
 	{
-		Top->SetHiddenInGame(true);
+		if (USkeletalMeshComponent* Top = UDiceWardrobe::Part(One, Slot))
+		{
+			Top->SetHiddenInGame(true);
+		}
 	}
 	One->SetActorRotation(FRotator(0, V.Yaw, 0));
 	const float Lift = Shown.IsValidIndex(1) && Shown[1].bMale && Which >= 4 && Which <= 6 ? -8.f : 0.f; // his waistband sits 8 cm lower than hers (jeans2.json)
@@ -689,6 +699,10 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 	}
 	Wear(Person, TEXT("Top"), Top, ClothTones[Who.TopColour], Who.Cloth2[0]);
+	// An open jacket has a shirt under it (SPECS 5.25): without one it hung over a bare chest.
+	const bool bOpen = Fabric::Wave() == 2 && Who.Inner < 0 && (Who.Top == Fabric::WorkJacket || Who.Top == Fabric::LeatherJacket);
+	Wear(Person, TEXT("Under"), bOpen && Kit.Under2.IsValidIndex(Who.Under) ? Kit.Under2[Who.Under].Get() : nullptr, ClothTones[7],
+		Who.UnderLook.Fabric >= 0 ? Who.UnderLook : Fabric::Swatch(Fabric::Jersey, 1));
 	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];
 	if (bJeans2) // S118: wave 2's jeans, wave 1's stay as they are
 	{

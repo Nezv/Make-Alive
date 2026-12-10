@@ -32,7 +32,8 @@ BEARDS = ["Beards/Beard_S_Stubble", "Beards/Goatee_S_ChinStrap", "Beards/Beard_S
           "Mustaches/Mustache_S_Full", "Beards/Goatee_S_SoulpatchStrip"] if MALE else []  # Dice.cpp: 0 is no beard
 CLOTHES = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "boots"]
 WAVE2 = ["jeans2", "tee2", "henley2", "flannel2", "polo2"]  # S118: wave 2's own meshes, on M_Garment (fabrics.py); the rest of wave 2 wears wave 1's
-COPIES = ["hoodie_j2", "jacket_work_j2", "jacket_leather_j2"]  # wave 1's tops shaped over the jeans2 (dress.py)
+COPIES = ["hoodie_j2", "jacket_work_j2", "jacket_leather_j2",  # wave 1's tops shaped over the jeans2 (dress.py)
+          "tee2_u", "henley2_u", "flannel2_u"]  # wave 2's shirts shaped to go under the open jackets
 
 body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME)
 face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)
@@ -115,8 +116,9 @@ assets.save_loaded_asset(cloth)
 # the older FBX importer takes a given skeleton as told (survivors/import_survivors.py)
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
 for name in CLOTHES + WAVE2 + COPIES:
+    base = name.rsplit("_", 1)[0] if name in COPIES else name
     if name in COPIES:  # the same garment in a second shape: it wears that one's material, made just above
-        inst = assets.load_asset("%s/Clothes/MI_%s" % (DEST, name[:-len("_j2")]))
+        inst = assets.load_asset("%s/Clothes/MI_%s" % (DEST, base))
     else:
         inst = fresh("MI_" + name, DEST + "/Clothes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         if name in WAVE2:  # a child of the fabric material: the folds on its FoldNormal, the stitches on its DetailMap
@@ -158,7 +160,7 @@ for name in CLOTHES + WAVE2 + COPIES:
     slots = []
     for number, slot in enumerate(mesh.get_editor_property("materials")):
         # the second slot of a wave 2 garment is its rivets and buttons (finish.py)
-        slot.set_editor_property("material_interface", inst if number == 0 or name not in WAVE2 else assets.load_asset("/Game/Dice/Fabric/M_Hardware"))
+        slot.set_editor_property("material_interface", inst if number == 0 or base not in WAVE2 else assets.load_asset("/Game/Dice/Fabric/M_Hardware"))
         slots.append(slot)
     mesh.set_editor_property("materials", slots)
     assets.save_loaded_asset(mesh)
