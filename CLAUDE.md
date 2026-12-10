@@ -12,7 +12,7 @@ desktop chat took its account to the 5-hour limit).
   Then `claude auth status` must show bruno.stuhler.y@gmail.com; if it does not, start nothing and tell Nez.
 - How: write the brief to a file in `library\prompts\` (it says what to read, what to touch, what done looks like, and that the
   task obeys every rule below), then run it in the background from the main folder:
-  `cmd /c "claude -p < library\prompts\<brief>.md > library\gated\<item>\<name>_out.txt 2>&1"`
+  `cmd /c "claude -p --permission-mode auto < library\prompts\<brief>.md > library\gated\<item>\<name>_out.txt 2>&1"`
   Read the output file when it ends; its work is saved in the files it changed, so a task cut off by a limit is relaunched with
   the same brief plus "continue from the files as they are".
 - Under 5 tasks at once, one per independent piece of work, never two on the same files (claims in `CONTRACTS.md`). A task
