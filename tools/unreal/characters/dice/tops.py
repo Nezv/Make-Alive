@@ -62,12 +62,12 @@ SPECS = {
     # a firm collar over an open V with no buttons, a welt pocket, wide ribbed sleeve bands and waistband, and the body
     # bunching over the waistband in deep soft folds.
     "polo2": dict(
-        neck=dict(front=0.016, back=0.012, side=0.014, lift=0.004, v=0.068, v_width=0.030),
+        neck=dict(front=0.030, back=0.012, side=0.014, lift=0.004, v=0.036, v_width=0.018),  # a man's: the V closes high
         sleeve=("upper", 0.60), fly=0.40, tail=0.0,
         ease=dict(shoulder=0.005, chest=0.012, waist=0.017, hem=0.011, arm=0.013, end=0.003),
         rib=0.0, cuff=0.032, cuff_rib=True, cuff_lift=0.0034, band=0.058, placket=None, thick=0.0026, turn=0.006,
-        collar=True, collar_cut=dict(roll=0.0065, stand=0.028, front_low=0.8, spread=0.014, point=0.052, drop=0.013, tap=(0.0285, 0.0315)), folds=True,
-        trim=0.013, pocket=dict(x=0.088, width=0.100, drop=0.030)),
+        collar=True, collar_cut=dict(roll=0.0065, stand=0.028, front_low=0.85, spread=0.014, point=0.056, drop=0.013, tap=(0.0165, 0.0195)), folds=True,
+        trim=0.012, pocket=dict(x=0.088, width=0.100, drop=0.076)),
 }
 
 
@@ -595,6 +595,11 @@ def collar(bm, panel, pid, mk, tree_skin, shape=None):
             ring = [ring[0]] + [(ring[j - 1] + 2 * ring[j] + ring[j + 1]) / 4 for j in range(1, count - 1)] + [ring[-1]]
         return ring
 
+    if size.get("roll"):
+        # The neckline itself smoothed: on him it turned a corner where its two cuts meet, and the collar stood up in a peak there.
+        for v, q in zip(ids, even([v.co.copy() for v in ids], 60)):
+            v.co = off_skin(q, 0.004)
+
     def hug(q, gap):
         """q pulled in to `gap` off the neck at its own height. The band is cut to the neck, not to the neckline under it:
         straight up from the neckline it stood out as a box round the neck, with two corners pointing up."""
@@ -635,6 +640,13 @@ def collar(bm, panel, pid, mk, tree_skin, shape=None):
         r = outward(p)
         front = float(smoothstep(0.0, 0.07, cy - p.y))
         h = STAND * (1.0 - size["front_low"] * front)
+        if j < wide[0] or j > wide[1]:
+            # From each side of the neck forward the band's top runs straight down to its end: following the neckline it stood
+            # up in a peak on him.
+            s, e = (wide[0], 0) if j < wide[0] else (wide[1], count - 1)
+            part = float((along[j] - along[s]) / (along[e] - along[s]))
+            high = [ids[k].co.z + STAND * (1.0 - size["front_low"] * float(smoothstep(0.0, 0.07, cy - ids[k].co.y))) for k in (s, e)]
+            h = max(0.004, high[0] + (high[1] - high[0]) * part - p.z)
         a = off_skin(hug(p + up * h * 0.5, 0.007), 0.004)
         b = off_skin(hug(p + up * h, 0.0055), 0.004)
         nb = tree_skin.find_nearest(b)[1]
@@ -645,10 +657,8 @@ def collar(bm, panel, pid, mk, tree_skin, shape=None):
         # the point, which is `point` out from the band's end and `drop` under it. Curved, it pinched in half way down.
         edge = p + r * size["spread"]
         if j < wide[0] or j > wide[1]:
-            s, e = (wide[0], 0) if j < wide[0] else (wide[1], count - 1)
             tip_at = ids[e].co
             tip_end = tip_at + Vector((math.copysign(size["point"], tip_at.x - cx), 0.0, -size["drop"]))
-            part = float((along[j] - along[s]) / (along[e] - along[s]))
             edge = (ids[s].co + outward(ids[s].co) * size["spread"]).lerp(tip_end, part)
         for row, q in zip(rolled, (a, b, *top, lie(edge, 0.006))):
             row.append(q)
@@ -892,7 +902,7 @@ def sewn_on(obj, spec, where, mk):
         for s in (1, -1):
             rows = []
             for i in range(17):
-                z = foot + (v + 0.002) * i / 16
+                z = foot + (v + 0.012) * i / 16  # on up under the collar: ending at the neckline it left a gap
                 inner = half * min(1.0, max(0.0, z - foot) / v) + 0.0012
                 rows.append([(s * (inner + w * k / 3), z) for k in range(4)])
             strip(rows, 0.0030, PANELS["placket"])

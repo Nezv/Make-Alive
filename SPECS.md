@@ -142,6 +142,8 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.28** The cloth test (12-10): "I'll enable high settings and thermals when I get home and you'll run both, only then, when I see the difference in FPS and quality for then, we'll decide. For now you just prepare the routine and engines. 1. As-is 2. NeDo 3. Chaos. No pictures, I'll watch it myself, it must be a walk in a plain place, no buildings. Take our female for it, with hair."
 - **5.29** Of the first polo (12-10, with two pictures of one: `library/gated/S118/refs/polo/ref_polo_2_front.jpg` and `_side.jpg`): "I don't think it's there yet. Also do not use that female, she's the old one, refer to Met Human only. Ship the new clothes to the game so the routine also loads the most updated models." The polo follows those two pictures; pictures of clothes are taken in the game, on the MetaHumans; wave 2's clothes are what the game wears now (the console's `MA.Clothes 1` puts the first ones back).
 - **5.30** Of the polo's collar (12-10): "Zoom the collar and attempt to match the geometric, it's the same piece but it folds downwards." As in 5.29's two pictures: a band up round the neck, rolled over at the top, the fall dropping steeply to two points.
+- **5.31** Of that collar (12-10): "That's nearly a woman's V cut, please raise the collar, it closes way earlier." A short, narrow V; the collar closes high.
+- **5.32** NeDO (12-10): "Don't worry about NeDo, just keep working on the clothes." Not pursued for now.
 
 ## 6 · World and looks
 
