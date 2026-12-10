@@ -64,6 +64,8 @@ struct FDiceKit
 	UPROPERTY() TObjectPtr<USkeletalMesh> Jeans2;
 	/** Wave 2's inner tops (S118 step 3), in this order: the tee, the henley, the button shirt. May be missing: wave 1 never asks. */
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Tops2;
+	/** Wave 1's long top and two jackets again, pushed out to sit over wave 2's jeans, which came through them (dress.py). */
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> OverJeans2;
 	UPROPERTY() TObjectPtr<UMaterialInterface> HairLook;
 };
 

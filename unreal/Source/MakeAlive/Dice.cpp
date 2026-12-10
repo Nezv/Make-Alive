@@ -159,6 +159,10 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	{
 		Kit.Tops2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
+	for (const TCHAR* Name : { TEXT("hoodie_j2"), TEXT("jacket_work_j2"), TEXT("jacket_leather_j2") }) // tops 2 to 4
+	{
+		Kit.OverJeans2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
+	}
 	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
 		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
 		bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe"), bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe")));
@@ -670,6 +674,11 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 
 	USkeletalMesh* Top = Kit.Clothes[Who.Top];
+	const bool bJeans2 = Fabric::Wave() == 2 && Who.Bottom == 0 && Kit.Jeans2;
+	if (bJeans2 && Kit.OverJeans2.IsValidIndex(Who.Top - 2) && Kit.OverJeans2[Who.Top - 2])
+	{
+		Top = Kit.OverJeans2[Who.Top - 2];
+	}
 	if (Fabric::Wave() == 2) // S118 step 3: wave 2's inner tops, the other tops stay wave 1's until step 4
 	{
 		// A tee or a shirt worn by itself is a polo (SPECS 5.25); the tee, henley and flannel wait to go under a jacket.
@@ -681,7 +690,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 	Wear(Person, TEXT("Top"), Top, ClothTones[Who.TopColour], Who.Cloth2[0]);
 	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];
-	if (Fabric::Wave() == 2 && Who.Bottom == 0 && Kit.Jeans2) // S118: wave 2's jeans, wave 1's stay as they are
+	if (bJeans2) // S118: wave 2's jeans, wave 1's stay as they are
 	{
 		Bottom = Kit.Jeans2;
 	}

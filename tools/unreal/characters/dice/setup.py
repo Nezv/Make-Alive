@@ -32,6 +32,7 @@ BEARDS = ["Beards/Beard_S_Stubble", "Beards/Goatee_S_ChinStrap", "Beards/Beard_S
           "Mustaches/Mustache_S_Full", "Beards/Goatee_S_SoulpatchStrip"] if MALE else []  # Dice.cpp: 0 is no beard
 CLOTHES = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "boots"]
 WAVE2 = ["jeans2", "tee2", "henley2", "flannel2", "polo2"]  # S118: wave 2's own meshes, on M_Garment (fabrics.py); the rest of wave 2 wears wave 1's
+COPIES = ["hoodie_j2", "jacket_work_j2", "jacket_leather_j2"]  # wave 1's tops shaped over the jeans2 (dress.py)
 
 body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME)
 face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)
@@ -113,16 +114,19 @@ assets.save_loaded_asset(cloth)
 # ---- the garments --------------------------------------------------------------------------------------------
 # the older FBX importer takes a given skeleton as told (survivors/import_survivors.py)
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-for name in CLOTHES + WAVE2:
-    inst = fresh("MI_" + name, DEST + "/Clothes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    if name in WAVE2:  # a child of the fabric material: the folds on its FoldNormal, the stitches on its DetailMap
-        mel.set_material_instance_parent(inst, assets.load_asset("/Game/Dice/Fabric/M_Garment"))
-        mel.set_material_instance_texture_parameter_value(inst, "FoldNormal", textures[name])
-        mel.set_material_instance_texture_parameter_value(inst, "DetailMap", detail_picture(name))
+for name in CLOTHES + WAVE2 + COPIES:
+    if name in COPIES:  # the same garment in a second shape: it wears that one's material, made just above
+        inst = assets.load_asset("%s/Clothes/MI_%s" % (DEST, name[:-len("_j2")]))
     else:
-        mel.set_material_instance_parent(inst, cloth)
-        mel.set_material_instance_texture_parameter_value(inst, "Normal", textures[name])
-    assets.save_loaded_asset(inst)
+        inst = fresh("MI_" + name, DEST + "/Clothes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        if name in WAVE2:  # a child of the fabric material: the folds on its FoldNormal, the stitches on its DetailMap
+            mel.set_material_instance_parent(inst, assets.load_asset("/Game/Dice/Fabric/M_Garment"))
+            mel.set_material_instance_texture_parameter_value(inst, "FoldNormal", textures[name])
+            mel.set_material_instance_texture_parameter_value(inst, "DetailMap", detail_picture(name))
+        else:
+            mel.set_material_instance_parent(inst, cloth)
+            mel.set_material_instance_texture_parameter_value(inst, "Normal", textures[name])
+        assets.save_loaded_asset(inst)
     options = unreal.FbxImportUI()
     options.import_mesh = True
     options.import_as_skeletal = True

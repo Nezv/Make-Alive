@@ -35,6 +35,7 @@ SIDES = (1, -1)  # her left (+x), her right
 WAVE2_TOPS = ("tee2", "henley2", "flannel2", "polo2")  # S118 step 3
 TOP_TILE_M = {"tee2": 0.06, "henley2": 0.04, "flannel2": 0.04, "polo2": 0.03}  # their fabric's tile (jersey, rib, flannel, pique: make.py)
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
+ON_JEANS2 = ("hoodie", "jacket_work", "jacket_leather")  # wave 1's tops that wave 2 still wears: each also as <name>_j2, over the jeans2
 
 
 def only(objs):
@@ -756,6 +757,17 @@ if "jeans2" in by_name:
     over(by_name["jeans2"], boot, skin_tree)  # cut to the ankle by the pattern: no trim
     # behind the knees the cloth hung in one long soft crease (Nez, 12-09: "wool"): evened out there, never nearer the skin than 6 mm
     relax(by_name["jeans2"].data, [max(0.0, 1.0 - abs(v.co.z - 0.47 * K) / (0.14 * K)) for v in by_name["jeans2"].data.vertices], 60, skin_tree, 0.006)
+# The jeans2 came through wave 1's long top and jackets in game (12-10). Each gets a copy that goes over the jeans2 alone, pushed
+# straight out as wave 2's tops are: the older push also left a notch on the long top's belly. The shipped three stay as they are.
+copies = []
+if "jeans2" in by_name:
+    for name in ON_JEANS2:
+        if name in by_name:
+            copy = by_name[name].copy()
+            copy.data = by_name[name].data.copy()
+            copy.name = name + "_j2"
+            bpy.context.scene.collection.objects.link(copy)
+            copies.append(copy)
 for cloth in made:
     if cloth.name not in BOTTOMS and cloth.name not in shaped:
         for name in BOTTOMS:
@@ -764,6 +776,10 @@ for cloth in made:
         # the navel still showed through as a hole
         fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],
              60)
+for cloth in copies:
+    over(cloth, by_name["jeans2"], skin_tree, straight_from=sleek_tree)
+    fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices], 60)
+made += copies
 made.append(boot)
 
 for cloth in made:
