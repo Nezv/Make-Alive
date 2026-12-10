@@ -2,12 +2,12 @@
   "name": "flannel2",
   "extends": "tee2",
   "fabric": "poplin2",
-  "doc": "S118 step 3, wave 2: a long-sleeved button shirt (flannel): a collar sewn to the neckline, a button placket, a chest pocket, cuffs with a button, a yoke seam on the back.",
+  "doc": "S118 step 3, wave 2: a long-sleeved button shirt (flannel): a collar built in the dress step on its neckline (dress.py add_collar), a button placket, a chest pocket, cuffs with a button, a yoke seam on the back.",
   "vars": {
     "ease": 0.09,
     "z_hem": "max(hip - 0.02, crotch + 0.02)",
     "hem_k": "(hip_girth + 0.11) / 4",
-    "nkd": 0.10,
+    "nkd": 0.07,
     "waist_k": 0.12,
     "sleeve_len": "arm_len - ua - 0.025",
     "Hh": "wrist_g + 0.085",
@@ -16,97 +16,285 @@
     "fl": 0.02,
     "cuff": 0.065
   },
-  "panels": {
-    "collar_f": {
-      "wrap": {"type": "trunk", "face": "front"}, "mirror": true, "stiff": 3.0, "hang": true,
-      "edges": [
-        {"name": "top",  "pts": [[0, "z_neck - nkd + cw"], [0.05, "z_neck - nkd * 0.77 + cw"], ["xneck + fl", "z_neck + cw"]]},
-        {"name": "side", "pts": [["xneck + fl", "z_neck + cw"], ["xneck", "z_neck"]]},
-        {"name": "bot",  "pts": [["xneck", "z_neck"], [0.045, "z_neck - nkd * 0.77"], [0, "z_neck - nkd"]]}
-      ]
-    },
-    "collar_b": {
-      "wrap": {"type": "trunk", "face": "back"}, "mirror": true, "stiff": 3.0, "hang": true,
-      "edges": [
-        {"name": "top",  "pts": [[0, "z_neck - 0.018 + cw"], [0.045, "z_neck - 0.012 + cw"], ["xneck + fl", "z_neck + cw"]]},
-        {"name": "side", "pts": [["xneck + fl", "z_neck + cw"], ["xneck", "z_neck"]]},
-        {"name": "bot",  "pts": [["xneck", "z_neck"], [0.045, "z_neck - 0.012"], [0, "z_neck - 0.018"]]}
-      ]
-    }
-  },
   "seams": [
-    ["front.shoulder.R", "back.shoulder.R"],
-    ["front.shoulder.L", "back.shoulder.L"],
-    ["front.side.R", "back.side.R"],
-    ["front.side.L", "back.side.L"],
-    ["front.armhole.R", "sleeve.R.capF"],
-    ["back.armhole.R", "sleeve.R.capB", "rev"],
-    ["front.armhole.L", "sleeve.L.capF", "rev"],
-    ["back.armhole.L", "sleeve.L.capB"],
-    ["sleeve.R.underF", "sleeve.R.underB", "rev"],
-    ["sleeve.L.underF", "sleeve.L.underB", "rev"],
-    ["collar_f.bot.R", "front.neck.R", "rev"],
-    ["collar_f.bot.L", "front.neck.L", "rev"],
-    ["collar_b.bot.R", "back.neck.R", "rev"],
-    ["collar_b.bot.L", "back.neck.L", "rev"],
-    ["collar_f.side.R", "collar_b.side.R"],
-    ["collar_f.side.L", "collar_b.side.L"]
+    [
+      "front.shoulder.R",
+      "back.shoulder.R"
+    ],
+    [
+      "front.shoulder.L",
+      "back.shoulder.L"
+    ],
+    [
+      "front.side.R",
+      "back.side.R"
+    ],
+    [
+      "front.side.L",
+      "back.side.L"
+    ],
+    [
+      "front.armhole.R",
+      "sleeve.R.capF"
+    ],
+    [
+      "back.armhole.R",
+      "sleeve.R.capB",
+      "rev"
+    ],
+    [
+      "front.armhole.L",
+      "sleeve.L.capF",
+      "rev"
+    ],
+    [
+      "back.armhole.L",
+      "sleeve.L.capB"
+    ],
+    [
+      "sleeve.R.underF",
+      "sleeve.R.underB",
+      "rev"
+    ],
+    [
+      "sleeve.L.underF",
+      "sleeve.L.underB",
+      "rev"
+    ]
   ],
   "construction": [
-    {"panel": "front", "let": {
-      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
-      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
-      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
-      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]",
-      "pt": "z_neck - nkd - 0.002",
-      "pb": "z_hem + 0.004",
-      "step": "(z_neck - nkd - 0.035 - (z_hem + 0.07)) / 6",
-      "b0": "z_neck - nkd - 0.035",
-      "pz": "z_ua - 0.035"}},
-    {"panel": "front", "kind": "patch", "pts": "[[-0.019, pt], [0.019, pt], [0.019, pb], [-0.019, pb]]", "height": 0.8, "inset": 0.004, "stitch": "single"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + step]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + 2 * step]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + 3 * step]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + 4 * step]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + 5 * step]"},
-    {"panel": "front", "kind": "hardware", "part": "button", "at": "[0, b0 + 6 * step]"},
-    {"panel": "front", "kind": "patch", "pts": "[[0.034, pz], [0.092, pz], [0.092, pz - 0.07], [0.063, pz - 0.084], [0.034, pz - 0.07]]", "height": 0.75, "inset": 0.0045, "stitch": "single"},
-    {"panel": "front", "kind": "stitch", "type": "single", "pts": "[[0.034, pz - 0.014], [0.092, pz - 0.014]]"},
-    {"panel": "front", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "front", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "front", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "front", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "front", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
-    {"panel": "front", "kind": "stitch", "type": "single", "pts": "[[-hem_k + 0.004, z_hem + 0.012], [0, z_hem + 0.012], [hem_k - 0.004, z_hem + 0.012]]"},
-
-    {"panel": "back", "let": {
-      "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
-      "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
-      "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
-      "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]",
-      "yk": "z_sh - 0.085"}},
-    {"panel": "back", "kind": "ridge", "pts": "[[-xsh + 0.006, yk + 0.01], [0, yk], [xsh - 0.006, yk + 0.01]]", "width": 0.004, "height": 0.6},
-    {"panel": "back", "kind": "stitch", "type": "single", "pts": "[[-xsh + 0.006, yk + 0.004], [0, yk - 0.006], [xsh - 0.006, yk + 0.004]]"},
-    {"panel": "back", "kind": "stitch", "type": "single", "pts": "[[-xsh + 0.006, yk + 0.014], [0, yk + 0.004], [xsh - 0.006, yk + 0.014]]"},
-    {"panel": "back", "kind": "ridge", "pts": "sdR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "back", "kind": "ridge", "pts": "sdL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "back", "kind": "ridge", "pts": "sideR", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "back", "kind": "ridge", "pts": "sideL", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "back", "kind": "ridge", "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]", "width": 0.004, "height": 0.7},
-    {"panel": "back", "kind": "stitch", "type": "single", "pts": "[[-hem_k + 0.004, z_hem + 0.012], [0, z_hem + 0.012], [hem_k - 0.004, z_hem + 0.012]]"},
-
-    {"panel": "collar_f", "let": {
-      "cb": "[[-xneck, z_neck], [-0.045, z_neck - nkd * 0.77], [0, z_neck - nkd], [0.045, z_neck - nkd * 0.77], [xneck, z_neck]]"}},
-    {"panel": "collar_f", "kind": "ridge", "pts": "cb", "offset": 0.0, "width": 0.004, "height": 0.7},
-    {"panel": "collar_f", "kind": "stitch", "type": "single", "pts": "cb", "offset": 0.004},
-    {"panel": "collar_f", "kind": "stitch", "type": "single", "pts": "[[-xneck - fl + 0.003, z_neck + cw - 0.004], [-0.05, z_neck - nkd * 0.77 + cw - 0.004], [0, z_neck - nkd + cw - 0.004], [0.05, z_neck - nkd * 0.77 + cw - 0.004], [xneck + fl - 0.003, z_neck + cw - 0.004]]"},
-    {"panel": "collar_b", "kind": "stitch", "type": "single", "pts": "[[-xneck - fl + 0.003, z_neck + cw - 0.004], [0, z_neck - 0.018 + cw - 0.004], [xneck + fl - 0.003, z_neck + cw - 0.004]]"},
-
-    {"panel": "sleeve", "let": {"top": "ua + sleeve_len"}},
-    {"panel": "sleeve", "kind": "patch", "pts": "[[-Hh/2, top], [Hh/2, top], [Hh/2, top - cuff], [-Hh/2, top - cuff]]", "height": 0.7, "inset": 0.004, "stitch": "single"},
-    {"panel": "sleeve", "kind": "hardware", "part": "button", "at": "[Hh/2 - 0.022, top - cuff / 2]"},
-    {"panel": "sleeve", "kind": "ridge", "pts": "[[C/2, ua], [Hh/2, top - cuff]]", "offset": 0.0025, "width": 0.0042, "height": 0.55},
-    {"panel": "sleeve", "kind": "ridge", "pts": "[[-C/2, ua], [-Hh/2, top - cuff]]", "offset": 0.0025, "width": 0.0042, "height": 0.55}
+    {
+      "panel": "front",
+      "let": {
+        "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+        "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+        "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+        "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]",
+        "pt": "z_neck - nkd - 0.002",
+        "pb": "z_hem + 0.004",
+        "step": "(z_neck - nkd - 0.035 - (z_hem + 0.07)) / 6",
+        "b0": "z_neck - nkd - 0.035",
+        "pz": "z_ua - 0.035"
+      }
+    },
+    {
+      "panel": "front",
+      "kind": "patch",
+      "pts": "[[-0.019, pt], [0.019, pt], [0.019, pb], [-0.019, pb]]",
+      "height": 0.8,
+      "inset": 0.004,
+      "stitch": "single"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + step]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + 2 * step]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + 3 * step]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + 4 * step]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + 5 * step]"
+    },
+    {
+      "panel": "front",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[0, b0 + 6 * step]"
+    },
+    {
+      "panel": "front",
+      "kind": "patch",
+      "pts": "[[0.034, pz], [0.092, pz], [0.092, pz - 0.07], [0.063, pz - 0.084], [0.034, pz - 0.07]]",
+      "height": 0.75,
+      "inset": 0.0045,
+      "stitch": "single"
+    },
+    {
+      "panel": "front",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[0.034, pz - 0.014], [0.092, pz - 0.014]]"
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "sdR",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "sdL",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "sideR",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "sideL",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "front",
+      "kind": "ridge",
+      "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]",
+      "width": 0.004,
+      "height": 0.7
+    },
+    {
+      "panel": "front",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[-hem_k + 0.004, z_hem + 0.012], [0, z_hem + 0.012], [hem_k - 0.004, z_hem + 0.012]]"
+    },
+    {
+      "panel": "back",
+      "let": {
+        "sdR": "[[xneck, z_neck], [xsh, z_sh]]",
+        "sdL": "[[-xneck, z_neck], [-xsh, z_sh]]",
+        "sideR": "[[hw, z_ua], [(waist_girth + waist_k) / 4, waist + 0.02], [hem_k, z_hem]]",
+        "sideL": "[[-hw, z_ua], [-(waist_girth + waist_k) / 4, waist + 0.02], [-hem_k, z_hem]]",
+        "yk": "z_sh - 0.085"
+      }
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "[[-xsh + 0.006, yk + 0.01], [0, yk], [xsh - 0.006, yk + 0.01]]",
+      "width": 0.004,
+      "height": 0.6
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[-xsh + 0.006, yk + 0.004], [0, yk - 0.006], [xsh - 0.006, yk + 0.004]]"
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[-xsh + 0.006, yk + 0.014], [0, yk + 0.004], [xsh - 0.006, yk + 0.014]]"
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "sdR",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "sdL",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "sideR",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "sideL",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "back",
+      "kind": "ridge",
+      "pts": "[[-hem_k, z_hem + 0.0015], [hem_k, z_hem + 0.0015]]",
+      "width": 0.004,
+      "height": 0.7
+    },
+    {
+      "panel": "back",
+      "kind": "stitch",
+      "type": "single",
+      "pts": "[[-hem_k + 0.004, z_hem + 0.012], [0, z_hem + 0.012], [hem_k - 0.004, z_hem + 0.012]]"
+    },
+    {
+      "panel": "sleeve",
+      "let": {
+        "top": "ua + sleeve_len"
+      }
+    },
+    {
+      "panel": "sleeve",
+      "kind": "patch",
+      "pts": "[[-Hh/2, top], [Hh/2, top], [Hh/2, top - cuff], [-Hh/2, top - cuff]]",
+      "height": 0.7,
+      "inset": 0.004,
+      "stitch": "single"
+    },
+    {
+      "panel": "sleeve",
+      "kind": "hardware",
+      "part": "button",
+      "at": "[Hh/2 - 0.022, top - cuff / 2]"
+    },
+    {
+      "panel": "sleeve",
+      "kind": "ridge",
+      "pts": "[[C/2, ua], [Hh/2, top - cuff]]",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    },
+    {
+      "panel": "sleeve",
+      "kind": "ridge",
+      "pts": "[[-C/2, ua], [-Hh/2, top - cuff]]",
+      "offset": 0.0025,
+      "width": 0.0042,
+      "height": 0.55
+    }
   ]
 }

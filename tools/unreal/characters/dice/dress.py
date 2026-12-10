@@ -134,8 +134,12 @@ def fill_pits(mesh, share, rounds):
     mesh.update()
 
 
-def over(cloth, under, skin_tree, gap=0.008, reach=0.045):
-    """Where the two overlap, the cloth goes outside what is under it, easing off around the overlap."""
+def over(cloth, under, skin_tree, gap=0.008, reach=0.045, straight_from=None):
+    """Where the two overlap, the cloth goes outside what is under it, easing off around the overlap.
+
+    straight_from (a tree of the body, S118's tops): every push goes straight out from it, and faces of what is under that do not face
+    out (a waistband's rim, a fold) push nothing. Pushed along those faces' own normals, a point just above the skirt's rim went
+    down and sideways, and the spread of the pushes carried that into a crumpled notch on the belly of her tops (12-09)."""
     below = body_tree(under.data)
     outward = 0
     for face in list(under.data.polygons)[::7]:
@@ -153,8 +157,15 @@ def over(cloth, under, skin_tree, gap=0.008, reach=0.045):
             continue
         normal = normal * side
         out = (v.co - point).dot(normal)
-        if out < gap:
+        if out >= gap:
+            continue
+        if straight_from is None:
             need[at[v.index]] = normal * (gap - out)
+            continue
+        straight = straight_from.find_nearest(v.co)[1]
+        facing = normal.dot(straight)
+        if facing > 0.3:
+            need[at[v.index]] = straight * ((gap - out) / facing)
     push = list(need)
     for _ in range(14):
         for i, beside in enumerate(near):
@@ -164,6 +175,246 @@ def over(cloth, under, skin_tree, gap=0.008, reach=0.045):
     for v in cloth.data.vertices:
         v.co += push[at[v.index]]
     cloth.data.update()
+
+
+def smoothstep(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def add_collar(cloth, skin_tree):
+    """A shirt collar on a top's neckline: a stand round the neck and a fall folded over the shoulders, back and chest, built from the
+    neckline's own loop (a simulated collar either stood in flat flaps or lay down). It starts and ends at the bottom of the V and
+    tapers to nothing there, which leaves the collar points apart. Its plaid is the shirt's (UV0 at the back panel's scale, lined up at the
+    centre back; v runs up the stand and on over the fold, 12-09: v measured straight from the neckline folded back on itself and squeezed
+    the plaid into stripes); its fold and detail maps (UV1) are read from one plain spot of the back panel."""
+    mesh = cloth.data
+    mesh.update()
+    at, near = welded(mesh)
+    pos, nrm = {}, {}
+    for v in mesh.vertices:
+        pos[at[v.index]] = v.co.copy()
+        nrm[at[v.index]] = nrm.get(at[v.index], Vector()) + v.normal
+    count = {}
+    for f in mesh.polygons:
+        ids = [at[i] for i in f.vertices]
+        for a, b in zip(ids, ids[1:] + ids[:1]):
+            if a != b:
+                key = (min(a, b), max(a, b))
+                count[key] = count.get(key, 0) + 1
+    beside = {}
+    for (a, b), n in count.items():
+        if n == 1:
+            beside.setdefault(a, []).append(b)
+            beside.setdefault(b, []).append(a)
+    seen, loops = set(), []
+    for start in beside:
+        if start in seen:
+            continue
+        loop, cur, prev = [start], start, None
+        seen.add(start)
+        while True:
+            go = [j for j in beside[cur] if j != prev and j not in seen]
+            if not go:
+                break
+            prev, cur = cur, go[0]
+            seen.add(cur)
+            loop.append(cur)
+        loops.append(loop)
+    ids = max(loops, key=lambda lp: sum(pos[i].z for i in lp) / len(lp))
+    cx = sum(pos[i].x for i in ids) / len(ids)
+    cy = sum(pos[i].y for i in ids) / len(ids)
+    first = min(range(len(ids)), key=lambda k: abs(pos[ids[k]].x - cx) + (0.0 if pos[ids[k]].y < cy else 1.0))
+    ids = ids[first:] + ids[:first]
+    ids.append(ids[0])
+    up = Vector((0.0, 0.0, 1.0))
+    pts, nor, rad, tap = [], [], [], []
+    for i in ids:
+        p = pos[i]
+        n = nrm[i].normalized()
+        if n.dot(skin_tree.find_nearest(p)[1]) < 0:
+            n = -n
+        pts.append(p)
+        nor.append(n)
+        rad.append(Vector((p.x - cx, p.y - cy, 0.0)).normalized())
+        tap.append(smoothstep(0.012, 0.05, abs(p.x - cx)) if p.y < cy else 1.0)
+    stand_h = 0.03
+    ring = [[], [], []]
+    for p, n, r, t in zip(pts, nor, rad, tap):
+        fall_w = 0.036 + 0.028 * smoothstep(0.0, 0.06, cy - p.y)  # the points at the front are the longest
+        stand = (up + 0.18 * r).normalized()
+        td = (-up) - (-up).dot(n) * n
+        tr = r - r.dot(n) * n
+        td = td.normalized() if td.length > 1e-4 else tr.normalized()
+        tr = tr.normalized() if tr.length > 1e-4 else td
+        w = smoothstep(0.5, 0.9, abs(r.dot(n)))
+        fall = ((1 - w) * tr + w * td).normalized()
+        a = p + n * 0.0015
+        b = a + stand * stand_h * t + n * 0.002 * t
+        ring[0].append(a)
+        ring[1].append(b)
+        ring[2].append(b + fall * fall_w * t + n * 0.003 * t)
+    below = tree(mesh)
+
+    def clear(q, gap):
+        q = q.copy()
+        for _ in range(2):
+            sn = skin_tree.find_nearest(q)[1]
+            loc, nc, _, _ = below.find_nearest(q)
+            if loc is not None:
+                if nc.dot(sn) < 0:
+                    nc = -nc
+                out = (q - loc).dot(nc)
+                if out < gap:
+                    q += nc * (gap - out)
+            sp, sn, _, _ = skin_tree.find_nearest(q)
+            out = (q - sp).dot(sn)
+            if out < 0.006:
+                q += sn * (0.006 - out)
+        return q
+
+    count = len(pts)
+    for k in (1, 2):
+        ring[k] = [clear(q, 0.003 + 0.001 * k) for q in ring[k]]
+        for _ in range(4):
+            ring[k] = [ring[k][0]] + [(ring[k][j - 1] + 2 * ring[k][j] + ring[k][j + 1]) / 4 for j in range(1, count - 1)] + [ring[k][-1]]
+        ring[k] = [clear(q, 0.003 + 0.001 * k) for q in ring[k]]
+    lying = []  # the fall lies on the shirt: it must not float above a shoulder that slopes away
+    for q in ring[2]:
+        loc, nc, _, _ = below.find_nearest(q)
+        if loc is None:
+            lying.append(q)
+            continue
+        if nc.dot(skin_tree.find_nearest(q)[1]) < 0:
+            nc = -nc
+        lying.append(loc + nc * 0.0045)
+    ring[2] = lying
+    for _ in range(3):
+        ring[2] = [ring[2][0]] + [(ring[2][j - 1] + 2 * ring[2][j] + ring[2][j + 1]) / 4 for j in range(1, count - 1)] + [ring[2][-1]]
+    ring[2] = [clear(q, 0.004) for q in ring[2]]
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.verts.ensure_lookup_table()
+    flat = bm.loops.layers.uv[0]  # UV0: the flat pattern in metres, M_Garment's weave and plaid
+    atlas = bm.loops.layers.uv[1] if len(bm.loops.layers.uv) > 1 else None  # UV1: the fold and detail maps
+    ztop = max(p.z for p in pts)
+    # the back panel's own UV per metre, across (u) and down (v): the collar's plaid is the shirt's, at the shirt's size
+    su, sv = [], []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index or c.y < cy + 0.03 or not ztop - 0.3 < c.z < ztop - 0.08 or abs(c.x - cx) > 0.12:
+            continue
+        loops = list(f.loops)[:3]
+        e1, e2 = loops[1].vert.co - loops[0].vert.co, loops[2].vert.co - loops[0].vert.co
+        n = e1.cross(e2)
+        if n.length < 1e-9:
+            continue
+        across = Vector((0.0, 0.0, 1.0)).cross(n).normalized()
+        down = n.normalized().cross(across)
+        a3 = np.array([[e1.dot(across), e2.dot(across)], [e1.dot(down), e2.dot(down)]])
+        if abs(np.linalg.det(a3)) < 1e-9:
+            continue
+        d1, d2 = loops[1][flat].uv - loops[0][flat].uv, loops[2][flat].uv - loops[0][flat].uv
+        jac = np.array([[d1.x, d2.x], [d1.y, d2.y]]) @ np.linalg.inv(a3)
+        su.append(math.hypot(jac[0, 0], jac[1, 0]))
+        sv.append(math.hypot(jac[0, 1], jac[1, 1]))
+    su = float(np.median(su)) if su else 1.0
+    sv = float(np.median(sv)) if sv else 1.0
+    # the centre back of the neckline: the collar's plaid lines up with the back panel's there
+    jcb = max(range(count), key=lambda j: pts[j].y - abs(pts[j].x - cx))
+    hold = min(bm.verts, key=lambda v: (v.co - pts[jcb]).length)
+    u0, v0 = hold.link_loops[0][flat].uv if hold.link_loops else (0.0, 0.0)
+    # one plain spot of the atlas for the whole collar: no stitch, no seam, no fold under it
+    a0 = (0.0, 0.0)
+    if atlas is not None:
+        spots = [lp[atlas].uv.copy() for v in bm.verts if v.co.y > cy and ztop - 0.3 < v.co.z < ztop - 0.08 and abs(v.co.x - cx) < 0.12
+                 for lp in list(v.link_loops)[:1]]
+        maps = [os.path.join(out, f"{P}_{cloth.name}_{kind}.png") for kind in ("detail", "normal")]
+        busy = [0.0] * len(spots)
+        for path in maps:
+            if not os.path.exists(path):
+                continue
+            image = bpy.data.images.load(path)
+            w, h = image.size
+            px = np.empty(w * h * 4, np.float32)
+            image.pixels.foreach_get(px)
+            bpy.data.images.remove(image)
+            px = px.reshape(h, w, 4)
+            off = np.abs(px[..., 0] - 0.5) + np.abs(px[..., 1] - 0.5) + (px[..., 2] if "detail" in path else 0.0)
+            for k, uv in enumerate(spots):
+                x, y = int(uv.x * (w - 1)), int(uv.y * (h - 1))
+                if not (6 <= x < w - 6 and 6 <= y < h - 6):
+                    busy[k] += 9.0
+                    continue
+                busy[k] += float(off[y - 6:y + 7, x - 6:x + 7].max())
+        if spots:
+            a0 = tuple(spots[min(range(len(spots)), key=lambda k: busy[k])])
+    # u runs along each ring (the fall's edge is longer than the neckline: a collar is cut curved), v across the stand and over the fold
+    arc = []
+    for k in range(3):
+        run = [0.0]
+        for j in range(1, count):
+            run.append(run[-1] + (ring[k][j] - ring[k][j - 1]).length)
+        arc.append([r - run[jcb] for r in run])
+    across = [[0.0] * count, [(ring[1][j] - ring[0][j]).length for j in range(count)]]
+    across.append([across[1][j] + (ring[2][j] - ring[1][j]).length for j in range(count)])
+    print("DRESS %s collar: UV0 %.3f across, %.3f down per metre (the back panel's), atlas spot (%.3f, %.3f)" % (cloth.name, su, sv, *a0))
+    made = {}
+
+    def vert(j, k):
+        if (j, k) not in made:
+            made[(j, k)] = bm.verts.new(ring[k][j])
+        return made[(j, k)]
+
+    for j in range(count - 1):
+        if tap[j] < 0.02 and tap[j + 1] < 0.02:
+            continue
+        for k in (0, 1):
+            corners = [(j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1)]
+            co = [ring[kk][jj] for jj, kk in corners]
+            if (co[1] - co[0]).cross(co[3] - co[0]).dot(rad[j] if k == 0 else nor[j]) < 0:
+                corners.reverse()
+            try:
+                face = bm.faces.new([vert(jj, kk) for jj, kk in corners])
+            except ValueError:
+                continue
+            face.material_index = 0
+            face.smooth = True
+            for lp, (jj, kk) in zip(face.loops, corners):
+                lp[flat].uv = (u0 + su * arc[kk][jj], v0 + sv * across[kk][jj])
+                if atlas is not None:
+                    lp[atlas].uv = a0
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+
+
+def snap(cloth, tag):
+    """DRESS_DEBUG=<folder>: pictures of the neck into the folder, to try a collar without Unreal."""
+    out = os.environ.get("DRESS_DEBUG")
+    if not out or not os.path.isdir(out):
+        return
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = scene.render.resolution_y = 560
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "OBJECT"
+    for o in bpy.data.objects:
+        o.hide_render = o not in (skin, cloth)
+    skin.color = (0.85, 0.65, 0.55, 1.0)
+    cloth.color = (0.55, 0.42, 0.28, 1.0)
+    cam = bpy.data.objects.get("dbgcam") or bpy.data.objects.new("dbgcam", bpy.data.cameras.new("dbgcam"))
+    if cam.name not in scene.objects:
+        scene.collection.objects.link(cam)
+    cam.data.lens = 60
+    scene.camera = cam
+    ztop = max(v.co.z for v in cloth.data.vertices if abs(v.co.x) < 0.12)
+    target = Vector((0.0, 0.0, ztop - 0.04))
+    for k, off in enumerate([(0.0, -0.55, 0.03), (0.4, -0.4, 0.1), (0.55, 0.0, 0.04), (-0.4, 0.4, 0.12)]):
+        cam.location = target + Vector(off)
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(out, f"{tag}_{P}_{k}.png")
+        bpy.ops.render.render(write_still=True)
 
 
 def trim(obj, height, drop_above):
@@ -414,7 +665,7 @@ for cloth in made:
     if cloth.name not in BOTTOMS:
         for name in BOTTOMS:
             if name in by_name and (name != "jeans2" or cloth.name in WAVE2_TOPS):  # wave 1's tops stay as shipped; wave 2's tops go over the jeans2
-                over(cloth, by_name[name], skin_tree)
+                over(cloth, by_name[name], skin_tree, straight_from=sleek_tree if cloth.name in WAVE2_TOPS else None)
         # the navel still showed through as a hole
         fill_pits(cloth.data, [1.0 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.11 and v.co.y < 0 else 0.0 for v in cloth.data.vertices],
              60)
@@ -422,6 +673,9 @@ made.append(boot)
 
 for cloth in made:
     name = cloth.name
+    if name == "flannel2":
+        add_collar(cloth, skin_tree)
+        snap(cloth, name)
     # and each point moves as the skin nearest to it does
     carry(skin, cloth)
     if name == "skirt":
