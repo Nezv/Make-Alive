@@ -141,6 +141,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.27** Cloth physics (12-10): "I might want a clothing physics engine..." And: "Will we have to row back our methods and models if we migrate? I don't believe Chaos Cloth is optimized, prove to me, prepare a routine on both, for when the coat is finished." Not decided: the coat is measured both ways first.
 - **5.28** The cloth test (12-10): "I'll enable high settings and thermals when I get home and you'll run both, only then, when I see the difference in FPS and quality for then, we'll decide. For now you just prepare the routine and engines. 1. As-is 2. NeDo 3. Chaos. No pictures, I'll watch it myself, it must be a walk in a plain place, no buildings. Take our female for it, with hair."
 - **5.29** Of the first polo (12-10, with two pictures of one: `library/gated/S118/refs/polo/ref_polo_2_front.jpg` and `_side.jpg`): "I don't think it's there yet. Also do not use that female, she's the old one, refer to Met Human only. Ship the new clothes to the game so the routine also loads the most updated models." The polo follows those two pictures; pictures of clothes are taken in the game, on the MetaHumans; wave 2's clothes are what the game wears now (the console's `MA.Clothes 1` puts the first ones back).
+- **5.30** Of the polo's collar (12-10): "Zoom the collar and attempt to match the geometric, it's the same piece but it folds downwards." As in 5.29's two pictures: a band up round the neck, rolled over at the top, the fall dropping steeply to two points.
 
 ## 6 · World and looks
 
@@ -284,6 +285,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   be a single tree in my computer, that runs the game and gets developed, no project tree should exist outside/Make Alive"
   (12-09) One copy of the project, the main folder on `main`: it is built, developed, run and packaged there. No
   `.worktrees` tree, no copy elsewhere. This replaces 7.12 to 7.14's trees (the contract between agents on the same files stays).
+- **7.25** "You only delegate to sub via CLI what I say." (12-10) A job goes to a `claude` task only when Nez names it; the chat does the rest itself.
 
 ## 8 · Open questions
 

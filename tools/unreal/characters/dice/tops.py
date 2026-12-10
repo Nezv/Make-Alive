@@ -66,7 +66,7 @@ SPECS = {
         sleeve=("upper", 0.60), fly=0.40, tail=0.0,
         ease=dict(shoulder=0.005, chest=0.012, waist=0.017, hem=0.011, arm=0.013, end=0.003),
         rib=0.0, cuff=0.032, cuff_rib=True, cuff_lift=0.0034, band=0.058, placket=None, thick=0.0026, turn=0.006,
-        collar=True, collar_cut=dict(stand=0.013, reach=0.037, point=0.018, tap=(0.022, 0.029)), folds=True,
+        collar=True, collar_cut=dict(roll=0.0065, stand=0.028, front_low=0.8, spread=0.014, point=0.052, drop=0.013, tap=(0.0285, 0.0315)), folds=True,
         trim=0.013, pocket=dict(x=0.088, width=0.100, drop=0.030)),
 }
 
@@ -604,11 +604,55 @@ def collar(bm, panel, pid, mk, tree_skin, shape=None):
         hit = tree_skin.ray_cast(mid, away.normalized(), far)[0] if far > 1e-5 else None
         return q if hit is None else mid + away.normalized() * min(far, (hit - mid).length + gap)
 
+    def clear(q, gap):
+        """q kept `gap` over the shirt but not drawn onto it, as lie() does: a fall that hangs in the air."""
+        loc, nc, _, _ = cloth.find_nearest(q)
+        if loc is not None:
+            if nc.dot(tree_skin.find_nearest(q)[1]) < 0:
+                nc = -nc
+            out = (q - loc).dot(nc)
+            if out < gap:
+                q = q + nc * (gap - out)
+        return off_skin(q, gap)
+
     STAND = size["stand"]  # the band's height at the back; lower to its ends (a real band is cut so)
     stand_rows = [[], []]  # half way up, the top
     fold, over = [], [[], []]  # the fold, then the fall back down over the stand (top half, base)
     fall = [[], [], [], []]  # the fall on the shirt, out to its edge
-    for v in ids:
+    rolled = [[] for _ in range(6)]  # the polo's: the stand (2), the round fold (3), the edge of the fall
+    if size.get("roll"):  # where the neckline is widest each side, and how far along it each point is
+        wide = sorted((max(range(count), key=lambda j: ids[j].co.x), min(range(count), key=lambda j: ids[j].co.x)))
+        along = np.concatenate([[0.0], np.cumsum([(ids[j].co - ids[j - 1].co).length for j in range(1, count)])])
+
+    def outward(p):
+        r = Vector((p.x - cx, p.y - cy, 0.0))
+        return r.normalized() if r.length > 1e-5 else Vector((0, -1, 0))
+
+    for j, v in enumerate(ids if size.get("roll") else []):
+        # The polo's collar (Nez, 12-10: "it's the same piece but it folds downwards"): a high band round the neck, rolled over
+        # at its top, and the fall dropping steeply outside it to an edge just over the shirt. The points go more out than down.
+        p = v.co.copy()
+        r = outward(p)
+        front = float(smoothstep(0.0, 0.07, cy - p.y))
+        h = STAND * (1.0 - size["front_low"] * front)
+        a = off_skin(hug(p + up * h * 0.5, 0.007), 0.004)
+        b = off_skin(hug(p + up * h, 0.0055), 0.004)
+        nb = tree_skin.find_nearest(b)[1]
+        nb = Vector((nb.x, nb.y, 0.0)).normalized() if Vector((nb.x, nb.y)).length > 1e-4 else r
+        R = size["roll"] * (1.0 - 0.55 * float(smoothstep(0.6, 1.0, front)))  # the roll flattens into the ends
+        top = [b + nb * R * out + up * R * high for out, high in ((0.25, 0.65), (0.95, 0.70), (1.50, 0.05))]
+        # The lower edge: round the back it keeps `spread` out from the neckline; from each side of the neck it runs straight to
+        # the point, which is `point` out from the band's end and `drop` under it. Curved, it pinched in half way down.
+        edge = p + r * size["spread"]
+        if j < wide[0] or j > wide[1]:
+            s, e = (wide[0], 0) if j < wide[0] else (wide[1], count - 1)
+            tip_at = ids[e].co
+            tip_end = tip_at + Vector((math.copysign(size["point"], tip_at.x - cx), 0.0, -size["drop"]))
+            part = float((along[j] - along[s]) / (along[e] - along[s]))
+            edge = (ids[s].co + outward(ids[s].co) * size["spread"]).lerp(tip_end, part)
+        for row, q in zip(rolled, (a, b, *top, lie(edge, 0.006))):
+            row.append(q)
+    for v in [] if size.get("roll") else ids:
         p = v.co.copy()
         sn = tree_skin.find_nearest(p)[1]
         r = Vector((p.x - cx, p.y - cy, 0.0))
@@ -641,10 +685,19 @@ def collar(bm, panel, pid, mk, tree_skin, shape=None):
             d = (1 - w) * tr + w * td + 0.3 * front * (side - side.dot(n) * n)
             q = lie(q + d.normalized() * reach / 4, 0.0042 + 0.0006 * k)
             fall[k].append(q)
-    rows = [[v.co.copy() for v in ids], even(stand_rows[0], 2), even(stand_rows[1], 2), even(fold, 2), even(over[0], 2),
-            even(over[1], 2)] + [even(f, 5) for f in fall]
-    rows[-4:] = [[lie(q, 0.0042 + 0.0006 * k) for q in row] for k, row in enumerate(rows[-4:])]
-    FALL = 3  # rows from here on are the fall: its outside is the side that shows
+    if size.get("roll"):
+        # the band's rings smoothed round: on his thicker neck they bunched up behind
+        ring = [even([off_skin(q, 0.004) for q in even(row, 30)], 6) for row in rolled[:5]]
+        edge = even(rolled[5], 3)
+        hang = [even([clear(ring[4][j].lerp(edge[j], t) + outward(ids[j].co) * bulge, 0.007) for j in range(count)], 3)
+                for t, bulge in ((0.34, 0.003), (0.68, 0.0025))]
+        rows = [[v.co.copy() for v in ids], *ring, *hang, edge]
+        FALL = 5  # rows from here on are the fall: its outside is the side that shows
+    else:
+        rows = [[v.co.copy() for v in ids], even(stand_rows[0], 2), even(stand_rows[1], 2), even(fold, 2), even(over[0], 2),
+                even(over[1], 2)] + [even(f, 5) for f in fall]
+        rows[-4:] = [[lie(q, 0.0042 + 0.0006 * k) for q in row] for k, row in enumerate(rows[-4:])]
+        FALL = 3
     # the flat pattern: u the way round from the centre back, v up the stand and on over the fold
     back = max(range(count), key=lambda j: ids[j].co.y - abs(ids[j].co.x - cx))
     arc = np.concatenate([[0.0], np.cumsum([(rows[0][j] - rows[0][j - 1]).length for j in range(1, count)])])
@@ -747,10 +800,34 @@ def finish(name, bm, panel, spec, mk, out, P, debug):
     parts = hardware(obj, spec, mk)
     sewn_on(obj, spec, where, mk)
     lips(obj, spec, edges)
+    if (spec.get("collar_cut") or {}).get("roll"):
+        tuck(obj, mk)
     colours(obj, name)
     maps(name, where, features, out, P)
     print("TOPS %s: %d triangles, %d buttons" % (name, sum(len(f.vertices) - 2 for f in obj.data.polygons), parts))
     return obj
+
+
+def tuck(obj, mk):
+    """Puts under the collar whatever of the shirt came through the front of it: the corner where the neckline turns down into
+    the V showed as a grey speck on each end of the polo's collar."""
+    me = obj.data
+    pid = [d.value for d in me.attributes["panel"].data]
+    co = [v.co.copy() for v in me.vertices]
+    collar = [list(f.vertices) for f in me.polygons if pid[f.index] == PANELS["collar"]]
+    its = {i for f in collar for i in f}
+    tree = BVHTree.FromPolygons(co, collar)
+    out = Vector((0.0, -1.0, 0.35)).normalized()  # the way the front of the chest faces
+    moved = 0
+    for v in me.vertices:
+        if v.index in its or abs(v.co.x) > 0.06 or v.co.y > mk.neck.y - 0.02 or v.co.z < mk.clav.z - 0.03:
+            continue
+        hit = tree.ray_cast(v.co - out * 0.0001, -out, 0.012)[0]
+        if hit is not None:
+            v.co = hit - out * 0.0015
+            moved += 1
+    me.update()
+    print("TOPS tucked under the collar: %d points" % moved)
 
 
 def sewn_on(obj, spec, where, mk):

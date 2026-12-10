@@ -4,8 +4,9 @@ Nez · chat 2026-12-09: "it will be just claude and it will trigger bruno.stuhle
 desktop chat took its account to the 5-hour limit).
 
 - **Never** start workers with the `Agent` tool, the `Workflow` tool or any subagent from the desktop chat: they spend the chat's
-  account. Work that splits into independent jobs (poses, pictures, checks, reviews, long iterations) goes to the `claude`
-  command line, one task per job.
+  account.
+- **Only the jobs Nez names go to the `claude` command line** (Nez · chat 2026-12-10: "You only delegate to sub via CLI what I
+  say."), one task per job. The chat does everything else itself, long iterations too.
 - **First drop what the desktop app puts in the shell** (`CLAUDE*`, `ANTHROPIC*`, `TRACEPARENT`), or `claude` signs in as the app.
   In PowerShell, in the same call as the launch:
   `Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC)|^TRACEPARENT$' | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null) }`
@@ -19,8 +20,6 @@ desktop chat took its account to the 5-hour limit).
   the same brief plus "continue from the files as they are".
 - Under 5 tasks at once, one per independent piece of work, never two on the same files (claims in `CONTRACTS.md`). A task
   commits nothing unless its brief says so; the Master reviews and commits.
-- Keep the main chat for talking to Nez, reviewing, and short edits; heavy iteration (re-sews, imports, picture runs) belongs in
-  a task too.
 
 @SPECS.md
 
