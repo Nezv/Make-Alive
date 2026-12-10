@@ -10,7 +10,7 @@
 namespace Fabric
 {
 	/** The order of make.py's FABRICS. */
-	enum EFabric : int32 { Denim, Twill, Canvas, Jersey, Rib, Flannel, Fleece, Leather, Count };
+	enum EFabric : int32 { Denim, Twill, Canvas, Jersey, Rib, Flannel, Fleece, Leather, Pique, Count };
 
 	/** What one garment is dyed: the fabric and its three dyes (linear). B is the denim's weft, a melange's other tone; C a plaid's second stripe. */
 	struct FRolled
@@ -21,7 +21,7 @@ namespace Fabric
 	};
 
 	/** The garments, in the order of Dice.cpp's Garments: tops, then bottoms, then the boots. */
-	enum EGarment : int32 { Tee, Shirt, Hoodie, WorkJacket, LeatherJacket, Jeans, Skirt, Boots, Henley, Garments }; // the henley is not made yet (step 3)
+	enum EGarment : int32 { Tee, Shirt, Hoodie, WorkJacket, LeatherJacket, Jeans, Skirt, Boots, Henley, Polo, Garments }; // the henley and the polo are wave 2's only
 
 	/** The fabric a garment is cut from. */
 	EFabric Of(int32 Garment);

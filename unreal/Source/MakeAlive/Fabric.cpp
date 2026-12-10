@@ -6,8 +6,8 @@
 
 namespace
 {
-	TAutoConsoleVariable<int32> CVarClothes(TEXT("MA.Clothes"), 1,
-		TEXT("Which clothes the survivors wear when dressed (S118). 1: the first, one colour each. 2: fabrics and palettes."), ECVF_Default);
+	TAutoConsoleVariable<int32> CVarClothes(TEXT("MA.Clothes"), 2, // shipped (Nez, 12-10, SPECS 5.29)
+		TEXT("Which clothes the survivors wear when dressed (S118). 1: the first, one colour each. 2: the new clothes, in fabrics."), ECVF_Default);
 
 	/** One dye of a palette, sRGB hex before wear (S118's plan). A is the main one. B and C are the denim's weft, a plaid's stripes, left out when tonal. */
 	struct FDye
@@ -48,6 +48,11 @@ namespace
 		{ TEXT("charcoal plaid"), TEXT("45464A"), TEXT("161618"), TEXT("9A9A9C"), 24 }, { TEXT("black and grey plaid"), TEXT("85858A"), TEXT("19191B"), TEXT("C8C8C6"), 22 },
 		{ TEXT("off-white plaid"), TEXT("CFC8B8"), TEXT("4A4540"), TEXT("1E1C1A"), 18 }, { TEXT("dark brown plaid"), TEXT("4A3A2E"), TEXT("1E1813"), TEXT("A08A6C"), 20 },
 		{ TEXT("tan plaid"), TEXT("9A8566"), TEXT("4C3D2E"), TEXT("E0D6C2"), 16 } };
+	// The polo's (SPECS 5.25, Nez 12-10), the reference's grey first.
+	const FDye PoloKnit[] = {
+		{ TEXT("grey"), TEXT("A2A3A5"), nullptr, nullptr, 24 }, { TEXT("black"), TEXT("232325"), nullptr, nullptr, 22 },
+		{ TEXT("charcoal"), TEXT("3E3F43"), nullptr, nullptr, 20 }, { TEXT("off-white"), TEXT("D3CDBF"), nullptr, nullptr, 14 },
+		{ TEXT("taupe"), TEXT("6F655B"), nullptr, nullptr, 12 }, { TEXT("dark brown"), TEXT("3A2F28"), nullptr, nullptr, 8 } };
 	const FDye Fleece[] = {
 		{ TEXT("heather grey"), TEXT("8A8A8C"), nullptr, nullptr, 24 }, { TEXT("charcoal"), TEXT("3A3B3E"), nullptr, nullptr, 22 },
 		{ TEXT("black"), TEXT("202022"), nullptr, nullptr, 18 }, { TEXT("dark brown"), TEXT("3A2F29"), nullptr, nullptr, 14 },
@@ -82,6 +87,7 @@ namespace
 		case Fabric::Jeans: return Set(Denim);
 		case Fabric::Skirt: return Set(Twill);
 		case Fabric::Boots: return Set(Boots);
+		case Fabric::Polo: return Set(PoloKnit);
 		default: return Set(Henley);
 		}
 	}
@@ -135,6 +141,7 @@ Fabric::EFabric Fabric::Of(int32 Garment)
 	case Boots: return Leather;
 	case Jeans: return Denim;
 	case Skirt: return Twill;
+	case Polo: return Pique;
 	default: return Rib; // the henley (a fine rib since tops v3, 12-10: the waffle read as a thermal)
 	}
 }
@@ -142,7 +149,7 @@ Fabric::EFabric Fabric::Of(int32 Garment)
 const TCHAR* Fabric::Name(int32 Fabric)
 {
 	static const TCHAR* const Names[Count] = { TEXT("denim"), TEXT("twill"), TEXT("canvas"), TEXT("jersey"), TEXT("rib"), TEXT("flannel"),
-		TEXT("fleece"), TEXT("leather") };
+		TEXT("fleece"), TEXT("leather"), TEXT("pique") };
 	return Names[FMath::Clamp(Fabric, 0, Count - 1)];
 }
 
@@ -168,7 +175,7 @@ Fabric::FRolled Fabric::Roll(int32 Garment, FRandomStream& Random)
 
 Fabric::FRolled Fabric::Swatch(int32 Fabric, int32 Nth)
 {
-	static const int32 GarmentOf[Count] = { Jeans, Skirt, WorkJacket, Tee, Henley, Shirt, Hoodie, LeatherJacket };
+	static const int32 GarmentOf[Count] = { Jeans, Skirt, WorkJacket, Tee, Henley, Shirt, Hoodie, LeatherJacket, Polo };
 	const int32 Garment = GarmentOf[FMath::Clamp(Fabric, 0, Count - 1)];
 	const FSet Palette = PaletteOf(Garment);
 	return Make(Garment, Palette.Dyes[Nth % Palette.Num]);

@@ -106,7 +106,7 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Bottom = !One.bMale && Random.RandRange(0, 9) >= 8 ? 1 : 0; // mostly trousers; a skirt is hers
 		One.BottomColour = Random.RandRange(0, UE_ARRAY_COUNT(BottomTones) - 1);
 		One.BootColour = Random.RandRange(0, BootColours - 1);
-		One.Cloth2[0] = Fabric::Roll(One.Top, Dyes);
+		One.Cloth2[0] = Fabric::Roll(One.Top <= Fabric::Shirt ? Fabric::Polo : One.Top, Dyes); // wave 2: no jacket, a polo (SPECS 5.25)
 		One.Cloth2[1] = Fabric::Roll(Fabric::Jeans + One.Bottom, Dyes);
 		One.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 		One.Age = Random.RandRange(18, 45); // the one face there is stays young
@@ -155,7 +155,7 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 		Kit.Clothes.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
 	Kit.Jeans2 = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_jeans2.SK_jeans2"), *Folder)); // may be missing: wave 1 never asks
-	for (const TCHAR* Name : { TEXT("tee2"), TEXT("henley2"), TEXT("flannel2") })
+	for (const TCHAR* Name : { TEXT("tee2"), TEXT("henley2"), TEXT("flannel2"), TEXT("polo2") })
 	{
 		Kit.Tops2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
@@ -467,7 +467,7 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 			Made->SetVectorParameterValue(TEXT("Colour2"), Look.B);
 			Made->SetVectorParameterValue(TEXT("Colour3"), Look.C);
 			// Only jeans and boots are stitched in tan, the material's own thread: a shirt is sewn in its cloth's colour.
-			if (Look.Fabric == Fabric::Jersey || Look.Fabric == Fabric::Rib || Look.Fabric == Fabric::Flannel)
+			if (Look.Fabric == Fabric::Jersey || Look.Fabric == Fabric::Rib || Look.Fabric == Fabric::Flannel || Look.Fabric == Fabric::Pique)
 			{
 				Made->SetVectorParameterValue(TEXT("Thread"), Look.A * 0.72f);
 			}
@@ -534,7 +534,8 @@ FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 	static const TCHAR* const Top[Dice::Tops] = { TEXT("tee"), TEXT("shirt"), TEXT("long top"), TEXT("long jacket"), TEXT("short jacket") };
 	if (Fabric::Wave() == 2 && Who.Cloth2[0].Fabric >= 0)
 	{
-		return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Who.Cloth2[0].Word, Top[Who.Top]);
+		return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Who.Cloth2[0].Word,
+			Who.Top <= Fabric::Shirt ? TEXT("polo shirt") : Top[Who.Top]);
 	}
 	return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Colour[Who.TopColour], Top[Who.Top]);
 }
@@ -671,7 +672,8 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	USkeletalMesh* Top = Kit.Clothes[Who.Top];
 	if (Fabric::Wave() == 2) // S118 step 3: wave 2's inner tops, the other tops stay wave 1's until step 4
 	{
-		const int32 Inner = Who.Inner >= 0 ? Who.Inner : (Who.Top == 0 ? 0 : (Who.Top == 1 ? 2 : -1));
+		// A tee or a shirt worn by itself is a polo (SPECS 5.25); the tee, henley and flannel wait to go under a jacket.
+		const int32 Inner = Who.Inner >= 0 ? Who.Inner : (Who.Top <= Fabric::Shirt ? 3 : -1);
 		if (Kit.Tops2.IsValidIndex(Inner) && Kit.Tops2[Inner])
 		{
 			Top = Kit.Tops2[Inner];

@@ -34,6 +34,7 @@ FABRICS = {
     "flannel": dict(tile_m=0.04, rough=0.92, normal=0.7, detail=0.30, dye=0.14),
     "fleece":  dict(tile_m=0.08, rough=0.95, normal=0.6, detail=0.25, dye=0.2),
     "leather": dict(tile_m=0.12, rough=0.55, normal=1.1, detail=0.45, dye=0.26),
+    "pique":   dict(tile_m=0.03, rough=0.90, normal=0.9, detail=0.30, dye=0.12),  # last: a fabric's noise is seeded by its place
 }
 
 
@@ -178,8 +179,21 @@ def leather(seed):
     return h, scuff, np.zeros((N, N)), 0.5 + (noise(30, seed + 3) - 0.5) * 0.9
 
 
+def pique(seed):
+    """The polo's knit (S118, Nez 12-10): small raised diamonds in rows, each row half a cell along from the one above. 64 px a
+    cell, 1.9 mm at 3 cm a tile."""
+    cell = 64
+    y, x = np.mgrid[0:N, 0:N]
+    row = y // (cell // 2)
+    u = ((x + (row % 2) * (cell // 2)) % cell + 0.5) / cell
+    v = (y % (cell // 2) + 0.5) / (cell // 2)
+    bump = np.clip(1.0 - (np.abs(u - 0.5) * 2.0) ** 2 - (np.abs(v - 0.5) * 1.7) ** 2, 0.0, 1.0) ** 0.6
+    fibre = noise(2.5, seed)
+    return bump, np.clip((fibre - 0.5) * 4 + 0.5, 0, 1) * 0.5, np.zeros((N, N)), 0.5 + (noise(14, seed + 1) - 0.5) * 0.4
+
+
 MAKE = {"denim": denim, "twill": twill, "canvas": canvas, "jersey": jersey, "rib": rib, "flannel": flannel, "fleece": fleece,
-        "leather": leather}
+        "leather": leather, "pique": pique}
 
 
 def normal_of(h, strength):

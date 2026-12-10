@@ -157,10 +157,12 @@ bool AClothCompareMode::Woman()
 	Who.Skin = 1;
 	Who.Hair = 0;
 	Who.HairColour = 1;
-	Who.Inner = 0;
+	// The newest clothes, as the game wears them: the tee under the coat, the polo when there is no coat (SPECS 5.25).
+	USkeletalMesh* CoatMesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Dice/Clothes/SK_coat2.SK_coat2"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	Who.Inner = CoatMesh ? 0 : 3;
 	Who.Bottom = 0;
 	FRandomStream Dyes(11);
-	Who.Cloth2[0] = Fabric::Swatch(Fabric::Jersey, 1);
+	Who.Cloth2[0] = Fabric::Swatch(CoatMesh ? Fabric::Jersey : Fabric::Pique, CoatMesh ? 1 : 0);
 	Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
 	Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 
@@ -186,7 +188,7 @@ bool AClothCompareMode::Woman()
 	Wardrobe->Dress(Person, Who, true); // close up: her hair as strands
 	Person->SetActorEnableCollision(false);
 	Person->AttachToComponent(Pose, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-	if (USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Dice/Clothes/SK_coat2.SK_coat2")))
+	if (USkeletalMesh* Mesh = CoatMesh)
 	{
 		Coat = NewObject<USkeletalMeshComponent>(Person, TEXT("Coat"));
 		Coat->SetupAttachment(UDiceWardrobe::Part(Person, TEXT("Body")));

@@ -372,10 +372,10 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 			Shots.Reset();
 			static const TCHAR* const Views[8] = { TEXT("front"), TEXT("three"), TEXT("back"), TEXT("collar"), TEXT("placket"), TEXT("cuff"),
 				TEXT("hem"), TEXT("shoulders") };
-			static const TCHAR* const Garment[3] = { TEXT("tee"), TEXT("henley"), TEXT("flannel") };
+			static const TCHAR* const Garment[4] = { TEXT("tee"), TEXT("henley"), TEXT("flannel"), TEXT("polo") };
 			for (int32 Man = 0; Man < 2; ++Man)
 			{
-				for (int32 G = 0; G < 3; ++G)
+				for (int32 G = FParse::Param(FCommandLine::Get(), TEXT("MAPoloOnly")) ? 3 : 0; G < 4; ++G)
 				{
 					FRolledSurvivor Who;
 					Who.bMale = Man == 1 && Dice::HasMen();
@@ -386,7 +386,8 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 					Who.Hair = 0;
 					Who.HairColour = 1;
 					FRandomStream Dyes(11);
-					Who.Cloth2[0] = G == 0 ? Fabric::Swatch(Fabric::Jersey, 1) : (G == 1 ? Fabric::Swatch(Fabric::Rib, 1) : Fabric::Swatch(Fabric::Flannel, 1));
+					Who.Cloth2[0] = G == 0 ? Fabric::Swatch(Fabric::Jersey, 1) : (G == 1 ? Fabric::Swatch(Fabric::Rib, 1) :
+						(G == 2 ? Fabric::Swatch(Fabric::Flannel, 1) : Fabric::Swatch(Fabric::Pique, 0)));
 					Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
 					Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 					const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
@@ -397,21 +398,22 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 				}
 			}
 		}
-		if (FParse::Param(FCommandLine::Get(), TEXT("MATopColours"))) // S118 tops v3: every flannel colourway on her, whole and close
+		const bool bPolos = FParse::Param(FCommandLine::Get(), TEXT("MAPoloColours"));
+		if (bPolos || FParse::Param(FCommandLine::Get(), TEXT("MATopColours"))) // every flannel (or polo) colourway on her, whole and close
 		{
 			Shots.Reset();
-			for (int32 C = 0; C < 5; ++C)
+			for (int32 C = 0; C < (bPolos ? 6 : 5); ++C)
 			{
 				FRolledSurvivor Who;
 				Who.bMale = false;
 				Who.Height = 168.f;
-				Who.Inner = 2;
+				Who.Inner = bPolos ? 3 : 2;
 				Who.Bottom = 0;
 				Who.Skin = 1;
 				Who.Hair = 0;
 				Who.HairColour = 1;
 				FRandomStream Dyes(11);
-				Who.Cloth2[0] = Fabric::Swatch(Fabric::Flannel, C);
+				Who.Cloth2[0] = Fabric::Swatch(bPolos ? Fabric::Pique : Fabric::Flannel, C);
 				Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
 				Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 				const TArray<FRolledSurvivor> Posed = { Who, Who, Who };

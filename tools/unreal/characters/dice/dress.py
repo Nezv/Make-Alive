@@ -32,8 +32,8 @@ import arrange  # noqa: E402
 import body  # noqa: E402
 
 SIDES = (1, -1)  # her left (+x), her right
-WAVE2_TOPS = ("tee2", "henley2", "flannel2")  # S118 step 3
-TOP_TILE_M = {"tee2": 0.06, "henley2": 0.04, "flannel2": 0.04}  # their fabric's tile (jersey, rib, flannel: Fabric.cpp, make.py)
+WAVE2_TOPS = ("tee2", "henley2", "flannel2", "polo2")  # S118 step 3
+TOP_TILE_M = {"tee2": 0.06, "henley2": 0.04, "flannel2": 0.04, "polo2": 0.03}  # their fabric's tile (jersey, rib, flannel, pique: make.py)
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 
 
@@ -629,8 +629,12 @@ for name in ("l", "r"):
     shoulders.append(top + (rig.data.bones[f"lowerarm_{name}"].head_local - top).normalized() * 0.075)
 made = []
 collared = {}  # a shaped top's name: which of its points are the collar
-for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
-    name = os.path.basename(path)[len(P + "_"):-len("_game.glb")]
+found = {os.path.basename(path)[len(P + "_"):-len("_game.glb")]: path for path in glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")}
+for name in WAVE2_TOPS:  # a top that was never sewn (the polo) is only its shaped .blend
+    if os.path.exists(f"{dice}/finished/{P}/{P}_{name}_top.blend"):
+        found.setdefault(name, None)
+for name in sorted(found, key=lambda n: n + "_game.glb"):
+    path = found[name]
     if name == "boots":
         continue
     shaped = f"{dice}/finished/{P}/{P}_{name}_top.blend"

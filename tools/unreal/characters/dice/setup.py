@@ -31,7 +31,7 @@ if MALE:  # the first is the one he was built with
 BEARDS = ["Beards/Beard_S_Stubble", "Beards/Goatee_S_ChinStrap", "Beards/Beard_S_Full", "Beards/Beard_S_Uneven",
           "Mustaches/Mustache_S_Full", "Beards/Goatee_S_SoulpatchStrip"] if MALE else []  # Dice.cpp: 0 is no beard
 CLOTHES = ["tee", "shirt", "hoodie", "jacket_work", "jacket_leather", "jeans", "skirt", "boots"]
-WAVE2 = ["jeans2", "tee2", "henley2", "flannel2"]  # S118: wave 2's own meshes, on M_Garment (fabrics.py); the rest of wave 2 wears wave 1's
+WAVE2 = ["jeans2", "tee2", "henley2", "flannel2", "polo2"]  # S118: wave 2's own meshes, on M_Garment (fabrics.py); the rest of wave 2 wears wave 1's
 
 body_mesh = assets.load_asset(HERO + "/Body/SKM_MHC_%s_BodyMesh" % NAME)
 face_mesh = assets.load_asset(HERO + "/Face/SKM_MHC_%s_FaceMesh" % NAME)

@@ -1,4 +1,4 @@
-"""S118 step 3, wave 2 (v2, 12-09): the inner tops (tee2, henley2, flannel2) shaped from the body's own surface, in Blender.
+"""S118 step 3, wave 2 (v2, 12-09): the tops (tee2, henley2, flannel2, polo2) shaped from the body's own surface, in Blender.
 
 Nez, 12-09, of the first tops, sewn from flat panels and simulated: "Those are not fixed. They don't look like normal clothes."
 Sewing and simulating left open seams at the back of the sleeves, bags and crumples, wide sagging necks. So a top here is not
@@ -57,7 +57,17 @@ SPECS = {
         neck=dict(front=0.016, back=0.012, side=0.010, lift=0.004, v=0.028, v_width=0.0095),
         sleeve=("wrist", 0.016), fly=0.36, tail=0.045,
         ease=dict(shoulder=0.006, chest=0.016, waist=0.022, hem=0.026, arm=0.014, end=0.008),
-        rib=0.0, cuff=0.06, placket=dict(length=None, width=0.034, buttons=7), collar=True),
+        rib=0.0, cuff=0.06, placket=dict(length=None, width=0.034, buttons=7), collar=True, shirt=True),
+    # Nez, 12-10 (SPECS 5.25, 5.29), what a character without a jacket wears, after library/gated/S118/refs/polo/ref_polo_2_*.jpg:
+    # a firm collar over an open V with no buttons, a welt pocket, wide ribbed sleeve bands and waistband, and the body
+    # bunching over the waistband in deep soft folds.
+    "polo2": dict(
+        neck=dict(front=0.016, back=0.012, side=0.014, lift=0.004, v=0.068, v_width=0.030),
+        sleeve=("upper", 0.60), fly=0.40, tail=0.0,
+        ease=dict(shoulder=0.005, chest=0.012, waist=0.017, hem=0.011, arm=0.013, end=0.003),
+        rib=0.0, cuff=0.032, cuff_rib=True, cuff_lift=0.0034, band=0.058, placket=None, thick=0.0026, turn=0.006,
+        collar=True, collar_cut=dict(stand=0.013, reach=0.037, point=0.018, tap=(0.022, 0.029)), folds=True,
+        trim=0.013, pocket=dict(x=0.088, width=0.100, drop=0.030)),
 }
 
 
@@ -226,6 +236,44 @@ def clearance(V, N, bottoms, zone):
             if out > -0.005 and sideways < 0.012:
                 need[i] = max(need[i], out + 0.006)
     return need
+
+
+def folds(P, E, mk, hem_z, share, spec, arm_along, sleeve_end):
+    """A knit's soft folds, where the polo's references have them: the body bunching over its waistband in creases that run
+    round it, and others drawn down from each armpit. How far each point goes out."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    torso = 1.0 - smoothstep(0.25, 0.65, share)
+    round_ = 0.91  # m round the body: creases are placed by the way round (0 the front's middle, + to her left) and height
+    way = np.arctan2(x, -(y - mk.shoulder[1].y)) / (2 * math.pi) * round_
+    top_of_band = hem_z + spec.get("band", 0.0)
+    h = z - top_of_band
+    # the bunching: out just over the band, back in higher up, so the band reads as drawing the cloth in
+    out = 0.0115 * smoothstep(-0.001, 0.009, h) * (1.0 - smoothstep(0.028, 0.115, h))
+
+    def crease(at, height, long, slope, deep, wide):
+        ds = (way - at + round_ / 2) % round_ - round_ / 2
+        dz = z - height
+        c, s_ = 1.0 / math.hypot(1.0, slope), slope / math.hypot(1.0, slope)
+        u = ds * c + dz * s_
+        v = dz * c - ds * s_ - 1.2 * u * u  # a little bowed
+        along = 1.0 - smoothstep(0.35, 1.0, np.abs(u) / (long / 2))
+        return deep * along * (np.exp(-(v / wide) ** 2) - 0.45 * np.exp(-((v - 1.9 * wide) / wide) ** 2))
+
+    rng = np.random.default_rng(7)  # the same folds every build
+    low = np.zeros(len(P))
+    for k in range(17):  # over the waistband, all round
+        low += crease(round_ * k / 17 + rng.uniform(-0.025, 0.025), top_of_band + 0.016 + (k * 0.37 % 1.0) * 0.095,
+                      rng.uniform(0.11, 0.22), rng.uniform(-0.42, 0.42), rng.uniform(0.0075, 0.0120), rng.uniform(0.0065, 0.0090))
+    out += low * smoothstep(-0.004, 0.012, h)
+    pit = mk.shoulder[1].z - 0.105
+    for s in (1, -1):  # from the armpits, down toward the middle: three in front, two behind
+        for at, drop, long, deep in ((0.17, 0.020, 0.13, 0.0062), (0.145, 0.055, 0.11, 0.0050), (0.185, 0.085, 0.09, 0.0045),
+                                     (0.285, 0.035, 0.13, 0.0055), (0.265, 0.080, 0.10, 0.0042)):
+            front = at < round_ / 4
+            out += crease(s * at, pit - drop, long * 1.15, s * (0.75 if front else -0.7), deep * 1.55, 0.0075) * torso
+    # the sleeve bunches a little over its band
+    over_cuff = 0.0055 * np.exp(-(((arm_along - (sleeve_end - spec["cuff"] - 0.011)) / 0.010) ** 2)) * smoothstep(0.5, 0.8, share)
+    return smooth_scalar(out * torso, E, 2) + smooth_scalar(over_cuff, E, 1)
 
 
 # ---- cutting along a field ---------------------------------------------------------------------------------------------------
@@ -414,6 +462,25 @@ def make(name, blend, skin, rig, bottoms, out, who, debug=None):
     for v, p in zip(bm.verts, P):
         v.co = p
     bm.normal_update()
+    if spec.get("folds"):
+        # finer where the creases are: the body's own points are a centimetre apart, too coarse to crease
+        layer = bm.verts.layers.float.new("arm_share")
+        for v in bm.verts:
+            v[layer] = share[v.index]
+        span = (hem_z - 0.03, mk.shoulder[1].z - 0.06)
+        finer = [e for e in bm.edges if all(span[0] < v.co.z < span[1] and v[layer] < 0.6 for v in e.verts)]
+        bmesh.ops.subdivide_edges(bm, edges=finer, cuts=1, use_grid_fill=True)
+        bm.normal_update()
+        P, Nf, E = arrays(bm)
+        n = len(P)
+        share = np.array([v[layer] for v in bm.verts])
+        along = np.array([arm_frame(Vector(q), 1 if q[0] >= 0 else -1, mk)[0] for q in P])
+        deep = folds(P, E, mk, hem_z, share, spec, along, end)
+        print("TOPS folds: up to %.4f m" % deep.max())
+        P = P + Nf * deep[:, None]
+        for v, p in zip(bm.verts, P):
+            v.co = p
+        bm.normal_update()
 
     # 2 the cuts: fields on the points, then clean lines
     F = {k: bm.verts.layers.float.new(k) for k in ("neck", "hem", "sleeve", "armhole", "side", "under", "share", "along", "inarm")}
@@ -478,17 +545,20 @@ def make(name, blend, skin, rig, bottoms, out, who, debug=None):
             if all(v[F["under"]] == 0.0 for v in edge.verts) and all(v[F["armhole"]] >= -1e-9 for v in edge.verts):
                 edge.seam = True
     if spec["collar"]:
-        collar(bm, panel, pid, mk, tree_skin)
+        collar(bm, panel, pid, mk, tree_skin, spec.get("collar_cut"))
     return finish(name, bm, panel, spec, mk, out, who, debug)
 
 
-def collar(bm, panel, pid, mk, tree_skin):
+def collar(bm, panel, pid, mk, tree_skin, shape=None):
     """A shirt's collar on the neckline (tops v3, Nez 12-10: "make that collar more closed and bend around not keep it pointing
     up"): a low stand straight up round the neck, close to it, then the fall turned down over the stand and on down onto the
     shirt, lying on it all the way round: a little past the stand at the back, the points longest at the front, pointing down
     and a little out onto the chest. Only the top button is open, so the band's two ends stand a little apart at the throat.
     Its own panel, whose flat pattern is the strip unfolded: u along the neckline from the centre back, v up the stand and on
-    over the fold, both in metres, so the plaid runs on over the fold as a real collar's does."""
+    over the fold, both in metres, so the plaid runs on over the fold as a real collar's does. `shape` changes the shirt's
+    sizes: the polo's knit collar stands lower, has shorter points and is farther open."""
+    size = dict(stand=0.018, reach=0.019, point=0.034, tap=(0.0055, 0.0085))
+    size.update(shape or {})
     cu = bm.verts.layers.float.new("collar_u")  # layers first: a new layer leaves the vertices in hand stale
     cv = bm.verts.layers.float.new("collar_v")
     cloth = BVHTree.FromBMesh(bm)
@@ -499,7 +569,7 @@ def collar(bm, panel, pid, mk, tree_skin):
     loop = loop[tip:] + loop[:tip]
     up = Vector((0.0, 0.0, 1.0))
     # the band ends where the top button would close it, at the head of the small V; nothing of it goes on down the V
-    tap = [float(smoothstep(0.0055, 0.0085, abs(v.co.x - cx))) if v.co.y < cy else 1.0 for v in loop]
+    tap = [float(smoothstep(size["tap"][0], size["tap"][1], abs(v.co.x - cx))) if v.co.y < cy else 1.0 for v in loop]
     keep = [j for j, t in enumerate(tap) if t > 0.5]
     ids = loop[keep[0]:keep[-1] + 1]
     count = len(ids)
@@ -534,7 +604,7 @@ def collar(bm, panel, pid, mk, tree_skin):
         hit = tree_skin.ray_cast(mid, away.normalized(), far)[0] if far > 1e-5 else None
         return q if hit is None else mid + away.normalized() * min(far, (hit - mid).length + gap)
 
-    STAND = 0.018  # the band's height at the back; lower to its ends (a real band is cut so)
+    STAND = size["stand"]  # the band's height at the back; lower to its ends (a real band is cut so)
     stand_rows = [[], []]  # half way up, the top
     fold, over = [], [[], []]  # the fold, then the fall back down over the stand (top half, base)
     fall = [[], [], [], []]  # the fall on the shirt, out to its edge
@@ -556,7 +626,7 @@ def collar(bm, panel, pid, mk, tree_skin):
         over[1].append(p + nb * 0.004 + up * 0.001)
         # on down the shirt: down along it at the back and the chest, out along it over the shoulders; the points down and a
         # little out (a real collar's spread)
-        reach = 0.019 + 0.034 * front ** 3  # long only at the very ends: an even gain read as a round collar on him
+        reach = size["reach"] + size["point"] * front ** 3  # long only at the very ends: an even gain read as a round collar on him
         side = Vector((math.copysign(1.0, p.x - cx), 0.0, 0.0))
         q = over[1][-1]
         for k in range(4):
@@ -675,11 +745,89 @@ def finish(name, bm, panel, spec, mk, out, P, debug):
     shape_edges(obj, spec, edges, mk)
     features = construction(obj, spec, edges, where, mk)
     parts = hardware(obj, spec, mk)
+    sewn_on(obj, spec, where, mk)
     lips(obj, spec, edges)
     colours(obj, name)
     maps(name, where, features, out, P)
     print("TOPS %s: %d triangles, %d buttons" % (name, sum(len(f.vertices) - 2 for f in obj.data.polygons), parts))
     return obj
+
+
+def sewn_on(obj, spec, where, mk):
+    """The polo's pieces sewn on top of the shirt: the band that frames its open V, the tab at the V's foot and the pocket's two
+    welts. Each is its own strip laid on the cloth, standing a little proud of it, so it catches the light as a second layer."""
+    if not spec.get("trim") and not spec.get("pocket"):
+        return
+    me = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    flat, at = bm.loops.layers.uv["UV_flat"], bm.loops.layers.uv["UV_atlas"]
+    pid = bm.faces.layers.int["panel"]
+    corner, scale, pos = where["front"]
+    tree = BVHTree.FromPolygons([v.co.copy() for v in bm.verts],  # not the collar: the strips go under it
+                                [[v.index for v in f.verts] for f in bm.faces if f[pid] != PANELS["collar"]])
+    top = max(v.co.z for v in bm.verts if abs(v.co.x) < 0.04 and v.co.y < 0 and v.co.z < mk.neck.z + 0.05)
+    foot = min((v.co.z for v in bm.verts if abs(v.co.x) < 0.006 and v.co.y < 0 and v.co.z > mk.chest.z and v.is_boundary), default=top)
+
+    def strip(rows, lift, panel):
+        place = {}
+
+        def vert(x, z, high):
+            hit, n, _, _ = tree.ray_cast(Vector((x, -0.6, z)), Vector((0, 1, 0)), 1.2)
+            if hit is None:
+                hit, n, _, _ = tree.find_nearest(Vector((x, -0.1, z)))
+            if n.y > 0:
+                n = -n
+            v = bm.verts.new(hit + n * high)
+            place[v] = (x, z)
+            return v
+
+        def face(vs, outward, smooth):
+            f = bm.faces.new(vs)
+            f.normal_update()
+            if f.normal.dot(outward) < 0:
+                f.normal_flip()
+            f[pid], f.material_index, f.smooth = panel, 0, smooth
+            for lp in f.loops:
+                x, z = place[lp.vert]
+                lp[flat].uv = (x, z)
+                lp[at].uv = ((x - corner[0]) * scale + pos[0] + 0.005, (z - corner[1]) * scale + pos[1] + 0.005)
+
+        up = [[vert(x, z, lift) for x, z in row] for row in rows]
+        for i in range(len(up) - 1):
+            for j in range(len(up[0]) - 1):
+                face([up[i][j], up[i][j + 1], up[i + 1][j + 1], up[i + 1][j]], Vector((0, -1, 0)), True)
+        n, m = len(up), len(up[0])
+        round_ = [(0, j) for j in range(m)] + [(i, m - 1) for i in range(1, n)] + \
+                 [(n - 1, j) for j in range(m - 2, -1, -1)] + [(i, 0) for i in range(n - 2, 0, -1)]
+        down = [vert(*rows[i][j], 0.0003) for i, j in round_]
+        middle = sum((up[i][j].co for i, j in round_), Vector()) / len(round_)
+        for k in range(len(round_)):
+            (i, j), (i2, j2) = round_[k], round_[(k + 1) % len(round_)]
+            vs = [up[i][j], up[i2][j2], down[(k + 1) % len(round_)], down[k]]
+            face(vs, (up[i][j].co + up[i2][j2].co) / 2 - middle, False)
+
+    if spec.get("trim"):
+        w, v, half = spec["trim"], spec["neck"]["v"], spec["neck"]["v_width"]
+        for s in (1, -1):
+            rows = []
+            for i in range(17):
+                z = foot + (v + 0.002) * i / 16
+                inner = half * min(1.0, max(0.0, z - foot) / v) + 0.0012
+                rows.append([(s * (inner + w * k / 3), z) for k in range(4)])
+            strip(rows, 0.0030, PANELS["placket"])
+        strip([[(-w - 0.001 + (2 * w + 0.002) * k / 6, foot - 0.020 + 0.023 * i / 4) for k in range(7)] for i in range(5)],
+              0.0040, PANELS["placket"])
+    pk = spec.get("pocket")
+    if pk:
+        for low in (0.0, 0.0150):  # two welts, the slit between them
+            strip([[(pk["x"] - pk["width"] / 2 + pk["width"] * k / 16, foot - pk["drop"] - low - 0.0110 * i / 2) for k in range(17)]
+                   for i in range(3)], 0.0052, PANELS["pocket"])
+    bm.to_mesh(me)
+    bm.free()
 
 
 def atlas(obj):
@@ -845,7 +993,7 @@ def shape_edges(obj, spec, edges, mk):
         line = co[e["verts"]]
         d = np.min(np.linalg.norm(co[:, None, :] - line[None, :, :], axis=2), axis=1)  # every point of the edge: every other scalloped a narrow band (tops v3)
         band = np.clip(1.0 - (d - width) / 0.004, 0.0, 1.0)  # flat across the band, a soft step at its sewn edge
-        lift = np.maximum(lift, band * (0.0012 if e["kind"] == "neck" else 0.0016))
+        lift = np.maximum(lift, band * (0.0012 if e["kind"] == "neck" else spec.get("cuff_lift", 0.0016)))
     co += nrm * lift[:, None]
     me.vertices.foreach_set("co", co.ravel())
     me.update()
@@ -871,12 +1019,19 @@ def construction(obj, spec, edges, where, mk):
             feats.append(dict(panel=pan, kind="rib", pts=pts, width=spec["rib"], height=0.3, centre=c))
         elif e["kind"] == "neck":
             feats.append(dict(panel=pan, kind="stitch", type="single", pts=pts, offset=0.006, centre=c))
-        elif e["kind"] == "cuff" and spec["cuff"] and spec["rib"]:
-            feats.append(dict(panel=pan, kind="rib", pts=pts, width=spec["cuff"], height=0.3, pitch=0.002, centre=c))
+        elif e["kind"] == "cuff" and spec["cuff"] and (spec["rib"] or spec.get("cuff_rib")):
+            feats.append(dict(panel=pan, kind="rib", pts=pts, width=spec["cuff"], height=0.3 if spec["rib"] else 0.7, pitch=0.002, centre=c))
+            if spec.get("cuff_rib"):  # the polo's band is its own piece: the seam that joins it, stitched
+                feats.append(dict(panel=pan, kind="ridge", pts=pts, offset=spec["cuff"], width=0.004, height=1.0, centre=c))
+                feats.append(dict(panel=pan, kind="stitch", type="single", pts=pts, offset=spec["cuff"] + 0.0035, centre=c))
         elif e["kind"] == "cuff" and spec["cuff"]:  # a shirt's cuff: a band sewn on, stitched round
             feats.append(dict(panel=pan, kind="ridge", pts=pts, offset=spec["cuff"], width=0.004, height=0.7, centre=c))
             feats.append(dict(panel=pan, kind="stitch", type="single", pts=pts, offset=0.004, centre=c))
             feats.append(dict(panel=pan, kind="stitch", type="single", pts=pts, offset=spec["cuff"] - 0.004, centre=c))
+        elif e["kind"] == "hem" and spec.get("band"):  # the polo's waistband: ribbed, joined on by a seam
+            feats.append(dict(panel=pan, kind="rib", pts=pts, width=spec["band"], height=0.8, pitch=0.003, centre=c))
+            feats.append(dict(panel=pan, kind="ridge", pts=pts, offset=spec["band"], width=0.005, height=1.0, centre=c))
+            feats.append(dict(panel=pan, kind="stitch", type="single", pts=pts, offset=spec["band"] + 0.004, centre=c))
         else:  # a hem turned under and sewn with two needles
             feats.append(dict(panel=pan, kind="ridge", pts=pts, offset=0.0015, width=0.004, height=0.7, centre=c))
             feats.append(dict(panel=pan, kind="stitch", type="double", gap=0.0055, pts=pts, offset=0.019, centre=c))
@@ -902,7 +1057,14 @@ def construction(obj, spec, edges, where, mk):
                 z = neck_front - 0.016 - 0.045 * k
                 part = spec["neck"].get("v_width", 0.0) * max(0.0, z - v_foot) / max(spec["neck"].get("v", 0.0), 1e-6)
                 feats.append(dict(panel="front", kind="buttonhole", at=[part + 0.0085, z], dir=[0.0, 1.0], length=0.012))
-    if spec["collar"]:  # the shirt: two chest pockets, a yoke across the back
+    pk = spec.get("pocket")
+    if pk:  # the polo's pocket stitched round, so that it reads from a few metres
+        foot = min((u[1] for e in edges if e["kind"] == "neck" and e["panel"] == "front" for u in e["uv"] if abs(u[0]) < 0.02),
+                   default=mk.clav.z - spec["neck"]["v"])
+        x0, x1 = pk["x"] - pk["width"] / 2 - 0.004, pk["x"] + pk["width"] / 2 + 0.004
+        z0, z1 = foot - pk["drop"] + 0.004, foot - pk["drop"] - 0.030
+        feats.append(dict(panel="front", kind="patch", pts=[[x0, z0], [x1, z0], [x1, z1], [x0, z1]], height=1.4, inset=0.0022, stitch="single"))
+    if spec.get("shirt"):  # the shirt: two chest pockets, a yoke across the back
         for sx in (1, -1):
             cx, cz = sx * 0.085, mk.chest.z + 0.005
             pw, ph = 0.06, 0.07
@@ -1022,17 +1184,20 @@ def lips(obj, spec, edges):
     bm.normal_update()
     flat = bm.loops.layers.uv["UV_flat"]
     at = bm.loops.layers.uv["UV_atlas"]
-    thick = 0.0022 if spec["rib"] else 0.0016
+    thick = spec.get("thick", 0.0022 if spec["rib"] else 0.0016)
     zmax = max(v.co.z for v in bm.verts)
     surface = BVHTree.FromBMesh(bm)  # the cloth before its rims: the allowance is laid under it
+    panel_of = bm.faces.layers.int["panel"]
     for vs in boundary_loops(bm):
         if len(vs) < 6 or any(f.material_index == 1 for f in vs[0].link_faces):  # a button's rim lies on the cloth
+            continue
+        if any(f[panel_of] in (PANELS["placket"], PANELS["pocket"]) for f in vs[0].link_faces):  # so does a sewn-on strip's
             continue
         n = len(vs)
         neck = sum(v.co.z for v in vs) / n > zmax - 0.12
         # an open placket's edges are two layers of cloth and more: thicker there, so the two flaps read as layers (tops v3)
         vw = spec["neck"].get("v_width", 0.0) if spec["neck"].get("v") else 0.0
-        depth = 0.012 if neck else 0.016
+        depth = 0.012 if neck else spec.get("turn", 0.016)  # how much is turned under
         inner, back, uv_in, at_in = [], [], [], []
         for j, v in enumerate(vs):
             tang = (vs[(j + 1) % n].co - vs[j - 1].co).normalized()
@@ -1225,7 +1390,7 @@ def load_bottoms(dice, P):
 
 
 def main():
-    """blender -b --factory-startup --python tops.py -- <models/dice> [tee2 henley2 flannel2]  (DICE_WHO=male: his)
+    """blender -b --factory-startup --python tops.py -- <models/dice> [tee2 henley2 flannel2 polo2]  (DICE_WHO=male: his)
     Out: <dice>/finished/<P>/<P>_<name>_top.blend (the object, her rest pose, metres), _normal.png, _detail.png,
     _construction.json; dress.py takes the .blend in place of a sewn glb."""
     argv = sys.argv[sys.argv.index("--") + 1:]

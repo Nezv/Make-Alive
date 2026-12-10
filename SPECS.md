@@ -140,6 +140,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.26** The long coat (12-10, with a picture of an open knee-length coat, `library/gated/S118/refs/coat/ref_coat_1.jpg`): "There's something else too, this. Send a Max Sonnet agent on sub for this one, it must fall like that."
 - **5.27** Cloth physics (12-10): "I might want a clothing physics engine..." And: "Will we have to row back our methods and models if we migrate? I don't believe Chaos Cloth is optimized, prove to me, prepare a routine on both, for when the coat is finished." Not decided: the coat is measured both ways first.
 - **5.28** The cloth test (12-10): "I'll enable high settings and thermals when I get home and you'll run both, only then, when I see the difference in FPS and quality for then, we'll decide. For now you just prepare the routine and engines. 1. As-is 2. NeDo 3. Chaos. No pictures, I'll watch it myself, it must be a walk in a plain place, no buildings. Take our female for it, with hair."
+- **5.29** Of the first polo (12-10, with two pictures of one: `library/gated/S118/refs/polo/ref_polo_2_front.jpg` and `_side.jpg`): "I don't think it's there yet. Also do not use that female, she's the old one, refer to Met Human only. Ship the new clothes to the game so the routine also loads the most updated models." The polo follows those two pictures; pictures of clothes are taken in the game, on the MetaHumans; wave 2's clothes are what the game wears now (the console's `MA.Clothes 1` puts the first ones back).
 
 ## 6 · World and looks
 
