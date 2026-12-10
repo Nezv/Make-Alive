@@ -403,7 +403,7 @@ What comes after the port.
 - [ ] 3.3.20.8 Ã‚Â· Torn and cut cloth (Nez, 12-09; SPECS 5.22): built into steps 2 and 6, used by the zombies (S047). Every garment is skinned on the body's own skeleton with clean weights at the joints and its panel number in the vertex colours, so a lost limb takes its sleeve or trouser leg with it; the material tears and cuts anywhere (holes, a ragged cut edge, blood), so a zombie can spawn wounded. Shown on a sheet: a man with an arm lost, a woman torn at the hem and the shoulder
 - [ ] 3.3.20.9 · Polo shirts, what a character without a jacket wears (SPECS 5.25): Nez's reference 12-10 `library/gated/S118/refs/polo/ref_polo_1.jpg`, brief `library/prompts/S118_task_polo.md` #wave2
 - [ ] 3.3.20.10 · Long open coat that falls like Nez's reference (SPECS 5.26): shape first, then into the game; brief `library/prompts/S118_task_coat.md` #wave2
-- [ ] 3.3.20.11 · Cloth test: the coat as-is, on NeDO and on Chaos Cloth, our woman walking on a plain map, for Nez to watch (SPECS 5.27, 5.28); run only when Nez is home on high settings; brief `library/prompts/S118_task_cloth_compare.md` #wave2
+- [ ] 3.3.20.11 · Cloth test: the coat as-is, on NeDO and on Chaos Cloth, our woman walking on a plain map, for Nez to watch (SPECS 5.27, 5.28); run only when Nez is home on high settings; routine ready 12-10 (as-is and Chaos; NeDO needs Linux; waits for the coat): `library/gated/S118/cloth_compare/README.md` #wave2
 
 ### [ ] 3.3.21 Â· Survivor poses for the New Game screen
 > id: S119 | needs: S104 | size: M | tags: #survivors #ue5 #wave1 | Nez, 12-09: three agents, ten poses each

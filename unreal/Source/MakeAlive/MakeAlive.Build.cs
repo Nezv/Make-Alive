@@ -14,5 +14,10 @@ public class MakeAlive : ModuleRules
 			PrivateDependencyModuleNames.AddRange(new string[] { "DLSSBlueprint", "StreamlineBlueprint", "StreamlineDLSSGBlueprint", "StreamlineReflexBlueprint" });
 		}
 		PublicDefinitions.Add("MA_WITH_DLSS=" + (bDlss ? "1" : "0"));
+		// S118's cloth test: the editor makes the coat into Chaos Cloth (ClothCompare.cpp). The packaged game needs none of it.
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "ClothingSystemEditor", "ClothingSystemEditorInterface", "ClothingSystemRuntimeCommon", "ClothingSystemRuntimeInterface" });
+		}
 	}
 }
