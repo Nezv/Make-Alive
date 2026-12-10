@@ -33,7 +33,7 @@ import body  # noqa: E402
 
 SIDES = (1, -1)  # her left (+x), her right
 WAVE2_TOPS = ("tee2", "henley2", "flannel2")  # S118 step 3
-TOP_TILE_M = {"tee2": 0.06, "henley2": 0.16, "flannel2": 0.10}  # their fabric's tile (jersey, waffle, flannel: Fabric.cpp, make.py)
+TOP_TILE_M = {"tee2": 0.06, "henley2": 0.04, "flannel2": 0.04}  # their fabric's tile (jersey, rib, flannel: Fabric.cpp, make.py)
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 
 
@@ -475,6 +475,31 @@ def soften(cloth, share, rounds):
                 cloth.vertex_groups[g].add([v.index], w, "REPLACE")
 
 
+def collar_on_shirt(cloth, mask):
+    """Tops v3: the collar moves as the shirt under it does, not as the skin nearest it. That skin is the neck, and in game the
+    shoulders come down from the rest pose while the neck stays: the collar, held by the neck, stood up beside it. Each collar
+    point takes the weights of the nearest shirt point (the neckline under the stand, the chest and shoulders under the fall)."""
+    from mathutils.kdtree import KDTree
+    shirt = [v.index for v, c in zip(cloth.data.vertices, mask) if not c]
+    kd = KDTree(len(shirt))
+    for i in shirt:
+        kd.insert(cloth.data.vertices[i].co, i)
+    kd.balance()
+    held = {v.index: [(g.group, g.weight) for g in v.groups] for v in cloth.data.vertices}
+    groups = cloth.vertex_groups
+    moved = 0
+    for v, c in zip(cloth.data.vertices, mask):
+        if not c:
+            continue
+        _, src, _ = kd.find(v.co)
+        for g, _w in held[v.index]:
+            groups[g].remove([v.index])
+        for g, w in held[src]:
+            groups[g].add([v.index], w, "REPLACE")
+        moved += 1
+    print("DRESS %s: %d collar points move with the shirt" % (cloth.name, moved))
+
+
 def irises():
     """Her iris picture in the other eye colours (dark brown, blue, green, grey: the game's order), fibres and pupil kept."""
     colours = ((62, 34, 18), (52, 72, 92), (60, 74, 44), (76, 80, 82))
@@ -603,6 +628,7 @@ for name in ("l", "r"):
     top = rig.data.bones[f"upperarm_{name}"].head_local
     shoulders.append(top + (rig.data.bones[f"lowerarm_{name}"].head_local - top).normalized() * 0.075)
 made = []
+collared = {}  # a shaped top's name: which of its points are the collar
 for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
     name = os.path.basename(path)[len(P + "_"):-len("_game.glb")]
     if name == "boots":
@@ -615,6 +641,10 @@ for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
         cloth = dst.objects[0]
         bpy.context.scene.collection.objects.link(cloth)
         me = cloth.data
+        if "collar_v" in me.attributes:  # tops v3: the collar's points, read before the attributes go (see collar_on_shirt)
+            lifted = np.zeros(len(me.vertices))
+            me.attributes["collar_v"].data.foreach_get("value", lifted)
+            collared[name] = lifted > 1e-6
         for a in [a.name for a in me.attributes if a.domain == "POINT" and a.name != "position" and not a.name.startswith(".")]:
             me.attributes.remove(me.attributes[a])
         # Unreal keeps a skeletal mesh's UVs in 16 bits: at 1 to 2 m of flat pattern that is 1 mm steps, a jersey stitch, and the
@@ -739,6 +769,8 @@ for cloth in made:
         snap(cloth, name)
     # and each point moves as the skin nearest to it does
     carry(skin, cloth)
+    if name in collared:
+        collar_on_shirt(cloth, collared[name])
     if name == "skirt":
         soften(cloth, [min(1.0, max(0.0, (0.98 * K - v.co.z) / 0.12)) for v in cloth.data.vertices], 40)
     elif name not in ("jeans", "jeans2", "boots"):

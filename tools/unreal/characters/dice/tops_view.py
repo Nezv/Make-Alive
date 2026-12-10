@@ -74,6 +74,8 @@ for name in names:
     neck = Vector(rig.data.bones["neck_01"].head_local) + Vector((0, 0, -0.06))
     for view, off in {"neckfront": (0.0, -0.75, 0.12), "neckthree": (0.5, -0.55, 0.1), "neckback": (-0.1, 0.75, 0.12)}.items():
         render(scene, cam, neck, off, os.path.join(out, f"{P}_{name}_{view}.png"))
+    for view, off in {"closefront": (0.0, -0.45, 0.06), "closethree": (0.32, -0.32, 0.07), "closeside": (0.48, 0.03, 0.05)}.items():
+        render(scene, cam, neck + Vector((0, 0, -0.01)), off, os.path.join(out, f"{P}_{name}_{view}.png"))
     # the arms down: the skin's weights onto the top, both posed by the skeleton
     tops_obj = top
     tops_obj.vertex_groups.clear()

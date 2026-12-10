@@ -396,7 +396,7 @@ void ADiceStage::TopsView(int32 Which)
 		{ -90.f, 0.f, 118.f, 230.f, 34.f },  // front
 		{ -135.f, 0.f, 118.f, 230.f, 34.f }, // three quarters
 		{ 90.f, 0.f, 118.f, 230.f, 34.f },   // back
-		{ -90.f, 0.f, 146.f, 75.f, 32.f },   // the collar
+		{ -120.f, 0.f, 138.f, 62.f, 30.f },  // the collar, from a little to the side (tops v3: 146 up framed the bare neck)
 		{ -90.f, 0.f, 118.f, 90.f, 36.f },   // the placket and the chest
 		{ -90.f, -22.f, 82.f, 80.f, 32.f },  // the cuff
 		{ -90.f, 0.f, 98.f, 90.f, 36.f },    // the hem
@@ -466,6 +466,11 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 			Made->SetVectorParameterValue(TEXT("Colour"), Look.A);
 			Made->SetVectorParameterValue(TEXT("Colour2"), Look.B);
 			Made->SetVectorParameterValue(TEXT("Colour3"), Look.C);
+			// Only jeans and boots are stitched in tan, the material's own thread: a shirt is sewn in its cloth's colour.
+			if (Look.Fabric == Fabric::Jersey || Look.Fabric == Fabric::Rib || Look.Fabric == Fabric::Flannel)
+			{
+				Made->SetVectorParameterValue(TEXT("Thread"), Look.A * 0.72f);
+			}
 			if (Folds)
 			{
 				Made->SetTextureParameterValue(TEXT("FoldNormal"), Folds);

@@ -3,7 +3,7 @@
     python tools/unreal/live.py run tools/unreal/characters/dice/fabrics.py
 
 Needs unreal/Source_models/fabric (garments/fabric/make.py). Makes M_Garment, one master material, and MI_G_<fabric> for each of the
-eight fabrics (denim, twill, canvas, jersey, waffle, flannel, fleece, leather). Beside wave 1's M_Cloth and MI_<garment> in
+eight fabrics (denim, twill, canvas, jersey, rib, flannel, fleece, leather). Beside wave 1's M_Cloth and MI_<garment> in
 /Game/Dice/Clothes, which are not touched: the game picks (MA.Clothes 1|2, Fabric.cpp) and Dice.cpp makes the instance a survivor wears,
 setting the dyes (Colour, Colour2, Colour3) and handing it the garment's own fold map (FoldNormal, from the wave 1 instance's Normal).
 

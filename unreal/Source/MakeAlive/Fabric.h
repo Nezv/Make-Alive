@@ -10,7 +10,7 @@
 namespace Fabric
 {
 	/** The order of make.py's FABRICS. */
-	enum EFabric : int32 { Denim, Twill, Canvas, Jersey, Waffle, Flannel, Fleece, Leather, Count };
+	enum EFabric : int32 { Denim, Twill, Canvas, Jersey, Rib, Flannel, Fleece, Leather, Count };
 
 	/** What one garment is dyed: the fabric and its three dyes (linear). B is the denim's weft, a melange's other tone; C a plaid's second stripe. */
 	struct FRolled

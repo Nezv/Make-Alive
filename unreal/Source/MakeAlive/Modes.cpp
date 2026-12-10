@@ -386,7 +386,7 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 					Who.Hair = 0;
 					Who.HairColour = 1;
 					FRandomStream Dyes(11);
-					Who.Cloth2[0] = G == 0 ? Fabric::Swatch(Fabric::Jersey, 1) : (G == 1 ? Fabric::Swatch(Fabric::Waffle, 1) : Fabric::Swatch(Fabric::Flannel, 1));
+					Who.Cloth2[0] = G == 0 ? Fabric::Swatch(Fabric::Jersey, 1) : (G == 1 ? Fabric::Swatch(Fabric::Rib, 1) : Fabric::Swatch(Fabric::Flannel, 1));
 					Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
 					Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
 					const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
@@ -395,6 +395,28 @@ void AMenuMode::TickSheet(float DeltaSeconds)
 						Shots.Add({ FString::Printf(TEXT("top_%s_%s_%s"), Garment[G], Man ? TEXT("his") : TEXT("her"), Views[V]), Posed, -1, -1, 2, -1, V });
 					}
 				}
+			}
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("MATopColours"))) // S118 tops v3: every flannel colourway on her, whole and close
+		{
+			Shots.Reset();
+			for (int32 C = 0; C < 5; ++C)
+			{
+				FRolledSurvivor Who;
+				Who.bMale = false;
+				Who.Height = 168.f;
+				Who.Inner = 2;
+				Who.Bottom = 0;
+				Who.Skin = 1;
+				Who.Hair = 0;
+				Who.HairColour = 1;
+				FRandomStream Dyes(11);
+				Who.Cloth2[0] = Fabric::Swatch(Fabric::Flannel, C);
+				Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
+				Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
+				const TArray<FRolledSurvivor> Posed = { Who, Who, Who };
+				Shots.Add({ FString::Printf(TEXT("colour_%d_front"), C), Posed, -1, -1, 2, -1, 0 });
+				Shots.Add({ FString::Printf(TEXT("colour_%d_placket"), C), Posed, -1, -1, 2, -1, 4 });
 			}
 		}
 		int32 Only = 0; // -MADiceShots=<n>: the first n, for a quick look

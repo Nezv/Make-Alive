@@ -42,10 +42,12 @@ namespace
 		{ TEXT("oatmeal"), TEXT("B4A88F"), nullptr, nullptr, 26 }, { TEXT("grey"), TEXT("7D7D7D"), nullptr, nullptr, 22 },
 		{ TEXT("charcoal"), TEXT("3B3C3F"), nullptr, nullptr, 22 }, { TEXT("black"), TEXT("252527"), nullptr, nullptr, 16 },
 		{ TEXT("taupe"), TEXT("70665C"), nullptr, nullptr, 14 } };
-	const FDye Flannel[] = { // the ground, then the stripes; plain grey is woven plain
-		{ TEXT("grey plaid"), TEXT("8A8A88"), TEXT("3A3A3C"), TEXT("C2BFB6"), 24 }, { TEXT("brown plaid"), TEXT("5C4A3C"), TEXT("9C8A70"), TEXT("2A2420"), 22 },
-		{ TEXT("charcoal plaid"), TEXT("3A3A3D"), TEXT("151516"), TEXT("6A6A6C"), 22 }, { TEXT("stone plaid"), TEXT("A39B88"), TEXT("5C5648"), TEXT("2A2824"), 18 },
-		{ TEXT("plain grey"), TEXT("7A7A78"), TEXT("7C7C7A"), TEXT("787876"), 14 } };
+	// The ground, then the dark band, then the thin lines (make.py's SETT). Tops v3 (Nez, 12-10: "other colours"): five plaids that
+	// differ at a glance, all neutral (SPECS 5.23).
+	const FDye Flannel[] = {
+		{ TEXT("charcoal plaid"), TEXT("45464A"), TEXT("161618"), TEXT("9A9A9C"), 24 }, { TEXT("black and grey plaid"), TEXT("85858A"), TEXT("19191B"), TEXT("C8C8C6"), 22 },
+		{ TEXT("off-white plaid"), TEXT("CFC8B8"), TEXT("4A4540"), TEXT("1E1C1A"), 18 }, { TEXT("dark brown plaid"), TEXT("4A3A2E"), TEXT("1E1813"), TEXT("A08A6C"), 20 },
+		{ TEXT("tan plaid"), TEXT("9A8566"), TEXT("4C3D2E"), TEXT("E0D6C2"), 16 } };
 	const FDye Fleece[] = {
 		{ TEXT("heather grey"), TEXT("8A8A8C"), nullptr, nullptr, 24 }, { TEXT("charcoal"), TEXT("3A3B3E"), nullptr, nullptr, 22 },
 		{ TEXT("black"), TEXT("202022"), nullptr, nullptr, 18 }, { TEXT("dark brown"), TEXT("3A2F29"), nullptr, nullptr, 14 },
@@ -133,13 +135,13 @@ Fabric::EFabric Fabric::Of(int32 Garment)
 	case Boots: return Leather;
 	case Jeans: return Denim;
 	case Skirt: return Twill;
-	default: return Waffle; // the henley
+	default: return Rib; // the henley (a fine rib since tops v3, 12-10: the waffle read as a thermal)
 	}
 }
 
 const TCHAR* Fabric::Name(int32 Fabric)
 {
-	static const TCHAR* const Names[Count] = { TEXT("denim"), TEXT("twill"), TEXT("canvas"), TEXT("jersey"), TEXT("waffle"), TEXT("flannel"),
+	static const TCHAR* const Names[Count] = { TEXT("denim"), TEXT("twill"), TEXT("canvas"), TEXT("jersey"), TEXT("rib"), TEXT("flannel"),
 		TEXT("fleece"), TEXT("leather") };
 	return Names[FMath::Clamp(Fabric, 0, Count - 1)];
 }

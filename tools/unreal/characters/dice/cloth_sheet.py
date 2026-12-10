@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[4]
-FABRICS = ["denim", "twill", "canvas", "jersey", "waffle", "flannel", "fleece", "leather"]
+FABRICS = ["denim", "twill", "canvas", "jersey", "rib", "flannel", "fleece", "leather"]
 FONT = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 26)
 
 

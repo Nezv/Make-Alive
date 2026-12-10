@@ -12,7 +12,7 @@ and fabric.json, which says how big a tile is in real life and the material's se
   <fabric>_n.png  the weave's normal map (OpenGL: green up; the importer flips it)
 
 Why a script: it gives the real scale of a thread, a perfect tile, and the colour kept apart from the structure, so one tile serves
-every colour in the palette. Eight fabrics: denim, twill, canvas, jersey, waffle, flannel, fleece, leather.
+every colour in the palette. Eight fabrics: denim, twill, canvas, jersey, rib, flannel, fleece, leather.
 """
 import json
 import sys
@@ -30,8 +30,8 @@ FABRICS = {
     "twill":   dict(tile_m=0.10, rough=0.88, normal=0.8, detail=0.30, dye=0.14),
     "canvas":  dict(tile_m=0.10, rough=0.92, normal=1.0, detail=0.40, dye=0.2),
     "jersey":  dict(tile_m=0.06, rough=0.90, normal=0.9, detail=0.35, dye=0.18),
-    "waffle":  dict(tile_m=0.16, rough=0.92, normal=0.8, detail=0.40, dye=0.15),
-    "flannel": dict(tile_m=0.10, rough=0.92, normal=0.7, detail=0.30, dye=0.14),
+    "rib":     dict(tile_m=0.04, rough=0.90, normal=1.0, detail=0.40, dye=0.15),
+    "flannel": dict(tile_m=0.04, rough=0.92, normal=0.7, detail=0.30, dye=0.14),
     "fleece":  dict(tile_m=0.08, rough=0.95, normal=0.6, detail=0.25, dye=0.2),
     "leather": dict(tile_m=0.12, rough=0.55, normal=1.1, detail=0.45, dye=0.26),
 }
@@ -110,19 +110,28 @@ def jersey(seed):
     return h, melange, np.zeros((N, N)), 0.5 + (noise(12, seed + 1) - 0.5) * 0.6
 
 
-def waffle(seed):
-    cell = 32
+def rib(seed):
+    """S118 tops v3 (Nez, 12-10): the henley's fine 1x1 rib, its wales running down. 64 px a rib (2.5 mm at 4 cm a tile): a raised
+    knit wale of V stitches, then the purl between, sunk."""
+    pitch, course = 64, 32  # both divide 1024
     y, x = np.mgrid[0:N, 0:N]
-    u, v = (x % cell + 0.5) / cell, (y % cell + 0.5) / cell
-    du, dv = np.minimum(u, 1 - u), np.minimum(v, 1 - v)
-    h = np.maximum(np.exp(-((du / 0.15) ** 2)), np.exp(-((dv / 0.15) ** 2)))
-    h = 0.85 * h + 0.15 * jersey(seed)[0]  # the knit's own stitches in the pits
+    u, v = (x % pitch + 0.5) / pitch, (y % course + 0.5) / course
+    wale = np.exp(-(((u - 0.3) / 0.2) ** 2))  # the knit wale's round back, 0.6 of the rib
+    w = (u - 0.3) / 0.3  # across the wale, -1 to 1
+    leg_a = np.exp(-(((w - (-0.5 + 0.45 * v)) / 0.28) ** 2))  # its stitches: a V of two slanted legs a course
+    leg_b = np.exp(-(((w - (0.5 - 0.45 * v)) / 0.28) ** 2))
+    stitch = np.maximum(leg_a, leg_b) * (0.6 + 0.4 * np.sin(np.pi * v) ** 0.6)
+    purl = 0.25 * np.exp(-(((u - 0.8) / 0.09) ** 2)) * (0.6 + 0.4 * np.cos(np.pi * 2 * v) ** 2)  # the purl loops, deep down
+    h = np.where(np.abs(u - 0.3) < 0.32, 0.55 * wale + 0.45 * wale * stitch, purl)
     fibre = noise(2.5, seed)
-    return h, np.clip((fibre - 0.5) * 4 + 0.5, 0, 1) * 0.7, np.zeros((N, N)), 0.5 + (noise(14, seed + 1) - 0.5) * 0.5
+    return h, np.clip((fibre - 0.5) * 4 + 0.5, 0, 1) * 0.6, np.zeros((N, N)), 0.5 + (noise(14, seed + 1) - 0.5) * 0.5
 
 
-# A plaid's sett in threads (128 to the tile): which dye each run of threads is. 0 ground, 1 first stripe, 2 second.
-SETT = [(0, 36), (1, 8), (0, 10), (2, 4), (0, 10), (1, 8), (0, 52)]
+# A plaid's sett in threads (128 to the tile, 4 cm since tops v3, Nez 12-10: "the pattern is too big, make it more detailed"): which
+# dye each run of threads is. 0 ground, 1 first stripe, 2 second. A dark band split by thin lines, then the ground crossed by lines
+# of three weights.
+SETT = [(1, 14), (0, 2), (2, 2), (0, 2), (1, 14), (0, 9), (2, 4), (0, 6), (1, 2), (0, 3), (1, 2), (0, 6), (2, 4), (0, 9),
+        (2, 1), (0, 14), (1, 6), (0, 14), (2, 1), (0, 13)]
 
 
 def flannel(seed):
@@ -169,7 +178,7 @@ def leather(seed):
     return h, scuff, np.zeros((N, N)), 0.5 + (noise(30, seed + 3) - 0.5) * 0.9
 
 
-MAKE = {"denim": denim, "twill": twill, "canvas": canvas, "jersey": jersey, "waffle": waffle, "flannel": flannel, "fleece": fleece,
+MAKE = {"denim": denim, "twill": twill, "canvas": canvas, "jersey": jersey, "rib": rib, "flannel": flannel, "fleece": fleece,
         "leather": leather}
 
 
