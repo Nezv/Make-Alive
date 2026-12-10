@@ -33,6 +33,7 @@ import body  # noqa: E402
 
 SIDES = (1, -1)  # her left (+x), her right
 WAVE2_TOPS = ("tee2", "henley2", "flannel2")  # S118 step 3
+TOP_TILE_M = {"tee2": 0.06, "henley2": 0.16, "flannel2": 0.10}  # their fabric's tile (jersey, waffle, flannel: Fabric.cpp, make.py)
 BOTTOMS = ("jeans", "jeans2", "skirt")  # jeans2: S118, wave 2's, with its hardware as a second material (metal)
 
 
@@ -606,6 +607,65 @@ for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
     name = os.path.basename(path)[len(P + "_"):-len("_game.glb")]
     if name == "boots":
         continue
+    shaped = f"{dice}/finished/{P}/{P}_{name}_top.blend"
+    if name in WAVE2_TOPS and os.path.exists(shaped):
+        # S118 tops v2: shaped on the body at rest by tops.py (its own collar, over the jeans2, no solver's pose to undo)
+        with bpy.data.libraries.load(shaped) as (src, dst):
+            dst.objects = list(src.objects)
+        cloth = dst.objects[0]
+        bpy.context.scene.collection.objects.link(cloth)
+        me = cloth.data
+        for a in [a.name for a in me.attributes if a.domain == "POINT" and a.name != "position" and not a.name.startswith(".")]:
+            me.attributes.remove(me.attributes[a])
+        # Unreal keeps a skeletal mesh's UVs in 16 bits: at 1 to 2 m of flat pattern that is 1 mm steps, a jersey stitch, and the
+        # weave came out in rings. Each piece of the flat pattern (an island: its faces joined where they share a vertex and its
+        # place in the pattern) moves by whole tiles of its fabric (garments/fabric/make.py) to sit around 0
+        tile = TOP_TILE_M[name]
+        flat = np.zeros(len(me.loops) * 2)
+        me.uv_layers["UV_flat"].data.foreach_get("uv", flat)
+        flat = flat.reshape(-1, 2)
+        sizes = np.zeros(len(me.polygons), np.int64)
+        me.polygons.foreach_get("loop_total", sizes)
+        face_of = np.repeat(np.arange(len(me.polygons)), sizes)
+        vert_of = np.zeros(len(me.loops), np.int64)
+        me.loops.foreach_get("vertex_index", vert_of)
+        root = list(range(len(me.polygons)))
+
+        def find(f):
+            while root[f] != f:
+                root[f] = root[root[f]]
+                f = root[f]
+            return f
+        key = np.round(flat * 1e5).astype(np.int64)
+        first = {}
+        for l in range(len(me.loops)):
+            k = (int(vert_of[l]), int(key[l, 0]), int(key[l, 1]))
+            if k in first:
+                a, b = find(first[k]), find(int(face_of[l]))
+                if a != b:
+                    root[a] = b
+            else:
+                first[k] = int(face_of[l])
+        of_loop = np.array([find(int(f)) for f in face_of])
+        for p in np.unique(of_loop):
+            at = of_loop == p
+            flat[at] -= np.round(flat[at].mean(0) / tile) * tile
+        me.uv_layers["UV_flat"].data.foreach_set("uv", flat.ravel())
+        print("DRESS %s: flat pattern within %.2f m of 0" % (name, np.abs(flat).max()))
+        me.attributes.remove(me.attributes["panel"])  # the face's panel number: in the corners' colour too
+        me.color_attributes["panel.001"].name = "panel"
+        me.color_attributes.active_color_index = me.color_attributes.render_color_index = 0
+        cloth.name = me.name = name
+        slots = len(me.materials)
+        me.materials.clear()
+        me.materials.append(cloth_material)
+        if slots > 1:
+            me.materials.append(metal_material)
+        folds(name, f"{dice}/finished/{P}/{P}_{name}_normal.png")
+        shutil.copyfile(f"{dice}/finished/{P}/{P}_{name}_detail.png", f"{out}/{P}_{name}_detail.png")
+        made.append(cloth)
+        print("DRESS %s from %s" % (name, shaped))
+        continue
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
@@ -648,8 +708,9 @@ for path in sorted(glob.glob(f"{dice}/finished/{P}/{P}_*_game.glb")):
 
 boot = boots(skin)
 by_name = {o.name: o for o in made}
+shaped = {o.name for o in made if o.name in WAVE2_TOPS and os.path.exists(f"{dice}/finished/{P}/{P}_{o.name}_top.blend")}
 for cloth in made:
-    if cloth.name not in BOTTOMS:
+    if cloth.name not in BOTTOMS and cloth.name not in shaped:
         share = [max(min(1.0, max(0.0, (0.125 - (v.co - c).length) / 0.045)) for c in shoulders) for v in cloth.data.vertices]
         relax(cloth.data, share, 60, skin_tree, 0.008)
         belly = [0.8 if 0.9 * K < v.co.z < 1.14 * K and abs(v.co.x) < 0.2 else 0.0 for v in cloth.data.vertices]
@@ -662,7 +723,7 @@ if "jeans2" in by_name:
     # behind the knees the cloth hung in one long soft crease (Nez, 12-09: "wool"): evened out there, never nearer the skin than 6 mm
     relax(by_name["jeans2"].data, [max(0.0, 1.0 - abs(v.co.z - 0.47 * K) / (0.14 * K)) for v in by_name["jeans2"].data.vertices], 60, skin_tree, 0.006)
 for cloth in made:
-    if cloth.name not in BOTTOMS:
+    if cloth.name not in BOTTOMS and cloth.name not in shaped:
         for name in BOTTOMS:
             if name in by_name and (name != "jeans2" or cloth.name in WAVE2_TOPS):  # wave 1's tops stay as shipped; wave 2's tops go over the jeans2
                 over(cloth, by_name[name], skin_tree, straight_from=sleek_tree if cloth.name in WAVE2_TOPS else None)
@@ -673,7 +734,7 @@ made.append(boot)
 
 for cloth in made:
     name = cloth.name
-    if name == "flannel2":
+    if name == "flannel2" and name not in shaped:
         add_collar(cloth, skin_tree)
         snap(cloth, name)
     # and each point moves as the skin nearest to it does

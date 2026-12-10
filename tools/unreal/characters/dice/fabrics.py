@@ -53,6 +53,9 @@ def tile(name, normal):
     tools.import_asset_tasks([task])
     tex = assets.load_asset("%s/T_%s_%s" % (DEST, name, "n" if normal else "c"))
     tex.set_editor_property("srgb", False)
+    # the weave repeats every 2 to 16 texels: averaged plainly, some smaller level keeps it as stripes a texel apart, and on a curved
+    # chest those beat against the screen's pixels in rings like wood grain (S118 tops v2). Blurred, the small levels go even.
+    tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_BLUR5)
     if normal:
         tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
         tex.set_editor_property("flip_green_channel", True)  # make.py writes OpenGL's green, as Blender does

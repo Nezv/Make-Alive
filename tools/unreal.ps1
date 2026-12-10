@@ -227,6 +227,12 @@ if ($Dice) {
         if ($LASTEXITCODE) { throw "Export failed for $who (is the character built: -Hero?)" }
         & python (Join-Path $scripts 'sew.py')
         if ($LASTEXITCODE) { throw "Sewing the $who's clothes failed" }
+        # S118: wave 2's inner tops are shaped from the body, and dress.py takes them in place of the sewn ones
+        $ErrorActionPreference = 'Continue'
+        $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $scripts 'tops.py') -- (Join-Path $root $made) 2>&1
+        $ErrorActionPreference = 'Stop'
+        if ($LASTEXITCODE) { $out | Select-Object -Last 20; throw "Shaping the $who's tops failed" }
+        $out | Select-String '^TOPS '
         $ErrorActionPreference = 'Continue'
         $out = & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $scripts 'dress.py') -- (Join-Path $root $made) (Join-Path $root $src) 2>&1
         $ErrorActionPreference = 'Stop'

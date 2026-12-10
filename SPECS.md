@@ -135,6 +135,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   cut anywhere while the game runs: a lost limb takes its sleeve or trouser leg with it, and a zombie can spawn with
   torn, bloody places (S118; 4.6, 4.7).
 - **5.23** Clothes colours (12-09): "Also prefer all neutral tones. Nothing green, blue or red, looks weird. Very dark tones are ok. Green pants look clownish." The wave 2 palettes (S118) are blacks, greys, off-whites and the low-saturation warm neutrals (brown, tan, khaki, oatmeal): no green, blue or red, no navy, olive, denim blue or plaid red. Wave 1's roll is left as shipped (CLAUDE.md, Waves) and goes when wave 2 replaces it.
+- **5.24** Of the first wave 2 tops (12-09): "Those are not fixed. They don't look like normal clothes. Search for references and perfect them." Tops are judged beside photos of real clothes.
 
 ## 6 · World and looks
 
