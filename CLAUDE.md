@@ -12,6 +12,9 @@ from the main chat took the main account to its 5-hour limit).
   (`claude-sub` is `%USERPROFILE%\.local\bin\claude-sub.cmd`: the sub account, `--dangerously-skip-permissions`, Sonnet). Read the
   output file when it ends; its work is saved in the files it changed, so a task cut off by a limit is relaunched with the same
   brief plus "continue from the files as they are".
+- **Before launching, run `claude-sub auth status`.** It must show a different account from the chat you are in. On 12-09 it
+  showed the same one (Claude Desktop shares its config folder): then start nothing, and ask Nez to sign `claude-sub` in to the
+  sub account (`claude-sub auth login`).
 - Under 5 tasks at once, one per independent piece of work, never two on the same files (claims in `CONTRACTS.md`). A task
   commits nothing unless its brief says so; the Master reviews and commits.
 - Keep the main chat for talking to Nez, reviewing, and short edits; heavy iteration (re-sews, imports, picture runs) belongs in
