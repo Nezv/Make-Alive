@@ -1,3 +1,22 @@
+# Agents run on the SUB account, as `claude-sub` CLI tasks. Read this first.
+
+Nez · chat 2026-12-09: "You were supposed to have spawned those agents as CLI tasks via claude-sub" (four pose agents spawned
+from the main chat took the main account to its 5-hour limit).
+
+- **Never** start workers with the `Agent` tool, the `Workflow` tool or any subagent from a main-account chat: they spend the
+  main account. Work that splits into independent jobs (poses, pictures, checks, reviews, long iterations) goes to the **sub
+  account** as one CLI task per job.
+- How: write the brief to a file in `library\prompts\` (it says what to read, what to touch, what done looks like, and that the
+  task obeys every rule below), then run it in the background from the main folder:
+  `cmd /c "claude-sub -p < library\prompts\<brief>.md > library\gated\<item>\<name>_out.txt 2>&1"`
+  (`claude-sub` is `%USERPROFILE%\.localin\claude-sub.cmd`: the sub account, `--dangerously-skip-permissions`, Sonnet). Read the
+  output file when it ends; its work is saved in the files it changed, so a task cut off by a limit is relaunched with the same
+  brief plus "continue from the files as they are".
+- Under 5 tasks at once, one per independent piece of work, never two on the same files (claims in `CONTRACTS.md`). A task
+  commits nothing unless its brief says so; the Master reviews and commits.
+- Keep the main chat for talking to Nez, reviewing, and short edits; heavy iteration (re-sews, imports, picture runs) belongs in
+  a task too.
+
 @SPECS.md
 
 # Make Alive
@@ -132,7 +151,7 @@ One Unreal build at a time on the PC: use `tools\night\turn.py --ue`.
   `LIVE.state` (`tools\unreal\live_editor.py`; example: `characters\preview_ref.py`). It holds the one Unreal slot and
   gives way by itself to `turn.py --ue`, `unreal.ps1` and `shots.py`. A MetaHuman rebuild starts from a fresh one
   (`live.py stop` first).
-- **Dynamic Flows are preferred** (Nez · chat 2026-12-07: "From now on you'll be able to spawn agents instead of
+- **Dynamic Flows are preferred, but run on the sub account** (the rule at the top of this file: `claude-sub` CLI tasks, not the `Workflow` tool or subagents of a main chat) (Nez · chat 2026-12-07: "From now on you'll be able to spawn agents instead of
   talking to tabs."). Work that splits into parts (several checks, pictures, files or reviews) runs as a dynamic flow
   (the `Workflow` tool) or as subagents, not as long-lived chat tabs the Master has to message. One flow per task, small
   (under 5 agents) unless Nez asks for more. The flow still obeys every rule here: one Unreal slot through `turn.py --ue`,
