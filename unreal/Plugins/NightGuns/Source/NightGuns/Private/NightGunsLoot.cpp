@@ -9,6 +9,7 @@
 #include "Engine/PointLight.h"
 #include "GameFramework/Pawn.h"
 #include "GunRules.h"
+#include "NightGunsSubsystem.h"
 
 using namespace NightGuns;
 
@@ -19,12 +20,38 @@ namespace
 	constexpr float TakeWithin = 40.f; // cm: the pieces lie 60 cm apart
 }
 
+TArray<FNightGunsLootPiece>& UNightGunsComponent::ActiveLoot()
+{
+	if (UNightGunsSubsystem* Sub = GetWorld() ? GetWorld()->GetSubsystem<UNightGunsSubsystem>() : nullptr)
+	{
+		return Sub->SharedLoot;
+	}
+	return Loot;
+}
+
+const TArray<FNightGunsLootPiece>& UNightGunsComponent::ActiveLoot() const
+{
+	if (const UNightGunsSubsystem* Sub = GetWorld() ? GetWorld()->GetSubsystem<UNightGunsSubsystem>() : nullptr)
+	{
+		return Sub->SharedLoot;
+	}
+	return Loot;
+}
+
 /** Where the supply lies: two rows of silencers, then the eight boxes of ammo, a few metres ahead of the start. */
 void UNightGunsComponent::SpawnLoot()
 {
-	if (!GetWorld()->GetName().Contains(TEXT("Street")))
+	if (!GetWorld() || !GetWorld()->GetName().Contains(TEXT("Street")))
 	{
 		return;
+	}
+	if (UNightGunsSubsystem* Sub = GetWorld()->GetSubsystem<UNightGunsSubsystem>())
+	{
+		if (Sub->bLootSpawned)
+		{
+			return;
+		}
+		Sub->bLootSpawned = true;
 	}
 	const FVector Origin(0.f, 80.f, 0.f);
 	constexpr float LootScale = 1.8f;
@@ -59,7 +86,7 @@ void UNightGunsComponent::SpawnLoot()
 		Draw->SetCastShadow(true);
 		Draw->SetWorldScale3D(FVector(LootScale));              // pick-ups are drawn larger than life, so they read from a few metres
 		Draw->SetLightingChannels(true, true, false);           // the street's lights and the supply's own light
-		Loot.Add({ Piece, bSilencer, Index });
+		ActiveLoot().Add({ Piece, bSilencer, Index });
 	};
 	// The silencers lie on their sides, the boxes flat. Mesh bottoms rest on the ground, so a silencer is lifted by its radius.
 	int32 Column = 0;
@@ -80,35 +107,37 @@ void UNightGunsComponent::TickLoot(float Dt)
 {
 	if ((NoticeLeft -= Dt) < 0.f) { NoticeLeft = 0.f; }
 	const AActor* Who = GetOwner();
-	for (int32 i = Loot.Num() - 1; i >= 0; --i)
+	TArray<FNightGunsLootPiece>& Supply = ActiveLoot();
+	for (int32 i = Supply.Num() - 1; i >= 0; --i)
 	{
-		AActor* Piece = Loot[i].Piece.Get();
-		if (!Piece) { Loot.RemoveAtSwap(i); continue; }
+		AActor* Piece = Supply[i].Piece.Get();
+		if (!Piece) { Supply.RemoveAtSwap(i); continue; }
 		const FVector D = Piece->GetActorLocation() - Who->GetActorLocation();
 		if (FVector(D.X, D.Y, 0.f).Size() > TakeWithin || FMath::Abs(D.Z) > 160.f)
 		{
 			continue;
 		}
-		if (Loot[i].bSilencer)
+		if (Supply[i].bSilencer)
 		{
-			GiveSilencer(Loot[i].Index);
+			GiveSilencer(Supply[i].Index);
 		}
 		else
 		{
-			const FAmmoDef& A = Ammo[Loot[i].Index];
-			AddAmmo(Loot[i].Index, FMath::Max(1, A.Start / 3));
+			const FAmmoDef& A = Ammo[Supply[i].Index];
+			AddAmmo(Supply[i].Index, FMath::Max(1, A.Start / 3));
 		}
 		Piece->Destroy();
-		Loot.RemoveAtSwap(i);
+		Supply.RemoveAtSwap(i);
 	}
 }
 
 bool UNightGunsComponent::LootInfo(int32 Which, FVector& At, bool& bSilencer, int32& Index) const
 {
-	if (!Loot.IsValidIndex(Which) || !Loot[Which].Piece.IsValid()) { return false; }
-	At = Loot[Which].Piece->GetActorLocation();
-	bSilencer = Loot[Which].bSilencer;
-	Index = Loot[Which].Index;
+	const TArray<FNightGunsLootPiece>& Supply = ActiveLoot();
+	if (!Supply.IsValidIndex(Which) || !Supply[Which].Piece.IsValid()) { return false; }
+	At = Supply[Which].Piece->GetActorLocation();
+	bSilencer = Supply[Which].bSilencer;
+	Index = Supply[Which].Index;
 	return true;
 }
 

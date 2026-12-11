@@ -1,6 +1,8 @@
 """The furniture (S107) in one flat of the street, first floor of b2611080, where the lighting comparisons stand
 (tools/unreal/lighting): the living room r1_2, the bedroom r1_4 and the kitchen r1_1 (SPECS 6.22, 6.24). After
-props_join.py; part of tools/unreal.ps1 -Night. Safe to run again, also in the editor kept open (live.py)."""
+props_join.py; part of tools/unreal.ps1 -Night. Safe to run again, also in the editor kept open (live.py).
+A city (MA_STREET has a city.json) has no b2611080: nothing is placed there yet."""
+import os
 from pathlib import Path
 
 import json
@@ -87,7 +89,29 @@ def mesh_of(name):
     return mesh
 
 
+def loot_table_for(room, name):
+    """The id of the loot table (UMALootTableData) a searchable piece rolls from."""
+    if room == "kitchen":
+        return "Kitchen"
+    if room == "bedroom":
+        return "Bedroom"
+    if name in ("desk_closed", "filing_cabinet_closed"):
+        return "Office"
+    if room == "living":
+        return "Living"
+    return "Default"
+
+
+def city_mode():
+    folder = Path(os.environ.get("MA_STREET") or ROOT / "models/street")
+    path = folder / "city.json"
+    return path.exists() and json.loads(path.read_text(encoding="utf-8")).get("layout_type") == "city"
+
+
 def main():
+    if city_mode():  # the rooms' places are the one street's: here the furniture would hang in the air
+        unreal.log("PROPS built: 0 in city mode")
+        return
     # storage is placed full and shut; searching it in game shows its pair (S115, ALootContainer)
     info = json.loads((ROOT / "assets/props/props.json").read_text(encoding="utf-8"))
     looted = {e["id"]: e["pair"] for e in info if e.get("lootable") and e.get("state") in ("closed", "full")}
@@ -114,6 +138,7 @@ def main():
                                                   unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
             if searchable:
                 actor.set_editor_property("looted_mesh", meshes[looted[name]])
+                actor.set_editor_property("loot_table_id", unreal.Name(loot_table_for(room, name)))
             actor.static_mesh_component.set_static_mesh(meshes[name])
             actor.set_editor_property("tags", [unreal.Name(TAG)])
             actor.set_actor_label(f"{room}_{name}")

@@ -1,6 +1,14 @@
 # The grey street in Unreal. No window opens.
-#   tools\unreal.ps1 -Build    prepare the building models, then rebuild unreal\Content from models\street
+#   tools\unreal.ps1 -Build    prepare the building models, then regenerate unreal\Content's generated folders (Street, Maps,
+#                              Survivors, Props) from models\street. unreal\Content\Authored (hand-made, Git LFS),
+#                              Characters, Dice, Developers and Collections are kept
+#              -CleanAll    with -Build: delete everything in unreal\Content except Authored first (Characters and Dice
+#                              too: -Hero and -Dice make them again)
 #   tools\unreal.ps1 -Render   pictures into library\gated\S039\
+#              -City        with -Build, -Night, -Render, -Check or -Package: the city in models\city (Barkhead, S132;
+#                              tools\buildings.ps1 -City makes it) instead of the one street in models\street. Both are
+#                              built as /Game/Maps/Street, so keep passing -City while the city is the one built.
+#                              Its pictures go into library\gated\new_city\
 #   tools\unreal.ps1 -Survivors  rig the survivors and bring them into unreal\Content (also part of -Build)
 #   tools\unreal.ps1 -Play     the game in a window, from the editor's files (Nez presses it; agents never run it)
 #   tools\unreal.ps1 -Compile  the game's code, for the editor (needed before -Build, -Check, -Render)
@@ -15,7 +23,7 @@
 #              -HeroScript <file>  runs another script of tools\unreal\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
 #   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
 #   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
-param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both')
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both', [switch]$CleanAll, [switch]$City)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
@@ -33,7 +41,7 @@ function Invoke-Unreal([string[]]$more, [string]$proof) {
     $null = $p.Handle
     $p.WaitForExit() # not -Wait: that also waits for helpers Unreal leaves running (its cache server)
     $lines = Get-Content $log
-    $lines | Where-Object { $_ -match 'PROPS |STREET |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+    $lines | Where-Object { $_ -match 'PROPS |STREET |TREES |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
     if (-not ($lines -match $proof)) { throw "Unreal run failed (exit $($p.ExitCode)); log: $log" }
 }
 
@@ -42,7 +50,9 @@ if ($Play) {
     if (-not (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) { throw 'No street yet: tools\unreal.ps1 -Build' }
     Start-Process -FilePath (Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList "`"$project`"", '-game', '-windowed', '-ResX=1600', '-ResY=900'
 }
-$streetJson = Join-Path $root 'models\street\street.json'
+$streetDir = Join-Path $root $(if ($City) { 'models\city' } else { 'models\street' })
+$streetJson = Join-Path $streetDir $(if ($City) { 'city.json' } else { 'street.json' })
+$env:MA_STREET = $streetDir   # build_street.py, place.py, rooms.py and render.py read it
 
 function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile, [switch]$Watched) {
     # The editor's check runs in a window to be watched (CLAUDE.md); the packaged game's, just built, without one.
@@ -78,10 +88,21 @@ if ($Compile) {
     if ($LASTEXITCODE) { throw "Compile failed ($LASTEXITCODE)" }
 }
 if ($Build) {
+    # checked before anything is deleted
+    $remake = "tools\buildings.ps1 $(if ($City) { '-City' } else { '-Street' })"
+    if (-not (Test-Path $streetJson)) { throw "No $streetJson yet: $remake" }
+    & python -c "import json, sys; sys.exit(any('placed' not in b for b in json.load(open(sys.argv[1], encoding='utf-8'))['buildings']))" $streetJson
+    if ($LASTEXITCODE) { throw "$streetJson is out of date: $remake, then -Build again" }
     $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
-    & $blender -b --factory-startup --python (Join-Path $PSScriptRoot 'unreal\prep.py') -- (Join-Path $root 'models\street') (Join-Path $root 'unreal\Source_models') | Select-String '^PREP done|Error'
+    & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\prep.py') -- $streetDir (Join-Path $root 'unreal\Source_models') | Select-String '^PREP done|^ROUTES|Error'
+    if ($LASTEXITCODE) { throw 'Preparing the building models failed' }
     $content = Join-Path $root 'unreal\Content'
-    if (Test-Path $content) { Remove-Item -Recurse -Force $content }
+    if (Test-Path $content) {
+        # Authored is made by hand and no script remakes it: never deleted
+        Get-ChildItem -LiteralPath $content -Force | Where-Object {
+            if ($CleanAll) { $_.Name -ne 'Authored' } else { $_.PSIsContainer -and $_.Name -in 'Street', 'Maps', 'Survivors', 'Props' }
+        } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+    }
     $script = (Join-Path $PSScriptRoot 'unreal\build_street.py') -replace '\\', '/'
     Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'STREET built'
 }
@@ -113,7 +134,6 @@ if ($Build -or $Night) {
     # The night's plugins (unreal\Plugins): the guns' models and materials, the gun sounds, and the lighting rig
     # placed in the Street map (that needs the full editor, drawn off screen, and a start-up script).
     $env:NIGHTGUNS_ROOT = $root
-    $env:MA_STREET = Join-Path $root 'models\street'
     $plugins = Join-Path $root 'unreal\Plugins'
     if (Test-Path (Join-Path $plugins 'NightGuns')) {
         Remove-Item -Recurse -Force (Join-Path $plugins 'NightGuns\Content') -ErrorAction SilentlyContinue
@@ -158,6 +178,7 @@ if ($Build -or $Night) {
         Copy-Item (Join-Path $PSScriptRoot 'night\S089\init_unreal.py') $py -Force
         $env:MA_JOB = Join-Path $PSScriptRoot 'night\S089\place.py'
         try { Invoke-Unreal @('-RenderOffScreen') 'MAPLACE done' } finally { Remove-Item Env:MA_JOB; Remove-Item -Recurse -Force $py }
+        if ($City -and -not ((Get-Content $log) -match 'TREES placed')) { throw "The city has no forest; log: $log" }
     }
     if (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap')) {
         # The furniture in one flat: living room, bedroom, kitchen (S107, S111)
@@ -172,7 +193,7 @@ if ($Check) {
 }
 if ($Render) {
     $script = (Join-Path $PSScriptRoot 'unreal\render.py') -replace '\\', '/'
-    Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen') 'SHOT 5_overview'
+    Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen') $(if ($City) { 'SHOT 6_overview' } else { 'SHOT 5_overview' })
 }
 if ($Package) {
     $home_ = Join-Path $env:LOCALAPPDATA 'Programs\MakeAlive'

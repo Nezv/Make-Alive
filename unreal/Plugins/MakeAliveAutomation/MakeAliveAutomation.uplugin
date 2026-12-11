@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Make Alive Automation",
+	"Description": "Automated check, screenshot, dice-sheet, group-shot, and walk-benchmark harnesses (S124).",
+	"Category": "Make Alive",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"Modules": [
+		{ "Name": "MakeAliveAutomation", "Type": "Runtime", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "EnhancedInput", "Enabled": true },
+		{ "Name": "GameplayAbilities", "Enabled": true },
+		{ "Name": "MALighting", "Enabled": true },
+		{ "Name": "NightGuns", "Enabled": true }
+	]
+}

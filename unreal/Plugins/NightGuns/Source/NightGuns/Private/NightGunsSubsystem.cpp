@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
@@ -27,23 +28,61 @@
 
 using namespace NightGuns;
 
+namespace
+{
+	APlayerController* FindLocalPlayerController(const UWorld* World)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (APlayerController* PC = It->Get(); PC && PC->IsLocalController())
+			{
+				return PC;
+			}
+		}
+		return nullptr;
+	}
+}
+
 void UNightGunsSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
 	APawn* Pawn = Player ? Player->GetPawn() : nullptr;
 	if (!Pawn || !Pawn->FindComponentByClass<UCameraComponent>())
 	{
+		if (Guns)
+		{
+			Guns->SetLocallyActive(false);
+			Guns = nullptr;
+		}
+		return;
+	}
+	if (const ACharacter* Char = Cast<ACharacter>(Pawn); Char && (!Char->GetMesh() || !Char->GetMesh()->GetSkeletalMeshAsset()))
+	{
+		if (Guns && Guns->GetOwner() != Pawn)
+		{
+			Guns->SetLocallyActive(false);
+			Guns = nullptr;
+		}
 		return;
 	}
 	if (!Guns || Guns->GetOwner() != Pawn)
 	{
+		if (Guns && Guns->GetOwner() != Pawn)
+		{
+			Guns->SetLocallyActive(false);
+		}
 		Guns = Pawn->FindComponentByClass<UNightGunsComponent>();
 		if (!Guns)
 		{
 			Guns = NewObject<UNightGunsComponent>(Pawn, TEXT("NightGuns"));
 			Guns->RegisterComponent();
 		}
+		Guns->SetLocallyActive(true);
 	}
 	if (!bPlanned)
 	{
@@ -87,7 +126,7 @@ void UNightGunsSubsystem::Check(bool bOk, const FString& What)
 void UNightGunsSubsystem::Key(const FKey& Which, bool bDown)
 {
 	UGameViewportClient* Client = GetWorld()->GetGameViewport();
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
 	const FInputKeyEventArgs Args(Client ? Client->Viewport : nullptr, FInputDeviceId::CreateFromInternalId(0), Which,
 		bDown ? IE_Pressed : IE_Released, FPlatformTime::Cycles64());
 	if (Client) { Client->InputKey(Args); }
@@ -108,8 +147,9 @@ void UNightGunsSubsystem::Mouse(float X, float Y)
 
 void UNightGunsSubsystem::Stand(const FVector& At, float Yaw, float Pitch)
 {
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
-	ACharacter* Walker = Cast<ACharacter>(Player->GetPawn());
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
+	ACharacter* Walker = Player ? Cast<ACharacter>(Player->GetPawn()) : nullptr;
+	if (!Walker) { return; }
 	Walker->SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 	Walker->GetCharacterMovement()->StopMovementImmediately();
 	Player->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
@@ -154,7 +194,7 @@ void UNightGunsSubsystem::PlanCheck()
 			});
 			Then([this, Seen](float T)
 			{
-				const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+				const APlayerController* Player = FindLocalPlayerController(GetWorld());
 				Seen->Action = FMath::Max(Seen->Action, Guns->ActionMesh->GetRelativeLocation().Size());
 				Seen->Light = FMath::Max(Seen->Light, Guns->FlashLight->Intensity);
 				Seen->Climb = FMath::Max(Seen->Climb, (float)FRotator::NormalizeAxis(Player->GetControlRotation().Pitch));
@@ -279,7 +319,7 @@ void UNightGunsSubsystem::PlanCamera()
 			Wait(1.4f);
 			Do([this, At, Yaw]()
 			{
-				APawn* Pawn = GetWorld()->GetFirstPlayerController()->GetPawn();
+				APawn* Pawn = FindLocalPlayerController(GetWorld())->GetPawn();
 				const UCameraComponent* Camera = Pawn->FindComponentByClass<UCameraComponent>();
 				const USceneComponent* Arm = Camera->GetAttachParent();
 				const FVector Eyes = Arm->GetComponentLocation(), Where = Camera->GetComponentLocation();
@@ -417,7 +457,7 @@ void UNightGunsSubsystem::PlanKeys()
 	Do([this, Spot, Start, Yaw]()
 	{
 		Stand(Spot, 180.f, 0.f);
-		APlayerController* Player = GetWorld()->GetFirstPlayerController();
+		APlayerController* Player = FindLocalPlayerController(GetWorld());
 		*Start = Player->GetPawn()->GetActorLocation();
 		*Yaw = Player->GetControlRotation().Yaw;
 		Key(EKeys::W, true);
@@ -427,7 +467,7 @@ void UNightGunsSubsystem::PlanKeys()
 	Do([this, Start, Yaw, Free]()
 	{
 		Key(EKeys::W, false);
-		APlayerController* Player = GetWorld()->GetFirstPlayerController();
+		APlayerController* Player = FindLocalPlayerController(GetWorld());
 		const float Walked = FVector::Dist2D(*Start, Player->GetPawn()->GetActorLocation());
 		const float Turned = FMath::Abs(FRotator::NormalizeAxis(Player->GetControlRotation().Yaw - *Yaw));
 		Check(Walked > 100.f, FString::Printf(TEXT("key W: walked %.0f cm in 0.6 s"), Walked));
@@ -441,14 +481,14 @@ void UNightGunsSubsystem::PlanKeys()
 	Do([this, Yaw]()
 	{
 		Key(EKeys::RightMouseButton, true);
-		*Yaw = GetWorld()->GetFirstPlayerController()->GetControlRotation().Yaw;
+		*Yaw = FindLocalPlayerController(GetWorld())->GetControlRotation().Yaw;
 	});
 	Wait(1.2f);
-	Do([this, Yaw]() { *Yaw = GetWorld()->GetFirstPlayerController()->GetControlRotation().Yaw; Mouse(60.f, 0.f); });
+	Do([this, Yaw]() { *Yaw = FindLocalPlayerController(GetWorld())->GetControlRotation().Yaw; Mouse(60.f, 0.f); });
 	Wait(0.3f);
 	Do([this, Yaw, Free]()
 	{
-		const float Scoped = FMath::Abs(FRotator::NormalizeAxis(GetWorld()->GetFirstPlayerController()->GetControlRotation().Yaw - *Yaw));
+		const float Scoped = FMath::Abs(FRotator::NormalizeAxis(FindLocalPlayerController(GetWorld())->GetControlRotation().Yaw - *Yaw));
 		Key(EKeys::RightMouseButton, false);
 		Check(Scoped > 0.1f && Scoped < *Free * 0.3f, FString::Printf(TEXT("mouse through the scope: %.2f degrees for 60 counts (%.1f without)"), Scoped, *Free));
 	});
@@ -493,7 +533,7 @@ void UNightGunsSubsystem::PlanPictures(const FString& Folder)
 		});
 		Wait(0.2f);
 	};
-	auto Console = [this](const TCHAR* Command) { Do([this, Command]() { GetWorld()->GetFirstPlayerController()->ConsoleCommand(Command); }); };
+	auto Console = [this](const TCHAR* Command) { Do([this, Command]() { if (APlayerController* PC = FindLocalPlayerController(GetWorld())) { PC->ConsoleCommand(Command); } }); };
 	const FVector Street(100.f, -600.f, 100.f), ByWall(-330.f, -1500.f, 100.f);
 	Settle();
 	Do([this]() { Guns->Seed(7); });
@@ -606,7 +646,7 @@ void UNightGunsSubsystem::PlanBody(const FString& Folder)
 	};
 	const FVector Street(100.f, -600.f, 100.f);
 	Settle();
-	Do([this]() { Guns->Seed(7); GetWorld()->GetFirstPlayerController()->ConsoleCommand(TEXT("MA.Time noon 0")); });
+	Do([this]() { Guns->Seed(7); if (APlayerController* PC = FindLocalPlayerController(GetWorld())) { PC->ConsoleCommand(TEXT("MA.Time noon 0")); } });
 	Wait(4.f);
 	for (const int32 Id : { 0, 3, 6, 7 })
 	{

@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUICK = {"check_interior.py": ["--seeds", "20"], "check_street.py": ["--seeds", "20"]}
+QUICK = {"check_interior.py": ["--seeds", "20"], "check_street.py": ["--seeds", "20"], "check_city.py": ["--seeds", "5"]}
 # check_openings stays at its 300: its spread of families only holds over that many
 
 

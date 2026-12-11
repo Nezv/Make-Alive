@@ -1,10 +1,16 @@
 #include "Loot.h"
 
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/MADataRegistry.h"
+#include "Data/MALootTableData.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "Net/UnrealNetwork.h"
 
 namespace
 {
@@ -46,25 +52,87 @@ ALootContainer::ALootContainer()
 {
 	// its mesh changes in play
 	GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	// it never moves; only whether it was searched goes over the network
+	bReplicates = true;
+	SetReplicateMovement(false);
+}
+
+void ALootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ALootContainer, bLooted);
+}
+
+void ALootContainer::OnRep_Looted()
+{
+	if (bLooted && LootedMesh)
+	{
+		GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
+	}
+}
+
+bool ALootContainer::TrySearch(AActor* Interactor)
+{
+	if (!HasAuthority() || bLooted || !LootedMesh)
+	{
+		return false;
+	}
+	bLooted = true;
+	OnRep_Looted(); // the server is not told of its own change
+	UE_LOG(LogTemp, Display, TEXT("LOOT %s -> %s"), *GetName(), *LootedMesh->GetName());
+	OnLootSearched.Broadcast(this, Interactor);
+	return true;
+}
+
+const UMALootTableData* ALootContainer::ResolveLootTable() const
+{
+	if (!LootTable.IsNull())
+	{
+		if (const UMALootTableData* Direct = LootTable.LoadSynchronous())
+		{
+			return Direct;
+		}
+	}
+	if (!LootTableId.IsNone())
+	{
+		if (const UMALootTableData* ById = MAData::FindLootTable(LootTableId))
+		{
+			return ById;
+		}
+	}
+	return MAData::FindLootTable(FName(TEXT("Default")));
 }
 
 void ALootContainer::Search()
 {
-	if (!bLooted && LootedMesh)
-	{
-		bLooted = true;
-		GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
-		UE_LOG(LogTemp, Display, TEXT("LOOT %s -> %s"), *GetName(), *LootedMesh->GetName());
-	}
+	TrySearch(nullptr);
 }
 
 ALootContainer* ALootContainer::Reached(const UWorld* World, const FVector& From, const FVector& Forward,
 	const AActor* Self)
 {
+	if (!World)
+	{
+		return nullptr;
+	}
+	// Only what is around: a sphere wide enough for any container within reach, one floor up or down.
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllStaticObjects);
+	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+	World->OverlapMultiByObjectType(Overlaps, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(Reach + 180.f),
+		FCollisionQueryParams(SCENE_QUERY_STAT(Loot), false, Self));
+	TSet<ALootContainer*> Around; // once each, however many of its shapes were touched
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		if (ALootContainer* Container = Cast<ALootContainer>(Overlap.GetActor()))
+		{
+			Around.Add(Container);
+		}
+	}
 	ALootContainer* Best = nullptr;
 	float BestAway = Reach;
 	const FVector2D Ahead = FVector2D(Forward).GetSafeNormal();
-	for (TActorIterator<ALootContainer> It(World); It; ++It)
+	for (ALootContainer* It : Around)
 	{
 		if (It->IsLooted())
 		{
@@ -98,7 +166,7 @@ ALootContainer* ALootContainer::Reached(const UWorld* World, const FVector& From
 		{
 			continue;
 		}
-		Best = *It;
+		Best = It;
 		BestAway = Away;
 	}
 	return Best;

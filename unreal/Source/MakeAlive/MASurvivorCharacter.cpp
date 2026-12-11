@@ -1,0 +1,905 @@
+#include "MASurvivorCharacter.h"
+
+#include "AbilitySystemComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Camera/CameraComponent.h"
+#include "ClimbRoute.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GroomComponent.h"
+#include "Data/MALootTableData.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Loot.h"
+#include "MAGameState.h"
+#include "MAInventoryComponent.h"
+#include "MASurvivorAttributes.h"
+#include "MASurvivorPlayerController.h"
+#include "Net/UnrealNetwork.h"
+#include "NightGunsComponent.h"
+#include "Options.h"
+#include "ScopeLookModifier.h"
+#include "Survivor.h"
+#include "UObject/UnrealType.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogMASurvivor, Log, All);
+
+namespace
+{
+	constexpr float Radius = 40.f, HalfHeight = 90.f, CrouchedHalf = 55.f;
+	constexpr float StandEye = 165.f - HalfHeight, CrouchEye = 100.f - CrouchedHalf; // above the capsule's centre
+	constexpr float StandardEye = 165.f, EyeUnderCrown = 11.f;
+	constexpr float WalkSpeed = 500.f, SprintSpeed = 800.f, CrouchSpeed = 250.f;
+	constexpr float DegreesPerPixel = 0.126f;
+	constexpr float ClimbSpeed = 220.f;
+	constexpr float EyesAhead = 18.f; // clear of the chest and neck
+	constexpr float LeanOut = 22.f;   // further forward when looking straight down
+	struct FView { float Back, Right, Up, Fov; };
+	constexpr FView Walking = { 245.f, 45.f, -8.f, 80.f }, Aiming = { 122.f, 41.f, 8.f, 70.f };
+	constexpr float EyesFov = 105.f;
+	constexpr float MaxLootDistance2DCm = 250.f;
+
+	void ApplyUnarmedAnimBlueprint(USkeletalMeshComponent* Mesh)
+	{
+		if (!Mesh)
+		{
+			return;
+		}
+		if (UClass* Moves = LoadClass<UAnimInstance>(nullptr,
+			TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C")))
+		{
+			Mesh->SetAnimInstanceClass(Moves);
+		}
+		// ABP_Unarmed holds each foot on the mannequin's helper bone (ik_foot_l, ik_foot_r). A MetaHuman body has
+		// none, so her feet would stay planted while she runs: the holding is turned off when absent.
+		UAnimInstance* Anim = Mesh->GetAnimInstance();
+		if (!Anim || Mesh->GetBoneIndex(TEXT("ik_foot_l")) != INDEX_NONE)
+		{
+			return;
+		}
+		for (TFieldIterator<FStructProperty> Node(Anim->GetClass()); Node; ++Node)
+		{
+			if (Node->Struct->GetName() == TEXT("AnimNode_ControlRig"))
+			{
+				if (const FFloatProperty* Alpha = CastField<FFloatProperty>(Node->Struct->FindPropertyByName(TEXT("Alpha"))))
+				{
+					Alpha->SetPropertyValue_InContainer(Node->ContainerPtrToValuePtr<void>(Anim), 0.f);
+				}
+			}
+		}
+	}
+
+	void FollowTarget(AActor* Person, USkinnedMeshComponent* Body, USkinnedMeshComponent* HeadTarget)
+	{
+		if (!Person)
+		{
+			return;
+		}
+		TInlineComponentArray<USkeletalMeshComponent*> Meshes(Person);
+		for (USkeletalMeshComponent* PartMesh : Meshes)
+		{
+			if (PartMesh->GetSkeletalMeshAsset())
+			{
+				PartMesh->SetLeaderPoseComponent(PartMesh->GetName() == TEXT("Face") ? HeadTarget : Body, true);
+			}
+		}
+	}
+}
+
+ASurvivorCharacter::ASurvivorCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	SetReplicateMovement(true);
+
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	bUseControllerRotationYaw = false;
+
+	GetCapsuleComponent()->InitCapsuleSize(Radius, HalfHeight);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); // other survivors don't pull the camera arm in
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -HalfHeight), FRotator(0.f, -90.f, 0.f));
+
+	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
+	Arm->SetupAttachment(GetCapsuleComponent());
+	Arm->SetRelativeLocation(FVector(EyesAhead, 0.f, StandEye));
+	Arm->TargetArmLength = 0.f;
+	Arm->bUsePawnControlRotation = true;
+	Arm->bDoCollisionTest = false;
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
+	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
+	Camera->SetFieldOfView(EyesFov);
+
+	Head = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Head"));
+	Head->SetupAttachment(GetMesh());
+	Head->SetOwnerNoSee(true);
+	Head->bCastHiddenShadow = true;
+
+	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
+	AbilitySystem->SetIsReplicated(true);
+	AbilitySystem->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+
+	Attributes = CreateDefaultSubobject<UMASurvivorAttributeSet>(TEXT("Attributes"));
+	Inventory = CreateDefaultSubobject<UMAInventoryComponent>(TEXT("Inventory"));
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->bRunPhysicsWithNoController = true;
+	Movement->bOrientRotationToMovement = true;
+	Movement->RotationRate = FRotator(0.f, 360.f, 0.f);
+	Movement->MaxWalkSpeed = WalkSpeed;
+	Movement->MaxWalkSpeedCrouched = CrouchSpeed;
+	Movement->JumpZVelocity = 700.f;
+	Movement->GravityScale = 2200.f / 980.f;
+	Movement->MaxStepHeight = 45.f;
+	Movement->MaxAcceleration = 4000.f;
+	Movement->BrakingDecelerationWalking = 3000.f;
+	Movement->AirControl = 0.35f;
+	Movement->SetCrouchedHalfHeight(CrouchedHalf);
+	Movement->NavAgentProps.bCanCrouch = true;
+}
+
+void ASurvivorCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ASurvivorCharacter, Profile);
+	DOREPLIFETIME(ASurvivorCharacter, bHasProfile);
+}
+
+void ASurvivorCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+	}
+
+	if (bHasProfile)
+	{
+		ApplyAppearance();
+	}
+	else
+	{
+		bPendingAppearance = true;
+	}
+}
+
+void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Look)
+	{
+		Look->Destroy();
+		Look = nullptr;
+	}
+	Super::EndPlay(Reason);
+}
+
+void ASurvivorCharacter::SetSurvivorProfile(const FRolledSurvivor& InProfile)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	Profile = InProfile;
+	bHasProfile = true;
+	if (Attributes)
+	{
+		Attributes->InitFromProfile(Profile);
+	}
+	if (HasActorBegunPlay())
+	{
+		ApplyAppearance();
+	}
+}
+
+void ASurvivorCharacter::OnRep_Profile()
+{
+	if (bHasProfile && HasActorBegunPlay())
+	{
+		ApplyAppearance();
+	}
+}
+
+void ASurvivorCharacter::ApplyStandardFallback()
+{
+	bFallbackApplied = true;
+	bPendingAppearance = false;
+	if (Look)
+	{
+		Look->Destroy();
+		Look = nullptr;
+	}
+	DressSurvivor(this, Head, Profile.bMale);
+	GetMesh()->SetHiddenInGame(false);
+	GetMesh()->SetRelativeScale3D(FVector::OneVector);
+	Head->SetHiddenInGame(false);
+	ApplyUnarmedAnimBlueprint(GetMesh());
+	HideOwnHead(IsLocallyControlled() && InOwnHead());
+}
+
+void ASurvivorCharacter::ApplyAppearance()
+{
+	UWorld* World = GetWorld();
+	AMAGameState* GS = World ? World->GetGameState<AMAGameState>() : nullptr;
+	if (!GS)
+	{
+		// On a client the survivor may replicate a frame before GameState arrives; Tick retries cleanly.
+		bPendingAppearance = true;
+		return;
+	}
+	bPendingAppearance = false;
+
+	UDiceWardrobe* Wardrobe = GS->GetOrLoadWardrobe();
+	if (!Wardrobe || !Wardrobe->BodyMesh())
+	{
+		ApplyStandardFallback();
+		return;
+	}
+
+	if (Look)
+	{
+		Look->Destroy();
+		Look = nullptr;
+	}
+
+	USkeletalMeshComponent* BodyComp = GetMesh();
+	BodyComp->SetSkeletalMesh(Wardrobe->BodyMesh());
+	BodyComp->SetHiddenInGame(true);
+	BodyComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Head->SetSkeletalMesh(nullptr);
+	Head->SetHiddenInGame(true);
+	ApplyUnarmedAnimBlueprint(BodyComp);
+	BodyComp->SetRelativeScale3D(FVector(Profile.Height / UDiceWardrobe::BuiltHeightOf(Profile)));
+
+	Look = Wardrobe->Spawn(*World, BodyComp->GetComponentTransform(), Profile.bMale);
+	if (Look)
+	{
+		Wardrobe->Dress(Look, Profile, false);
+		Look->SetActorEnableCollision(false);
+		Look->SetOwner(this);
+		Look->AttachToComponent(BodyComp, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		Look->SetActorRelativeScale3D(FVector::OneVector);
+		FollowTarget(Look, bHeld && FromBehind.IsValid() ? static_cast<USkinnedMeshComponent*>(FromBehind.Get()) : BodyComp, BodyComp);
+	}
+	else
+	{
+		ApplyStandardFallback();
+		return;
+	}
+
+	HideOwnHead(IsLocallyControlled() && InOwnHead());
+	DressHands();
+	SettleView();
+}
+
+void ASurvivorCharacter::HideOwnHead(bool bHide)
+{
+	bLastHiddenHead = bHide;
+	if (Look)
+	{
+		TInlineComponentArray<UPrimitiveComponent*> Parts(Look);
+		for (UPrimitiveComponent* Piece : Parts)
+		{
+			if (Piece->GetName() == TEXT("Face") || Piece->IsA<UGroomComponent>())
+			{
+				Piece->bCastHiddenShadow = true;
+				Piece->SetOwnerNoSee(bHide);
+			}
+		}
+	}
+	if (Head)
+	{
+		Head->bCastHiddenShadow = true;
+		Head->SetOwnerNoSee(bHide);
+	}
+}
+
+void ASurvivorCharacter::DressHands()
+{
+	if (!Look || !Arms.IsValid())
+	{
+		return;
+	}
+	USkeletalMeshComponent* Body = UDiceWardrobe::Part(Look, TEXT("Body"));
+	if (!Body)
+	{
+		return;
+	}
+	const AMAGameState* GS = GetWorld() ? GetWorld()->GetGameState<AMAGameState>() : nullptr;
+	UDiceWardrobe* Wardrobe = GS ? const_cast<AMAGameState*>(GS)->GetOrLoadWardrobe() : nullptr;
+	if (!Wardrobe)
+	{
+		return;
+	}
+
+	UPoseableMeshComponent* ArmsComp = Arms.Get();
+	for (int32 I = 0; I < Body->GetNumMaterials(); ++I)
+	{
+		ArmsComp->SetMaterial(I, Body->GetMaterial(I));
+		ArmsComp->SetOverlayMaterial(Body->GetOverlayMaterial(true, I), true, I);
+	}
+	if (!Sleeve)
+	{
+		Sleeve = NewObject<USkeletalMeshComponent>(this, TEXT("ArmsSleeve"));
+		Sleeve->SetupAttachment(ArmsComp);
+		Sleeve->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Sleeve->SetCastShadow(false);
+		Sleeve->SetLightingChannels(true, false, true);
+		Sleeve->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+		Sleeve->bUseAttachParentBound = true;
+		Sleeve->RegisterComponent();
+	}
+	Sleeve->EmptyOverrideMaterials();
+	Sleeve->SetSkeletalMesh(Wardrobe->TopMesh(Profile));
+	Sleeve->SetLeaderPoseComponent(ArmsComp, true);
+	for (int32 I = 0; I < Sleeve->GetNumMaterials(); ++I)
+	{
+		if (UMaterialInstanceDynamic* Cloth = Sleeve->CreateAndSetMaterialInstanceDynamic(I))
+		{
+			Cloth->SetVectorParameterValue(TEXT("Colour"), UDiceWardrobe::TopColour(Profile));
+		}
+	}
+}
+
+void ASurvivorCharacter::SyncNightGunsAppearance()
+{
+	if (!Look)
+	{
+		return;
+	}
+	if (!Arms.IsValid() || !FromBehind.IsValid())
+	{
+		TInlineComponentArray<UPoseableMeshComponent*> Posed(this);
+		for (UPoseableMeshComponent* One : Posed)
+		{
+			if (One->GetFName() == TEXT("BodyThird"))
+			{
+				FromBehind = One;
+				One->SetHiddenInGame(true);
+			}
+			else if (One->GetFName() == TEXT("ArmsFirst"))
+			{
+				Arms = One;
+			}
+		}
+		DressHands();
+	}
+	const bool bThirdGun = FromBehind.IsValid() && FromBehind->GetVisibleFlag();
+	if (bThirdGun != bHeld)
+	{
+		bHeld = bThirdGun;
+		FollowTarget(Look, bHeld ? static_cast<USkinnedMeshComponent*>(FromBehind.Get()) : GetMesh(), GetMesh());
+	}
+	if (Sleeve && Arms.IsValid())
+	{
+		Sleeve->SetVisibility(Arms->GetVisibleFlag());
+	}
+}
+
+void ASurvivorCharacter::HandlePossessionLost()
+{
+	bUseControllerRotationYaw = false;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = true;
+		Movement->MaxWalkSpeed = WalkSpeed;
+		Movement->StopMovementImmediately();
+	}
+	Tags.Remove(TEXT("WheelTaken"));
+	Pushing = FVector::ZeroVector;
+	PushForward = 0.f;
+	bHeld = false;
+	if (Look)
+	{
+		FollowTarget(Look, GetMesh(), GetMesh());
+	}
+	if (Sleeve)
+	{
+		Sleeve->SetVisibility(false);
+	}
+	HideOwnHead(false);
+	if (UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>())
+	{
+		Guns->SetLocallyActive(false);
+	}
+}
+
+void ASurvivorCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+	}
+
+	const bool bPlayerControlled = Cast<APlayerController>(NewController) != nullptr;
+	bUseControllerRotationYaw = bPlayerControlled;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = !bPlayerControlled;
+	}
+
+	if (bPlayerControlled)
+	{
+		Tags.AddUnique(TEXT("SeenFromBehind"));
+		if (NewController->IsLocalController())
+		{
+			HideOwnHead(InOwnHead());
+			DressHands();
+			SettleView();
+		}
+	}
+	else
+	{
+		HideOwnHead(false);
+	}
+}
+
+void ASurvivorCharacter::UnPossessed()
+{
+	if (Route && !IsActorBeingDestroyed())
+	{
+		const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		LetGo(GetActorLocation() - FVector(0.f, 0.f, Half));
+	}
+	HandlePossessionLost();
+	Super::UnPossessed();
+}
+
+void ASurvivorCharacter::OnRep_Controller()
+{
+	Super::OnRep_Controller();
+
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+	}
+
+	const bool bPlayerControlled = Cast<APlayerController>(GetController()) != nullptr;
+	bUseControllerRotationYaw = bPlayerControlled;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = !bPlayerControlled;
+	}
+
+	if (!IsLocallyControlled())
+	{
+		HandlePossessionLost();
+	}
+	else if (bPlayerControlled)
+	{
+		Tags.AddUnique(TEXT("SeenFromBehind"));
+	}
+}
+
+void ASurvivorCharacter::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+
+	if (AbilitySystem)
+	{
+		AbilitySystem->InitAbilityActorInfo(this, this);
+	}
+
+	APlayerController* Player = Cast<APlayerController>(GetController());
+	const bool bPlayerControlled = Player != nullptr;
+	bUseControllerRotationYaw = bPlayerControlled;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = !bPlayerControlled;
+	}
+	if (!Player)
+	{
+		return;
+	}
+
+	Tags.AddUnique(TEXT("SeenFromBehind"));
+
+	if (Mapping)
+	{
+		if (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Player->GetLocalPlayer()))
+		{
+			Subsystem->ClearAllMappings();
+			Subsystem->AddMappingContext(Mapping, 0);
+		}
+	}
+	Player->SetInputMode(FInputModeGameOnly());
+	Player->bShowMouseCursor = false;
+
+	bHeld = false;
+	if (Look)
+	{
+		FollowTarget(Look, GetMesh(), GetMesh());
+	}
+	HideOwnHead(InOwnHead());
+	DressHands();
+	SettleView();
+}
+
+void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	if (!Mapping)
+	{
+		Mapping = NewObject<UInputMappingContext>(this);
+		auto Action = [this](EInputActionValueType Type)
+		{
+			UInputAction* Made = NewObject<UInputAction>(this);
+			Made->ValueType = Type;
+			return Made;
+		};
+		MoveAction = Action(EInputActionValueType::Axis2D);
+		LookAction = Action(EInputActionValueType::Axis2D);
+		JumpAction = Action(EInputActionValueType::Boolean);
+		SprintAction = Action(EInputActionValueType::Boolean);
+		CrouchAction = Action(EInputActionValueType::Boolean);
+		MenuAction = Action(EInputActionValueType::Boolean);
+		SearchAction = Action(EInputActionValueType::Boolean);
+
+		auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
+		{
+			FEnhancedActionKeyMapping& Made = Mapping->MapKey(MoveAction, Key);
+			if (bForward)
+			{
+				Made.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(this));
+			}
+			if (bBack)
+			{
+				Made.Modifiers.Add(NewObject<UInputModifierNegate>(this));
+			}
+		};
+		Direction(EKeys::W, true, false);
+		Direction(EKeys::S, true, true);
+		Direction(EKeys::D, false, false);
+		Direction(EKeys::A, false, true);
+		Mapping->MapKey(LookAction, EKeys::Mouse2D).Modifiers.Add(NewObject<UScopeLookModifier>(this));
+		Mapping->MapKey(JumpAction, EKeys::SpaceBar);
+		Mapping->MapKey(SprintAction, EKeys::LeftShift);
+		Mapping->MapKey(CrouchAction, EKeys::LeftControl);
+		Mapping->MapKey(CrouchAction, EKeys::C);
+		Mapping->MapKey(MenuAction, EKeys::Escape);
+		Mapping->MapKey(SearchAction, EKeys::E);
+	}
+
+	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
+	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ASurvivorCharacter::Move);
+	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &ASurvivorCharacter::LookInput);
+	Input->BindAction(JumpAction, ETriggerEvent::Started, static_cast<ACharacter*>(this), &ACharacter::Jump);
+	Input->BindAction(JumpAction, ETriggerEvent::Completed, static_cast<ACharacter*>(this), &ACharacter::StopJumping);
+	Input->BindAction(SprintAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartSprint);
+	Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopSprint);
+	Input->BindAction(CrouchAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartCrouch);
+	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopCrouch);
+	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &ASurvivorCharacter::OpenOptions);
+	Input->BindAction(SearchAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Search);
+}
+
+void ASurvivorCharacter::ToggleView()
+{
+	bBehind = !bBehind;
+}
+
+void ASurvivorCharacter::PlaceCamera(float DeltaSeconds)
+{
+	const float Shift = (bHasProfile && Look) ? Profile.Height - EyeUnderCrown - StandardEye : 0.f;
+	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	const float Close = Guns ? Guns->AimAlpha() : 0.f;
+	const FView View = {
+		FMath::Lerp(Walking.Back, Aiming.Back, Close),
+		FMath::Lerp(Walking.Right, Aiming.Right, Close),
+		FMath::Lerp(Walking.Up, Aiming.Up, Close),
+		FMath::Lerp(Walking.Fov, Aiming.Fov, Close)
+	};
+	Behind = FMath::FInterpTo(Behind, bBehind ? 1.f : 0.f, DeltaSeconds, 10.f);
+	const float Eye = (IsCrouched() ? CrouchEye : StandEye) + EyeOffset + Shift;
+	const float Down = FMath::Max(0.f, -FRotator::NormalizeAxis(GetControlRotation().Pitch)) / 90.f;
+	Arm->SetRelativeLocation(FVector((EyesAhead + LeanOut * Down) * (1.f - Behind), 0.f, Eye));
+	Arm->TargetArmLength = View.Back * Behind;
+	Arm->bDoCollisionTest = Behind > 0.05f;
+	Arm->ProbeSize = 14.f;
+
+	const FVector Rel = Camera->GetComponentLocation() - Arm->GetComponentLocation();
+	const FVector Off = Arm->GetComponentQuat().RotateVector(Arm->SocketOffset);
+	Drawn = FMath::Clamp(-FVector::DotProduct(Rel - Off, Arm->GetForwardVector()), 0.f, Walking.Back);
+	const float Free = Arm->TargetArmLength > 1.f ? FMath::Clamp(Drawn / Arm->TargetArmLength, 0.f, 1.f) : 1.f;
+	Squeeze = FMath::FInterpTo(Squeeze, Free, DeltaSeconds, 14.f);
+	Arm->SocketOffset = FVector(0.f, View.Right, View.Up) * Behind * Squeeze;
+	Camera->SetFieldOfView(FMath::Lerp(EyesFov, View.Fov, Behind));
+
+	bInHead = Drawn < 60.f || Behind < 0.2f;
+	if (bInHead != bLastHiddenHead)
+	{
+		HideOwnHead(bInHead);
+	}
+}
+
+float ASurvivorCharacter::CameraDistance() const
+{
+	return FVector::Dist(Camera->GetComponentLocation(), Arm->GetComponentLocation());
+}
+
+bool ASurvivorCharacter::Dressed() const
+{
+	return Look && UDiceWardrobe::Part(Look, TEXT("Body")) && UDiceWardrobe::Part(Look, TEXT("Top"));
+}
+
+bool ASurvivorCharacter::Wearing() const
+{
+	return GetMesh()->GetSkeletalMeshAsset() && GetMesh()->GetAnimInstance()
+		&& (Look ? Dressed() : Head->GetSkeletalMeshAsset() != nullptr);
+}
+
+FVector ASurvivorCharacter::FootPlace() const
+{
+	return GetMesh()->GetSocketTransform(TEXT("foot_l"), RTS_Component).GetLocation();
+}
+
+void ASurvivorCharacter::Move(const FInputActionValue& Value)
+{
+	Push(Value.Get<FVector2D>().GetSafeNormal());
+}
+
+void ASurvivorCharacter::Push(const FVector2D& Wish)
+{
+	const FRotationMatrix Facing(FRotator(0.f, GetControlRotation().Yaw, 0.f));
+	Pushing = Facing.GetUnitAxis(EAxis::X) * Wish.Y + Facing.GetUnitAxis(EAxis::Y) * Wish.X;
+	PushForward = Wish.Y;
+	if (!Route)
+	{
+		AddMovementInput(Pushing);
+	}
+}
+
+void ASurvivorCharacter::TickClimb(float DeltaSeconds)
+{
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	SinceClimb += DeltaSeconds;
+	if (Route)
+	{
+		const float Top = Route->Length();
+		Along += PushForward * Sense * ClimbSpeed * DeltaSeconds;
+		if (Along <= 0.f || Along >= Top)
+		{
+			const FVector Feet = Route->At(Along <= 0.f ? 0.f : Top);
+			LetGo(Feet);
+			if (!HasAuthority())
+			{
+				Server_StopClimb(Feet);
+			}
+		}
+		else
+		{
+			const FVector NextLoc = Route->At(Along) + FVector(0.f, 0.f, Half);
+			SetActorLocation(NextLoc, false, nullptr, ETeleportType::TeleportPhysics);
+			if (!HasAuthority())
+			{
+				Server_UpdateClimb(NextLoc);
+			}
+		}
+	}
+	else if (SinceClimb > 0.4f && !Pushing.IsNearlyZero())
+	{
+		const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, Half);
+		for (TActorIterator<AClimbRoute> It(GetWorld()); It; ++It)
+		{
+			for (int32 End = 0; End < 2; ++End)
+			{
+				const float Where = End ? It->Length() : 0.f;
+				const FVector Spot = It->At(Where);
+				const FVector Into = End ? It->Out : -It->Out;
+				if (FVector::Dist2D(Feet, Spot) < 90.f && FMath::Abs(Feet.Z - Spot.Z) < 120.f
+					&& FVector::DotProduct(Pushing.GetSafeNormal(), Into) > 0.5f)
+				{
+					Route = *It;
+					Along = End ? Where - 1.f : 1.f;
+					Sense = (End ? -1.f : 1.f) * (PushForward < 0.f ? -1.f : 1.f);
+					UnCrouch();
+					GetCharacterMovement()->StopMovementImmediately();
+					GetCharacterMovement()->DisableMovement();
+					SetActorEnableCollision(false);
+					if (!HasAuthority())
+					{
+						Server_StartClimb();
+					}
+					break;
+				}
+			}
+			if (Route)
+			{
+				break;
+			}
+		}
+	}
+	Pushing = FVector::ZeroVector;
+	PushForward = 0.f;
+}
+
+void ASurvivorCharacter::LetGo(const FVector& Feet)
+{
+	Route = nullptr;
+	SinceClimb = 0.f;
+	SetActorLocation(Feet + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f), false, nullptr,
+		ETeleportType::TeleportPhysics);
+	SetActorEnableCollision(true);
+	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+}
+
+void ASurvivorCharacter::Server_StartClimb_Implementation()
+{
+	bRemoteClimbing = true;
+	UnCrouch();
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+	SetActorEnableCollision(false);
+}
+
+void ASurvivorCharacter::Server_UpdateClimb_Implementation(const FVector& NewLocation)
+{
+	if (!bRemoteClimbing)
+	{
+		return;
+	}
+	if (FVector::Dist(GetActorLocation(), NewLocation) <= 400.f)
+	{
+		SetActorLocation(NewLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+}
+
+void ASurvivorCharacter::Server_StopClimb_Implementation(const FVector& Feet)
+{
+	if (!bRemoteClimbing)
+	{
+		return;
+	}
+	bRemoteClimbing = false;
+	LetGo(Feet);
+}
+
+void ASurvivorCharacter::LookInput(const FInputActionValue& Value)
+{
+	if (!Controller)
+	{
+		return;
+	}
+	const FVector2D Mouse = Value.Get<FVector2D>() * DegreesPerPixel;
+	FRotator Aim = Controller->GetControlRotation();
+	Aim.Yaw += Mouse.X;
+	Aim.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Aim.Pitch) + Mouse.Y, -89.f, 89.f);
+	Controller->SetControlRotation(Aim);
+}
+
+void ASurvivorCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed; }
+void ASurvivorCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
+void ASurvivorCharacter::StartCrouch() { Crouch(); }
+void ASurvivorCharacter::StopCrouch() { UnCrouch(); }
+
+void ASurvivorCharacter::OpenOptions()
+{
+	if (AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(GetController()))
+	{
+		PC->CloseSwitchMenu();
+	}
+	MAOptions::Open(GetWorld(), true);
+}
+
+void ASurvivorCharacter::Search()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+	const FVector Looking = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();
+	if (ALootContainer* Found = ALootContainer::Reached(GetWorld(), GetActorLocation(), Looking, this))
+	{
+		Server_SearchContainer(Found);
+	}
+}
+
+void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* Container)
+{
+	if (!Container || Container->IsLooted())
+	{
+		return;
+	}
+
+	const FVector MyLoc = GetActorLocation();
+	const FVector ContainerLoc = Container->GetActorLocation();
+	bool bWithinReach = FVector::Dist2D(MyLoc, ContainerLoc) <= MaxLootDistance2DCm;
+	if (!bWithinReach && Container->GetStaticMeshComponent())
+	{
+		const FBox Box = Container->GetStaticMeshComponent()->Bounds.GetBox();
+		bWithinReach = FVector2D(Box.GetClosestPointTo(MyLoc) - MyLoc).Size() <= MaxLootDistance2DCm;
+	}
+	if (!bWithinReach || FMath::Abs(MyLoc.Z - ContainerLoc.Z) > MaxLootDistance2DCm)
+	{
+		return;
+	}
+
+	if (!Container->TrySearch(this))
+	{
+		return;
+	}
+
+	const uint32 LocHash = GetTypeHash(FIntVector(
+		FMath::RoundToInt(ContainerLoc.X),
+		FMath::RoundToInt(ContainerLoc.Y),
+		FMath::RoundToInt(ContainerLoc.Z)));
+	const int32 Seed = static_cast<int32>(HashCombine(LocHash, Container->GetUniqueID()));
+	FRandomStream Stream(Seed);
+
+	if (Inventory)
+	{
+		if (const UMALootTableData* Table = Container->ResolveLootTable())
+		{
+			TArray<FMALootStack> Stacks;
+			Table->RollLoot(Stream, Stacks);
+			for (const FMALootStack& Stack : Stacks)
+			{
+				Inventory->AddItem(Stack.ItemId, Stack.DisplayName, Stack.Quantity);
+			}
+		}
+		else
+		{
+			UE_LOG(LogMASurvivor, Warning, TEXT("LOOT no UMALootTableData found for %s (LootTableId=%s); giving fallback Bandage"),
+				*Container->GetName(), *Container->LootTableId.ToString());
+			Inventory->AddItem(FName(TEXT("Bandage")), FText::FromString(TEXT("Bandage")), 1);
+		}
+	}
+}
+
+void ASurvivorCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	EyeOffset += ScaledHalfHeightAdjust + StandEye - CrouchEye;
+}
+
+void ASurvivorCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	EyeOffset -= ScaledHalfHeightAdjust + StandEye - CrouchEye;
+}
+
+void ASurvivorCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (bPendingAppearance)
+	{
+		if (bHasProfile)
+		{
+			ApplyAppearance();
+		}
+		else if (HasAuthority() && !bFallbackApplied)
+		{
+			ApplyStandardFallback();
+		}
+	}
+
+	EyeOffset = FMath::FInterpTo(EyeOffset, 0.f, DeltaSeconds, 14.f);
+
+	if (IsLocallyControlled())
+	{
+		TickClimb(DeltaSeconds);
+		PlaceCamera(DeltaSeconds);
+		SyncNightGunsAppearance();
+	}
+
+	if (HasAuthority() && GetActorLocation().Z < -2000.f)
+	{
+		SetActorLocation(FVector(0.f, 320.f, 120.f));
+		GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	}
+}

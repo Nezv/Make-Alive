@@ -27,11 +27,11 @@ TP = 0.12            # partition thickness
 TC = 0.16            # stair core wall thickness
 SLAB = 0.20          # floor structure: the floor level is its top, the ceiling below is SLAB under it
 LINING = 0.05        # door frame inside the hole
-HOLE_W, HOLE_H = 1.02, 2.18          # -> 0.92 x 2.13 clear
+HOLE_W, HOLE_H = 1.14, 2.18          # -> 1.04 x 2.13 clear (S106: +12%)
 WIDE_W = 1.70                        # open-plan openings (shop to back room, living to kitchen)
 SIDE = 0.03          # wall left between a door hole and a cross wall
 EPS = 1e-4
-CW = 1.4             # corridor and hall width
+CW = 1.57            # corridor and hall width (S106: 1.4 +12%)
 FLUSH = 1.0          # a core closer than this to the outer wall is built against it (openings.py agrees)
 KEEP = 0.6           # nothing stands this close in front of a window
 KEEP_DOOR = 1.0      # or of a door in the outer wall
@@ -757,7 +757,7 @@ def make_flat(floor, region, door_wall, unit, rng, hall=None):
         fr = Frame(door_wall)
         umin, umax, depth = fr.extent(reg_bbox(region))
         mid = min(max((door_wall[2] + door_wall[3]) / 2 + rng.uniform(-0.6, 0.6), door_wall[2] + 0.7), door_wall[3] - 0.7)
-        width = rng.uniform(1.35, 1.6)
+        width = rng.uniform(1.51, 1.79)
         if area < 42:
             length = min(2.2, depth)
         else:
@@ -1418,6 +1418,23 @@ def clear_spans(walls, axis, c, t, lo, hi):
     return spans
 
 
+def deep_spans(regions, axis, c, depth, lo, hi):
+    """The parts of lo..hi along a wall line with floor of these regions `depth` deep on both sides (S106: a wider door
+    on a sliver of room beside a notch of the footprint would open half onto the outside)."""
+    k, o = (0, 1) if axis == "x" else (1, 0)
+    spans = [(lo, hi)]
+    for q in (c - depth, c + depth):
+        cover = sorted((r[o], r[o + 2]) for r in regions if r[k] - EPS < q < r[k + 2] + EPS)
+        merged = []
+        for x, y in cover:
+            if merged and x <= merged[-1][1] + EPS:
+                merged[-1][1] = max(merged[-1][1], y)
+            else:
+                merged.append([x, y])
+        spans = [(max(p, x), min(r, y)) for p, r in spans for x, y in merged if min(r, y) - max(p, x) > 1e-3]
+    return spans
+
+
 def door_choices(floor, st, a, b, width, walls=()):
     """Wall lines between two rooms that can take a door hole `width` wide: (axis, c, lo, hi) of hole centres."""
     shell = floor.shell
@@ -1445,7 +1462,8 @@ def door_choices(floor, st, a, b, width, walls=()):
                     lo2, hi2 = max(lo2, st["lobby"][o]), min(hi2, st["lobby"][o + 2])
             elif not lobby_wall:
                 lo2, hi2 = max(lo2, zlo), min(hi2, zhi)
-        for p, q in clear_spans(walls, axis, c, t, lo2, hi2):
+        for p, q in (s for span in clear_spans(walls, axis, c, t, lo2, hi2)
+                     for s in deep_spans(a.region + b.region, axis, c, t / 2 + 0.25, *span)):
             if q - p >= width - 1e-6:
                 out.append((axis, c, r4(p + width / 2), r4(q - width / 2), t))
     return out

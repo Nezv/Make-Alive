@@ -34,6 +34,22 @@ namespace
 	const FVector ManFar(120, -4300, 130);     // a figure 46 m off
 	const FVector ManNear(-170, -2700, 130);   // and one 30 m off
 
+	APlayerController* FindLocalPlayerController(const UWorld* World)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (APlayerController* PC = It->Get(); PC && PC->IsLocalController())
+			{
+				return PC;
+			}
+		}
+		return nullptr;
+	}
+
 	void Set(const TCHAR* Name, float Value)
 	{
 		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name))
@@ -73,6 +89,13 @@ bool UScopeJoin::ShouldCreateSubsystem(UObject* Outer) const
 
 void UScopeJoin::Join(APawn* Pawn, UNightGunsComponent* NewGuns)
 {
+	if (Scope && Scope->GetOwner() != Pawn)
+	{
+		Scope->BeforeTick = nullptr;
+		Scope->SetAimAlpha(0.f);
+		Scope->SetGun(NAME_None, nullptr);
+		Scope->SetComponentTickEnabled(false);
+	}
 	Guns = NewGuns;
 	Scope = Pawn->FindComponentByClass<UScopeComponent>();
 	if (!Scope)
@@ -80,6 +103,7 @@ void UScopeJoin::Join(APawn* Pawn, UNightGunsComponent* NewGuns)
 		Scope = NewObject<UScopeComponent>(Pawn, TEXT("Scope"));
 		Scope->RegisterComponent();
 	}
+	Scope->SetComponentTickEnabled(true);
 	Guns->bFlatScope = false; // the real picture replaces the flat stand-in
 	GunNow = NAME_None;
 	Scope->BeforeTick = [this](UScopeComponent& Each) { Feed(Each); };
@@ -101,8 +125,10 @@ void UScopeJoin::Join(APawn* Pawn, UNightGunsComponent* NewGuns)
 /** Before the scope reads anything, every frame: the gun, the glass's place, the raise. */
 void UScopeJoin::Feed(UScopeComponent& Each)
 {
-	if (!Guns)
+	const APawn* OwnerPawn = Cast<APawn>(Each.GetOwner());
+	if (!Guns || !OwnerPawn || !OwnerPawn->IsLocallyControlled())
 	{
+		Each.SetAimAlpha(0.f);
 		return;
 	}
 	const FName Id = Guns->GunId();
@@ -137,10 +163,19 @@ void UScopeJoin::Heard(const FNightGunEvent& Event)
 void UScopeJoin::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
 	APawn* Pawn = Player ? Player->GetPawn() : nullptr;
 	if (!Pawn)
 	{
+		if (Scope)
+		{
+			Scope->BeforeTick = nullptr;
+			Scope->SetAimAlpha(0.f);
+			Scope->SetGun(NAME_None, nullptr);
+			Scope->SetComponentTickEnabled(false);
+			Scope = nullptr;
+		}
+		Guns = nullptr;
 		return;
 	}
 	UNightGunsComponent* Found = Pawn->FindComponentByClass<UNightGunsComponent>();
@@ -196,8 +231,8 @@ void UScopeJoin::Tick(float DeltaTime)
 
 void UScopeJoin::Stand()
 {
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
-	if (ACharacter* Walker = Cast<ACharacter>(Player->GetPawn()))
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
+	if (ACharacter* Walker = Player ? Cast<ACharacter>(Player->GetPawn()) : nullptr)
 	{
 		Walker->SetActorLocation(Spawn, false, nullptr, ETeleportType::TeleportPhysics);
 		Walker->GetCharacterMovement()->StopMovementImmediately();
@@ -206,7 +241,7 @@ void UScopeJoin::Stand()
 
 void UScopeJoin::Look(const FVector& At)
 {
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	APlayerController* Player = FindLocalPlayerController(GetWorld());
 	if (Player && Player->GetPawn())
 	{
 		const UCameraComponent* Eyes = Player->GetPawn()->FindComponentByClass<UCameraComponent>();
@@ -329,18 +364,21 @@ void UScopeJoin::Plan(const FString& Folder, bool bBench)
 		Step(1, [this, Gun]()
 		{
 			UScopeLookModifier* Slow = NewObject<UScopeLookModifier>(this);
-			const UEnhancedPlayerInput* Input = Cast<UEnhancedPlayerInput>(GetWorld()->GetFirstPlayerController()->PlayerInput);
-			const FInputActionValue Out = static_cast<UInputModifier*>(Slow)->ModifyRaw(Input, FInputActionValue(FVector2D(100, 0)), 0.016f);
-			UE_LOG(LogScopeJoin, Display, TEXT("SCOPE mouse: 100 counts become %.2f with %s up"), Out.Get<FVector2D>().X, *Guns->GunId().ToString());
+			if (const APlayerController* Player = FindLocalPlayerController(GetWorld()))
+			{
+				const UEnhancedPlayerInput* Input = Cast<UEnhancedPlayerInput>(Player->PlayerInput);
+				const FInputActionValue Out = static_cast<UInputModifier*>(Slow)->ModifyRaw(Input, FInputActionValue(FVector2D(100, 0)), 0.016f);
+				UE_LOG(LogScopeJoin, Display, TEXT("SCOPE mouse: 100 counts become %.2f with %s up"), Out.Get<FVector2D>().X, *Guns->GunId().ToString());
+			}
 		});
 	}
 
 	// Every quality, the same view.
-	static const TCHAR* const Names[] = { TEXT("zoom"), TEXT("low"), TEXT("medium"), TEXT("high") };
+	static const TCHAR* const QualityNames[] = { TEXT("zoom"), TEXT("low"), TEXT("medium"), TEXT("high") };
 	Step(1, [this]() { Time(false); Take(T5000, 1.f); Look(ManFar); });
 	for (int32 Level = 0; Level < 4; ++Level)
 	{
-		Still(Folder, FString(TEXT("quality_")) + Names[Level], [Quality, Level]() { Quality(Level); }, 150);
+		Still(Folder, FString(TEXT("quality_")) + QualityNames[Level], [Quality, Level]() { Quality(Level); }, 150);
 	}
 
 	// The raise, a shot, a slow track and the lowering, for the moving picture (every second frame kept).

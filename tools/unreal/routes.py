@@ -3,6 +3,11 @@
     climbs  each fire escape as one line the player follows: drop ladder, platforms, steep stairs, roof ladder, roof
     stairs  each inner stair as waypoints from the ground-floor landing out onto the roof, for the walk test
 
+Reads <street_dir>/city.json if there is one, else street.json. In a city many lots share one archetype's building,
+and each route also says:
+    start   a climb only: where the walk test sets out, on the lot's own pavement, 1.5 m out from its front door
+    check   whether the walk test walks it: every Main Street lot, and at least one lot of every archetype
+
 Run inside prep.py (Blender: exterior.py needs it). Writes <out>/routes.json.
 """
 import json
@@ -14,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "buildings"))
 import exterior as X  # noqa: E402
 
 PAVEMENT = X.PAVEMENT_Z
+START_OUT = 1.5     # metres out from the front door's wall
 
 
 def climb_lines(b):
@@ -45,8 +51,9 @@ def stair_points(spec, st, exit_):
         c = zone[o] + w
         return (c, a, z) if k == 1 else (a, c, z)
 
+    flights = st["floors"] if exit_ else st["floors"][:-1]
     points, z0 = [], 0.0
-    for level, f in enumerate(st["floors"]):
+    for level, f in enumerate(flights):
         z1 = spec["ground_h"] + level * spec["floor_h"]
         half = z0 + f["up"] * f["rise"]
         turn = (land + (f["up"] - 1) * f["going"] + length) / 2     # on the half landing
@@ -59,12 +66,41 @@ def stair_points(spec, st, exit_):
     return points, z0
 
 
+def walked(lots):
+    """The ids of the lots the walk test visits: Main Street's, then one for each archetype Main Street lacks,
+    a landmark (a "provision" lot) or a lot the city marks for the door check before a plain copy."""
+    ids = {lot["id"] for lot in lots if lot.get("main_street")}
+    seen = {lot.get("archetype", lot["id"]) for lot in lots if lot["id"] in ids}
+    for lot in sorted(lots, key=lambda l: ("provision" not in l, not l.get("check_door"))):
+        kind = lot.get("archetype", lot["id"])
+        if kind not in seen:
+            seen.add(kind)
+            ids.add(lot["id"])
+    return ids
+
+
+def start_before(lot, foot):
+    """Where the walk to a fire escape sets out, in the street's metres (x, z): straight out from the ladder's foot
+    toward the lot's street, until it stands START_OUT beyond the front door's wall. (From the door itself the
+    straight walk to a ladder at the side would run into the building's corner.)"""
+    door = next((d for d in lot["doors"] if d.get("front")), lot["doors"][0])
+    nx, nz = door["normal"]
+    depth = (foot[0] - door["at"][0]) * nx + (foot[1] - door["at"][2]) * nz     # the ladder, out from the door's wall
+    go = max(START_OUT - depth, START_OUT)
+    return foot[0] + nx * go, foot[1] + nz * go
+
+
 def write(street_dir: Path, out: Path):
-    street = json.loads((street_dir / "street.json").read_text())
+    layout = street_dir / "city.json"
+    if not layout.exists():
+        layout = street_dir / "street.json"
+    street = json.loads(layout.read_text())
+    city = street.get("layout_type") == "city"
     built = {v["id"]: v for v in json.loads((street_dir / "street_build.json").read_text())["buildings"]}
+    check = walked(street["buildings"]) if city else set()
     climbs, stairs = [], []
     for lot in street["buildings"]:
-        v = built[lot["id"]]
+        v = built[lot.get("archetype", lot["id"])]
         origin, yaw = lot["placed"]["origin"], math.radians(-lot["placed"]["rot_y"])
 
         def world(p):
@@ -81,10 +117,21 @@ def write(street_dir: Path, out: Path):
             dx, dy = points[-3][0] - points[-2][0], points[-3][1] - points[-2][1]
             far = math.hypot(dx, dy)
             climbs.append({"id": lot["id"], "points": points, "out": [round(dx / far, 3), round(dy / far, 3), 0]})
+            if city:
+                x, z = start_before(lot, (points[0][0] / 100, points[0][1] / 100))
+                climbs[-1]["start"] = [round(100 * x, 1), round(100 * z, 1), round(100 * origin[1], 1)]
+                climbs[-1]["check"] = lot["id"] in check
         st = (v.get("rooms") or {}).get("stair")
         if st:
             points, roof = stair_points(v["spec"], st, v.get("roof_exit"))
-            stairs.append({"id": lot["id"], "floors": len(st["floors"]), "points": [world(p) for p in points],
-                           "roof": round(100 * (origin[1] + roof), 1)})
+            if points:
+                stairs.append({"id": lot["id"], "floors": len(st["floors"]), "points": [world(p) for p in points],
+                               "roof": round(100 * (origin[1] + roof), 1)})
+                if city:
+                    stairs[-1]["check"] = lot["id"] in check
     (out / "routes.json").write_text(json.dumps({"climbs": climbs, "stairs": stairs}))
-    print(f"ROUTES done: {len(climbs)} fire escapes, {len(stairs)} stairs")
+    walk = ""
+    if city:
+        walk = (f"; the check walks {sum(c['check'] for c in climbs)} and {sum(s['check'] for s in stairs)} "
+                f"of them, in {len(check)} of {len(street['buildings'])} buildings")
+    print(f"ROUTES done: {len(climbs)} fire escapes, {len(stairs)} stairs{walk}")

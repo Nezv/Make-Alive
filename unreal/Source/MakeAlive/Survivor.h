@@ -10,7 +10,7 @@ void DressSurvivor(ACharacter* Who, USkeletalMeshComponent* Head, bool bFemale);
 /** A standard survivor (S029) walking up and down a pavement, to be looked at. Body and head are two meshes on
  *  Unreal's mannequin skeleton, the head following the body; the walk is the mannequin's own. */
 UCLASS()
-class AWalkingSurvivor : public ACharacter
+class MAKEALIVE_API AWalkingSurvivor : public ACharacter
 {
 	GENERATED_BODY()
 

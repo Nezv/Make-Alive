@@ -1,0 +1,59 @@
+# Barkhead Wave 2 city walk benchmark (SM5 default)
+# The packaged game walks six parts of the city (S132) in the rain; every waypoint is on a road centreline, a plaza or a
+# farm track of models/city/city.json (x east, z south, metres), clear of building footprints, trees, lamps and water.
+# columns: SM5 Default
+# walk: -sm5
+# pictures: spine harbour|oldtown hospital|military overview
+
+cmd MA.ShowFps 1
+cmd csvprofile start
+
+# 1. Central Spine, from the spawn north between the towers
+jump 0 1.0 3.2 -90
+part spine
+walk 0 -40
+shot spine
+walk 0 -140
+walk 0 -180
+
+# 2. Harbour Blvd, the waterfront: the piers and the bay to the south
+jump -80 1.0 13.68 0
+part harbour
+walk -30 12.63
+look 100
+wait 1
+shot harbour
+walk 50 10
+walk 105 15.5
+
+# 3. Old Town Lane, north past Castle Street to the west school
+jump -165 1.0 20 -90
+part oldtown
+walk -165 -60
+walk -165 -120
+shot oldtown
+walk -165 -170
+
+# 4. North Arterial, east past the hospital to Police East
+jump 10 1.0 -185 0
+part hospital
+walk 90 -185
+shot hospital
+walk 200 -185
+walk 265 -185
+
+# 5. Military Access, east through the outpost gate onto the parade
+jump 250 1.0 -370 0
+part military
+walk 290 -370
+shot military
+walk 330 -370
+
+# 6. NW farm track, north-east between the farm plots and the forest
+jump -393.3 1.0 -180.5 76
+part farms
+walk -381.96 -134.54
+walk -366.69 -73.31
+shot overview
+cmd csvprofile stop
+wait 1

@@ -25,7 +25,10 @@ desktop chat took its account to the 5-hour limit).
 
 # Make Alive
 
-A zombie game in Unreal 5.8 (C++, no Blueprints so far), grey models first. Single-player now; LAN co-op is intended.
+A zombie game in Unreal 5.8, grey models first. Single-player now; LAN co-op is intended. One C++ core, built
+multiplayer-first and ready for a listen server (every survivor is an `ASurvivorCharacter` with Gameplay Ability System
+attributes, and switching survivors is `Possess()`), paired with `/Game/Authored/` for what is made by hand in the editor:
+`UPrimaryDataAsset`s, and later Blueprints, UMG and other assets, in git through Git LFS. No Blueprints so far.
 The Godot version is gone: do not bring any of it back. Nez's decisions are in `SPECS.md`.
 
 ## Commands
@@ -33,7 +36,7 @@ The Godot version is gone: do not bring any of it back. Nez's decisions are in `
 | Command | What |
 |---|---|
 | `tools\unreal.ps1 -Compile` | The C++ for the editor. Needed before `-Build`, `-Check`, `-Render` |
-| `tools\unreal.ps1 -Build` | Deletes and regenerates `unreal\Content` from `models\street`, then does `-Survivors` and `-Night` |
+| `tools\unreal.ps1 -Build` | Regenerates only the disposable folders of `unreal\Content` (`Street`, `Maps`, `Survivors`, `Props`) from `models\street`, then does `-Survivors` and `-Night`. Keeps `Authored` (Git LFS), `Characters` and `Dice`. With `-CleanAll` it first deletes everything in `unreal\Content` except `Authored` (then run `-Hero` and `-Dice` again) |
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
 | `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
@@ -65,8 +68,13 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 
 | Where | What |
 |---|---|
-| `unreal\Source\MakeAlive` | `Dice` (the new-game screen's three, S104), `Group` (the three in the street, TAB switching, S031; `Cards` draws their cards), `Modes` (title menu, the street, check and picture runs), `Walker` (player, third person), `Survivor`, `ClimbRoute` (fire escapes), `RouteCheck`, `Walk` (the player walks a route by itself and FPS is measured: `tools\unreal\walk.py`), `Options` (the options page on Esc and the FPS counter), `Speed` (the 60 FPS settings, `MA.Fast`, S114), and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
-| `unreal\Plugins` | `MALighting`, `NightGuns`, `GunSounds`, `MakeAliveScope`, `NightRain`, `GroundWater`, `NightGlass`, `StreetAcoustics` (not joined to the game) |
+| `unreal\Source\MakeAlive` | **Survivors:** `MASurvivorCharacter` (`ASurvivorCharacter`, the one survivor pawn, a player's or the AI's: GAS, third-person camera, climbing, looting), `MASurvivorAttributes` (`UMASurvivorAttributeSet`), `MAInventoryComponent` (replicated inventory), `MASurvivorPlayerController` (the TAB community switcher, owns the HUD), `MASurvivorHud` (health, stamina, inventory, search prompt), `MASurvivorAIController` (holds the survivors nobody is playing), `MAGameState` (the replicated community and the shared wardrobe), `Survivor` (the standard bodies; the walkers on the pavements) |
+| | **New game and clothes:** `Dice` (the new-game screen's three, S104), `Cards` (survivor cards, there and in the TAB menu), `Fabric` (wave 2's fabrics and dyes, S118), `ClothCompare` (S118's cloth test) |
+| | **World and game:** `Modes` (`AMenuMode`, `AStreetMode`: the shipping modes only), `Loot` (replicated `ALootContainer`, found by a spatial overlap), `ClimbRoute` (fire escapes), `Options` (`UMAOptionsSubsystem`: the options page on Esc and the FPS counter), `Speed` (the 60 FPS settings, `MA.Fast`, S114), and `NightJoin`, `WeatherJoin`, `ScopeJoin`, which connect the plugins |
+| `unreal\Source\MakeAlive\Data` | The `UPrimaryDataAsset` classes: `UMASurvivorPresetData` (in `MASurvivorData`), `UMAWeaponData`, `UMAFabricData`, `UMALootTableData` |
+| `unreal\Plugins` | `MALighting`, `NightGuns`, `GunSounds`, `MakeAliveScope`, `NightRain`, `GroundWater`, `NightGlass`, `StreetAcoustics` (not joined to the game), `MakeAliveAutomation` |
+| `unreal\Plugins\MakeAliveAutomation` | The runs started from the command line, kept out of the game's code: the route check (`-MakeAliveCheck=`), pictures (`-MakeAliveShots=`), the dice sheet (`-MADiceSheet=`), group shots (`-MAGroupShots=`) and the walk benchmark, where the player walks a route by itself and FPS is measured (`-MAWalk=`, `tools\unreal\walk.py`) |
+| `unreal\Content\Authored` | Assets made by hand in the editor (DataAssets, materials, AnimBPs, UMG, PCG, Mutable), in git through Git LFS (`git lfs install` once per PC). `-Build` never deletes them, with or without `-CleanAll`. What a script creates does not go here (`README.md` inside) |
 | `tools\unreal` | Street and survivor import (`prep.py`, `build_street.py`, `routes.py`, `survivors\`), MetaHumans and garments (`characters\`) |
 | `tools\night\S0xx` | One folder per item. **Not scratch:** `-Night` runs content scripts from S089, S091-S096 |
 | `tools\buildings` | The generator: `spec.py`, `openings.py`, `exterior.py`, `interior.py`, `collision.py`, assembled by `build.py` |
@@ -75,7 +83,8 @@ Unreal is `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`. Blender comes f
 | `library\reference` | **Nez's only.** Agents read it and never add, move or change anything in it |
 | `library\prompts` | Item briefs and prompts written for agents. A new one goes here |
 | `library\gated\<item>` | Pictures, GIFs and reports for Nez |
-| `models\`, `renders\`, `unreal\Content` | Generated, not in git. Change the scripts, not the assets |
+| `models\`, `renders\`, `unreal\Content` (all but `Authored`) | Generated, not in git. Change the scripts, not the assets |
+| `PROGRESS.md` | The checklist, in two tracks: **Track A: Core Game** and **Track B: R&D Lab** (research, kept apart from the game) |
 
 ## Unreal traps
 

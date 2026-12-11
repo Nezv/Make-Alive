@@ -5,7 +5,7 @@
 #include "ClimbRoute.generated.h"
 
 /** One way up a fire escape as a line of feet positions, ground first, roof last. Placed by build_street.py;
- *  AWalker follows it. */
+ *  ASurvivorCharacter follows it. */
 UCLASS()
 class AClimbRoute : public AActor
 {

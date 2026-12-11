@@ -21,6 +21,10 @@
 #                                              -Fresh builds all of them again. -Check never uses the cache.
 #   tools\buildings.ps1 -Street -Only b2711001  build just that building (id or seed) of the street in
 #                                              models\street\street.json; the others stay as they are
+#   tools\buildings.ps1 -City -Seed 2611      the city (S132): writes models\city\city.json (city_layout.py) and its
+#                                              plan (library\gated\new_city), then builds only the unique
+#                                              archetypes into models\city\ (c2611_a01.glb ...), cached like -Street.
+#                                              -Check and -Only work as with -Street (-City -Only c2611_a03)
 param(
     [int]$Seed = 1,
     [int]$Count = 0,
@@ -31,6 +35,7 @@ param(
     [switch]$Fixtures,
     [switch]$NoRender,
     [switch]$Street,
+    [switch]$City,
     [string]$Only = '',
     [switch]$Fresh,
     [string[]]$Views = @()
@@ -40,9 +45,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $PSScriptRoot 'buildings\build.py'
 $render = Join-Path $PSScriptRoot 'buildings\render.py'
 $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
+if ($Street -and $City) { throw '-Street and -City do not go together: one builds models\street, the other models\city.' }
 if ($Only) {
     if ($Check) { throw '-Only and -Check do not go together.' }
-    $Street = $true
+    if (-not $City) { $Street = $true }
 }
 $work = Join-Path $env:TEMP 'ma_buildings'
 # each worktree has a scratch folder of its own, so two of them can build at once
@@ -75,10 +81,12 @@ if ($Use) { $what += @('--use', $Use) }
 if ($Size -gt 0) { $what += @('--size', "$Size") }
 if ($Fixtures) { $what += '--fixtures' }
 
-if ($Street) {
-    $streetDir = Join-Path $root 'models\street'
-    $streetJson = Join-Path $streetDir 'street.json'
-    if ($Check -and $PSBoundParameters.ContainsKey('Seed')) { $streetJson = Join-Path $work "street_seed$Seed.json" }
+if ($Street -or $City) {
+    # -City runs the same flow on models\city\city.json: only its unique archetypes are built
+    $name = $(if ($City) { 'city' } else { 'street' })
+    $streetDir = Join-Path $root "models\$name"
+    $streetJson = Join-Path $streetDir "$name.json"
+    if ($Check -and $PSBoundParameters.ContainsKey('Seed')) { $streetJson = Join-Path $work "${name}_seed$Seed.json" }
     elseif ($Check) { $Seed = (Get-Content $streetJson -Raw | ConvertFrom-Json).seed }
     elseif (-not $PSBoundParameters.ContainsKey('Seed')) { $Seed = 2611 }
     $keep = ($Check -and -not $PSBoundParameters.ContainsKey('Seed')) -or ($Only -and (Test-Path $streetJson))
@@ -86,7 +94,13 @@ if ($Street) {
         throw "-Only builds a building of the street in $streetJson, which has another seed. Leave -Seed out, or build that street first."
     }
     if ($keep -and $Only) { $Seed = (Get-Content $streetJson -Raw | ConvertFrom-Json).seed }
-    if (-not $keep) {
+    if (-not $keep -and $City) {
+        New-Item -ItemType Directory -Force (Split-Path -Parent $streetJson) | Out-Null
+        python (Join-Path $PSScriptRoot 'buildings\city_layout.py') --seed $Seed --write $streetJson
+        if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
+        python (Join-Path $PSScriptRoot 'buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'library\gated\new_city')
+        if ($LASTEXITCODE -ne 0) { throw 'city_plan failed' }
+    } elseif (-not $keep) {
         python (Join-Path $PSScriptRoot 'buildings\spec.py') --street --seed $Seed --write $streetJson | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'make_street failed' }
     }
@@ -101,7 +115,7 @@ if ($Street) {
         if (Test-Path $frozen) { Remove-Item $frozen -Force -Recurse }
         Copy-Item (Join-Path $PSScriptRoot 'buildings') $frozen -Recurse
         $build = Join-Path $frozen 'build.py'
-        Write-Host "== first build (street, seed $Seed)"
+        Write-Host "== first build ($name, seed $Seed)"
         Invoke-Blender 'street_check1' ($sargs + @('--hash', $first))
         Write-Host "== second build, a new Blender"
         Invoke-Blender 'street_check2' ($sargs + @('--hash', $second, '--export', $glbs, '--tag', 'street_build'))
@@ -136,7 +150,7 @@ if ($Street) {
         Write-Host '== The .glb files'
         # only what was just built: the cached ones loaded when they were made
         $loads = Test-GlbLoads @($todo -split ',' | ForEach-Object { Join-Path $stage "$_.glb" }) -Collision
-        if (-not $loads) { Write-Host 'They failed the check: models\street is left as it was.'; exit 1 }
+        if (-not $loads) { Write-Host "They failed the check: models\$name is left as it was."; exit 1 }
     }
     python -B $cache finish --work $stage --dest $streetDir
     if ($LASTEXITCODE -ne 0) { exit 1 }

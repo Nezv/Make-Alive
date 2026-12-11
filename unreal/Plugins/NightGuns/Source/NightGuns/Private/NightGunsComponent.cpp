@@ -27,6 +27,7 @@
 #include "GunRules.h"
 #include "NightGunFx.h"
 #include "NightGunsHud.h"
+#include "NightGunsSubsystem.h"
 
 using namespace NightGuns;
 
@@ -71,6 +72,13 @@ namespace
 		Part->SetCastShadow(false);
 		Part->bReceivesDecals = false;
 	}
+
+	APlayerController* LocalControllerOf(const AActor* Owner)
+	{
+		const APawn* Pawn = Cast<APawn>(Owner);
+		APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+		return (PC && PC->IsLocalController()) ? PC : nullptr;
+	}
 }
 
 UNightGunsComponent::UNightGunsComponent()
@@ -96,7 +104,8 @@ void UNightGunsComponent::BeginPlay()
 	// Unreal's first person pass: the gun is drawn shrunk toward the eye, so it never cuts into a wall.
 	Camera->SetEnableFirstPersonScale(true);
 	Camera->SetFirstPersonScale(0.4f);
-	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	bLocallyActive = (LocalControllerOf(GetOwner()) != nullptr);
+	if (APlayerController* Player = LocalControllerOf(GetOwner()))
 	{
 		Player->ConsoleCommand(TEXT("r.SetNearClipPlane 3"));
 		LastView = Player->GetControlRotation();
@@ -129,7 +138,18 @@ void UNightGunsComponent::BeginPlay()
 		const FString Name = FString::Printf(TEXT("box_%s"), Calibre);
 		AmmoBoxes.Add(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/NightGuns/Loot/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	}
-	Fx = GetWorld()->SpawnActor<ANightGunFx>();
+	if (UNightGunsSubsystem* Sub = GetWorld()->GetSubsystem<UNightGunsSubsystem>())
+	{
+		if (!Sub->SharedFx)
+		{
+			Sub->SharedFx = GetWorld()->SpawnActor<ANightGunFx>();
+		}
+		Fx = Sub->SharedFx;
+	}
+	else
+	{
+		Fx = GetWorld()->SpawnActor<ANightGunFx>();
+	}
 	BuildViewModel();
 	BuildBody();
 	ShowGun(State->Current);
@@ -137,18 +157,124 @@ void UNightGunsComponent::BeginPlay()
 	if (GetWorld()->GetGameViewport())
 	{
 		SAssignNew(Hud, SNightGunsHud, this);
-		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
+		if (bLocallyActive)
+		{
+			GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
+			bHudInViewport = true;
+		}
+	}
+	if (!bLocallyActive)
+	{
+		SetLocallyActive(false);
 	}
 }
 
 void UNightGunsComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Hud && GetWorld() && GetWorld()->GetGameViewport())
+	if (ULocalPlayer* LP = BoundLocalPlayer.Get())
+	{
+		if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LP))
+		{
+			if (Mapping)
+			{
+				Sub->RemoveMappingContext(Mapping);
+			}
+		}
+	}
+	BoundLocalPlayer.Reset();
+	BoundInputComponent.Reset();
+	if (bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
 	{
 		GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Hud.ToSharedRef());
 	}
+	bHudInViewport = false;
 	Hud.Reset();
 	Super::EndPlay(Reason);
+}
+
+void UNightGunsComponent::SetLocallyActive(bool bActive)
+{
+	const bool bWasActive = bLocallyActive;
+	bLocallyActive = bActive;
+
+	if (!bActive)
+	{
+		bFireHeld = false;
+		bAimHeld = false;
+		bClicked = false;
+		FlashLeft = 0.f;
+		Aim = 0.f;
+		Sprint = 0.f;
+		ReloadWeight = 0.f;
+		Raise = 0.f;
+		UpHold = 0.f;
+		bViewThird = false;
+
+		if (ULocalPlayer* LP = BoundLocalPlayer.Get())
+		{
+			if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LP))
+			{
+				if (Mapping)
+				{
+					Sub->RemoveMappingContext(Mapping);
+				}
+			}
+		}
+		BoundLocalPlayer.Reset();
+		BoundInputComponent.Reset();
+
+		if (OwnerMesh)
+		{
+			OwnerMesh->SetVisibility(true);
+			OwnerMesh->SetCastShadow(true);
+			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
+			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
+		}
+		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get() })
+		{
+			if (Mesh) { Mesh->SetVisibility(false); }
+		}
+		for (UStaticMeshComponent* Sheet : FlashPlanes)
+		{
+			if (Sheet) { Sheet->SetVisibility(false); }
+		}
+		if (ArmsFP) { ArmsFP->SetVisibility(false); }
+		if (BodyTP) { BodyTP->SetVisibility(false); }
+		if (FlashLight) { FlashLight->SetIntensity(0.f); FlashLight->SetVisibility(false); }
+		if (GunFill) { GunFill->SetIntensity(0.f); GunFill->SetVisibility(false); }
+		if (ArmFill) { ArmFill->SetIntensity(0.f); ArmFill->SetVisibility(false); }
+		if (bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
+		{
+			GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Hud.ToSharedRef());
+			bHudInViewport = false;
+		}
+		return;
+	}
+
+	if (!bWasActive)
+	{
+		bViewThird = false;
+		if (OwnerMesh && ArmsFP)
+		{
+			OwnerMesh->HideBoneByName(TEXT("upperarm_l"), PBO_None);
+			OwnerMesh->HideBoneByName(TEXT("upperarm_r"), PBO_None);
+		}
+		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
+		{
+			if (Mesh) { Mesh->SetVisibility(true); }
+		}
+		ShowSilencer();
+	}
+	if (APlayerController* PC = LocalControllerOf(GetOwner()))
+	{
+		PC->ConsoleCommand(TEXT("r.SetNearClipPlane 3"));
+		LastView = PC->GetControlRotation();
+	}
+	if (!bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
+	{
+		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
+		bHudInViewport = true;
+	}
 }
 
 UStaticMeshComponent* UNightGunsComponent::Part(const TCHAR* Name, USceneComponent* Parent, UStaticMesh* Mesh)
@@ -278,7 +404,7 @@ void UNightGunsComponent::ShowGun(int32 Id)
 void UNightGunsComponent::BindInput()
 {
 	APawn* Pawn = Cast<APawn>(GetOwner());
-	APlayerController* Player = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	APlayerController* Player = LocalControllerOf(Pawn);
 	if (!Player || !Player->GetLocalPlayer())
 	{
 		return;
@@ -306,6 +432,9 @@ void UNightGunsComponent::BindInput()
 		{
 			Action(Key);
 		}
+	}
+	if (BoundInputComponent.Get() != Input)
+	{
 		auto Down = [&](int32 At, void (UNightGunsComponent::*Do)()) { Input->BindAction(Actions[At], ETriggerEvent::Started, this, Do); };
 		auto Up = [&](int32 At, void (UNightGunsComponent::*Do)()) { Input->BindAction(Actions[At], ETriggerEvent::Completed, this, Do); };
 		Down(0, &UNightGunsComponent::OnFireDown);
@@ -324,9 +453,11 @@ void UNightGunsComponent::BindInput()
 			Down(6 + i, Slots[i]);
 		}
 		Down(15, &UNightGunsComponent::ToggleSilencer);
+		BoundInputComponent = Input;
 		bBound = true;
 	}
-	// The walker clears every mapping when it is possessed, so ours is put back whenever it is gone.
+	BoundLocalPlayer = Player->GetLocalPlayer();
+	// The survivor clears every mapping when possessed, so ours is put back whenever it is gone.
 	if (!Subsystem->HasMappingContext(Mapping))
 	{
 		Subsystem->AddMappingContext(Mapping, 1);
@@ -463,6 +594,7 @@ void UNightGunsComponent::Send(ENightGunEvent Type, const FTransform& At, FName 
 		Event.GunId = GunId();
 		Event.Transform = At;
 		Event.Detail = Detail;
+		Event.Shooter = GetOwner();
 		Event.bSuppressed = State->Def().Flash == EFlash::None || IsSilenced();
 		Events->Send(Event);
 	}
@@ -529,7 +661,7 @@ void UNightGunsComponent::Fire()
 	const float M = Aim > 0.8f ? AdsRecoilMult : 1.f;
 	const float Climb = Def.Recoil * M * Random.FRandRange(1.f - RecoilJitter, 1.f + RecoilJitter);
 	const float Side = Def.Recoil * M * Def.RecoilSide * Random.FRandRange(-1.f, 1.f);
-	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	if (APlayerController* Player = LocalControllerOf(GetOwner()))
 	{
 		FRotator View = Player->GetControlRotation();
 		View.Pitch = FMath::Clamp<double>(FRotator::NormalizeAxis(View.Pitch) + FMath::RadiansToDegrees(Climb) * RecoilStays, -89.0, 89.0);
@@ -665,7 +797,7 @@ void UNightGunsComponent::HandlingEvents(float Dt, float Cycle)
 
 void UNightGunsComponent::Recoil(float Dt)
 {
-	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	APlayerController* Player = LocalControllerOf(GetOwner());
 	const FVector2D Before = Punch;
 	// Small steps: the spring is stiff and a slow frame would shake it apart.
 	for (float Left = Dt; Left > 0.f; Left -= 0.008f)
@@ -717,7 +849,7 @@ void UNightGunsComponent::Pose(float Dt)
 
 	ACharacter* Walker = Cast<ACharacter>(GetOwner());
 	const float Speed = GetOwner()->GetVelocity().Size2D() / 100.f; // m/s
-	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const APlayerController* Player = LocalControllerOf(GetOwner());
 	const bool bShift = Player && Player->IsInputKeyDown(EKeys::LeftShift);
 	const bool bAiming = bAimHeld && !bReloading && Pending < 0;
 	const bool bSprinting = bShift && Speed > 5.5f && !bAiming && !bReloading && State->SinceShot > SprintFireHold && !bFireHeld;
@@ -867,6 +999,19 @@ void UNightGunsComponent::Pose(float Dt)
 void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	const bool bLocalNow = LocalControllerOf(GetOwner()) != nullptr;
+	if (bLocalNow != bLocallyActive)
+	{
+		SetLocallyActive(bLocalNow);
+	}
+	if (!bLocallyActive)
+	{
+		return;
+	}
+	if (!ArmsFP && OwnerMesh && OwnerMesh->GetSkeletalMeshAsset())
+	{
+		BuildBody();
+	}
 	BindInput();
 	const float Dt = FMath::Min(DeltaTime, 0.05f);
 

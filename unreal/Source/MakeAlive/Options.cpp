@@ -1,6 +1,7 @@
 #include "Options.h"
 
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -32,12 +33,12 @@
 
 namespace
 {
-	TMap<FString, int32> Saved; // only what the player changed
-	bool bRead = false;
-	TSharedPtr<SWidget> Page, Counter;
-	TWeakObjectPtr<UWorld> PageWorld;
-	bool bPageInStreet = false;
-	float ScaleAtStart = -1.f; // r.ScreenPercentage before the player chose one: what Auto goes back to
+	/** The options of World's game instance. Null without one (the editor's own world). */
+	UMAOptionsSubsystem* OptionsOf(const UWorld* World)
+	{
+		const UGameInstance* Game = World ? World->GetGameInstance() : nullptr;
+		return Game ? Game->GetSubsystem<UMAOptionsSubsystem>() : nullptr;
+	}
 
 	/** A run without a player: the game as it is, whatever this PC's player chose. */
 	bool ByItself()
@@ -71,42 +72,6 @@ namespace
 		return OwnFile(Own) || !ByItself();
 	}
 
-	void Read()
-	{
-		if (bRead)
-		{
-			return;
-		}
-		bRead = true;
-		TArray<FString> Lines;
-		if (UsesFile() && FFileHelper::LoadFileToStringArray(Lines, *File()))
-		{
-			for (const FString& Line : Lines)
-			{
-				FString Name, Value;
-				if (Line.Split(TEXT("="), &Name, &Value))
-				{
-					Saved.Add(Name, FCString::Atoi(*Value));
-				}
-			}
-		}
-	}
-
-	void Keep(const TCHAR* Name, int32 Value)
-	{
-		Saved.Add(Name, Value);
-		if (!UsesFile())
-		{
-			return;
-		}
-		TArray<FString> Lines;
-		for (const TPair<FString, int32>& One : Saved)
-		{
-			Lines.Add(FString::Printf(TEXT("%s=%d"), *One.Key, One.Value));
-		}
-		FFileHelper::SaveStringArrayToFile(Lines, *File());
-	}
-
 	float Setting(const TCHAR* Name)
 	{
 		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name);
@@ -119,12 +84,6 @@ namespace
 		{
 			Found->Set(*FString::SanitizeFloat(Value), ECVF_SetByCode);
 		}
-	}
-
-	bool ShowFps()
-	{
-		const int32* Chosen = Saved.Find(TEXT("ShowFps"));
-		return Chosen ? *Chosen != 0 : !ByItself();
 	}
 
 	/** Lumen and virtual shadows run only here. */
@@ -151,92 +110,20 @@ namespace
 		UDLSSLibrary::GetDLSSModeInformation(Mode, FVector2D(GSystemResolution.ResX, GSystemResolution.ResY), bSupported, Optimal, bFixed, Least, Most, Unused);
 		return bSupported && Optimal > 0.f ? Optimal : 100.f;
 	}
-
-	bool DlssOn()
-	{
-		const int32* Mode = Saved.Find(TEXT("Dlss"));
-		return Mode && *Mode != static_cast<int32>(UDLSSMode::Off) && HasDlss();
-	}
-#else
-	bool DlssOn() { return false; }
 #endif
-
-	void Apply(UWorld* World)
-	{
-		if (ScaleAtStart < 0.f)
-		{
-			ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
-		}
-		if (const int32* Value = Saved.Find(TEXT("Lighting")); Value && HasSM6())
-		{
-			const bool bFull = *Value == 6;
-			Set(TEXT("r.Shadow.Virtual.Enable"), bFull ? 1 : 0);
-			Set(TEXT("r.DynamicGlobalIlluminationMethod"), bFull ? 1 : 0); // Lumen, or none
-			Set(TEXT("r.ReflectionMethod"), bFull ? 1 : 2);                // Lumen, or screen space
-			Set(TEXT("r.Shadow.DistanceScale"), bFull ? 1.f : 0.5f);       // Speed.cpp's half is for the old shadows
-		}
-		if (const int32* Value = Saved.Find(TEXT("AntiAliasing")))
-		{
-			Set(TEXT("r.AntiAliasingMethod"), *Value);
-		}
-		const int32* Scale = Saved.Find(TEXT("RenderScale"));
-		if (Scale || Saved.Contains(TEXT("Dlss")))
-		{
-			Set(TEXT("r.ScreenPercentage"), Scale && *Scale ? *Scale : ScaleAtStart);
-		}
-#if MA_WITH_DLSS
-		// DLSS takes the place of the smoothing and the render scale while it is on.
-		if (const int32* Mode = Saved.Find(TEXT("Dlss")); Mode && HasDlss())
-		{
-			if (DlssOn())
-			{
-				const float Method = Setting(TEXT("r.AntiAliasingMethod"));
-				if (Method != 2.f && Method != 4.f) // DLSS stands in for a temporal one
-				{
-					Set(TEXT("r.AntiAliasingMethod"), 4);
-				}
-				Set(TEXT("r.ScreenPercentage"), DlssScale(static_cast<UDLSSMode>(*Mode)));
-			}
-			UDLSSLibrary::EnableDLSS(DlssOn());
-		}
-		if (const int32* Mode = Saved.Find(TEXT("FrameGen")); Mode && HasFrameGen())
-		{
-			UStreamlineLibraryDLSSG::SetDLSSGMode(static_cast<EStreamlineDLSSGMode>(*Mode));
-		}
-		if (const int32* Mode = Saved.Find(TEXT("Reflex")); Mode && HasReflex())
-		{
-			UStreamlineLibraryReflex::SetReflexMode(static_cast<EStreamlineReflexMode>(*Mode));
-		}
-#endif
-		if (const int32* Value = Saved.Find(TEXT("VSync")))
-		{
-			Set(TEXT("r.VSync"), *Value);
-		}
-		if (const int32* Value = Saved.Find(TEXT("FpsLimit")))
-		{
-			Set(TEXT("t.MaxFPS"), *Value);
-		}
-		const int32* Wide = Saved.Find(TEXT("Width"));
-		const int32* High = Saved.Find(TEXT("Height"));
-		const int32* Mode = Saved.Find(TEXT("WindowMode"));
-		if ((Wide && High) || Mode)
-		{
-			const int32 How = Mode ? *Mode : GSystemResolution.WindowMode;
-			GEngine->Exec(World, *FString::Printf(TEXT("r.SetRes %dx%d%s"), Wide ? *Wide : static_cast<int32>(GSystemResolution.ResX),
-				High ? *High : static_cast<int32>(GSystemResolution.ResY), How == 0 ? TEXT("f") : How == 1 ? TEXT("wf") : TEXT("w")));
-		}
-	}
 
 	/** The frame rate of the last half second, top left. */
 	class SFpsCounter : public SCompoundWidget
 	{
 	public:
 		SLATE_BEGIN_ARGS(SFpsCounter) {}
+			SLATE_ARGUMENT(TWeakObjectPtr<UMAOptionsSubsystem>, Options)
 		SLATE_END_ARGS()
 
-		void Construct(const FArguments&)
+		void Construct(const FArguments& Args)
 		{
-			SetVisibility(TAttribute<EVisibility>::CreateLambda([]() { return ShowFps() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }));
+			const TWeakObjectPtr<UMAOptionsSubsystem> Options = Args._Options;
+			SetVisibility(TAttribute<EVisibility>::CreateLambda([Options]() { return Options.IsValid() && Options->ShowFps() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }));
 			ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14.f, 8.f)
 			[
 				SAssignNew(Words, STextBlock)
@@ -303,38 +190,50 @@ namespace
 	}
 
 	/** A row over a number: saved under Key, read from the saved choice or else from the game as it is. */
-	FRow Numbers(const TCHAR* Label, const TCHAR* Key, TArray<FString> Names, TArray<int32> Values, TFunction<float()> AsIs)
+	FRow Numbers(TWeakObjectPtr<UMAOptionsSubsystem> Options, const TCHAR* Label, const TCHAR* Key, TArray<FString> Names, TArray<int32> Values, TFunction<float()> AsIs)
 	{
 		return { Label, Names,
-			[Key, Values, AsIs]() { const int32* Chosen = Saved.Find(Key); return Near(Values, Chosen ? *Chosen : AsIs()); },
-			[Key, Values](int32 I) { Keep(Key, Values[I]); Apply(PageWorld.Get()); } };
+			[Options, Key, Values, AsIs]() { const int32* Chosen = Options.IsValid() ? Options->SavedValue(Key) : nullptr; return Near(Values, Chosen ? *Chosen : AsIs()); },
+			[Options, Key, Values](int32 I)
+			{
+				if (UMAOptionsSubsystem* Own = Options.Get())
+				{
+					Own->Keep(Key, Values[I]);
+					Own->Apply(Own->GetPageWorld());
+				}
+			} };
 	}
 
-	TArray<FRow> Rows()
+	TArray<FRow> Rows(TWeakObjectPtr<UMAOptionsSubsystem> Options)
 	{
 		TArray<FRow> Out;
 		Out.Add({ TEXT("Resolution"), { TEXT("1280 x 720"), TEXT("1600 x 900"), TEXT("1920 x 1080") },
-			[]() { const int32* Chosen = Saved.Find(TEXT("Width")); return Near({ 1280, 1600, 1920 }, Chosen ? *Chosen : GSystemResolution.ResX); },
-			[](int32 I)
+			[Options]() { const int32* Chosen = Options.IsValid() ? Options->SavedValue(TEXT("Width")) : nullptr; return Near({ 1280, 1600, 1920 }, Chosen ? *Chosen : GSystemResolution.ResX); },
+			[Options](int32 I)
 			{
 				static const int32 Of[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 } };
-				Keep(TEXT("Width"), Of[I][0]);
-				Keep(TEXT("Height"), Of[I][1]);
-				Apply(PageWorld.Get());
+				if (UMAOptionsSubsystem* Own = Options.Get())
+				{
+					Own->Keep(TEXT("Width"), Of[I][0]);
+					Own->Keep(TEXT("Height"), Of[I][1]);
+					Own->Apply(Own->GetPageWorld());
+				}
 			} });
-		Out.Add(Numbers(TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
+		Out.Add(Numbers(Options, TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
 			[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
-		Out.Add(Numbers(TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
-		Out.Add(Numbers(TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
+		Out.Add(Numbers(Options, TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
+		Out.Add(Numbers(Options, TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
 		Out.Last().bByDlss = true;
-		Out.Add(Numbers(TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
+		Out.Add(Numbers(Options, TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
 		Out.Last().bByDlss = true;
-		Out.Add(Numbers(TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
+		Out.Add(Numbers(Options, TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
 			[]() { return Setting(TEXT("t.MaxFPS")); }));
-		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") }, []() { return ShowFps() ? 1 : 0; }, [](int32 I) { Keep(TEXT("ShowFps"), I); } });
+		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") },
+			[Options]() { return Options.IsValid() && Options->ShowFps() ? 1 : 0; },
+			[Options](int32 I) { if (Options.IsValid()) { Options->Keep(TEXT("ShowFps"), I); } } });
 		if (HasSM6())
 		{
-			Out.Add(Numbers(TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
+			Out.Add(Numbers(Options, TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
 				[]() { return Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6.f : 5.f; }));
 		}
 #if MA_WITH_DLSS
@@ -352,7 +251,7 @@ namespace
 					Values.Add(static_cast<int32>(Mode));
 				}
 			}
-			Out.Add(Numbers(TEXT("NVIDIA DLSS"), TEXT("Dlss"), Names, Values, []() { return static_cast<float>(UDLSSMode::Off); }));
+			Out.Add(Numbers(Options, TEXT("NVIDIA DLSS"), TEXT("Dlss"), Names, Values, []() { return static_cast<float>(UDLSSMode::Off); }));
 		}
 		if (HasFrameGen())
 		{
@@ -367,11 +266,11 @@ namespace
 					Values.Add(static_cast<int32>(Mode));
 				}
 			}
-			Out.Add(Numbers(TEXT("Frame Generation"), TEXT("FrameGen"), Names, Values, []() { return static_cast<float>(UStreamlineLibraryDLSSG::GetDLSSGMode()); }));
+			Out.Add(Numbers(Options, TEXT("Frame Generation"), TEXT("FrameGen"), Names, Values, []() { return static_cast<float>(UStreamlineLibraryDLSSG::GetDLSSGMode()); }));
 		}
 		if (HasReflex())
 		{
-			Out.Add(Numbers(TEXT("NVIDIA Reflex"), TEXT("Reflex"), { TEXT("Off"), TEXT("On"), TEXT("Boost") },
+			Out.Add(Numbers(Options, TEXT("NVIDIA Reflex"), TEXT("Reflex"), { TEXT("Off"), TEXT("On"), TEXT("Boost") },
 				{ static_cast<int32>(EStreamlineReflexMode::Off), static_cast<int32>(EStreamlineReflexMode::Enabled), static_cast<int32>(EStreamlineReflexMode::Boost) },
 				[]() { return static_cast<float>(UStreamlineLibraryReflex::GetReflexMode()); }));
 		}
@@ -400,10 +299,14 @@ namespace
 	{
 	public:
 		SLATE_BEGIN_ARGS(SOptions) {}
+			SLATE_ARGUMENT(TWeakObjectPtr<UMAOptionsSubsystem>, Options)
 		SLATE_END_ARGS()
 
-		void Construct(const FArguments&)
+		void Construct(const FArguments& Args)
 		{
+			Subsystem = Args._Options;
+			const TWeakObjectPtr<UMAOptionsSubsystem> Options = Subsystem;
+			const bool bInStreet = Options.IsValid() && Options->IsPageInStreet();
 			TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
 			// Placed by its middle (X, Y) on the page.
 			auto At = [&Canvas](float X, float Y, const TSharedRef<SWidget>& What)
@@ -429,7 +332,7 @@ namespace
 			{
 				At(Across[I], 90, Words(Tabs[I], 18, I == 3 ? FLinearColor::White : Faint));
 			}
-			const TArray<FRow> All = Rows();
+			const TArray<FRow> All = Rows(Options);
 			for (int32 I = 0; I < All.Num(); ++I)
 			{
 				const FRow Row = All[I];
@@ -452,21 +355,30 @@ namespace
 				];
 				At(565, Down, Left);
 				At(675, Down, SNew(STextBlock)
-					.Text_Lambda([Row]() { return FText::FromString(Row.bByDlss && DlssOn() ? FString(TEXT("DLSS")) : Row.Names[Row.Which()]); })
+					.Text_Lambda([Row, Options]() { return FText::FromString(Row.bByDlss && Options.IsValid() && Options->DlssOn() ? FString(TEXT("DLSS")) : Row.Names[Row.Which()]); })
 					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
 					.ColorAndOpacity(Line));
 				At(785, Down, Right);
 			}
-			At(135, PageHigh - 45, Bare(Words(bPageInStreet ? TEXT("BACK TO GAME") : TEXT("BACK"), 18, Line), []() { MAOptions::Close(); }));
-			if (bPageInStreet)
+			At(135, PageHigh - 45, Bare(Words(bInStreet ? TEXT("BACK TO GAME") : TEXT("BACK"), 18, Line), [Options]()
 			{
-				At(880, PageHigh - 45, Bare(Words(TEXT("MAIN MENU"), 18, Line), []()
+				if (UMAOptionsSubsystem* Own = Options.Get())
 				{
-					UWorld* World = PageWorld.Get();
-					MAOptions::Close();
-					if (World)
+					Own->Close();
+				}
+			}));
+			if (bInStreet)
+			{
+				At(880, PageHigh - 45, Bare(Words(TEXT("MAIN MENU"), 18, Line), [Options]()
+				{
+					if (UMAOptionsSubsystem* Own = Options.Get())
 					{
-						UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/Menu"));
+						UWorld* World = Own->GetPageWorld();
+						Own->Close();
+						if (World)
+						{
+							UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/Menu"));
+						}
 					}
 				}));
 			}
@@ -493,28 +405,184 @@ namespace
 		{
 			if (Pressed.GetKey() == EKeys::Escape)
 			{
-				MAOptions::Close();
+				if (UMAOptionsSubsystem* Own = Subsystem.Get())
+				{
+					Own->Close();
+				}
 				return FReply::Handled();
 			}
 			return FReply::Unhandled();
 		}
 
 		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+
+	private:
+		TWeakObjectPtr<UMAOptionsSubsystem> Subsystem;
 	};
 
 	FAutoConsoleCommandWithWorldAndArgs FpsCommand(TEXT("MA.ShowFps"), TEXT("MA.ShowFps 0|1: the FPS counter in the top left."),
-		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld*)
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			Keep(TEXT("ShowFps"), Args.Num() > 0 ? FCString::Atoi(*Args[0]) : !ShowFps());
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				Options->Keep(TEXT("ShowFps"), Args.Num() > 0 ? FCString::Atoi(*Args[0]) : !Options->ShowFps());
+			}
 		}));
 
 	FAutoConsoleCommandWithWorld PageCommand(TEXT("MA.Options"), TEXT("Opens the options page."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World) { MAOptions::Open(World, true); }));
 }
 
-void MAOptions::Begin(UWorld* World)
+void UMAOptionsSubsystem::Deinitialize()
 {
-	if (!World || !GEngine || !GEngine->GameViewport)
+	if (UGameViewportClient* View = Viewport.Get())
+	{
+		if (Page)
+		{
+			View->RemoveViewportWidgetContent(Page.ToSharedRef());
+		}
+		if (Counter)
+		{
+			View->RemoveViewportWidgetContent(Counter.ToSharedRef());
+		}
+	}
+	Page.Reset();
+	Counter.Reset();
+	Viewport.Reset();
+	PageWorld.Reset();
+	bPageInStreet = false;
+	Super::Deinitialize();
+}
+
+void UMAOptionsSubsystem::Read()
+{
+	if (bRead)
+	{
+		return;
+	}
+	bRead = true;
+	TArray<FString> Lines;
+	if (UsesFile() && FFileHelper::LoadFileToStringArray(Lines, *File()))
+	{
+		for (const FString& One : Lines)
+		{
+			FString Name, Value;
+			if (One.Split(TEXT("="), &Name, &Value))
+			{
+				Saved.Add(Name, FCString::Atoi(*Value));
+			}
+		}
+	}
+}
+
+void UMAOptionsSubsystem::Keep(const TCHAR* Name, int32 Value)
+{
+	Saved.Add(Name, Value);
+	if (!UsesFile())
+	{
+		return;
+	}
+	TArray<FString> Lines;
+	for (const TPair<FString, int32>& One : Saved)
+	{
+		Lines.Add(FString::Printf(TEXT("%s=%d"), *One.Key, One.Value));
+	}
+	FFileHelper::SaveStringArrayToFile(Lines, *File());
+}
+
+bool UMAOptionsSubsystem::ShowFps() const
+{
+	const int32* Chosen = Saved.Find(TEXT("ShowFps"));
+	return Chosen ? *Chosen != 0 : !ByItself();
+}
+
+bool UMAOptionsSubsystem::DlssOn() const
+{
+#if MA_WITH_DLSS
+	const int32* Mode = Saved.Find(TEXT("Dlss"));
+	return Mode && *Mode != static_cast<int32>(UDLSSMode::Off) && HasDlss();
+#else
+	return false;
+#endif
+}
+
+void UMAOptionsSubsystem::Apply(UWorld* World)
+{
+	if (ScaleAtStart < 0.f)
+	{
+		ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
+	}
+	if (const int32* Value = Saved.Find(TEXT("Lighting")); Value && HasSM6())
+	{
+		const bool bFull = *Value == 6;
+		Set(TEXT("r.Shadow.Virtual.Enable"), bFull ? 1 : 0);
+		Set(TEXT("r.DynamicGlobalIlluminationMethod"), bFull ? 1 : 0); // Lumen, or none
+		Set(TEXT("r.ReflectionMethod"), bFull ? 1 : 2);                // Lumen, or screen space
+		Set(TEXT("r.Shadow.DistanceScale"), bFull ? 1.f : 0.5f);       // Speed.cpp's half is for the old shadows
+	}
+	if (const int32* Value = Saved.Find(TEXT("AntiAliasing")))
+	{
+		Set(TEXT("r.AntiAliasingMethod"), *Value);
+	}
+	const int32* Scale = Saved.Find(TEXT("RenderScale"));
+	if (Scale || Saved.Contains(TEXT("Dlss")))
+	{
+		Set(TEXT("r.ScreenPercentage"), Scale && *Scale ? *Scale : ScaleAtStart);
+	}
+#if MA_WITH_DLSS
+	// DLSS takes the place of the smoothing and the render scale while it is on.
+	if (const int32* Mode = Saved.Find(TEXT("Dlss")); Mode && HasDlss())
+	{
+		if (DlssOn())
+		{
+			const float Method = Setting(TEXT("r.AntiAliasingMethod"));
+			if (Method != 2.f && Method != 4.f) // DLSS stands in for a temporal one
+			{
+				Set(TEXT("r.AntiAliasingMethod"), 4);
+			}
+			Set(TEXT("r.ScreenPercentage"), DlssScale(static_cast<UDLSSMode>(*Mode)));
+		}
+		UDLSSLibrary::EnableDLSS(DlssOn());
+	}
+	if (const int32* Mode = Saved.Find(TEXT("FrameGen")); Mode && HasFrameGen())
+	{
+		UStreamlineLibraryDLSSG::SetDLSSGMode(static_cast<EStreamlineDLSSGMode>(*Mode));
+	}
+	if (const int32* Mode = Saved.Find(TEXT("Reflex")); Mode && HasReflex())
+	{
+		UStreamlineLibraryReflex::SetReflexMode(static_cast<EStreamlineReflexMode>(*Mode));
+	}
+#endif
+	if (const int32* Value = Saved.Find(TEXT("VSync")))
+	{
+		Set(TEXT("r.VSync"), *Value);
+	}
+	if (const int32* Value = Saved.Find(TEXT("FpsLimit")))
+	{
+		Set(TEXT("t.MaxFPS"), *Value);
+	}
+	const int32* Wide = Saved.Find(TEXT("Width"));
+	const int32* High = Saved.Find(TEXT("Height"));
+	const int32* Mode = Saved.Find(TEXT("WindowMode"));
+	if (GEngine && ((Wide && High) || Mode))
+	{
+		const int32 How = Mode ? *Mode : GSystemResolution.WindowMode;
+		GEngine->Exec(World, *FString::Printf(TEXT("r.SetRes %dx%d%s"), Wide ? *Wide : static_cast<int32>(GSystemResolution.ResX),
+			High ? *High : static_cast<int32>(GSystemResolution.ResY), How == 0 ? TEXT("f") : How == 1 ? TEXT("wf") : TEXT("w")));
+	}
+}
+
+APlayerController* UMAOptionsSubsystem::LocalController(UWorld* World) const
+{
+	const UGameInstance* Game = GetGameInstance();
+	return World && Game ? Game->GetFirstLocalPlayerController(World) : nullptr;
+}
+
+void UMAOptionsSubsystem::Begin(UWorld* World)
+{
+	const UGameInstance* Game = GetGameInstance();
+	UGameViewportClient* View = Game ? Game->GetGameViewportClient() : nullptr;
+	if (!World || !View)
 	{
 		return;
 	}
@@ -522,15 +590,18 @@ void MAOptions::Begin(UWorld* World)
 	Apply(World);
 	if (Counter)
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(Counter.ToSharedRef());
+		View->RemoveViewportWidgetContent(Counter.ToSharedRef());
 	}
-	Counter = SNew(SFpsCounter);
-	GEngine->GameViewport->AddViewportWidgetContent(Counter.ToSharedRef(), 60);
+	Counter = SNew(SFpsCounter).Options(this);
+	View->AddViewportWidgetContent(Counter.ToSharedRef(), 60);
+	Viewport = View;
 }
 
-void MAOptions::Open(UWorld* World, bool bInStreet)
+void UMAOptionsSubsystem::Open(UWorld* World, bool bInStreet)
 {
-	if (!World || !GEngine || !GEngine->GameViewport)
+	const UGameInstance* Game = GetGameInstance();
+	UGameViewportClient* View = Game ? Game->GetGameViewportClient() : nullptr;
+	if (!World || !View)
 	{
 		return;
 	}
@@ -538,9 +609,10 @@ void MAOptions::Open(UWorld* World, bool bInStreet)
 	Read();
 	PageWorld = World;
 	bPageInStreet = bInStreet;
-	Page = SNew(SOptions);
-	GEngine->GameViewport->AddViewportWidgetContent(Page.ToSharedRef(), 50);
-	if (APlayerController* Player = World->GetFirstPlayerController())
+	Page = SNew(SOptions).Options(this);
+	View->AddViewportWidgetContent(Page.ToSharedRef(), 50);
+	Viewport = View;
+	if (APlayerController* Player = LocalController(World))
 	{
 		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Page));
 		Player->bShowMouseCursor = true;
@@ -551,19 +623,19 @@ void MAOptions::Open(UWorld* World, bool bInStreet)
 	}
 }
 
-void MAOptions::Close()
+void UMAOptionsSubsystem::Close()
 {
 	if (!Page)
 	{
 		return;
 	}
-	if (GEngine && GEngine->GameViewport)
+	if (UGameViewportClient* View = Viewport.Get())
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+		View->RemoveViewportWidgetContent(Page.ToSharedRef());
 	}
 	Page.Reset();
 	UWorld* World = PageWorld.Get();
-	APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+	APlayerController* Player = LocalController(World);
 	if (!Player)
 	{
 		return;
@@ -580,4 +652,45 @@ void MAOptions::Close()
 		Player->bShowMouseCursor = true;
 	}
 	FSlateApplication::Get().SetAllUserFocusToGameViewport(); // the title screen's keys again
+}
+
+void MAOptions::Begin(UWorld* World)
+{
+	if (UMAOptionsSubsystem* Options = OptionsOf(World))
+	{
+		Options->Begin(World);
+	}
+}
+
+void MAOptions::Open(UWorld* World, bool bInStreet)
+{
+	if (UMAOptionsSubsystem* Options = OptionsOf(World))
+	{
+		Options->Open(World, bInStreet);
+	}
+}
+
+void MAOptions::Close()
+{
+	if (!GEngine)
+	{
+		return;
+	}
+	// Whichever game instance has a page up: one, except with several players in one editor.
+	for (const FWorldContext& Context : GEngine->GetWorldContexts())
+	{
+		const UGameInstance* Game = Context.OwningGameInstance;
+		if (UMAOptionsSubsystem* Options = Game ? Game->GetSubsystem<UMAOptionsSubsystem>() : nullptr)
+		{
+			Options->Close();
+		}
+	}
+}
+
+void MAOptions::Close(UWorld* World)
+{
+	if (UMAOptionsSubsystem* Options = OptionsOf(World))
+	{
+		Options->Close();
+	}
 }

@@ -162,9 +162,9 @@ bool AClothCompareMode::Woman()
 	Who.Inner = CoatMesh ? 0 : 3;
 	Who.Bottom = 0;
 	FRandomStream Dyes(11);
-	Who.Cloth2[0] = Fabric::Swatch(CoatMesh ? Fabric::Jersey : Fabric::Pique, CoatMesh ? 1 : 0);
-	Who.Cloth2[1] = Fabric::Swatch(Fabric::Denim, 2);
-	Who.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
+	Who.Cloth2At(0) = Fabric::Swatch(CoatMesh ? Fabric::Jersey : Fabric::Pique, CoatMesh ? 1 : 0);
+	Who.Cloth2At(1) = Fabric::Swatch(Fabric::Denim, 2);
+	Who.Cloth2At(2) = Fabric::Roll(Fabric::Boots, Dyes);
 
 	FActorSpawnParameters Always;
 	Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

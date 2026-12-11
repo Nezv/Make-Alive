@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-class AWalker;
+class ASurvivorCharacter;
 class APlayerController;
 
 /** -MAWalk=<folder> -MAWalkRoute=<file>: the player walks a route by itself, the frame rate is measured on the way and
@@ -24,7 +24,7 @@ class FWalkRun
 public:
 	static FString Folder();
 	/** True when the route is done. */
-	bool Tick(AWalker* Walker, APlayerController* Player, float DeltaSeconds);
+	bool Tick(ASurvivorCharacter* Walker, APlayerController* Player, float DeltaSeconds);
 
 private:
 	struct FPart

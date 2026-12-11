@@ -144,6 +144,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.30** Of the polo's collar (12-10): "Zoom the collar and attempt to match the geometric, it's the same piece but it folds downwards." As in 5.29's two pictures: a band up round the neck, rolled over at the top, the fall dropping steeply to two points.
 - **5.31** Of that collar (12-10): "That's nearly a woman's V cut, please raise the collar, it closes way earlier." A short, narrow V; the collar closes high.
 - **5.32** NeDO (12-10): "Don't worry about NeDo, just keep working on the clothes." Not pursued for now.
+- **5.33** Of the coats (12-10): "Her and his coat are the same, they are not a coat it's a laboratory coat, not sure the name." The long coat is a wool overcoat as in 5.26's picture; it must not read as a lab coat. And: "It should fall very heavily like straight downwards." (12-10) The colour: "White." (12-10)
 
 ## 6 · World and looks
 
@@ -177,8 +178,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   `DarkShaftCandelas 0`.
 
 - **6.15** "Put a task to tweak the corridor and door width by about 10-15% when we next touch the city render." (12-07)
-  Corridors (1.4 m) and doors change width by about 10 to 15%, at the next change to the city generator, not as a run of its own
-  (PROGRESS 2.2.10). The direction was not said.
+  Nez · 12-11: "Corridors and doors 12% wider." Corridors widen from `1.4 m` to `1.57 m` and interior/entry doors widen `+12%` in `S106` / `S132` polish.
 
 - **6.16** "There shall exist no lamps that follows the player, that would kill the entire game proposal." (12-07) The rig's
   eye fill and ceiling lamp that followed the player indoors are removed (`FillCandelas`, `IndoorLampCandelas`). What lights a
@@ -233,6 +233,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   SM6, turns Lumen and virtual shadows off or on at once, kept per PC. SM5 is the default. The shader model itself is
   fixed at startup, so a PC that can runs 6 either way; one that cannot has no such line. Walking the street on this
   laptop: about 62 FPS on SM5, 29 on SM6.
+- **6.29** Barkhead Wave 2 city (`S132` + `S106`, 12-11): "No railings: in the water the player drowns or swims"; "Light the military
+  outpost gate only. The farms stay dark"; "Fix the black map edge and the rain coverage now"; "Corridors and doors
+  12% wider." City performance analysis, benchmarks, and 60 FPS tuning are deferred (**not now, later**). Town scale
+  (`1.50 m/px`) stays pending playtest; after characters (`S118`/`S119`), next priority is zombies (`S045`/`S128`).
 
 ## 7 · How the work goes
 

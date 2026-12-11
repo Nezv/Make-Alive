@@ -1,17 +1,26 @@
-"""Unreal editor: the grey street as /Game/Maps/Street, from the prepared building models.
+"""Unreal editor: the grey street, or the city, as /Game/Maps/Street, from the prepared building models.
 
-Run by tools/unreal.ps1. The street's data is metres, Y up, along -Z; Unreal's is
+Run by tools/unreal.ps1. MA_STREET names the data's folder: models/street (the default, one street) or models/city
+(-City: Barkhead, S132). A city imports each archetype's model once and places it on every lot that uses it.
+The data is metres, Y up (the street runs along -Z; the city is x east, z south); Unreal's is
 centimetres, Z up: (x, y, z) -> (x, z, y) * 100, and a turn about its Y is the opposite yaw.
 """
 import json
+import math
+import os
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-STREET = json.loads((ROOT / "models/street/street.json").read_text())
+STREET_DIR = Path(os.environ.get("MA_STREET") or ROOT / "models/street")
+STREET_JSON = STREET_DIR / "city.json"
+if not STREET_JSON.exists():
+    STREET_JSON = STREET_DIR / "street.json"
+STREET = json.loads(STREET_JSON.read_text(encoding="utf-8"))
+CITY = STREET.get("layout_type") == "city"
 if any("placed" not in b for b in STREET["buildings"]):  # a street.json written before 2026-12-09
-    raise SystemExit("models/street/street.json is out of date: run tools\\buildings.ps1 -Street, then -Build again")
+    raise SystemExit(f"{STREET_JSON} is out of date: run tools\\buildings.ps1 -{'City' if CITY else 'Street'}, then -Build again")
 MODELS = ROOT / "unreal/Source_models"
 BOUNDS = json.loads((MODELS / "bounds.json").read_text())
 MESHES = "/Game/Street/Buildings"
@@ -28,11 +37,12 @@ def place(x, y, z):
 
 
 def grey(name, value):
-    """A plain grey material."""
+    """A plain matte material: a grey level, or (r, g, b)."""
+    r, g, b = value if isinstance(value, tuple) else (value, value, value)
     mat = tools.create_asset(name, "/Game/Street/Materials", unreal.Material, unreal.MaterialFactoryNew())
     lib = unreal.MaterialEditingLibrary
     colour = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -350, 0)
-    colour.set_editor_property("constant", unreal.LinearColor(value, value, value, 1.0))
+    colour.set_editor_property("constant", unreal.LinearColor(r, g, b, 1.0))
     lib.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 200)
     rough.set_editor_property("r", 0.85)
@@ -154,6 +164,361 @@ def end_buildings(meshes):
             x += -widths[k] if end == 0 else widths[k]
 
 
+# --- the city's ground (layout_type "city") ------------------------------------------------------------------
+# Heights in metres. Roads are the zero; what lies under them is a centimetre or more lower, so nothing flickers.
+FARM_Y, PAD_Y, DIRT_Y = -0.02, -0.02, -0.008
+SEA_BED_Y = -2.8
+CURB_Y = 0.12
+# The land and the sea past the playable map: how far they reach, and their tops, just under the map's own.
+HORIZON_M, HORIZON_LAND_Y, HORIZON_SEA_Y = 8000.0, -0.10, -1.62
+HORIZON_TILE_M = 2000.0  # the horizon is made of tiles no bigger than this
+CITY_COLOURS = {
+    "M_ForestFloor": (0.072, 0.080, 0.058), "M_DirtTrack": (0.108, 0.093, 0.074), "M_UrbanPad": 0.16,
+    "M_FarmCrop": (0.098, 0.120, 0.080), "M_FarmPasture": (0.115, 0.145, 0.095),
+    "M_WaterPlaceholder": (0.035, 0.065, 0.075), "M_PierWood": (0.165, 0.135, 0.100), "M_MilitaryWall": 0.26,
+}
+
+
+def oriented_slab(label, ax, az, bx, bz, width_m, top_y, thick_m, material, folder, collision=True):
+    """A box along the line a -> b (data x, z), its top at top_y."""
+    cube = assets.load_asset("/Engine/BasicShapes/Cube")
+    actor = spawn_mesh(cube, place((ax + bx) / 2, top_y - thick_m / 2, (az + bz) / 2),
+                       yaw=math.degrees(math.atan2(bz - az, bx - ax)),
+                       scale=unreal.Vector(math.hypot(bx - ax, bz - az), width_m, thick_m),
+                       label=label, folder=folder, material=material)
+    if not collision:
+        actor.static_mesh_component.set_collision_profile_name("NoCollision")
+    return actor
+
+
+def turn(o, a, b):
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def triangulate(pts):
+    """Ear clipping of a simple polygon of (x, z), concave allowed -> triples of indices."""
+    left = list(range(len(pts)))
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) < 0:
+        left.reverse()
+    out = []
+    while len(left) > 3:
+        for k in range(len(left)):
+            i, j, l = left[k - 1], left[k], left[(k + 1) % len(left)]
+            a, b, c = pts[i], pts[j], pts[l]
+            bend = turn(a, b, c)
+            if abs(bend) <= 1e-7:  # a point on a straight edge: no triangle
+                left.pop(k)
+                break
+            if bend < 0 or any(min(turn(a, b, pts[m]), turn(b, c, pts[m]), turn(c, a, pts[m])) >= -1e-7
+                               for m in left if m not in (i, j, l)):
+                continue
+            out.append((i, j, l))
+            left.pop(k)
+            break
+        else:
+            raise RuntimeError(f"cannot triangulate a polygon of {len(pts)} points: does it cross itself?")
+    if len(left) == 3 and abs(turn(*(pts[i] for i in left))) > 1e-7:
+        out.append(tuple(left))
+    return out
+
+
+def add_mesh_component(actor):
+    """A ProceduralMeshComponent on a placed actor, saved with the map; it becomes the actor's root."""
+    subobjects = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    on_actor = subobjects.k2_gather_subobject_data_for_instance(actor)[0]
+    _, failed = subobjects.add_new_subobject(
+        unreal.AddNewSubobjectParams(parent_handle=on_actor, new_class=unreal.ProceduralMeshComponent))
+    found = actor.get_components_by_class(unreal.ProceduralMeshComponent)
+    if len(found) != 1:
+        raise RuntimeError(f"cannot add a mesh component: {failed}")
+    return found[0]
+
+
+def polygon_mesh(label, pts_xz, top_y, material, folder, collision=True, down_to=None, more=()):
+    """A flat polygon of (x, z) at the height top_y (and more of them in the same mesh), and with down_to its
+    sides down to that height."""
+    vertices, triangles, normals, uvs = [], [], [], []
+
+    def triangle(corners, normal):
+        """Three points in Unreal's centimetres, wound so that the face looks along normal."""
+        p0, p1, p2 = corners
+        u = [p1[i] - p2[i] for i in range(3)]
+        v = [p0[i] - p2[i] for i in range(3)]
+        seen = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])  # Unreal's front
+        if sum(seen[i] * normal[i] for i in range(3)) < 0:
+            p1, p2 = p2, p1
+        for p in (p0, p1, p2):
+            triangles.append(len(vertices))
+            vertices.append(unreal.Vector(*p))
+            normals.append(unreal.Vector(*normal))
+            uvs.append(unreal.Vector2D(p[0] / 100.0, p[1] / 100.0))
+
+    def at(p, y):
+        return (p[0] * 100.0, p[1] * 100.0, y * 100.0)
+
+    for polygon in (pts_xz, *more):
+        pts = [(float(p[0]), float(p[1])) for p in polygon]
+        for tri in triangulate(pts):
+            triangle([at(pts[i], top_y) for i in tri], (0.0, 0.0, 1.0))
+        if down_to is None:
+            continue
+        outward = 1.0 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) > 0 else -1.0
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            length = math.hypot(b[0] - a[0], b[1] - a[1])
+            if length < 1e-6:
+                continue
+            normal = (outward * (b[1] - a[1]) / length, -outward * (b[0] - a[0]) / length, 0.0)
+            triangle([at(a, top_y), at(b, top_y), at(b, down_to)], normal)
+            triangle([at(a, top_y), at(b, down_to), at(a, down_to)], normal)
+
+    actor = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector())
+    actor.set_actor_label(label)
+    actor.set_folder_path(folder)
+    mesh = add_mesh_component(actor)
+    mesh.set_collision_profile_name("BlockAll" if collision else "NoCollision")
+    mesh.create_mesh_section_linear_color(0, vertices, triangles, normals, uvs, [], [], [], [], [], collision)
+    mesh.set_material(0, material)
+    if mesh.get_num_sections() != 1:
+        raise RuntimeError(f"{label}: the polygon's mesh was not made")
+    return actor
+
+
+def coast_z(coast, x):
+    """The shoreline's z at x (the water is south of it, at greater z); far away where there is no bay."""
+    for a, b in zip(coast, coast[1:]):
+        if a[0] <= x <= b[0]:
+            return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+    return float("inf")
+
+
+def clip(pts, keep):
+    """The part of a polygon where keep(p) >= 0, keep being linear in (x, z)."""
+    out = []
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        ka, kb = keep(a), keep(b)
+        if ka >= 0:
+            out.append(a)
+        if (ka >= 0) != (kb >= 0):
+            t = ka / (ka - kb)
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def on_land(outline, coast):
+    """The polygon without what lies in the bay, as pieces: each of its triangles cut along the shoreline,
+    one straight stretch of it at a time."""
+    far = 1e5
+    stretches = [((-far, far), (coast[0][0], far))] + list(zip(coast, coast[1:])) + [((coast[-1][0], far), (far, far))]
+    pieces = []
+    pts = [(float(p[0]), float(p[1])) for p in outline]
+    for tri in triangulate(pts):
+        for a, b in stretches:
+            part = [pts[i] for i in tri]
+            part = clip(part, lambda p: p[0] - a[0])
+            part = clip(part, lambda p: b[0] - p[0]) if part else part
+            slope = (b[1] - a[1]) / (b[0] - a[0])
+            part = clip(part, lambda p: a[1] + slope * (p[0] - a[0]) - p[1]) if part else part
+            if len(part) >= 3 and abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(part, part[1:] + part[:1]))) > 0.5:
+                pieces.append(part)
+    return pieces
+
+
+def off_segment(p, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length2 = dx * dx + dz * dz
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / length2)) if length2 else 0.0
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz)
+
+
+def roads(surfaces, coast, materials):
+    """Every road's stretch, lengthened into the joints so no wedge is left open at a bend, and pavements along
+    the asphalt ones, broken where another road crosses them. -> (roads, pavement slabs)"""
+    ways = surfaces["roads"]
+    for r in ways:
+        a, b = r["a"], r["b"]
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        u = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        ends = []
+        for end, way in ((a, -1.0), (b, 1.0)):
+            joined = any(o is not r and off_segment(end, o["a"], o["b"]) < 0.6 for o in ways)
+            grow = r["road_w"] / 2 if joined else 0.0
+            ends.append((end[0] + u[0] * way * grow, end[1] + u[1] * way * grow))
+        r["ends"], r["along"], r["length"] = ends, u, length
+    for r in ways:
+        dirt = r["kind"] == "dirt"
+        (ax, az), (bx, bz) = r["ends"]
+        oriented_slab(f"Road_{r['id']}", ax, az, bx, bz, r["road_w"], DIRT_Y if dirt else 0.0, 0.2,
+                      materials["M_DirtTrack" if dirt else "M_Road"], "Ground/Roads")
+    curbs = 0
+    for r in ways:
+        if r["kind"] != "asphalt" or r["tier"] > 4:
+            continue
+        a, u, length, wide = r["a"], r["along"], r["length"], r["curb_w"]
+        for side in (-1.0, 1.0):
+            off = side * (r["road_w"] + wide) / 2
+            start = (a[0] - u[1] * off, a[1] + u[0] * off)
+
+            def at(s):
+                return (start[0] + u[0] * s, start[1] + u[1] * s)
+
+            def free(s):
+                p = at(s)
+                if p[1] > coast_z(coast, p[0]):
+                    return False
+                return not any(o is not r and off_segment(p, *o["ends"]) < o["road_w"] / 2 + wide / 2 - 0.05
+                               for o in ways)
+
+            steps = max(1, int(math.ceil((length + wide) / 0.5)))
+            marks = [-wide / 2 + (length + wide) * i / steps for i in range(steps + 1)]
+            run = []
+            for s in marks + [None]:
+                if s is not None and free(s):
+                    run.append(s)
+                    continue
+                if len(run) >= 2 and run[-1] - run[0] >= 1.0:
+                    p, q = at(run[0]), at(run[-1])
+                    oriented_slab(f"Pavement_{r['id']}_{curbs}", p[0], p[1], q[0], q[1], wide, CURB_Y, 0.17,
+                                  materials["M_Pavement"], "Ground/Pavements")
+                    curbs += 1
+                run = []
+    return len(ways), curbs
+
+
+def horizon_rects(base, coast):
+    """The skirt round the playable map, as (name, x0, x1, z0, z1, top, material): forest land to the west, north
+    and east, the coast going on south of the map on both sides of the bay's mouth, and the sea from the map's south
+    edge (the sea slab runs on under the two coasts, out of sight). None reaches inside the map."""
+    (west, north), (east, south) = base["min"], base["max"]
+    far = HORIZON_M
+    land, sea = (HORIZON_LAND_Y, "M_ForestFloor"), (HORIZON_SEA_Y, "M_WaterPlaceholder")
+    return [
+        ("North", -far, far, -far, north, *land),
+        ("West", -far, west, north, south, *land),
+        ("East", east, far, north, south, *land),
+        ("Coast_SW", -far, coast[0][0], south, far, *land),
+        ("Coast_SE", coast[-1][0], far, south, far, *land),
+        ("Sea", -far, far, south, far, *sea),
+    ]
+
+
+def horizon(base, coast, materials):
+    """So that no view ends in black. Only to be seen: nothing collides (no railing or wall at the water either:
+    whoever walks off the quay is in it), and nothing this big goes into the shadows or the distance fields."""
+    # Cube slabs scaled to 20-40 km drew no pixel at all; tiles of at most HORIZON_TILE_M in one procedural mesh per
+    # surface (land, sea) draw like Base and Water_bay do.
+    rects = horizon_rects(base, coast)
+    tiles = {}
+    for name, x0, x1, z0, z1, top, material in rects:
+        nx, nz = max(1, math.ceil((x1 - x0) / HORIZON_TILE_M)), max(1, math.ceil((z1 - z0) / HORIZON_TILE_M))
+        for i in range(nx):
+            for j in range(nz):
+                a, b = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
+                c, d = z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz
+                tiles.setdefault((top, material), []).append([(a, c), (b, c), (b, d), (a, d)])
+    for (top, material), polygons in tiles.items():
+        name = "Horizon_Land" if material == "M_ForestFloor" else "Horizon_Sea"
+        comp = polygon_mesh(name, polygons[0], top, materials[material], "Ground/Horizon", collision=False,
+                            more=polygons[1:]).get_components_by_class(unreal.ProceduralMeshComponent)[0]
+        comp.set_editor_property("cast_shadow", False)
+        comp.set_editor_property("affect_distance_field_lighting", False)
+    return len(rects)
+
+
+def city_ground(materials):
+    """Barkhead's surfaces. -> the numbers for the log"""
+    surfaces = STREET["surfaces"]
+    base, water = surfaces["base"], surfaces["water"]
+    coast = [(float(p[0]), float(p[1])) for p in water["polygon"]]  # west to east; both ends on the south edge
+    (west, north), (east, south) = base["min"], base["max"]
+    if any(b[0] <= a[0] for a, b in zip(coast, coast[1:])) or abs(coast[0][1] - south) > 0.01 \
+            or abs(coast[-1][1] - south) > 0.01:
+        raise RuntimeError("the bay's outline is not west to east, from the south edge back to it")
+    # the land: the whole rectangle with the bay cut out of it
+    land = [(west, north), (east, north), (east, south)] + coast[::-1] + [(west, south)]
+    polygon_mesh("Base", land, base["y"], materials["M_ForestFloor"], "Ground", down_to=SEA_BED_Y)
+    polygon_mesh("SeaBed", coast, SEA_BED_Y, materials["M_ForestFloor"], "Ground/Water")
+    polygon_mesh("Water_bay", coast, water["y"], materials["M_WaterPlaceholder"], "Ground/Water", collision=False)
+    pads = on_land(STREET["urban_outline"], coast)
+    polygon_mesh("UrbanPad", pads[0], PAD_Y, materials["M_UrbanPad"], "Ground/Urban", more=pads[1:])
+    for farm in surfaces["farms"]:
+        material = materials["M_FarmCrop" if farm["kind"] == "crop" else "M_FarmPasture"]
+        polygon_mesh(f"Farm_{farm['id']}", farm["polygon"], FARM_Y, material, "Ground/Farms")
+    for plaza in surfaces["plazas"]:
+        polygon_mesh(f"Plaza_{plaza['id']}", plaza["polygon"], plaza["y"], materials["M_Pavement"], "Ground/Plazas",
+                     down_to=base["y"])
+    # Each building's lot paved at the pavements' height: its door steps and fire escape ladders end there.
+    lots = [b["lot"] for b in STREET["buildings"]]
+    polygon_mesh("LotPads", lots[0], CURB_Y, materials["M_Pavement"], "Ground/Lots", down_to=base["y"], more=lots[1:])
+    ways, curbs = roads(surfaces, coast, materials)
+    for w in surfaces["seawalls"]:
+        oriented_slab(f"Seawall_{w['id']}", *w["a"], *w["b"], 0.8, w["top_y"], w["top_y"] - SEA_BED_Y,
+                      materials["M_Building"], "Ground/Seawalls")
+    for pier in surfaces["piers"]:
+        oriented_slab(f"Pier_{pier['id']}", *pier["a"], *pier["b"], pier["w"], pier["y"], 0.35,
+                      materials["M_PierWood"], "Ground/Piers")
+    for w in surfaces["military_walls"]:
+        (ax, az), (bx, bz) = w["a"], w["b"]
+        length = math.hypot(bx - ax, bz - az)
+        gx, gz = (bx - ax) / length * w["t"] / 2, (bz - az) / length * w["t"] / 2  # closes the corners
+        oriented_slab(f"MilitaryWall_{w['id']}", ax - gx, az - gz, bx + gx, bz + gz, w["t"], w["h"], w["h"] + 0.05,
+                      materials["M_MilitaryWall"], "Walls")
+    skirts = horizon(base, coast, materials)
+    return (f"{ways} roads, {curbs} pavements, {len(lots)} lot pads, the urban pad, {len(surfaces['farms'])} farms, "
+            f"{len(surfaces['plazas'])} plazas, {len(surfaces['seawalls'])} seawalls, {len(surfaces['piers'])} piers, "
+            f"{len(surfaces['military_walls'])} outpost walls, the bay, {skirts} horizon slabs")
+
+
+def ground_water():
+    """The puddles only in the middle of town, in coarse cells: left to itself it would survey the whole kilometre."""
+    want = STREET["ground_water"]
+    cls = unreal.load_class(None, "/Script/GroundWater.GroundWater")
+    actor = actors.spawn_actor_from_class(cls, unreal.Vector())
+    lo, hi = want["min_m"], want["max_m"]
+    actor.set_editor_property("area", unreal.Box2D(min=unreal.Vector2D(lo[0] * 100.0, lo[1] * 100.0),
+                                                   max=unreal.Vector2D(hi[0] * 100.0, hi[1] * 100.0)))
+    actor.set_editor_property("cell_size", float(want["cell_cm"]))
+    actor.set_actor_label("GroundWater")
+    actor.set_folder_path("Weather")
+
+
+def night_rain():
+    """The rain actor with the area its cover map holds: left to itself it would fit it to the whole city. How hard
+    it rains is the game's to say (NightRainDirector.cpp). Without the plugin's class, nothing."""
+    cls = unreal.load_class(None, "/Script/NightRain.NightRain")
+    if not cls:
+        return
+    cover = STREET["rain_cover"]
+    lo, hi = cover["min_m"], cover["max_m"]
+    actor = actors.spawn_actor_from_class(cls, unreal.Vector())
+    actor.set_editor_property("cover_area", unreal.Box2D(unreal.Vector2D(lo[0] * 100.0, lo[1] * 100.0),
+                                                         unreal.Vector2D(hi[0] * 100.0, hi[1] * 100.0)))
+    actor.set_actor_label("NightRain")
+    actor.set_folder_path("Weather")
+
+
+def cull_volume():
+    """Small things are not drawn from far away."""
+    base = STREET["surfaces"]["base"]
+    (west, north), (east, south) = base["min"], base["max"]
+    volume = actors.spawn_actor_from_class(unreal.CullDistanceVolume,
+                                           place((west + east) / 2, 50.0, (north + south) / 2))
+    _, half = volume.get_actor_bounds(False)
+    if half.x < 1.0 or half.y < 1.0:
+        raise RuntimeError("the cull distance volume has no box")
+    volume.set_actor_scale3d(unreal.Vector(((east - west) / 2 + 100) * 100.0 / half.x,
+                                           ((south - north) / 2 + 100) * 100.0 / half.y, 100.0 * 100.0 / half.z))
+    pairs = []
+    # Unreal takes the pair whose size is nearest the thing's: the last one keeps the big things always drawn.
+    for size, distance in ((0.0, 9000.0), (200.0, 9000.0), (500.0, 18000.0), (1200.0, 0.0), (100000.0, 0.0)):
+        pair = unreal.CullDistanceSizePair()
+        pair.set_editor_property("size", size)
+        pair.set_editor_property("cull_distance", distance)
+        pairs.append(pair)
+    volume.set_editor_property("cull_distances", pairs)
+    volume.set_actor_label("CullDistances")
+    volume.set_folder_path("Optimisation")
+
+
 def climbs():
     """The fire escapes as lines the player climbs (AClimbRoute; the game's code must be compiled first)."""
     for i, one in enumerate(json.loads((MODELS / "routes.json").read_text())["climbs"]):
@@ -197,42 +562,61 @@ def sky():
 
 def main():
     if assets.does_directory_exist("/Game/Street") or assets.does_asset_exist(MAP):
-        raise RuntimeError("Content already built: delete unreal/Content first (tools/unreal.ps1 -Build does)")
+        raise RuntimeError("Generated street content already exists: delete unreal/Content/Street and unreal/Content/Maps first (tools/unreal.ps1 -Build does)")
     building_grey = grey("M_Building", 0.45)
-    road_grey = grey("M_Road", 0.06)
-    pavement_grey = grey("M_Pavement", 0.22)
+    road_grey = grey("M_Road", 0.055 if CITY else 0.06)
+    pavement_grey = grey("M_Pavement", 0.20 if CITY else 0.22)
     glass_grey = grey("M_Glass", 0.08)
     meshes, solids = {}, {}
     for b in STREET["buildings"]:
-        meshes[b["id"]] = import_mesh(b["id"])
-        check_axes(b["id"], meshes[b["id"]])
-        solids[b["id"]] = import_mesh(f"{b['id']}_col")
-        solid_triangles(solids[b["id"]])
+        key = b.get("archetype", b["id"])  # the model: a city's lots share their archetype's
+        if key in meshes:
+            continue
+        meshes[key] = import_mesh(key)
+        check_axes(key, meshes[key])
+        solids[key] = import_mesh(f"{key}_col")
+        solid_triangles(solids[key])
+        for i, slot in enumerate(meshes[key].get_editor_property("static_materials")):
+            name = str(slot.get_editor_property("imported_material_slot_name")).lower()
+            meshes[key].set_material(i, glass_grey if "glass" in name else building_grey)
+        assets.save_loaded_asset(meshes[key])
     if not level.new_level(MAP):
         raise RuntimeError("could not make the level")
     for b in STREET["buildings"]:
         at = b["placed"]
-        mesh = meshes[b["id"]]
-        for i, slot in enumerate(mesh.get_editor_property("static_materials")):
-            name = str(slot.get_editor_property("imported_material_slot_name")).lower()
-            mesh.set_material(i, glass_grey if "glass" in name else building_grey)
-        assets.save_loaded_asset(mesh)
-        drawn = spawn_mesh(mesh, place(*at["origin"]), yaw=-at["rot_y"], label=b["id"], folder="Buildings")
+        key = b.get("archetype", b["id"])
+        folder = f"Buildings/{b.get('district', 'core')}" if CITY else "Buildings"
+        drawn = spawn_mesh(meshes[key], place(*at["origin"]), yaw=-at["rot_y"], label=b["id"], folder=folder)
         drawn.static_mesh_component.set_collision_profile_name("NoCollision")
-        spawn_unseen(solids[b["id"]], place(*at["origin"]), -at["rot_y"], f"{b['id']}_col")
-    ground(road_grey, pavement_grey)
-    walls(building_grey)
-    end_buildings(meshes)
+        spawn_unseen(solids[key], place(*at["origin"]), -at["rot_y"], f"{b['id']}_col")
+    surfaces = ""
+    if CITY:
+        materials = {name: grey(name, value) for name, value in CITY_COLOURS.items()}
+        materials.update(M_Building=building_grey, M_Road=road_grey, M_Pavement=pavement_grey)
+        surfaces = city_ground(materials)
+        ground_water()
+        night_rain()
+        cull_volume()
+    else:
+        ground(road_grey, pavement_grey)
+        walls(building_grey)
+        end_buildings(meshes)
     climbs()
     sky()
     start = actors.spawn_actor_from_class(unreal.PlayerStart, place(0.0, 1.0, 3.2),
                                           unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
     start.set_actor_label("Spawn")
+    in_map = len(actors.get_all_level_actors())
     level.save_current_level()
     if not level.new_level("/Game/Maps/Menu"):  # empty: the menu draws itself (AMenuMode)
         raise RuntimeError("could not make the menu level")
     level.save_current_level()
-    unreal.log(f"STREET built: {len(meshes)} buildings")
+    if CITY:
+        unreal.log(f"STREET ground: {surfaces}")
+        unreal.log(f"STREET built: {len(STREET['buildings'])} buildings from {len(meshes)} models, "
+                   f"{in_map} actors in the map")
+    else:
+        unreal.log(f"STREET built: {len(meshes)} buildings")
 
 
 main()

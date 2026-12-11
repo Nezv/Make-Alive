@@ -10,6 +10,8 @@ class ANightGunFx;
 class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
+class UInputComponent;
+class ULocalPlayer;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class UPoseableMeshComponent;
@@ -23,6 +25,14 @@ namespace NightGuns { struct FWeaponState; }
 
 /** A hand's grip in the world: the way the fingers point, the way the palm faces, how far the fingers close (0 to 1). */
 struct FGripWorld { FVector Fingers, Palm; float Curl; };
+
+/** One pickup spawned on the street for NightGuns. */
+struct FNightGunsLootPiece
+{
+	TWeakObjectPtr<AActor> Piece;
+	bool bSilencer = false;
+	int32 Index = 0;
+};
 
 /** The guns in the player's hands. UNightGunsSubsystem puts one on the local player's pawn by itself.
  *  LMB fire, RMB aim, R reload, B selector, 1-9 or the wheel switch. */
@@ -55,8 +65,12 @@ public:
 	FString NoticeText;
 	float NoticeLeft = 0.f;
 	/** The pieces lying on the street (the checks walk onto one). */
-	int32 LootCount() const { return Loot.Num(); }
+	int32 LootCount() const { return ActiveLoot().Num(); }
 	bool LootInfo(int32 Which, FVector& At, bool& bSilencer, int32& Index) const;
+
+	/** Activates or deactivates local HUD, input, lights, and viewmodels on possession switch. */
+	void SetLocallyActive(bool bActive);
+	bool IsLocallyActive() const { return bLocallyActive; }
 
 	// What others may read (scopes, HUD, sounds).
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 GunIndex() const;
@@ -103,6 +117,8 @@ private:
 	void BuildViewModel();
 	void SpawnLoot();
 	void TickLoot(float Dt);
+	TArray<FNightGunsLootPiece>& ActiveLoot();
+	const TArray<FNightGunsLootPiece>& ActiveLoot() const;
 	void ShowSilencer();
 	// The body in the guns' hands: arms from the eyes, the whole body from behind (NightGunsBody.cpp).
 	void BuildBody();
@@ -151,13 +167,16 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> SilenceMesh;           // the silencer on the gun in hand
 	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> SilencerMeshes;          // one for each gun that takes one
 	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> AmmoBoxes;               // one for each calibre
-	struct FLootPiece { TWeakObjectPtr<AActor> Piece; bool bSilencer; int32 Index; };
-	TArray<FLootPiece> Loot;
+	TArray<FNightGunsLootPiece> Loot;
 	bool bOwnSilencer[9] = {}, bFitted[9] = {};
 	float SilencerLength = 0.f;
 	FVector HandFingers[2], HandPalm[2]; // in each hand bone's own frame; [1] is the right
 	float HandLength[2] = { 9.f, 9.f };  // wrist to the middle of the palm, in the body's own units
 	bool bViewThird = false;
+	bool bLocallyActive = false;
+	bool bHudInViewport = false;
+	TWeakObjectPtr<UInputComponent> BoundInputComponent;
+	TWeakObjectPtr<ULocalPlayer> BoundLocalPlayer;
 	float Raise = 0.f, UpHold = 0.f; // seen from behind: how far the gun is up, and for how much longer it stays
 	UPROPERTY() TObjectPtr<USceneComponent> FlashRoot;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FlashPlanes;

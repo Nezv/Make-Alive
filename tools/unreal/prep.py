@@ -1,6 +1,9 @@
 """Blender: each street building's .glb as one drawn mesh and one collision mesh, ready for Unreal.
 
-    blender -b --factory-startup --python tools/unreal/prep.py -- <models/street> <out>
+    blender -b --factory-startup --python tools/unreal/prep.py -- <models/street | models/city> <out>
+
+The .glb files left at the top of <out> by an earlier run are removed first (its folders are other scripts' and stay).
+A city's folder holds one .glb per archetype: the lots that share one are placed in Unreal.
 
 Also writes <out>/bounds.json: each building's size in its own space, in the street's axes (Y up), which the
 Unreal side uses to prove the import kept axes and scale.
@@ -14,6 +17,11 @@ from mathutils import Vector
 
 src, out = (Path(a) for a in sys.argv[sys.argv.index("--") + 1:])
 out.mkdir(parents=True, exist_ok=True)
+sources = sorted(src.glob("*.glb"))
+if not sources or src.resolve() == out.resolve():
+    raise SystemExit(f"PREP Error: no buildings to prepare in {src}")
+for old in out.glob("*.glb"):  # the other layout's buildings; not recursive
+    old.unlink()
 bounds = {}
 
 def one_mesh(glb, solid, name):
@@ -55,7 +63,7 @@ def one_mesh(glb, solid, name):
     return joined
 
 
-for glb in sorted(src.glob("*.glb")):
+for glb in sources:
     joined = one_mesh(glb, False, glb.stem)
     co = [v.co for v in joined.data.vertices]
     lo = Vector([min(c[i] for c in co) for i in range(3)])

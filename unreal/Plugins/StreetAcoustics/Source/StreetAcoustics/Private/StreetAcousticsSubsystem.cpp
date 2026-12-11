@@ -1,15 +1,20 @@
 #include "StreetAcousticsSubsystem.h"
 
+#include "Async/Async.h"
 #include "AudioDevice.h"
+#include "AudioThread.h"
 #include "Components/AudioComponent.h"
 #include "EffectConvolutionReverb.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Interfaces/IPluginManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundSubmix.h"
 #include "SubmixEffects/SubmixEffectConvolutionReverb.h"
+#include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogStreetAcoustics, Log, All);
@@ -72,6 +77,18 @@ namespace
 		}
 		return false;
 	}
+
+	/** The audio device roots the submixes it holds: let go of any it left that way. Game thread only. */
+	void Unroot(const TArray<TWeakObjectPtr<USoundSubmix>>& Submixes)
+	{
+		for (const TWeakObjectPtr<USoundSubmix>& Weak : Submixes)
+		{
+			if (USoundSubmix* Submix = Weak.Get(); Submix && Submix->IsRooted())
+			{
+				Submix->RemoveFromRoot();
+			}
+		}
+	}
 }
 
 EAcousticSpace FAcousticProbe::Strongest() const
@@ -103,10 +120,61 @@ TStatId UStreetAcousticsSubsystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UStreetAcousticsSubsystem, STATGROUP_Tickables);
 }
 
+bool UStreetAcousticsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* World = Cast<UWorld>(Outer);
+	if (!Super::ShouldCreateSubsystem(Outer) || !World || !World->IsGameWorld())
+	{
+		return false;
+	}
+	FString Unused;
+	return !World->GetName().Contains(TEXT("Menu")) || FParse::Value(FCommandLine::Get(), TEXT("AcousticsDemo="), Unused);
+}
+
 void UStreetAcousticsSubsystem::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
 	bBuilt = Build();
+}
+
+void UStreetAcousticsSubsystem::Deinitialize()
+{
+	Heard.Empty();
+	bBuilt = false;
+	// Weak: once the device has let a submix go, the garbage collector may take it before we look again.
+	TArray<TWeakObjectPtr<USoundSubmix>> Leaving;
+	for (USoundSubmix* Submix : Submixes)
+	{
+		if (Submix)
+		{
+			Leaving.Add(Submix);
+		}
+	}
+	Submixes.Empty();
+	Presets.Empty();
+	Responses.Empty();
+
+	FAudioDeviceHandle Device = GetWorld() ? GetWorld()->GetAudioDevice() : FAudioDeviceHandle();
+	if (Device.IsValid())
+	{
+		for (const TWeakObjectPtr<USoundSubmix>& Submix : Leaving)
+		{
+			Device->UnregisterSoundSubmix(Submix.Get(), true);
+		}
+	}
+	if (Device.IsValid() && IsAudioThreadRunning())
+	{
+		// The audio thread takes its commands in order, so this one runs after the unregistering above.
+		FAudioThread::RunCommandOnAudioThread([Leaving]()
+		{
+			AsyncTask(ENamedThreads::GameThread, [Leaving]() { Unroot(Leaving); });
+		});
+	}
+	else
+	{
+		Unroot(Leaving);
+	}
+	Super::Deinitialize();
 }
 
 bool UStreetAcousticsSubsystem::Build()
@@ -128,14 +196,19 @@ bool UStreetAcousticsSubsystem::Build()
 			UE_LOG(LogStreetAcoustics, Error, TEXT("No impulse response at %s"), *Path);
 			return false;
 		}
-		UAudioImpulseResponse* Response = NewObject<UAudioImpulseResponse>(this);
+		// Never under the world: the audio device roots a registered submix, and leaving a map with a rooted object
+		// inside it asserts (!IsRooted()). The preset and the response go under the submix for the same reason.
+		USoundSubmix* Submix = NewObject<USoundSubmix>(GetTransientPackage(),
+			MakeUniqueObjectName(GetTransientPackage(), USoundSubmix::StaticClass(), *FString::Printf(TEXT("Acoustics_%s"), *Name)));
+
+		UAudioImpulseResponse* Response = NewObject<UAudioImpulseResponse>(Submix);
 		Response->ImpulseResponse = MoveTemp(Samples);
 		Response->NumChannels = Channels;
 		Response->SampleRate = Rate;
 		Response->NormalizationVolumeDb = 0.f;
 		Response->bTrueStereo = false;
 
-		USubmixEffectConvolutionReverbPreset* Preset = NewObject<USubmixEffectConvolutionReverbPreset>(this);
+		USubmixEffectConvolutionReverbPreset* Preset = NewObject<USubmixEffectConvolutionReverbPreset>(Submix);
 		FSubmixEffectConvolutionReverbSettings Settings;
 		Settings.NormalizationVolumeDb = 0.f;
 		Settings.WetVolumeDb = 0.f;
@@ -144,7 +217,6 @@ bool UStreetAcousticsSubsystem::Build()
 		Preset->SetImpulseResponse(Response);
 		Preset->SetSettings(Settings);
 
-		USoundSubmix* Submix = NewObject<USoundSubmix>(this, *FString::Printf(TEXT("Acoustics_%s"), *Name));
 		Submix->SubmixEffectChain.Add(Preset);
 		Submix->bAutoDisable = true; // a place nobody sends to costs nothing once its tail is over
 		Submix->AutoDisableTime = 0.5f;

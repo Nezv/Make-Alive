@@ -1,15 +1,18 @@
 #include "Walk.h"
 
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "InputCoreTypes.h"
+#include "MakeAlive/MASurvivorCharacter.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "RHI.h"
 #include "RHIStats.h"
 #include "UnrealClient.h"
-#include "Walker.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAWalk, Log, All);
 
@@ -109,7 +112,7 @@ void FWalkRun::Report() const
 	}
 }
 
-bool FWalkRun::Tick(AWalker* Walker, APlayerController* Player, float DeltaSeconds)
+bool FWalkRun::Tick(ASurvivorCharacter* Walker, APlayerController* Player, float DeltaSeconds)
 {
 	Age += DeltaSeconds;
 	if (Step < 0)

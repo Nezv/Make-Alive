@@ -1,10 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "NightGunsComponent.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "NightGunsSubsystem.generated.h"
 
-class UNightGunsComponent;
+class ANightGunFx;
 
 /** Gives the local player's pawn its guns, so the game needs no change. It also plays the two runs without a
  *  player: -NightGunsCheck (numbers, quits with the result) and -NightGunsShots=<folder> (pictures, quits). */
@@ -17,6 +18,10 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override { return Type == EWorldType::Game || Type == EWorldType::PIE; }
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UNightGunsSubsystem, STATGROUP_Tickables); }
+
+	bool bLootSpawned = false;
+	TArray<FNightGunsLootPiece> SharedLoot;
+	UPROPERTY() TObjectPtr<ANightGunFx> SharedFx;
 
 private:
 	/** A step of a run without a player: called every frame with its own age, true when it is done. */

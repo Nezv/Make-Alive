@@ -4,10 +4,10 @@
 #include "Dom/JsonObject.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "MakeAlive/MASurvivorCharacter.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "Walker.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMakeAliveRoutes, Log, All);
 
@@ -35,6 +35,11 @@ void FRouteCheck::Read(const FString& Path)
 		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(Kind))
 		{
 			const TSharedPtr<FJsonObject> One = Value->AsObject();
+			// "check": false is a route that is in the level but not walked (a city repeats its buildings).
+			if (One->HasField(TEXT("check")) && !One->GetBoolField(TEXT("check")))
+			{
+				continue;
+			}
 			FWay Made;
 			Made.Name = One->GetStringField(TEXT("id")) + (Kind[0] == TEXT('s') ? TEXT(" stairs") : TEXT(" fire escape"));
 			for (const TSharedPtr<FJsonValue>& At : One->GetArrayField(TEXT("points")))
@@ -48,6 +53,11 @@ void FRouteCheck::Read(const FString& Path)
 			else
 			{
 				Made.Out = Read3(One->TryGetField(TEXT("out")));
+			}
+			if (One->HasField(TEXT("start")))
+			{
+				Made.Start = Read3(One->TryGetField(TEXT("start")));
+				Made.bHasStart = true;
 			}
 			Ways.Add(MoveTemp(Made));
 		}
@@ -68,7 +78,7 @@ void FRouteCheck::Next()
 	bClimbed = false;
 }
 
-bool FRouteCheck::Tick(AWalker* Walker, float DeltaSeconds)
+bool FRouteCheck::Tick(ASurvivorCharacter* Walker, float DeltaSeconds)
 {
 	if (Way >= Ways.Num())
 	{
@@ -83,8 +93,10 @@ bool FRouteCheck::Tick(AWalker* Walker, float DeltaSeconds)
 	if (Stage == 0) // to the foot of it
 	{
 		Walker->GetCharacterMovement()->StopMovementImmediately();
-		// A stair starts at its foot; a fire escape starts out on the pavement of its side of the street.
+		// A stair starts at its foot; a fire escape starts out on its pavement: where the route says, or else on
+		// its side of the one street.
 		const FVector From = bStair ? Now.Points[0]
+			: Now.bHasStart ? Now.Start
 			: FVector(FMath::Sign(Now.Points[0].X) * 600.f, Now.Points[0].Y, Now.Points[0].Z + 20.f);
 		Walker->SetActorLocation(From + FVector(0, 0, Half + 5), false, nullptr, ETeleportType::TeleportPhysics);
 		Stage = 1;

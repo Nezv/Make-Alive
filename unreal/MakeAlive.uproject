@@ -15,6 +15,8 @@
 		{ "Name": "HairStrands", "Enabled": true },
 		{ "Name": "DLSS", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
-		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true }
+		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true },
+		{ "Name": "MakeAliveAutomation", "Enabled": true },
+		{ "Name": "GameplayAbilities", "Enabled": true }
 	]
 }

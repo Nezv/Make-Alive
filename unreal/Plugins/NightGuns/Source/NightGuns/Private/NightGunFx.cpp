@@ -181,11 +181,15 @@ void ANightGunFx::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	FVector Eye = FVector::ZeroVector;
-	if (const APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	if (const UWorld* World = GetWorld())
 	{
-		if (Player->PlayerCameraManager)
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 		{
-			Eye = Player->PlayerCameraManager->GetCameraLocation();
+			if (const APlayerController* Player = It->Get(); Player && Player->IsLocalController() && Player->PlayerCameraManager)
+			{
+				Eye = Player->PlayerCameraManager->GetCameraLocation();
+				break;
+			}
 		}
 	}
 	for (int32 i = Particles.Num() - 1; i >= 0; --i)

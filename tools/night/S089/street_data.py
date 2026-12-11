@@ -1,7 +1,7 @@
-"""Plain Python: what the lighting needs from models/street/ - window panes, footprints, lamp posts.
+"""Plain Python: what the lighting needs from models/street/ or models/city/ - window panes, footprints, lamp posts.
 
 Everything is in Unreal's frame: the street data's (x, y up, z) -> (x, z, y) * 100.
-    python tools/night/S089/street_data.py [models/street]     prints a summary
+    python tools/night/S089/street_data.py [models/street | models/city]     prints a summary
 """
 import json
 import math
@@ -12,6 +12,15 @@ import zlib
 from pathlib import Path
 
 LAMP_EVERY = 14.0
+_GLASS = {}  # resolved .glb path -> glass_by_node's answer: a city places one archetype's glb many times
+
+
+def layout(folder):
+    """The folder's data: a city's city.json if there is one, else street.json."""
+    path = Path(folder) / "city.json"
+    if not path.exists():
+        path = Path(folder) / "street.json"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def place(p):
@@ -95,6 +104,13 @@ def edge_normal(footprint, edge):
 
 def glass_by_node(path):
     """{node name: [triangle (3 points, building space, counter-clockwise from outside the solid)]}"""
+    key = str(Path(path).resolve())
+    if key not in _GLASS:
+        _GLASS[key] = read_glass(path)
+    return _GLASS[key]
+
+
+def read_glass(path):
     doc, blob = read_glb(path)
     names = [m["name"].lower() for m in doc.get("materials", [])]
     found = {}
@@ -147,8 +163,11 @@ def windows(street, folder):
                 continue
             points = [p for t in face for p in t]
             c = place(tuple((min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)))
+            # Copies of one archetype share their node names: the lot's id keeps their lit windows apart.
+            # (The one street's names are already its buildings' own, and its windows stay as they were.)
+            key = f"{b['id']}:{name}" if "archetype" in b else name
             out.append({
-                "name": name, "building": b["id"], "floor": int(found[2]), "seed": zlib.crc32(name.encode()) & 0x7FFFFFFF,
+                "name": name, "building": b["id"], "floor": int(found[2]), "seed": zlib.crc32(key.encode()) & 0x7FFFFFFF,
                 "centre": c, "out": (out_n[0], out_n[2], 0.0),
                 "tris": [place(p) for t in face for p in t],
             })
@@ -162,8 +181,12 @@ def buildings(street):
 
 
 def lamps(street):
-    """The lamp posts: every 14 m, sides in turn, the arm over the road.
-    (place, yaw in degrees)"""
+    """The lamp posts, the arm over the road: a city says where its own stand; the one street has one every 14 m,
+    sides in turn. (place, yaw in degrees)"""
+    if "lamps" in street:
+        # city.json's yaw is the arm's heading from +z toward +x (city_layout.build_lamps); Unreal's yaw turns
+        # from its +X (the data's x) toward its +Y (the data's z).
+        return [(place(l["at"]), 90.0 - float(l["yaw"])) for l in street["lamps"]]
     side_far, side_near = sorted(street["side_street"])
     z = street["end_z"] - 3.0
     out, i = [], 0
@@ -180,7 +203,7 @@ def lamps(street):
 
 
 def read(folder):
-    street = json.loads((Path(folder) / "street.json").read_text())
+    street = layout(folder)
     return {"windows": windows(street, folder), "buildings": buildings(street), "lamps": lamps(street)}
 
 

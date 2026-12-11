@@ -24,6 +24,7 @@ Options
     --street FILE            the buildings of the game's street (models/street/street.json, S012), each with
                              its collision meshes (collision.py) and a triangle budget for the whole street (S013)
     --only ID,ID             with --street: only these buildings (street_cache.py then judges the budget)
+                             (a city.json with "archetypes", S132: --street builds those, not its lots)
 """
 import argparse
 import hashlib
@@ -45,7 +46,7 @@ sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True  # no __pycache__ beside the modules other threads are editing
 
 import stub  # noqa: E402
-from street_cache import BUDGET as STREET_BUDGET  # noqa: E402
+from street_cache import BUDGET as STREET_BUDGET, CITY_BUDGET  # noqa: E402
 
 SLOTS = ("wall", "wall_alt", "trim", "frame", "glass", "roof", "metal", "ground", "interior_wall", "floor")
 ROLES = ("exterior", "openings", "interior", "props")
@@ -121,6 +122,8 @@ def plan_set(args, mods) -> tuple[list[dict], list[dict], str]:
     if args.street:
         street = json.loads(Path(args.street).read_text(encoding="utf-8"))
         wanted = set(args.only.split(",")) if args.only else None
+        if "archetypes" in street:  # the city (S132): each archetype is a spec, built once, instanced on its lots
+            return [a for a in street["archetypes"] if wanted is None or a["id"] in wanted], [], "city"
         return [b["spec"] for b in street["buildings"] if wanted is None or b["id"] in wanted], [], "street"
     if args.fixtures or spec_mod is None:
         return stub.fixtures(), [], "fixtures"
@@ -410,13 +413,18 @@ def main(argv):
         coll = sum(b["info"]["collision_triangles"] for b in buildings)
         missing = [b["spec"]["id"] for b in buildings
                    if not {"walls", "slabs", "stairs", "steps"} <= set(b["info"]["collision"])]
-        over = tris > STREET_BUDGET["triangles"] or coll > STREET_BUDGET["collision"]
+        budget = CITY_BUDGET if what == "city" else STREET_BUDGET
+        over = tris > budget["triangles"] or coll > budget["collision"]
         if not args.only:
-            print(f"BUDGET street: {tris} triangles of {STREET_BUDGET['triangles']}, {coll} collision triangles of "
-                  f"{STREET_BUDGET['collision']}: {'OVER' if over else 'within'}")
+            print(f"BUDGET {what}: {tris} triangles of {budget['triangles']}, {coll} collision triangles of "
+                  f"{budget['collision']}: {'OVER' if over else 'within'}")
+        elif over and args.strict:  # the stop below must say why
+            print(f"!! these {len(buildings)} alone are over the {what} budget: {tris} triangles of "
+                  f"{budget['triangles']}, {coll} collision triangles of {budget['collision']}")
         if missing:
             print(f"!! no full collision on {', '.join(missing)}")
         if (over or missing) and args.strict:
+            sys.stdout.flush()  # a piped log keeps the BUDGET and !! lines
             raise SystemExit(1)
 
     if args.hash:

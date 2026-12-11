@@ -27,7 +27,7 @@ public:
 		FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override
 	{
 		const UNightGunsComponent* G = Guns.Get();
-		if (!G)
+		if (!G || !G->IsLocallyActive())
 		{
 			return Layer;
 		}

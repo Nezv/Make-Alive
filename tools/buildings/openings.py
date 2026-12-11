@@ -42,19 +42,19 @@ WINDOWS = {
     "vent_louvre": dict(w=(0.55, 0.90), h=(0.35, 0.50), sill=2.00, trim=(0.06, 0.07, 0.09), pier=0.40),
 }
 
-DOORS = {
-    "panel_single":  dict(kind="door", w=(1.25, 1.35), h=(2.25, 2.65), trim=(0.21, 0.0, 0.31)),
-    "panel_double":    dict(kind="door", w=(1.60, 2.00), h=(2.25, 2.70), trim=(0.23, 0.0, 0.46)),
-    "shop_glazed":    dict(kind="door", w=(1.25, 1.50), h=(2.25, 2.65), trim=(0.08, 0.0, 0.15)),
-    "service":   dict(kind="door", w=(1.25, 1.30), h=(2.25, 2.35), trim=(0.09, 0.0, 0.26)),
-    "stoop":     dict(kind="door", w=(1.70, 1.85), h=(2.30, 2.50), trim=(0.21, 0.0, 0.36)),
-    "recessed_steps": dict(kind="door", w=(2.00, 2.40), h=(2.45, 3.00), trim=(0.16, 0.0, 0.17)),
-    "portal":   dict(kind="door", w=(1.55, 1.90), h=(2.40, 2.95), trim=(0.31, 0.0, 0.42)),
-    "lobby":    dict(kind="door", w=(2.40, 3.60), h=(2.45, 3.20), trim=(0.16, 0.0, 0.20)),
+DOORS = {  # S106: door and balcony_door widths +12% (SPECS 6.15)
+    "panel_single":  dict(kind="door", w=(1.40, 1.50), h=(2.25, 2.65), trim=(0.21, 0.0, 0.31)),
+    "panel_double":    dict(kind="door", w=(1.80, 2.25), h=(2.25, 2.70), trim=(0.23, 0.0, 0.46)),
+    "shop_glazed":    dict(kind="door", w=(1.40, 1.70), h=(2.25, 2.65), trim=(0.08, 0.0, 0.15)),
+    "service":   dict(kind="door", w=(1.40, 1.45), h=(2.25, 2.35), trim=(0.09, 0.0, 0.26)),
+    "stoop":     dict(kind="door", w=(1.90, 2.05), h=(2.30, 2.50), trim=(0.21, 0.0, 0.36)),
+    "recessed_steps": dict(kind="door", w=(2.25, 2.70), h=(2.45, 3.00), trim=(0.16, 0.0, 0.17)),
+    "portal":   dict(kind="door", w=(1.75, 2.15), h=(2.40, 2.95), trim=(0.31, 0.0, 0.42)),
+    "lobby":    dict(kind="door", w=(2.70, 4.05), h=(2.45, 3.20), trim=(0.16, 0.0, 0.20)),
     "shopfront_transom":   dict(kind="shopfront", w=(2.20, 4.40), h=(2.40, 3.20), trim=(0.11, 0.0, 0.37)),
     "roll_shutter":   dict(kind="garage", w=(1.80, 3.40), h=(2.45, 2.90), trim=(0.03, 0.0, 0.05)),
     "garage":         dict(kind="garage", w=(2.50, 3.00), h=(2.40, 2.65), trim=(0.13, 0.0, 0.21)),
-    "french": dict(kind="balcony_door", w=(1.50, 1.90), h=(2.22, 2.55), trim=(0.11, 0.0, 0.17)),
+    "french": dict(kind="balcony_door", w=(1.70, 2.15), h=(2.22, 2.55), trim=(0.11, 0.0, 0.17)),
 }
 
 FAMILIES = {**WINDOWS, **DOORS}

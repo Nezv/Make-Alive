@@ -22,10 +22,13 @@ CACHE = HERE.parents[1] / ".ws" / "cache" / "street"
 KEEP = 3
 # The whole game street, every building together (S013): what is drawn, and what the physics walks on.
 BUDGET = {"triangles": 1_600_000, "collision": 400_000}
+# The city (S132): models/city/city.json carries "archetypes", the unique buildings built once and instanced on its
+# lots. The budget is on the unique archetypes; the instanced sum is printed beside it.
+CITY_BUDGET = {"triangles": 1_400_000, "collision": 400_000}
 
 
 def modules() -> list[Path]:
-    skip = ("check_", "street_cache", "street_plan")
+    skip = ("check_", "street_cache", "street_plan", "city_")  # city_layout/city_plan write the specs, not meshes
     return [p for p in sorted(HERE.glob("*.py")) if not p.name.startswith(skip) and not p.stem.endswith("_sheet")]
 
 
@@ -40,6 +43,15 @@ def source_hash(blender: str) -> str:
 
 def key(spec: dict, sources: str) -> str:
     return hashlib.sha256((sources + json.dumps(spec, sort_keys=True)).encode()).hexdigest()[:24]
+
+
+def items(street: dict) -> list[dict]:
+    """What is built: the city's archetypes, else the street's buildings."""
+    return street.get("archetypes") or street["buildings"]
+
+
+def spec_of(b: dict) -> dict:
+    return b.get("spec", b)  # a street building holds its spec; a city archetype is one
 
 
 def read(path: Path):
@@ -58,14 +70,14 @@ def cached(bid: str, k: str):
 
 def plan(a) -> int:
     street = read(Path(a.street))
-    buildings = street["buildings"]
+    buildings = items(street)
     if a.only:
         buildings = [b for b in buildings if a.only in (b["id"], str(b["seed"]))]
         if not buildings:
-            print(f"!! no building '{a.only}' on this street: " + ", ".join(b["id"] for b in street["buildings"]))
+            print(f"!! no building '{a.only}' on this street: " + ", ".join(b["id"] for b in items(street)))
             return 1
     sources = source_hash(a.blender)
-    keys = {b["id"]: key(b["spec"], sources) for b in buildings}
+    keys = {b["id"]: key(spec_of(b), sources) for b in buildings}
     # one building asked for by name is always built
     todo = [i for i, k in keys.items() if a.fresh or a.only or not cached(i, k)]
     work = Path(a.work)
@@ -138,13 +150,23 @@ def finish(a) -> int:
             entries = {**{e["id"]: e for e in old["buildings"]}, **entries}
         except (OSError, ValueError):
             pass
-    ordered = [entries[b["id"]] for b in street["buildings"] if b["id"] in entries]
+    built = items(street)
+    is_city = "archetypes" in street
+    ordered = [entries[b["id"]] for b in built if b["id"] in entries]
 
     tris = sum(e["info"]["triangles"] for e in ordered)
     coll = sum(e["info"]["collision_triangles"] for e in ordered)
-    over = tris > BUDGET["triangles"] or coll > BUDGET["collision"]
-    print(f"BUDGET street ({len(ordered)} of {len(street['buildings'])} buildings): {tris} triangles of "
-          f"{BUDGET['triangles']}, {coll} collision triangles of {BUDGET['collision']}: {'OVER' if over else 'within'}")
+    budget = CITY_BUDGET if is_city else BUDGET
+    over = tris > budget["triangles"] or coll > budget["collision"]
+    if is_city:
+        lots = [b for b in street["buildings"] if b.get("archetype") in entries]
+        instanced = sum(entries[b["archetype"]]["info"]["triangles"] for b in lots)
+        print(f"BUDGET city ({len(ordered)} of {len(built)} archetypes, {len(lots)} instanced lots): {tris} unique "
+              f"tris of {budget['triangles']} ({instanced} instanced LOD0), {coll} unique collision tris of "
+              f"{budget['collision']}: {'OVER' if over else 'within'}")
+    else:
+        print(f"BUDGET street ({len(ordered)} of {len(street['buildings'])} buildings): {tris} triangles of "
+              f"{BUDGET['triangles']}, {coll} collision triangles of {BUDGET['collision']}: {'OVER' if over else 'within'}")
     if over:
         return 1
 

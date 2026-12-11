@@ -364,7 +364,7 @@ void AMALightingRig::BuildLamps()
 		Spot->SourceRadius = 9.f;
 		Spot->LightColor = FColor(255, 196, 128);
 		Spot->VolumetricScatteringIntensity = 1.6f;
-		Spot->MaxDrawDistance = 9000.f;
+		Spot->MaxDrawDistance = 6000.f;
 		Spot->MaxDistanceFadeRange = 1000.f;
 		Spot->RegisterComponent();
 		LampSpots.Add(Spot);
@@ -379,7 +379,7 @@ void AMALightingRig::BuildLamps()
 		Halo->LightColor = FColor(255, 196, 128);
 		Halo->CastShadows = false;
 		Halo->VolumetricScatteringIntensity = 0.5f;
-		Halo->MaxDrawDistance = 6000.f;
+		Halo->MaxDrawDistance = 4000.f;
 		Halo->MaxDistanceFadeRange = 1000.f;
 		Halo->RegisterComponent();
 		LampHalos.Add(Halo);
@@ -718,18 +718,43 @@ void AMALightingRig::TickLamps()
 	{
 		Flicker = Hash01(FMath::FloorToInt(T * 11.f), 12) < 0.5f ? 0.12f : 0.85f;
 	}
+	// A lamp this far from the camera is past its MaxDrawDistance, so it keeps what it last had until the camera comes near.
+	constexpr float LampReach = 6500.f;
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	FVector View = FVector::ZeroVector;
+	FRotator Look = FRotator::ZeroRotator;
+	if (Player)
+	{
+		Player->GetPlayerViewPoint(View, Look);
+	}
 	for (int32 i = 0; i < LampSpots.Num(); ++i)
 	{
-		const float K = Now.Lamps * (i == FlickerLamp ? Flicker : 1.f);
-		LampSpots[i]->SetIntensity(LampCandelas * K);
-		LampSpots[i]->SetVisibility(K > 0.001f);
-		LampHalos[i]->SetIntensity(LampCandelas * 0.12f * K);
-		LampHalos[i]->SetVisibility(K > 0.001f);
-		for (ULocalLightComponent* Light : { static_cast<ULocalLightComponent*>(LampSpots[i]), static_cast<ULocalLightComponent*>(LampHalos[i]) })
+		// What a lamp holds is what it was last given. bUseTemperature is off until its first update, which every lamp gets.
+		if (Player && LampSpots[i]->bUseTemperature
+			&& FVector::DistSquared(LampSpots[i]->GetComponentLocation(), View) > FMath::Square(LampReach))
 		{
-			Light->SetLightColor(FLinearColor::White);
-			Light->SetUseTemperature(true);
-			Light->SetTemperature(OutsideKelvin);
+			continue;
+		}
+		const float K = Now.Lamps * (i == FlickerLamp ? Flicker : 1.f);
+		const bool bOn = K > 0.001f;
+		const TPair<ULocalLightComponent*, float> Parts[] = { { LampSpots[i], LampCandelas * K }, { LampHalos[i], LampCandelas * 0.12f * K } };
+		for (const TPair<ULocalLightComponent*, float>& Part : Parts)
+		{
+			ULocalLightComponent* Light = Part.Key;
+			if (Light->Intensity != Part.Value)
+			{
+				Light->SetIntensity(Part.Value);
+			}
+			if (Light->GetVisibleFlag() != bOn)
+			{
+				Light->SetVisibility(bOn);
+			}
+			if (!Light->bUseTemperature || Light->Temperature != OutsideKelvin)
+			{
+				Light->SetLightColor(FLinearColor::White);
+				Light->SetUseTemperature(true);
+				Light->SetTemperature(OutsideKelvin);
+			}
 		}
 	}
 	if (LampMid)

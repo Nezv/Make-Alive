@@ -1,2 +1,6 @@
 # Bytes are stored as they are: no line-ending conversion.
 * -text
+
+# Hand-made Unreal assets (unreal/Content/Authored) go to Git LFS
+unreal/Content/Authored/**/*.uasset filter=lfs diff=lfs merge=lfs -text
+unreal/Content/Authored/**/*.umap filter=lfs diff=lfs merge=lfs -text

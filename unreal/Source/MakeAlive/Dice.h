@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Fabric.h"
 #include "GameFramework/Actor.h"
+#include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
 #include "Dice.generated.h"
 
@@ -16,23 +17,103 @@ class USkeletalMesh;
 class USkeletalMeshComponent;
 
 /** One rolled survivor: how they look (S104: what can change while the game runs) and what they can do (S030). Women and men (S117). */
-struct FRolledSurvivor
+USTRUCT(BlueprintType)
+struct MAKEALIVE_API FRolledSurvivor
 {
-	bool bMale = false;
-	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/unreal/characters/dice/setup.py
-	float Height = 170.f; // cm
-	int32 Skin = 1;
-	float Dirt = 0.f;     // 0 to 1
-	int32 Eyes = 0;
-	int32 Hair = 0, HairColour = 0;
-	int32 Top = 0, TopColour = 0, Bottom = 0, BottomColour = 0, BootColour = 0;
-	int32 Inner = -1;      // wave 2 only, for the pictures: 0 the tee, 1 the henley, 2 the button shirt, whatever Top is (-1: Top decides: the tee, the shirt)
-	Fabric::FRolled Cloth2[3]; // wave 2 (S118): the fabric and dyes of the top, the bottom and the boots, worn when MA.Clothes is 2
-	int32 Under = 0;           // wave 2: what is under an open jacket: 0 the tee, 1 the henley, 2 the button shirt (SPECS 5.25)
-	Fabric::FRolled UnderLook;
+	GENERATED_BODY()
 
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	bool bMale = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/unreal/characters/dice/setup.py
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	float Height = 170.f; // cm
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Skin = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	float Dirt = 0.f;     // 0 to 1
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Eyes = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Hair = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 HairColour = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Top = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 TopColour = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Bottom = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 BottomColour = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 BootColour = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Inner = -1;      // wave 2 only, for the pictures: 0 the tee, 1 the henley, 2 the button shirt, whatever Top is (-1: Top decides: the tee, the shirt)
+
+	// wave 2 (S118): the fabric and dyes of the top, the bottom and the boots, worn when MA.Clothes is 2
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMAFabricRolled ClothTop2;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMAFabricRolled ClothBottom2;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMAFabricRolled ClothBoots2;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Under = 0;           // wave 2: what is under an open jacket: 0 the tee, 1 the henley, 2 the button shirt (SPECS 5.25)
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMAFabricRolled UnderLook;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	int32 Age = 25;
-	int32 Cardio = 1, Wits = 1, Fighting = 1, Shooting = 1; // stars, 0 to 5
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Cardio = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Wits = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Fighting = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	int32 Shooting = 1; // stars, 0 to 5
+
+	FMAFabricRolled& Cloth2At(int32 Idx)
+	{
+		return Idx == 0 ? ClothTop2 : (Idx == 1 ? ClothBottom2 : ClothBoots2);
+	}
+	const FMAFabricRolled& Cloth2At(int32 Idx) const
+	{
+		return Idx == 0 ? ClothTop2 : (Idx == 1 ? ClothBottom2 : ClothBoots2);
+	}
+};
+
+/** The three New Game chose, carried to the street. Kept only while the game runs: nothing is saved yet. */
+UCLASS()
+class MAKEALIVE_API USurvivorGroup : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY()
+	TArray<FRolledSurvivor> Chosen;
 };
 
 namespace Dice
@@ -43,10 +124,10 @@ namespace Dice
 	constexpr float ShortestMan = 168.f, TallestMan = 192.f;
 
 	/** True when the man's model and his dice content are in this build (-Hero with hero_male.json, then -Dice): the roll draws men only then. */
-	bool HasMen();
+	MAKEALIVE_API bool HasMen();
 
 	/** The same seed rolls the same three (S030). */
-	TArray<FRolledSurvivor> RollGroup(int32 Seed);
+	MAKEALIVE_API TArray<FRolledSurvivor> RollGroup(int32 Seed);
 }
 
 /** What one sex is made of: the built person, the hairstyles and beards bound to the head, the clothes sewn on the body (S104, S117). */
@@ -75,14 +156,15 @@ struct FDiceKit
 
 /** Her and everything a roll puts on her: the new-game screen's three and the street's use the same (S104, S031). */
 UCLASS()
-class UDiceWardrobe : public UObject
+class MAKEALIVE_API UDiceWardrobe : public UObject
 {
 	GENERATED_BODY()
 
 public:
 	static constexpr float BuiltHeight = 169.8f; // cm, as MetaHuman built her
 	static constexpr float BuiltHeightMan = 178.9f; // and him
-	static float BuiltHeightOf(const FRolledSurvivor& Who) { return Who.bMale ? BuiltHeightMan : BuiltHeight; }
+	/** The height the person was built at: the survivor preset's BuiltHeightCm (S123), else the two above. */
+	static float BuiltHeightOf(const FRolledSurvivor& Who);
 
 	/** False when her model or the dice content is not in this build (unreal.ps1 -Hero, -Dice). */
 	bool Load();
@@ -91,7 +173,7 @@ public:
 	/** Everything the roll says but the height, which is the scale of whatever carries her. */
 	void Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const;
 	/** Her body's mesh: what a walking pawn animates, with the dressed woman following it. */
-	USkeletalMesh* BodyMesh() const { return Kits[0].Shape; }
+	USkeletalMesh* BodyMesh() const { return Kits.Num() > 0 ? Kits[0].Shape.Get() : nullptr; }
 	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { const FDiceKit& K = Kit(Who.bMale); return K.Clothes.IsValidIndex(Who.Top) ? K.Clothes[Who.Top] : nullptr; }
 	static FLinearColor TopColour(const FRolledSurvivor& Who);
 	static USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name);
@@ -113,7 +195,7 @@ private:
 
 /** The new-game screen's three: the built MetaHuman woman, three times, each dressed and coloured by a roll. */
 UCLASS()
-class ADiceStage : public AActor
+class MAKEALIVE_API ADiceStage : public AActor
 {
 	GENERATED_BODY()
 

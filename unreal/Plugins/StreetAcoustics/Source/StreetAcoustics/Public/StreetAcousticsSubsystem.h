@@ -60,7 +60,11 @@ class STREETACOUSTICS_API UStreetAcousticsSubsystem : public UTickableWorldSubsy
 	GENERATED_BODY()
 
 public:
+	/** Not on the menu (black screen, nothing to trace), unless the demo is asked for. */
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& World) override;
+	/** Takes the submixes off the audio device before the map goes. */
+	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;

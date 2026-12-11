@@ -16,6 +16,9 @@
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
+#include "Data/MADataRegistry.h"
+#include "Data/MAFabricData.h"
+#include "Data/MASurvivorData.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
 #include "Speed.h"
@@ -24,50 +27,32 @@ DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 
 namespace
 {
-	const TCHAR* const HeroClass = TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/BP_MHC_HeroFemale.BP_MHC_HeroFemale_C");
-	const TCHAR* const HeroManClass = TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/BP_MHC_HeroMale.BP_MHC_HeroMale_C");
 	constexpr float Apart = 105.f, Away = 628.f;
 
-	// The order of tools/unreal/characters/dice/setup.py. The first is the one she was built with.
-	const TCHAR* const HairStyles[Dice::Hairs] = {
-		TEXT("Hair_M_SideSweptFringe"), TEXT("Hair_L_Straight"), TEXT("Hair_L_StraightBangs"), TEXT("Hair_M_BobStraight"),
-		TEXT("Hair_M_Layered"), TEXT("Hair_M_BobCurly"), TEXT("Hair_S_Pixie"), TEXT("Hair_S_LowPonytail"),
-		TEXT("Hair_S_UpdoBuns"), TEXT("Hair_S_Cornrows") };
-	// His, the same way (setup.py with DICE_WHO=male). The first is the one he was built with.
-	const TCHAR* const ManHairStyles[Dice::Hairs] = {
-		TEXT("Hair_S_SlickBack"), TEXT("Hair_S_Casual"), TEXT("Hair_S_BuzzCut"), TEXT("Hair_S_CurlyFade"), TEXT("Hair_S_AfroFade"),
-		TEXT("Hair_S_Messy"), TEXT("Hair_S_RecedeMessy"), TEXT("Hair_S_CoilBuzzCut"), TEXT("Hair_S_360Waves"), TEXT("Hair_M_SideSweptFringe") };
-	// Beard 1 to 6: folder and name, as setup.py's BEARDS.
-	const TCHAR* const BeardStyles[Dice::Beards - 1][2] = {
-		{ TEXT("Beards"), TEXT("Beard_S_Stubble") }, { TEXT("Beards"), TEXT("Goatee_S_ChinStrap") }, { TEXT("Beards"), TEXT("Beard_S_Full") },
-		{ TEXT("Beards"), TEXT("Beard_S_Uneven") }, { TEXT("Mustaches"), TEXT("Mustache_S_Full") }, { TEXT("Beards"), TEXT("Goatee_S_SoulpatchStrip") } };
-	// Tops, then bottoms, then the boots.
+	// Tops, then bottoms, then the boots: the names of /Game/Dice/Clothes/SK_<name>, the sewn garments. What a survivor can be (the
+	// models, hair, skin and hair tones, stats and the first clothes' colours) is in the survivor preset assets (S123).
 	const TCHAR* const Garments[] = { TEXT("tee"), TEXT("shirt"), TEXT("hoodie"), TEXT("jacket_work"), TEXT("jacket_leather"),
 		TEXT("jeans"), TEXT("skirt"), TEXT("boots") };
 
-	/** Multiplies the skin's own colour: fair to deep. 1 is as built. */
-	const FLinearColor SkinTones[Dice::Skins] = {
-		{ 1.12f, 1.10f, 1.09f }, { 1.f, 1.f, 1.f }, { 0.84f, 0.74f, 0.66f },
-		{ 0.64f, 0.50f, 0.41f }, { 0.45f, 0.33f, 0.26f }, { 0.30f, 0.21f, 0.17f } };
-
-	struct FHairTone { float Melanin, Redness, White; };
-	const FHairTone HairTones[Dice::HairColours] = {
-		{ 1.00f, 0.00f, 0.f }, { 0.75f, 0.25f, 0.f }, { 0.52f, 0.35f, 0.f }, { 0.55f, 0.90f, 0.f },
-		{ 0.40f, 1.00f, 0.f }, { 0.28f, 0.25f, 0.f }, { 0.16f, 0.18f, 0.f }, { 0.55f, 0.05f, 0.85f } };
-
-	// Worn, muted cloth: charcoal, olive, denim, rust, sand, off-white, burgundy, grey, teal, black.
-	const FLinearColor ClothTones[Dice::ClothColours] = {
-		{ 0.035f, 0.035f, 0.042f }, { 0.070f, 0.088f, 0.034f }, { 0.030f, 0.065f, 0.150f }, { 0.200f, 0.055f, 0.024f },
-		{ 0.310f, 0.240f, 0.140f }, { 0.520f, 0.500f, 0.460f }, { 0.095f, 0.012f, 0.022f }, { 0.150f, 0.150f, 0.160f },
-		{ 0.015f, 0.085f, 0.095f }, { 0.008f, 0.008f, 0.009f } };
-	const int32 BottomTones[] = { 2, 0, 4, 7, 1, 9 }; // trousers and skirts keep to the quieter ones
-	const FLinearColor BootTones[Dice::BootColours] = { { 0.060f, 0.028f, 0.012f }, { 0.007f, 0.007f, 0.008f }, { 0.190f, 0.115f, 0.050f } };
-
-	/** Mostly 1 or 2 stars, a 5 is rare. */
-	int32 Stars(FRandomStream& Random)
+	FLinearColor SkinToneOf(const UMASurvivorPresetData* Preset, int32 Idx)
 	{
-		static const int32 Of20[] = { 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5 };
-		return Of20[Random.RandRange(0, 19)];
+		return Preset && Preset->SkinTones.IsValidIndex(Idx) ? Preset->SkinTones[Idx] : FLinearColor::White;
+	}
+
+	FLinearColor ClothToneOf(const UMASurvivorPresetData* Preset, int32 Idx)
+	{
+		return Preset && Preset->Wave1ClothTones.IsValidIndex(Idx) ? Preset->Wave1ClothTones[Idx] : FLinearColor::Gray;
+	}
+
+	/** Bottoms and skirts keep to the quieter of the cloth tones: BottomColour picks among those. */
+	FLinearColor BottomToneOf(const UMASurvivorPresetData* Preset, int32 Idx)
+	{
+		return Preset && Preset->Wave1BottomToneIndices.IsValidIndex(Idx) ? ClothToneOf(Preset, Preset->Wave1BottomToneIndices[Idx]) : FLinearColor::Gray;
+	}
+
+	FLinearColor BootToneOf(const UMASurvivorPresetData* Preset, int32 Idx)
+	{
+		return Preset && Preset->Wave1BootTones.IsValidIndex(Idx) ? Preset->Wave1BootTones[Idx] : FLinearColor::Gray;
 	}
 
 	UMaterialInstanceDynamic* Own(UMeshComponent* Mesh, int32 Slot)
@@ -78,42 +63,73 @@ namespace
 
 bool Dice::HasMen()
 {
-	static const bool bThere = FPackageName::DoesPackageExist(TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/BP_MHC_HeroMale"))
-		&& FPackageName::DoesPackageExist(TEXT("/Game/Dice/Male/Clothes/SK_tee"));
-	return bThere;
+	// Cached only once true: before the data assets are loaded a false must not stick.
+	static bool bThere = false;
+	if (bThere)
+	{
+		return true;
+	}
+	bool bFound;
+	if (const UMASurvivorPresetData* Male = MAData::FindSurvivorPreset(true))
+	{
+		bFound = !Male->CharacterClass.IsNull()
+			&& FPackageName::DoesPackageExist(Male->CharacterClass.ToSoftObjectPath().GetLongPackageName())
+			&& FPackageName::DoesPackageExist(TEXT("/Game/Dice/Male/Clothes/SK_tee"));
+	}
+	else
+	{
+		bFound = FPackageName::DoesPackageExist(TEXT("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/BP_MHC_HeroMale"))
+			&& FPackageName::DoesPackageExist(TEXT("/Game/Dice/Male/Clothes/SK_tee"));
+	}
+	bThere = bFound;
+	return bFound;
+}
+
+float UDiceWardrobe::BuiltHeightOf(const FRolledSurvivor& Who)
+{
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
+	return Preset ? Preset->BuiltHeightCm : (Who.bMale ? BuiltHeightMan : BuiltHeight);
 }
 
 TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 {
 	FRandomStream Random(Seed);
 	FRandomStream Dyes(Seed * 7919 + 17); // wave 2's own, so that a seed rolls the same people and wave 1 clothes as before
+	const UMASurvivorPresetData* FemalePreset = MAData::FindSurvivorPreset(false);
+	const UMASurvivorPresetData* MalePreset = MAData::FindSurvivorPreset(true);
 	TArray<FRolledSurvivor> Group;
 	for (int32 I = 0; I < 3; ++I)
 	{
 		FRolledSurvivor One;
 		One.bMale = Random.RandRange(0, 1) == 1 && HasMen(); // women and men alike (S117)
-		One.Height = One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest);
-		const int32 BeardOf = Random.RandRange(1, Beards - 1);
-		One.Beard = One.bMale && Random.RandRange(0, 99) < 55 ? BeardOf : 0;
-		One.Skin = Random.RandRange(0, Skins - 1);
+		const UMASurvivorPresetData* Preset = One.bMale && MalePreset ? MalePreset : FemalePreset;
+		One.Height = Preset ? Random.FRandRange(Preset->MinHeightCm, Preset->MaxHeightCm)
+			: (One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest));
+		const int32 BeardCount = Preset ? Preset->BeardGrooms.Num() : 0; // Beard 0 is clean-shaven, 1 to BeardCount the grooms
+		One.Beard = One.bMale && BeardCount > 0 && Random.FRand() < Preset->BeardChance ? Random.RandRange(1, BeardCount) : 0;
+		const int32 SkinCount = Preset && Preset->SkinTones.Num() > 0 ? Preset->SkinTones.Num() : Skins;
+		One.Skin = Random.RandRange(0, SkinCount - 1);
 		One.Dirt = FMath::Max(0.f, Random.FRandRange(-0.3f, 0.9f));
 		One.Eyes = Random.RandRange(0, EyeColours - 1);
-		One.Hair = Random.RandRange(0, Hairs - 1);
-		static const int32 HairOf14[] = { 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7 }; // dark is common, white rare
-		One.HairColour = HairOf14[Random.RandRange(0, UE_ARRAY_COUNT(HairOf14) - 1)];
+		const int32 HairCount = Preset && Preset->HairGrooms.Num() > 0 ? Preset->HairGrooms.Num() : Hairs;
+		One.Hair = Random.RandRange(0, HairCount - 1);
+		One.HairColour = Preset ? Preset->RollHairToneIndex(Random) : 0; // dark is common, white rare: the weights are the preset's
 		One.Top = Random.RandRange(0, Tops - 1);
-		One.TopColour = Random.RandRange(0, ClothColours - 1);
-		One.Bottom = !One.bMale && Random.RandRange(0, 9) >= 8 ? 1 : 0; // mostly trousers; a skirt is hers
-		One.BottomColour = Random.RandRange(0, UE_ARRAY_COUNT(BottomTones) - 1);
-		One.BootColour = Random.RandRange(0, BootColours - 1);
-		One.Cloth2[0] = Fabric::Roll(One.Top <= Fabric::Shirt ? Fabric::Polo : One.Top, Dyes); // wave 2: no jacket, a polo (SPECS 5.25)
-		One.Cloth2[1] = Fabric::Roll(Fabric::Jeans + One.Bottom, Dyes);
-		One.Cloth2[2] = Fabric::Roll(Fabric::Boots, Dyes);
-		One.Age = Random.RandRange(18, 45); // the one face there is stays young
-		One.Cardio = Stars(Random);
-		One.Wits = Stars(Random);
-		One.Fighting = Stars(Random);
-		One.Shooting = Stars(Random);
+		const int32 ClothCount = Preset && Preset->Wave1ClothTones.Num() > 0 ? Preset->Wave1ClothTones.Num() : ClothColours;
+		One.TopColour = Random.RandRange(0, ClothCount - 1);
+		One.Bottom = (Preset ? Random.FRand() < Preset->SkirtChance : (!One.bMale && Random.RandRange(0, 9) >= 8)) ? 1 : 0; // mostly trousers; a skirt is hers
+		const int32 BottomToneCount = Preset && Preset->Wave1BottomToneIndices.Num() > 0 ? Preset->Wave1BottomToneIndices.Num() : 1;
+		One.BottomColour = Random.RandRange(0, BottomToneCount - 1);
+		const int32 BootCount = Preset && Preset->Wave1BootTones.Num() > 0 ? Preset->Wave1BootTones.Num() : BootColours;
+		One.BootColour = Random.RandRange(0, BootCount - 1);
+		One.ClothTop2 = Fabric::Roll(One.Top <= Fabric::Shirt ? Fabric::Polo : One.Top, Dyes); // wave 2: no jacket, a polo (SPECS 5.25)
+		One.ClothBottom2 = Fabric::Roll(Fabric::Jeans + One.Bottom, Dyes);
+		One.ClothBoots2 = Fabric::Roll(Fabric::Boots, Dyes);
+		One.Age = Preset ? Random.RandRange(Preset->MinAge, FMath::Max(Preset->MinAge, Preset->MaxAge)) : Random.RandRange(18, 45); // the one face there is stays young
+		One.Cardio = Preset ? Preset->RollSkillStars(Random, Preset->MinCardio, Preset->MaxCardio) : 1;
+		One.Wits = Preset ? Preset->RollSkillStars(Random, Preset->MinWits, Preset->MaxWits) : 1;
+		One.Fighting = Preset ? Preset->RollSkillStars(Random, Preset->MinFighting, Preset->MaxFighting) : 1;
+		One.Shooting = Preset ? Preset->RollSkillStars(Random, Preset->MinShooting, Preset->MaxShooting) : 1;
 		static const int32 UnderOf[] = { Fabric::Tee, Fabric::Henley, Fabric::Shirt };
 		One.Under = Dyes.RandRange(0, UE_ARRAY_COUNT(UnderOf) - 1); // from the dyes' stream: the rest of a seed's roll stays as it was
 		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
@@ -124,33 +140,34 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 
 bool UDiceWardrobe::LoadKit(bool bMale)
 {
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(bMale);
+	if (!Preset)
+	{
+		UE_LOG(LogDice, Warning, TEXT("DICE no survivor preset for %s"), bMale ? TEXT("men") : TEXT("women"));
+		return false;
+	}
 	FDiceKit Kit;
-	const TCHAR* Sex = bMale ? TEXT("HeroMale") : TEXT("HeroFemale");
 	const FString Folder = bMale ? TEXT("/Game/Dice/Male") : TEXT("/Game/Dice");
-	Kit.Who = LoadClass<AActor>(nullptr, bMale ? HeroManClass : HeroClass);
-	Kit.Shape = LoadObject<USkeletalMesh>(nullptr,
-		*FString::Printf(TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Body/SKM_MHC_%s_BodyMesh.SKM_MHC_%s_BodyMesh"), Sex, Sex, Sex));
+	Kit.Who = Preset->CharacterClass.LoadSynchronous();
+	Kit.Shape = Preset->BodyMesh.LoadSynchronous();
 	if (!Kit.Who || !Kit.Shape)
 	{
 		return false;
 	}
-	for (const TCHAR* Style : bMale ? ManHairStyles : HairStyles)
+	// The order of the preset's HairGrooms is the order of Hair; the first is the one the person was built with.
+	for (int32 I = 0; I < Preset->HairGrooms.Num(); ++I)
 	{
-		const FString Groom = FString::Printf(TEXT("/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/%s/%s.%s"), Style, Style, Style);
-		const FString Binding = FString::Printf(TEXT("%s/Hair/%s_Binding.%s_Binding"), *Folder, Style, Style);
-		Kit.Grooms.Add(LoadObject<UGroomAsset>(nullptr, *Groom));
-		Kit.Bindings.Add(LoadObject<UGroomBindingAsset>(nullptr, *Binding));
+		Kit.Grooms.Add(Preset->HairGrooms[I].LoadSynchronous());
+		Kit.Bindings.Add(Preset->HairBindings.IsValidIndex(I) ? Preset->HairBindings[I].LoadSynchronous() : nullptr);
 	}
 	if (bMale)
 	{
 		Kit.BeardGrooms.Add(nullptr); // 0: none
 		Kit.BeardBindings.Add(nullptr);
-		for (const TCHAR* const* Style : BeardStyles)
+		for (int32 I = 0; I < Preset->BeardGrooms.Num(); ++I)
 		{
-			const FString Groom = FString::Printf(TEXT("/MetaHumanCharacter/Optional/Grooms/GroomAssets/%s/%s/%s.%s"), Style[0], Style[1], Style[1], Style[1]);
-			const FString Binding = FString::Printf(TEXT("%s/Beard/%s_Binding.%s_Binding"), *Folder, Style[1], Style[1]);
-			Kit.BeardGrooms.Add(LoadObject<UGroomAsset>(nullptr, *Groom));
-			Kit.BeardBindings.Add(LoadObject<UGroomBindingAsset>(nullptr, *Binding));
+			Kit.BeardGrooms.Add(Preset->BeardGrooms[I].LoadSynchronous());
+			Kit.BeardBindings.Add(Preset->BeardBindings.IsValidIndex(I) ? Preset->BeardBindings[I].LoadSynchronous() : nullptr);
 		}
 	}
 	for (const TCHAR* Name : Garments)
@@ -170,9 +187,7 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	{
 		Kit.Under2.Add(LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/Clothes/SK_%s.SK_%s"), *Folder, Name, Name)));
 	}
-	Kit.HairLook = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
-		TEXT("/Game/Characters/Hero/MetaHumans/MHC_%s/Grooms/MI_WI_%s_Hair.MI_WI_%s_Hair"), Sex,
-		bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe"), bMale ? TEXT("Hair_S_SlickBack") : TEXT("Hair_M_SideSweptFringe")));
+	Kit.HairLook = Preset->HairMaterial.LoadSynchronous();
 	Kits.Add(Kit);
 	return true;
 }
@@ -192,7 +207,14 @@ bool UDiceWardrobe::Load()
 	// S118's fabrics, shared by both: without them (no -Dice since) wave 2 falls back to wave 1.
 	for (int32 F = 0; F < Fabric::Count; ++F)
 	{
-		Fabrics.Add(LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Dice/Fabric/MI_G_%s.MI_G_%s"), Fabric::Name(F), Fabric::Name(F))));
+		const UMAFabricData* FData = Fabric::DataForFabric(F);
+		UMaterialInterface* Material = FData && !FData->BaseMaterial.IsNull() ? FData->BaseMaterial.LoadSynchronous() : nullptr;
+		if (!Material)
+		{
+			UE_LOG(LogDice, Warning, TEXT("DICE fabric %s has no data asset or base material: /Game/Dice/Fabric stands in"), Fabric::Name(F));
+			Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Dice/Fabric/MI_G_%s.MI_G_%s"), Fabric::Name(F), Fabric::Name(F)));
+		}
+		Fabrics.Add(Material);
 	}
 	// The eye colours other than her own, as dress.py makes them: left's, then right's. His are the same pattern and colour.
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
@@ -456,6 +478,8 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 		Cloth->SetLeaderPoseComponent(Body, true);
 	}
 	const bool bFabric = Fabric::Wave() == 2 && Fabrics.IsValidIndex(Look.Fabric) && Fabrics[Look.Fabric];
+	const UMAFabricData* FData = !Look.AssetId.IsNone() ? MAData::FindFabric(Look.AssetId) : Fabric::DataForFabric(Look.Fabric);
+	const float TileScale = FData ? FData->TilesPerMScale : (bBoots ? 0.3f : 1.f);
 	for (int32 I = 0; Mesh && I < Cloth->GetNumMaterials(); ++I)
 	{
 		if (bFabric)
@@ -480,8 +504,8 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 			Made->SetVectorParameterValue(TEXT("Colour"), Look.A);
 			Made->SetVectorParameterValue(TEXT("Colour2"), Look.B);
 			Made->SetVectorParameterValue(TEXT("Colour3"), Look.C);
-			// Only jeans and boots are stitched in tan, the material's own thread: a shirt is sewn in its cloth's colour.
-			if (Look.Fabric == Fabric::Jersey || Look.Fabric == Fabric::Rib || Look.Fabric == Fabric::Flannel || Look.Fabric == Fabric::Pique)
+			// Only jeans and boots are stitched in tan, the material's own thread: a shirt is sewn in its cloth's colour (the fabric asset's bMatchThreadToCloth).
+			if (FData && FData->bMatchThreadToCloth)
 			{
 				Made->SetVectorParameterValue(TEXT("Thread"), Look.A * 0.72f);
 			}
@@ -493,11 +517,11 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 			{
 				Made->SetTextureParameterValue(TEXT("DetailMap"), Stitches);
 			}
-			if (bBoots) // their flat pattern is the whole boot, not metres: a tile a hand across
+			if (!FMath::IsNearlyEqual(TileScale, 1.f)) // the boots' flat pattern is the whole boot, not metres: a tile a hand across
 			{
 				float Per = 10.f;
 				Fabrics[Look.Fabric]->GetScalarParameterValue(FName(TEXT("TilesPerM")), Per);
-				Made->SetScalarParameterValue(TEXT("TilesPerM"), Per * 0.3f);
+				Made->SetScalarParameterValue(TEXT("TilesPerM"), Per * TileScale);
 			}
 		}
 		else if (UMaterialInstanceDynamic* Own_ = Own(Cloth, I))
@@ -536,27 +560,30 @@ void ADiceStage::Show(const TArray<FRolledSurvivor>& Group)
 
 FLinearColor UDiceWardrobe::TopColour(const FRolledSurvivor& Who)
 {
-	return ClothTones[Who.TopColour];
+	return ClothToneOf(MAData::FindSurvivorPreset(Who.bMale), Who.TopColour);
 }
 
 FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 {
-	static const TCHAR* const Hair[Dice::HairColours] = { TEXT("Black"), TEXT("Dark brown"), TEXT("Brown"), TEXT("Auburn"),
-		TEXT("Ginger"), TEXT("Dark blonde"), TEXT("Blonde"), TEXT("Grey") };
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
+	const FString Hair = Preset && Preset->HairTones.IsValidIndex(Who.HairColour) ? Preset->HairTones[Who.HairColour].Name.ToString() : FString(TEXT("Dark"));
 	static const TCHAR* const Colour[Dice::ClothColours] = { TEXT("charcoal"), TEXT("olive"), TEXT("blue"), TEXT("rust"), TEXT("sand"),
 		TEXT("white"), TEXT("burgundy"), TEXT("grey"), TEXT("teal"), TEXT("black") };
 	static const TCHAR* const Top[Dice::Tops] = { TEXT("tee"), TEXT("shirt"), TEXT("long top"), TEXT("long jacket"), TEXT("short jacket") };
-	if (Fabric::Wave() == 2 && Who.Cloth2[0].Fabric >= 0)
+	if (Fabric::Wave() == 2 && Who.ClothTop2.Fabric >= 0)
 	{
-		return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Who.Cloth2[0].Word,
-			Who.Top <= Fabric::Shirt ? TEXT("polo shirt") : Top[Who.Top]);
+		return FString::Printf(TEXT("%s hair%s, %s %s"), *Hair, Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), *Who.ClothTop2.Word,
+			Who.Top <= Fabric::Shirt ? TEXT("polo shirt") : Top[FMath::Clamp(Who.Top, 0, Dice::Tops - 1)]);
 	}
-	return FString::Printf(TEXT("%s hair%s, %s %s"), Hair[Who.HairColour], Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), Colour[Who.TopColour], Top[Who.Top]);
+	return FString::Printf(TEXT("%s hair%s, %s %s"), *Hair, Who.Beard > 0 ? TEXT(" and beard") : TEXT(""),
+		Colour[FMath::Clamp(Who.TopColour, 0, Dice::ClothColours - 1)], Top[FMath::Clamp(Who.Top, 0, Dice::Tops - 1)]);
 }
 
 void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const
 {
 	const FDiceKit& Kit = this->Kit(Who.bMale);
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
+	const FLinearColor SkinTone = SkinToneOf(Preset, Who.Skin);
 	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
 	{
@@ -571,7 +598,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			const FString Base = Now && Now->GetMaterial() ? Now->GetMaterial()->GetName() : FString();
 			if (Base == TEXT("M_skin_unified_baked"))
 			{
-				Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTones[Who.Skin]);
+				Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTone);
 			}
 			else if (Base == TEXT("M_eye_eyeball_unified"))
 			{
@@ -610,7 +637,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 
 	// Hair: the style, then its colour, and the brows with it.
-	const FHairTone& Tone = HairTones[Who.HairColour];
+	const FMASurvivorHairTone Tone = Preset && Preset->HairTones.IsValidIndex(Who.HairColour) ? Preset->HairTones[Who.HairColour] : FMASurvivorHairTone();
 	if (Who.bMale)
 	{
 		// His beard is a groom of its own on his head, made when the first bearded man is dressed and hidden on a clean-shaven one.
@@ -658,7 +685,8 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		{
 			continue;
 		}
-		if (bHead && Kit.Grooms[Who.Hair] && Kit.Bindings[Who.Hair] && Hair->GroomAsset != Kit.Grooms[Who.Hair])
+		if (bHead && Kit.Grooms.IsValidIndex(Who.Hair) && Kit.Bindings.IsValidIndex(Who.Hair) && Kit.Grooms[Who.Hair] && Kit.Bindings[Who.Hair]
+			&& Hair->GroomAsset != Kit.Grooms[Who.Hair])
 		{
 			Hair->EmptyOverrideMaterials();
 			Hair->SetGroomAsset(Kit.Grooms[Who.Hair], Kit.Bindings[Who.Hair]);
@@ -698,16 +726,16 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			Top = Kit.Tops2[Inner];
 		}
 	}
-	Wear(Person, TEXT("Top"), Top, ClothTones[Who.TopColour], Who.Cloth2[0]);
+	Wear(Person, TEXT("Top"), Top, ClothToneOf(Preset, Who.TopColour), Who.ClothTop2);
 	// An open jacket has a shirt under it (SPECS 5.25): without one it hung over a bare chest.
 	const bool bOpen = Fabric::Wave() == 2 && Who.Inner < 0 && (Who.Top == Fabric::WorkJacket || Who.Top == Fabric::LeatherJacket);
-	Wear(Person, TEXT("Under"), bOpen && Kit.Under2.IsValidIndex(Who.Under) ? Kit.Under2[Who.Under].Get() : nullptr, ClothTones[7],
+	Wear(Person, TEXT("Under"), bOpen && Kit.Under2.IsValidIndex(Who.Under) ? Kit.Under2[Who.Under].Get() : nullptr, ClothToneOf(Preset, 7), // wave 1's grey
 		Who.UnderLook.Fabric >= 0 ? Who.UnderLook : Fabric::Swatch(Fabric::Jersey, 1));
 	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];
 	if (bJeans2) // S118: wave 2's jeans, wave 1's stay as they are
 	{
 		Bottom = Kit.Jeans2;
 	}
-	Wear(Person, TEXT("Bottom"), Bottom, ClothTones[BottomTones[Who.BottomColour]], Who.Cloth2[1]);
-	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootTones[Who.BootColour], Who.Cloth2[2], true);
+	Wear(Person, TEXT("Bottom"), Bottom, BottomToneOf(Preset, Who.BottomColour), Who.ClothBottom2);
+	Wear(Person, TEXT("Boots"), Kit.Clothes[Dice::Tops + Dice::Bottoms], BootToneOf(Preset, Who.BootColour), Who.ClothBoots2, true);
 }

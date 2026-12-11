@@ -1,0 +1,248 @@
+[
+  {
+    "id": "spruce_tall",
+    "lods": {
+      "lod0": {
+        "file": "spruce_tall.glb",
+        "triangles": 7570,
+        "vertices": 4277
+      },
+      "lod1": {
+        "file": "spruce_tall_lod1.glb",
+        "triangles": 1962,
+        "vertices": 1153
+      },
+      "lod2": {
+        "file": "spruce_tall_lod2.glb",
+        "triangles": 504,
+        "vertices": 272
+      }
+    },
+    "bounds": {
+      "width_m": 7.94,
+      "depth_m": 7.44,
+      "height_m": 18.33,
+      "min_z_m": -2.2
+    },
+    "collision_capsule": {
+      "radius_m": 0.35,
+      "height_m": 4.0
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  },
+  {
+    "id": "pine_tall",
+    "lods": {
+      "lod0": {
+        "file": "pine_tall.glb",
+        "triangles": 4514,
+        "vertices": 2501
+      },
+      "lod1": {
+        "file": "pine_tall_lod1.glb",
+        "triangles": 1672,
+        "vertices": 986
+      },
+      "lod2": {
+        "file": "pine_tall_lod2.glb",
+        "triangles": 306,
+        "vertices": 181
+      }
+    },
+    "bounds": {
+      "width_m": 8.88,
+      "depth_m": 9.78,
+      "height_m": 17.44,
+      "min_z_m": -0.37
+    },
+    "collision_capsule": {
+      "radius_m": 0.34,
+      "height_m": 6.2
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  },
+  {
+    "id": "fir_dense",
+    "lods": {
+      "lod0": {
+        "file": "fir_dense.glb",
+        "triangles": 4540,
+        "vertices": 2586
+      },
+      "lod1": {
+        "file": "fir_dense_lod1.glb",
+        "triangles": 1904,
+        "vertices": 1124
+      },
+      "lod2": {
+        "file": "fir_dense_lod2.glb",
+        "triangles": 432,
+        "vertices": 230
+      }
+    },
+    "bounds": {
+      "width_m": 5.7,
+      "depth_m": 5.97,
+      "height_m": 12.84,
+      "min_z_m": -2.05
+    },
+    "collision_capsule": {
+      "radius_m": 0.28,
+      "height_m": 2.4
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  },
+  {
+    "id": "oak_broad",
+    "lods": {
+      "lod0": {
+        "file": "oak_broad.glb",
+        "triangles": 5558,
+        "vertices": 3031
+      },
+      "lod1": {
+        "file": "oak_broad_lod1.glb",
+        "triangles": 1866,
+        "vertices": 1105
+      },
+      "lod2": {
+        "file": "oak_broad_lod2.glb",
+        "triangles": 346,
+        "vertices": 205
+      }
+    },
+    "bounds": {
+      "width_m": 11.72,
+      "depth_m": 12.28,
+      "height_m": 13.54,
+      "min_z_m": -0.4
+    },
+    "collision_capsule": {
+      "radius_m": 0.48,
+      "height_m": 3.2
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  },
+  {
+    "id": "birch_slender",
+    "lods": {
+      "lod0": {
+        "file": "birch_slender.glb",
+        "triangles": 4432,
+        "vertices": 2440
+      },
+      "lod1": {
+        "file": "birch_slender_lod1.glb",
+        "triangles": 1720,
+        "vertices": 1020
+      },
+      "lod2": {
+        "file": "birch_slender_lod2.glb",
+        "triangles": 252,
+        "vertices": 148
+      }
+    },
+    "bounds": {
+      "width_m": 5.8,
+      "depth_m": 6.19,
+      "height_m": 13.47,
+      "min_z_m": -0.36
+    },
+    "collision_capsule": {
+      "radius_m": 0.22,
+      "height_m": 3.0
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  },
+  {
+    "id": "pine_sapling",
+    "lods": {
+      "lod0": {
+        "file": "pine_sapling.glb",
+        "triangles": 2464,
+        "vertices": 1392
+      },
+      "lod1": {
+        "file": "pine_sapling_lod1.glb",
+        "triangles": 1102,
+        "vertices": 649
+      },
+      "lod2": {
+        "file": "pine_sapling_lod2.glb",
+        "triangles": 310,
+        "vertices": 171
+      }
+    },
+    "bounds": {
+      "width_m": 3.29,
+      "depth_m": 3.21,
+      "height_m": 5.32,
+      "min_z_m": -1.15
+    },
+    "collision_capsule": {
+      "radius_m": 0.11,
+      "height_m": 1.6
+    },
+    "slots": [
+      "bark",
+      "foliage_dark",
+      "foliage_light"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    }
+  }
+]
