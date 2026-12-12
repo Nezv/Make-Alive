@@ -16,7 +16,8 @@ import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 BOX = ROOT / "unreal/Saved/Live"
-INBOX, DONE, ALIVE = BOX / "inbox", BOX / "done", BOX / "alive"
+INBOX, DONE, ALIVE, YIELD, BUSY = BOX / "inbox", BOX / "done", BOX / "alive", BOX / "yield", BOX / "busy"
+IDLE_TIMEOUT_SEC = float(os.environ.get("MA_LIVE_IDLE_SEC", "300"))  # auto-close after 5 min idle so UE slot is freed
 
 
 class Live:
@@ -26,9 +27,34 @@ class Live:
         self.deferred = False
         self.waited = 0  # ticks since the editor started
         self.polled = self.logged = 0.0
+        self.last_active = time.time()
+        self.quitting = False
         for d in (INBOX, DONE):
             d.mkdir(parents=True, exist_ok=True)
         self.handle = unreal.register_slate_post_tick_callback(self.tick)
+
+    def calm_view(self):
+        """Nobody works in this editor by hand (Nez · 12-12): only the viewport, no grid, gizmos or icons, panels hidden
+        (immersive mode, the viewport's F11). Both are tried and logged; neither may stop the editor opening."""
+        try:
+            unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_set_game_view(True)
+            unreal.log("LIVE game view on")
+        except Exception as err:
+            unreal.log_warning("LIVE game view failed: %s" % err)
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetForegroundWindow()
+            pid = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == os.getpid():   # F11 goes to whatever has focus: only when that is this editor
+                user32.keybd_event(0x7A, 0, 0, 0)
+                user32.keybd_event(0x7A, 0, 2, 0)
+                unreal.log("LIVE immersive toggled")
+            else:
+                unreal.log_warning("LIVE immersive skipped: the editor window is not in front")
+        except Exception as err:
+            unreal.log_warning("LIVE immersive failed: %s" % err)
 
     def defer(self):
         self.deferred = True
@@ -50,7 +76,19 @@ class Live:
                 del sys.modules[mod]
         (DONE / name).write_text(json.dumps({"error": error, "seconds": round(time.time() - start, 1)}), encoding="utf-8")
         unreal.log("LIVE done %s%s" % (name, " FAILED" if error else ""))
+        BUSY.unlink(missing_ok=True)
         self.job = None
+        self.last_active = time.time()
+
+    def request_quit(self, reason):
+        if self.quitting:
+            return
+        self.quitting = True
+        ALIVE.unlink(missing_ok=True)
+        BUSY.unlink(missing_ok=True)
+        YIELD.unlink(missing_ok=True)
+        unreal.log("LIVE quit (%s)" % reason)
+        unreal.SystemLibrary.quit_editor()
 
     def start(self, path):
         try:
@@ -59,12 +97,12 @@ class Live:
             return
         path.unlink()
         if job.get("quit"):
-            ALIVE.unlink(missing_ok=True)
-            unreal.log("LIVE quit")
-            unreal.SystemLibrary.quit_editor()
+            self.request_quit("requested")
             return
+        self.last_active = time.time()
         script, env = job["script"], job.get("env", {})
         self.job = (path.name, {k: os.environ.get(k) for k in env}, time.time())
+        BUSY.write_text(json.dumps({"script": script, "started": time.time(), "pid": os.getpid()}), encoding="utf-8")
         self.deferred = False
         os.environ.update(env)
         unreal.log("LIVE run %s %s" % (script, env))
@@ -88,16 +126,25 @@ class Live:
         if self.waited < 120 or now - self.polled < 0.25:  # 120: the editor finishes opening first
             return
         self.polled = now
+        if self.quitting:
+            return
         if not ALIVE.exists():
             ALIVE.write_text(str(os.getpid()), encoding="utf-8")
+            self.last_active = now
             unreal.log("LIVE ready")
-        if now - self.logged > 300:  # turn.py kills a run whose log stops growing
+            self.calm_view()
+        if now - self.logged > 300:  # keep log alive only while a job is actively running
             self.logged = now
-            unreal.log("LIVE open")
+            if self.job is not None:
+                unreal.log("LIVE busy")
         if self.job is None:
             waiting = sorted(INBOX.glob("*.json"))
             if waiting:
                 self.start(waiting[0])
+            elif YIELD.exists():
+                self.request_quit("yielded to waiting UE run")
+            elif IDLE_TIMEOUT_SEC > 0 and now - self.last_active > IDLE_TIMEOUT_SEC:
+                self.request_quit("idle %.0fs" % (now - self.last_active))
 
 
 LIVE_SERVER = Live()

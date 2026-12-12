@@ -1,6 +1,7 @@
 #include "NightJoin.h"
 
 #include "Data/MADataRegistry.h"
+#include "Combat/MABallisticsSubsystem.h"
 #include "Data/MAWeaponData.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
@@ -92,6 +93,15 @@ void UNightJoin::Heard(const FNightGunEvent& Event)
 	// In ENightGunEvent's order; the gun sounds' own names for them.
 	static const TCHAR* Types[] = { TEXT("shot"), TEXT("dry"), TEXT("reload_start"), TEXT("reload_end"),
 		TEXT("handling"), TEXT("impact"), TEXT("casing"), TEXT("casing_land"), TEXT("mag_land") };
+	// P026: a pellet that hit goes on to the ballistics (surface cue, pushes, penetration, ricochet); it is not a sound event
+	// for the table below the way a shot is, but the gun sounds still hear it.
+	if (Event.Type == ENightGunEvent::Impact)
+	{
+		if (UMABallisticsSubsystem* Ballistics = UMABallisticsSubsystem::Get(GetWorld()))
+		{
+			Ballistics->HandleGunImpact(Event);
+		}
+	}
 	UGunSoundSubsystem* Sounds = GetWorld()->GetSubsystem<UGunSoundSubsystem>();
 	const int32 Type = static_cast<int32>(Event.Type);
 	if (!Sounds || Type < 0 || Type >= UE_ARRAY_COUNT(Types))

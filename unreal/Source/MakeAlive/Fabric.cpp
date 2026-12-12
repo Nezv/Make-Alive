@@ -4,14 +4,26 @@
 #include "Data/MAFabricData.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFabric, Log, All);
 
 namespace
 {
-	TAutoConsoleVariable<int32> CVarClothes(TEXT("MA.Clothes"), 2, // shipped (Nez, 12-10, SPECS 5.29)
-		TEXT("Which clothes the survivors wear when dressed (S118). 1: the first, one colour each. 2: the new clothes, in fabrics."), ECVF_Default);
+	TAutoConsoleVariable<int32> CVarClothes(TEXT("MA.Clothes"), 3, // 2 shipped (Nez, 12-10, SPECS 5.29); 3 (S127) when its Customizable Objects are in the build, else 2
+		TEXT("Which clothes the survivors wear when dressed (S118). 1: the first, one colour each. 2: the sewn clothes, in fabrics. 3: the Mutable wardrobe on the MetaHuman bodies (S127; 2 when CO_Survivor_Pilot_F is not in this build)."), ECVF_Default);
+
+	/** Wave 3 needs its Customizable Objects: the first check that finds them sticks (a build without -Mutable content never asks again). */
+	bool HasWave3()
+	{
+		static bool bThere = false;
+		if (!bThere)
+		{
+			bThere = FPackageName::DoesPackageExist(TEXT("/Game/Authored/Characters/Mutable/CO_Survivor_Pilot_F"));
+		}
+		return bThere;
+	}
 
 	// The dyes are in the fabric data assets (/Game/Authored/Data, S123), no longer here. Nez (12-09): neutral tones only,
 	// nothing green, blue or red; very dark ones are fine (SPECS 5.23).
@@ -132,7 +144,8 @@ int32 Fabric::Wave()
 			CVarClothes.AsVariable()->Set(*FString::FromInt(FromLine), ECVF_SetByCode);
 		}
 	}
-	return CVarClothes.GetValueOnGameThread() == 2 ? 2 : 1;
+	const int32 Asked = CVarClothes.GetValueOnGameThread();
+	return Asked >= 3 ? (HasWave3() ? 3 : 2) : (Asked == 2 ? 2 : 1);
 }
 
 void Fabric::SetWave(int32 To)

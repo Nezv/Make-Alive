@@ -57,7 +57,7 @@ $env:MA_STREET = $streetDir   # build_street.py, place.py, rooms.py and render.p
 function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile, [switch]$Watched) {
     # The editor's check runs in a window to be watched (CLAUDE.md); the packaged game's, just built, without one.
     $how = if ($Watched) { @('-fullscreen', '-ResX=1920', '-ResY=1080', '-ForceRes') } else { @('-nullrhi', '-unattended') }
-    $more = $first + @("-MakeAliveCheck=`"$streetJson`"") + $how + @('-benchmark', '-fps=60', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
+    $more = $first + @("-MakeAliveCheck=`"$streetJson`"") + $how + @('-MATime=noon', '-benchmark', '-fps=60', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
     $p = if ($Watched) { Start-Process -FilePath $exe -ArgumentList $more -PassThru } else { Start-Process -FilePath $exe -ArgumentList $more -PassThru -WindowStyle Hidden }
     $null = $p.Handle
     if ($Watched) { & python (Join-Path $PSScriptRoot 'unreal\window.py') $p.Id }

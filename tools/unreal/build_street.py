@@ -25,6 +25,13 @@ MODELS = ROOT / "unreal/Source_models"
 BOUNDS = json.loads((MODELS / "bounds.json").read_text())
 MESHES = "/Game/Street/Buildings"
 MAP = "/Game/Maps/Street"
+PHYSICS = "/Game/Authored/Physics"
+# P023: "convex" (the default): each building's simple collision is P022's convex hulls from <key>_collision.json (prep.py), the
+# drawn mesh blocks with them (profile MA_SimpleWorld, CTF_USE_SIMPLE_AS_COMPLEX: every trace, complex or not, meets the
+# hulls and never the render triangles), steps and fire escapes are hidden companion meshes. "legacy": the old hidden `_col`
+# triangle soup (CTF_USE_COMPLEX_AS_SIMPLE). A model without a hull file takes the legacy way whatever this says.
+COLLISION = os.environ.get("MA_COLLISION", "convex")
+WORLD_PROFILE = "MA_SimpleWorld"
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
@@ -78,6 +85,114 @@ def solid_triangles(mesh):
     body = mesh.get_editor_property("body_setup")
     body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     assets.save_loaded_asset(mesh)
+
+
+def hull_file(key):
+    """The building's P022 hulls (prep.py), or None: the legacy `_col` soup then."""
+    path = MODELS / f"{key}_collision.json"
+    if COLLISION == "legacy" or not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if data["hulls"] else None
+
+
+def physical_material(name):
+    pm = assets.load_asset(f"{PHYSICS}/{name}")
+    if pm is None:
+        unreal.log_warning(f"STREET {name} missing (tools/unreal/physics/seed_physical_materials.py): hulls keep no physical material")
+    return pm
+
+
+def convex_elem(verts):
+    """One hull (points in Unreal's centimetres) as a KConvexElem: Unreal cooks its physics shape from VertexData."""
+    lo = [min(v[i] for v in verts) for i in range(3)]
+    hi = [max(v[i] for v in verts) for i in range(3)]
+    pts = ",".join(f"(X={x:.2f},Y={y:.2f},Z={z:.2f})" for x, y, z in verts)
+    elem = unreal.KConvexElem()
+    elem.import_text(f"(VertexData=({pts}),ElemBox=(Min=(X={lo[0]:.2f},Y={lo[1]:.2f},Z={lo[2]:.2f}),"
+                     f"Max=(X={hi[0]:.2f},Y={hi[1]:.2f},Z={hi[2]:.2f}),IsValid=True))")
+    return elem
+
+
+def set_hulls(mesh, hull_points, material_name):
+    """The mesh's whole simple collision becomes these hulls (replacing what was there), with one physical material.
+    Simple stands for complex too: a bullet trace that asks for complex collision meets the hulls, not the triangles."""
+    body = mesh.get_editor_property("body_setup")
+    if body is None:
+        mesh.create_body_setup()
+        body = mesh.get_editor_property("body_setup")
+    geom = unreal.KAggregateGeom()
+    geom.set_editor_property("convex_elems", [convex_elem(v) for v in hull_points])
+    body.set_editor_property("agg_geom", geom)
+    body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
+    pm = physical_material(material_name)
+    if pm:
+        body.set_editor_property("phys_material", pm)
+    for fn in ("invalidate_physics_data", "create_physics_meshes"):  # exposed on some builds only; saving cooks it anyway
+        if hasattr(body, fn):
+            getattr(body, fn)()
+    mesh.modify()
+    assets.save_loaded_asset(mesh)
+
+
+def companion_mesh(key, suffix, hull_points, material_name):
+    """A hidden mesh that only carries collision: the engine's cube with the hulls in place of its box."""
+    path = f"{MESHES}/{key}/{key}_{suffix}"
+    if assets.does_asset_exist(path):
+        assets.delete_asset(path)
+    mesh = assets.duplicate_asset("/Engine/BasicShapes/Cube", path)
+    if mesh is None:
+        raise RuntimeError(f"cannot make {path}")
+    set_hulls(mesh, hull_points, material_name)
+    return mesh
+
+
+def building_collision(key, drawn):
+    """Puts P022's hulls into the building's meshes. -> {"ground": mesh, "fire_escape": mesh} (each only if it has hulls),
+    or None when the building has no hull file (the legacy `_col` then)."""
+    data = hull_file(key)
+    if data is None:
+        return None
+    ground = [h["verts"] for h in data["hulls"] if h["group"] == "steps"]  # the ramps from the road: asphalt underfoot
+    set_hulls(drawn, [h["verts"] for h in data["hulls"] if h["group"] != "steps"], "PM_Concrete")
+    extra = {}
+    if ground:
+        extra["ground"] = companion_mesh(key, "ground", ground, "PM_Asphalt")
+    if data["fire_escape"]:
+        extra["fire_escape"] = companion_mesh(key, "fe", [h["verts"] for h in data["fire_escape"]], "PM_Metal")
+    return extra
+
+
+def solid_world(comp):
+    """The drawn mesh stops bullets, melee, interact, sight and every body: MA_SimpleWorld (DefaultEngine.ini)."""
+    comp.set_collision_profile_name(WORLD_PROFILE)
+
+
+FIRE_ESCAPE_RESPONSES = (
+    '(ResponseArray=((Channel="Pawn",Response=ECR_Ignore),(Channel="Camera",Response=ECR_Ignore),(Channel="Melee"),'
+    '(Channel="Interact",Response=ECR_Ignore),(Channel="ZombieSight",Response=ECR_Ignore),'
+    '(Channel="Survivor",Response=ECR_Ignore),(Channel="Zombie",Response=ECR_Ignore)))')
+
+
+def fire_escape_world(comp):
+    """Bullets, melee and ragdolls (Hitbox, PhysicsBody) meet the fire escape; the survivor and zombie capsules, any pawn and
+    the camera never do, so nobody snags on a rail while walking up to the ladder or climbing it (a climbing survivor has
+    SetActorEnableCollision(false) anyway: MASurvivorCharacter.cpp). It is MA_SimpleWorld with Pawn, Camera, Interact,
+    ZombieSight, Survivor and Zombie set to ignore: a Custom profile, so the profile does not overwrite them at load."""
+    comp.set_collision_profile_name(WORLD_PROFILE)
+    body = comp.get_editor_property("body_instance")
+    body.get_editor_property("collision_responses").import_text(FIRE_ESCAPE_RESPONSES)
+    body.set_editor_property("collision_profile_name", "Custom")
+    comp.set_editor_property("body_instance", body)
+
+
+def spawn_companions(extra, location, yaw, label):
+    for kind, mesh in extra.items():
+        actor = spawn_mesh(mesh, location, yaw=yaw, label=f"{label}_{kind}", folder="Collision")
+        comp = actor.static_mesh_component
+        (fire_escape_world if kind == "fire_escape" else solid_world)(comp)
+        comp.set_editor_property("visible", False)
+        comp.set_editor_property("cast_shadow", False)
 
 
 def check_axes(stem, mesh):
@@ -560,22 +675,60 @@ def sky():
     volume.set_editor_property("settings", settings)
 
 
+def retrofit():
+    """MA_COLLISION_ONLY=1: puts the hulls into a street that is already built (its meshes and /Game/Maps/Street), without
+    importing anything again: each building's drawn mesh gets its hulls and MA_SimpleWorld, the hidden `_col` actors go, the
+    companion actors (steps, fire escapes) are made. Safe to run again. Run in the live editor (tools/unreal/live.py run)."""
+    if not level.load_level(MAP):
+        raise RuntimeError(f"no {MAP}: build the street first")
+    by_label = {a.get_actor_label(): a for a in actors.get_all_level_actors()}
+    extras, counts = {}, {"drawn": 0, "legacy": 0, "ground": 0, "fire_escape": 0, "col_removed": 0}
+    for b in STREET["buildings"]:
+        key = b.get("archetype", b["id"])
+        if key not in extras:
+            found = [assets.load_asset(p) for p in assets.list_assets(f"{MESHES}/{key}", recursive=True)]
+            drawn = [a for a in found if isinstance(a, unreal.StaticMesh) and a.get_name() == key]
+            if len(drawn) != 1:
+                raise RuntimeError(f"{key}: expected one drawn mesh in {MESHES}/{key}, got {len(drawn)}")
+            extras[key] = building_collision(key, drawn[0])
+        if extras[key] is None:
+            counts["legacy"] += 1
+            continue
+        actor = by_label[b["id"]]
+        solid_world(actor.static_mesh_component)
+        counts["drawn"] += 1
+        for name in (f"{b['id']}_col", f"{b['id']}_ground", f"{b['id']}_fire_escape"):
+            if name in by_label:
+                actors.destroy_actor(by_label[name])
+                counts["col_removed"] += name.endswith("_col")
+        spawn_companions(extras[key], actor.get_actor_location(), actor.get_actor_rotation().yaw, b["id"])
+        for kind in extras[key]:
+            counts[kind] += 1
+    level.save_current_level()
+    unreal.log(f"STREET collision retrofitted: {counts}")
+
+
 def main():
+    if os.environ.get("MA_COLLISION_ONLY"):
+        retrofit()
+        return
     if assets.does_directory_exist("/Game/Street") or assets.does_asset_exist(MAP):
         raise RuntimeError("Generated street content already exists: delete unreal/Content/Street and unreal/Content/Maps first (tools/unreal.ps1 -Build does)")
     building_grey = grey("M_Building", 0.45)
     road_grey = grey("M_Road", 0.055 if CITY else 0.06)
     pavement_grey = grey("M_Pavement", 0.20 if CITY else 0.22)
     glass_grey = grey("M_Glass", 0.08)
-    meshes, solids = {}, {}
+    meshes, solids, extras = {}, {}, {}
     for b in STREET["buildings"]:
         key = b.get("archetype", b["id"])  # the model: a city's lots share their archetype's
         if key in meshes:
             continue
         meshes[key] = import_mesh(key)
         check_axes(key, meshes[key])
-        solids[key] = import_mesh(f"{key}_col")
-        solid_triangles(solids[key])
+        extras[key] = building_collision(key, meshes[key])
+        if extras[key] is None:
+            solids[key] = import_mesh(f"{key}_col")
+            solid_triangles(solids[key])
         for i, slot in enumerate(meshes[key].get_editor_property("static_materials")):
             name = str(slot.get_editor_property("imported_material_slot_name")).lower()
             meshes[key].set_material(i, glass_grey if "glass" in name else building_grey)
@@ -587,8 +740,12 @@ def main():
         key = b.get("archetype", b["id"])
         folder = f"Buildings/{b.get('district', 'core')}" if CITY else "Buildings"
         drawn = spawn_mesh(meshes[key], place(*at["origin"]), yaw=-at["rot_y"], label=b["id"], folder=folder)
-        drawn.static_mesh_component.set_collision_profile_name("NoCollision")
-        spawn_unseen(solids[key], place(*at["origin"]), -at["rot_y"], f"{b['id']}_col")
+        if extras[key] is None:
+            drawn.static_mesh_component.set_collision_profile_name("NoCollision")
+            spawn_unseen(solids[key], place(*at["origin"]), -at["rot_y"], f"{b['id']}_col")
+        else:
+            solid_world(drawn.static_mesh_component)
+            spawn_companions(extras[key], place(*at["origin"]), -at["rot_y"], b["id"])
     surfaces = ""
     if CITY:
         materials = {name: grey(name, value) for name, value in CITY_COLOURS.items()}

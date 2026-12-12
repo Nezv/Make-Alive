@@ -145,6 +145,15 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.31** Of that collar (12-10): "That's nearly a woman's V cut, please raise the collar, it closes way earlier." A short, narrow V; the collar closes high.
 - **5.32** NeDO (12-10): "Don't worry about NeDo, just keep working on the clothes." Not pursued for now.
 - **5.33** Of the coats (12-10): "Her and his coat are the same, they are not a coat it's a laboratory coat, not sure the name." The long coat is a wool overcoat as in 5.26's picture; it must not read as a lab coat. And: "It should fall very heavily like straight downwards." (12-10) The colour: "White." (12-10)
+- **5.34** Characters & layered clothing deliverables locked (12-11, `library/gated/characters/questionnaire.md` & `answers.md`):
+  - *Quality targets (`1A–3A`):* Realistic MetaHuman fidelity anchored to `ref_body_female_proportions_3.jpg` for bodies/faces and real garment refs (`S118/refs/polo/ref_polo_2_*.jpg`, `refs/coat/ref_coat_1.jpg`, `refs/tops/`). `ref_body_female_clothed.jpeg` and `ref_body_male_clothed.jpeg` govern silhouette/layering ideas only (rendered at MetaHuman realism). `ref_model_garment_zombies.png` governs occupation/silhouette variety and gore readability at MetaHuman fidelity.
+  - *Bodies, faces & skin (`4A–7A, 8B`):* 1 Female + 1 Male MetaHuman base on disk with runtime body morphs / 4 everyday build presets per sex (slim, average, athletic/stocky, slightly heavy). Legacy Blender standard bodies (`S098`) are retired/archived. Hybrid face variety: 3–4 baked MetaHuman DNA face presets per sex (6–8 total, keeping U6) + subtle runtime morphs (`S108`: jaw, nose, brow/cheek, eye spacing). Skin (`8B`): slightly smoother, cleaner skin shader on the same MetaHuman mesh, with dirt and blood overlays only.
+  - *Hair (`9`):* "Find a better hair solution." Research a better approach before committing (see 5.21: a mesh that responds to length, not blocky, not static, neither too detailed).
+  - *Garments & layers (`10A–13A`):* 5 modular slots — Inner Top, Outer Layer (absent -> Polo per 5.25), Bottoms, Footwear, Headwear/Accessories — with automatic skin and under-layer hiding (retiring `OverJeans2`/`Under2` duplicates). Roster: Inner (Crew Tee, Long-Sleeve Henley, Button Flannel), Standalone (Knit Polo), Outer (White Wool Overcoat, Work/Utility Jacket, Leather Jacket, Hoodie), Bottoms (Straight Jeans, Work/Cargo Trousers, Fitted Leggings/Skinny Pants F, Pleated/A-Line Skirt F), Footwear (Laced Combat/Work Boots, High-Top Sneakers), Accessories (trouser belt + knit beanie; bags wait for `S053`). Keep neutral fabric materials (`fabrics_4x2.png` + `UMAFabricData`); rebuild garment meshes cleanly under the new authoring + Mutable pipeline.
+  - *Authoring, Mutable & cloth tiers (`14A–17A`):* Runtime assembly on **UE 5.8 Mutable (`S127`)** (merged 1–2 draw calls, auto skin-hiding, morph fit, wear/blood/tear masks). Stop hand-coding garment vertex equations in Python `bmesh`; author clean pattern-draped garments in Blender (2D sewing patterns, cloth drape, quad retopo, sculpted folds/collars/hardware, baked Normal/AO) stored in `/Game/Authored/` (Git LFS). Cloth tiers: Tier 1 fitted/semi-fitted = clean skinning now, then UE 5.8 ML Deformer via NNE (<0.2 ms); Tier 2 hero flowing coat (white wool overcoat) = Chaos Cloth at LOD0 (<12–15 m), falling back to skinned/ML Deformer at LOD1+; Tier 3 zombies = zero cloth physics, Mutable masked tears + bone-driven tattered strips only. Drop NeDO from the character pipeline (keep `models\nedo\` untouched on disk; `S129` stays in Track B R&D).
+  - *Zombies (`18A–21A`):* Same Mutable MetaHuman bases (pale/necrotic skin, sunken/wounded face overlays, gaunt morph) wearing torn/stained survivor wardrobe + 3–4 occupation sets (office/suit, work/hi-vis vest, police/security, medical scrubs). 5 primary dismemberment detach points (Head, L/R Arm, L/R Leg) with bloody flesh + exposed-bone stump caps and automatic sleeve/trouser-leg truncation. "Skeleton underneath" (`4.6`) via Mutable localized exposed-bone wound slots (ribcage, forearm/shin, jaw/cheek) + stump caps (no full nested skeleton). Zone-based Mutable/shader tearing & blood masks + optional bone-driven tattered hem strips.
+  - *Budgets (`22A–24A`, overrides 5.19's 200k and 5.3):* Hold 60 FPS on the dev laptop (SM5 + TAA/DLSS) with 3 survivors + 20 active zombies while scaling cleanly to SM6/2027–2028 GPUs. Playable survivor: **LOD0 60–80k tris**, LOD1 ~30k, LOD2 ~12k, LOD3 ~5k, **1–2 draw calls** via Mutable (optional 150–200k only in the New Game close-up). Zombie: **LOD0 18–25k tris**, LOD1 ~9k, LOD2 ~4k, LOD3 ~1.5k, **1 draw call** via Mutable. Ceiling: **<= 5.5 ms GPU + <= 3.0 ms CPU** total for 3 survivors + 20 zombies at 1080p SM5, gated via `walk.py` / Unreal Insights.
+  - *Sequencing (`25A, 26A`):* Milestone 1 = UE 5.8 Mutable Pilot (`S127`) on 1F+1M MetaHuman with 1 complete hero outfit (Knit Polo, Straight Jeans + belt, Laced Combat Boots, White Wool Overcoat) + smoother skin shader (`8B`) + skin hiding + wear/tear masks + LODs + draw-call/FPS gate. Run `S119` melee poses and `S109` hair research in parallel; then full wardrobe, hybrid faces/morphs (`S108`), and zombies (`S045`/`S047`).
 
 ## 6 · World and looks
 
@@ -237,6 +246,12 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   outpost gate only. The farms stay dark"; "Fix the black map edge and the rain coverage now"; "Corridors and doors
   12% wider." City performance analysis, benchmarks, and 60 FPS tuning are deferred (**not now, later**). Town scale
   (`1.50 m/px`) stays pending playtest; after characters (`S118`/`S119`), next priority is zombies (`S045`/`S128`).
+- **6.30** Furniture textures, wave 2 (`S133`, 12-11, naming S107): "handles textures across all furniture models we have. I remember
+  their render in-game was very bad compared to the pictures sent to me." This is the time 6.1 left textures for, for the furniture
+  only. Wave 1's flat grey stays (rooms.py's `GREY`; the console's `MA.PropTex 0` puts it back); wave 2 is six shared tiling
+  surfaces (wood, fabric, paper, metal, plastic, enamel; neutral, worn, slightly dirty per 6.12) in material instances
+  `/Game/Props/Materials/MP2_<slot>`, on the props' own UVs (metres) rather than triplanar, with no unique texture per prop. The
+  causes and the pictures are in `library/gated/props_textures/report.md`.
 
 ## 7 · How the work goes
 
@@ -298,5 +313,5 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **8.3** The woman's head: by height the references' heads are not smaller than ours. Picked meanwhile: the size
   stays.
 - **8.4** The woman's widths. Picked meanwhile: the reference's, measured from the front; the hips are a guess.
-- **8.5** Skin feel. Picked meanwhile: realistic detail; a smoother, stylised skin is possible on the same mesh.
+- **8.5** Skin feel. Settled in 5.34 (`8B`, 12-11): slightly smoother, cleaner skin shader on the same MetaHuman mesh, with dirt and blood overlays only.
 - **8.6** The group of three in co-op: how to balance it (2.11, 3.2, 3.3). Later.

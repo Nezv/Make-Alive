@@ -59,7 +59,7 @@ namespace Fabric
 	/** The fabric's data asset (dyes, material, thread); null when /Game/Authored/Data has none (S123). */
 	MAKEALIVE_API const UMAFabricData* DataForGarment(int32 Garment);
 	MAKEALIVE_API const UMAFabricData* DataForFabric(int32 FabricIdx);
-	/** 1: the first clothes, one colour (S104). 2: these fabrics. `MA.Clothes`, or -MAClothes=2 on the command line. */
+	/** 1: the first clothes, one colour (S104). 2: these fabrics. 3: the Mutable wardrobe (S127; 2 where its Customizable Objects are missing). `MA.Clothes`, or -MAClothes=2 on the command line. */
 	int32 Wave();
 	MAKEALIVE_API void SetWave(int32 To);
 }

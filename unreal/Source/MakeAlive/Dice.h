@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Fabric.h"
+#include "MutableWardrobe.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
@@ -13,6 +14,7 @@ class UGroomAsset;
 class UGroomBindingAsset;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UStaticMeshComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
@@ -80,6 +82,13 @@ struct MAKEALIVE_API FRolledSurvivor
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	FMAFabricRolled UnderLook;
 
+	/** Wave 3 (S127, MA.Clothes 3): what the Mutable wardrobe puts on this person. Rolled with them, so that every machine of a game dresses them alike; unset (bHasWardrobe false), Dice::WardrobeFor makes it from the rest. */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	bool bHasWardrobe = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMutableWardrobeLook Wardrobe;
+
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	int32 Age = 25;
 
@@ -126,8 +135,16 @@ namespace Dice
 	/** True when the man's model and his dice content are in this build (-Hero with hero_male.json, then -Dice): the roll draws men only then. */
 	MAKEALIVE_API bool HasMen();
 
+	/** The wave 3 look of a person: polo, jeans and boots, the overcoat for a jacket's wearer, the dyes of the roll, the dirt. */
+	MAKEALIVE_API FMutableWardrobeLook WardrobeFor(const FRolledSurvivor& Who);
+
 	/** The same seed rolls the same three (S030). */
 	MAKEALIVE_API TArray<FRolledSurvivor> RollGroup(int32 Seed);
+
+	constexpr int32 MeleePoses = 10; // SPECS 2.14: poses 11 to 20 of S119, the only ones in the game (firearm 1-10 and bare-handed 21-30 wait for wave 2)
+
+	/** Which of the ten melee poses (0 to 9, poses 11-20) each of the group stands in: all different, the same for the same roll (P011). */
+	MAKEALIVE_API TArray<int32> MeleePoseDeal(const TArray<FRolledSurvivor>& Group);
 }
 
 /** What one sex is made of: the built person, the hairstyles and beards bound to the head, the clothes sewn on the body (S104, S117). */
@@ -177,12 +194,17 @@ public:
 	USkeletalMesh* TopMesh(const FRolledSurvivor& Who) const { const FDiceKit& K = Kit(Who.bMale); return K.Clothes.IsValidIndex(Who.Top) ? K.Clothes[Who.Top] : nullptr; }
 	static FLinearColor TopColour(const FRolledSurvivor& Who);
 	static USkeletalMeshComponent* Part(AActor* Person, const TCHAR* Name);
+	/** True while the Mutable wardrobe (MA.Clothes 3) dresses this person's body. */
+	static bool WearsMutable(const AActor* Person);
 	/** A fabric as a dyed material, for its picture (S118); null when its content is not in this build. */
 	UMaterialInstanceDynamic* Swatched(UObject* Outer, const Fabric::FRolled& Look) const;
 	/** "Ginger hair, olive hoodie": how to tell them apart, as they have no names (SPECS 2.10). */
 	static FString Describe(const FRolledSurvivor& Who);
 
 private:
+	/** Wave 3: the wardrobe component on the Person's body, built; false where the content is missing (the person then wears wave 2). */
+	bool PrepareMutable(AActor* Person, const FRolledSurvivor& Who) const;
+	static void ReleaseMutable(AActor* Person);
 	void Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh, const FLinearColor& Colour, const Fabric::FRolled& Look, bool bBoots = false) const;
 	bool LoadKit(bool bMale);
 	const FDiceKit& Kit(bool bMale) const { return Kits[bMale && Kits.Num() > 1 && Kits[1].Who ? 1 : 0]; }
@@ -191,6 +213,15 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
 	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Fabrics; // /Game/Dice/Fabric/MI_G_<fabric>, the order of Fabric::EFabric (S118)
+};
+
+/** What one of the three holds in the pose they stand in (the weapon, and the belt loop of the tire iron). */
+USTRUCT()
+struct FDiceHeld
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Items;
 };
 
 /** The new-game screen's three: the built MetaHuman woman, three times, each dressed and coloured by a roll. */
@@ -204,6 +235,17 @@ public:
 	/** The camera, the lights and the three. False when she is not in this build. */
 	bool Build();
 	void Show(const TArray<FRolledSurvivor>& Group);
+	/** The three again, in the clothes MA.Clothes asks for now. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
+	void Redress();
+	/** For the pictures of the pilot (P006): Build, then roll the seed's three and show them. False when she is not in this build. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
+	bool BuildAndRoll(int32 Seed);
+	/** The seed's three on the stage already built. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
+	void Reroll(int32 Seed);
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
+	TArray<AActor*> GetPeople() const { TArray<AActor*> Out; for (const TObjectPtr<AActor>& One : People) { Out.Add(One); } return Out; }
 	AActor* Camera() const;
 	/** Close in on one of them (-1: all three again), for the pictures of faces. */
 	void Look(int32 Who);
@@ -213,18 +255,25 @@ public:
 	/** S118 step 3: the middle survivor alone, seen as the tops' pictures want: 0 front, 1 three quarters, 2 back (the whole of them down to the knees), then
 	 *  close on 3 the collar, 4 the placket and chest, 5 the cuff, 6 the hem, 7 the back of the shoulders. */
 	void TopsView(int32 Which);
+	/** P011: the melee pose (0 to 9, S119's 11-20) the slot's person stands in, -1 when they stand in the idle (MA.MenuPoses 0, or the content is not in this build). */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
+	int32 PoseOf(int32 Slot) const { return Poses.IsValidIndex(Slot) ? Poses[Slot] : -1; }
 	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
 	AActor* Place(int32 Slot, bool bMale);
 	/** A square of one fabric in the stage's light, close up, in place of the three (S118's swatches). -1: the three again. */
 	void Swatch(int32 Which);
 
 private:
+	/** P011: the slot's person into the pose the deal gave them (or the idle), the weapon in their hand. Again after the body's mesh is swapped. */
+	void Pose(int32 Slot);
 	void Light(const FRotator& From, float Lux, const FLinearColor& Colour, bool bShadows = true, int32 Priority = 0);
 
 	UPROPERTY() TObjectPtr<UDiceWardrobe> Wardrobe;
 	UPROPERTY() TArray<TObjectPtr<AActor>> People;
 	TArray<bool> Men;
 	TArray<FRolledSurvivor> Shown;
+	TArray<int32> Poses;                 // per slot: 0 to 9 (poses 11-20), -1 idle
+	UPROPERTY() TArray<FDiceHeld> Held;  // per slot
 	UPROPERTY() TObjectPtr<ACameraActor> View;
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
 	UPROPERTY() TObjectPtr<AActor> Patch;

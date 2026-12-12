@@ -16,6 +16,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GameplayEffect.h"
 #include "GroomComponent.h"
 #include "Data/MALootTableData.h"
 #include "InputAction.h"
@@ -27,10 +28,14 @@
 #include "MASurvivorAttributes.h"
 #include "MASurvivorPlayerController.h"
 #include "Net/UnrealNetwork.h"
+#include "Perception/AISense_Hearing.h"
+#include "Physics/MARagdollComponent.h"
+#include "Physics/MATraversalPhysics.h"
 #include "NightGunsComponent.h"
 #include "Options.h"
 #include "ScopeLookModifier.h"
 #include "Survivor.h"
+#include "TimerManager.h"
 #include "UObject/UnrealType.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMASurvivor, Log, All);
@@ -132,6 +137,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 
 	Attributes = CreateDefaultSubobject<UMASurvivorAttributeSet>(TEXT("Attributes"));
 	Inventory = CreateDefaultSubobject<UMAInventoryComponent>(TEXT("Inventory"));
+	Ragdoll = CreateDefaultSubobject<UMARagdollComponent>(TEXT("Ragdoll"));
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -154,6 +160,8 @@ void ASurvivorCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ASurvivorCharacter, Profile);
 	DOREPLIFETIME(ASurvivorCharacter, bHasProfile);
+	DOREPLIFETIME(ASurvivorCharacter, Trauma);
+	DOREPLIFETIME(ASurvivorCharacter, bStaggered);
 }
 
 void ASurvivorCharacter::BeginPlay()
@@ -177,6 +185,10 @@ void ASurvivorCharacter::BeginPlay()
 
 void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StaggerTimer);
+	}
 	if (Look)
 	{
 		Look->Destroy();
@@ -343,11 +355,18 @@ void ASurvivorCharacter::DressHands()
 	Sleeve->EmptyOverrideMaterials();
 	Sleeve->SetSkeletalMesh(Wardrobe->TopMesh(Profile));
 	Sleeve->SetLeaderPoseComponent(ArmsComp, true);
+	// Wave 3 (MA.Clothes 3): the arms carry the colour of what their person wears outermost.
+	FLinearColor SleeveColour = UDiceWardrobe::TopColour(Profile);
+	if (UDiceWardrobe::WearsMutable(Look))
+	{
+		const FMutableWardrobeLook Worn = Profile.bHasWardrobe ? Profile.Wardrobe : Dice::WardrobeFor(Profile);
+		SleeveColour = Worn.OuterLayer != TEXT("None") ? Worn.TintOuterLayer : Worn.FabricTint;
+	}
 	for (int32 I = 0; I < Sleeve->GetNumMaterials(); ++I)
 	{
 		if (UMaterialInstanceDynamic* Cloth = Sleeve->CreateAndSetMaterialInstanceDynamic(I))
 		{
-			Cloth->SetVectorParameterValue(TEXT("Colour"), UDiceWardrobe::TopColour(Profile));
+			Cloth->SetVectorParameterValue(TEXT("Colour"), SleeveColour);
 		}
 	}
 }
@@ -393,7 +412,8 @@ void ASurvivorCharacter::HandlePossessionLost()
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 	{
 		Movement->bOrientRotationToMovement = true;
-		Movement->MaxWalkSpeed = WalkSpeed;
+		bSprinting = false;
+		ApplyGroundSpeed();
 		Movement->StopMovementImmediately();
 	}
 	Tags.Remove(TEXT("WheelTaken"));
@@ -633,7 +653,7 @@ float ASurvivorCharacter::CameraDistance() const
 
 bool ASurvivorCharacter::Dressed() const
 {
-	return Look && UDiceWardrobe::Part(Look, TEXT("Body")) && UDiceWardrobe::Part(Look, TEXT("Top"));
+	return Look && UDiceWardrobe::Part(Look, TEXT("Body")) && (UDiceWardrobe::Part(Look, TEXT("Top")) || UDiceWardrobe::WearsMutable(Look));
 }
 
 bool ASurvivorCharacter::Wearing() const
@@ -781,8 +801,16 @@ void ASurvivorCharacter::LookInput(const FInputActionValue& Value)
 	Controller->SetControlRotation(Aim);
 }
 
-void ASurvivorCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed; }
-void ASurvivorCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
+void ASurvivorCharacter::StartSprint() { bSprinting = true; ApplyGroundSpeed(); }
+void ASurvivorCharacter::StopSprint() { bSprinting = false; ApplyGroundSpeed(); }
+
+void ASurvivorCharacter::ApplyGroundSpeed()
+{
+	const float Scale = bStaggered ? StaggerSpeedScale : 1.f;
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->MaxWalkSpeed = (bSprinting ? SprintSpeed : WalkSpeed) * Scale;
+	Movement->MaxWalkSpeedCrouched = CrouchSpeed * Scale;
+}
 void ASurvivorCharacter::StartCrouch() { Crouch(); }
 void ASurvivorCharacter::StopCrouch() { UnCrouch(); }
 
@@ -872,9 +900,114 @@ void ASurvivorCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHei
 	EyeOffset -= ScaledHalfHeightAdjust + StandEye - CrouchEye;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// P028: falls and ledges
+
+float ASurvivorCharacter::FallDamageForSpeed(float ImpactSpeedCmS, float MaxHealth) const
+{
+	return MATraversalPhysics::FallDamage(ImpactSpeedCmS, MaxHealth, SafeLandingSpeed, LethalLandingSpeed);
+}
+
+bool ASurvivorCharacter::ProbeTraversal(FMATraversalResult& Out, const FVector& Direction) const
+{
+	return FMATraversalProbe::FindVaultOrMantleLedge(this, Direction, FMATraversalParams(), Out);
+}
+
+void ASurvivorCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+
+	// Downward speed at the touch-down: the larger of the movement component's velocity right now and the peak the tick
+	// saw, because the velocity may already be cut by the time the landing is reported.
+	const float Speed = FMath::Max(FallPeakSpeed, -GetCharacterMovement()->Velocity.Z);
+	FallPeakSpeed = 0.f;
+	if (HasAuthority() && !IsClimbing() && Speed >= SafeLandingSpeed)
+	{
+		ApplyFallDamage(Speed);
+	}
+}
+
+void ASurvivorCharacter::ApplyFallDamage(float ImpactSpeedCmS)
+{
+	UMARagdollComponent* Body = Ragdoll;
+	if (!AbilitySystem || !Attributes || (Body && Body->IsRagdolling()) || Attributes->GetHealth() <= 0.f)
+	{
+		return; // already dead
+	}
+
+	const float MaxHealth = Attributes->GetMaxHealth();
+	const bool bLethal = ImpactSpeedCmS > LethalLandingSpeed;
+	const float Severity = MATraversalPhysics::FallSeverity(ImpactSpeedCmS, SafeLandingSpeed, LethalLandingSpeed);
+	const float Wanted = bLethal ? MaxHealth : FallDamageForSpeed(ImpactSpeedCmS, MaxHealth);
+
+	// GE_FallDamage: an instant additive -Wanted on Health, made for this one fall (the attribute set clamps at 0).
+	float Taken = 0.f;
+	if (Wanted > 0.f)
+	{
+		UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UGameplayEffect::StaticClass(), TEXT("GE_FallDamage")));
+		Effect->DurationPolicy = EGameplayEffectDurationType::Instant;
+		FGameplayModifierInfo& Mod = Effect->Modifiers.AddDefaulted_GetRef();
+		Mod.Attribute = UMASurvivorAttributeSet::GetHealthAttribute();
+		Mod.ModifierOp = EGameplayModOp::Additive;
+		Mod.ModifierMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(-Wanted));
+		const float Before = Attributes->GetHealth();
+		AbilitySystem->ApplyGameplayEffectToSelf(Effect, 1.f, AbilitySystem->MakeEffectContext());
+		Taken = Before - Attributes->GetHealth();
+	}
+	Trauma = FMath::Clamp(Trauma + Taken * TraumaFraction, 0.f, 100.f);
+
+	// The stagger: slow for a while, longer the harder the landing.
+	if (!bLethal)
+	{
+		bStaggered = true;
+		OnRep_Staggered();
+		GetWorldTimerManager().SetTimer(StaggerTimer, this, &ASurvivorCharacter::EndStagger, FMath::Lerp(StaggerMinSeconds, StaggerMaxSeconds, Severity), false);
+	}
+
+	// The thud: heard 18 m around, and shown/heard on every machine.
+	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 1.f, this, LandingNoiseRange, TEXT("FallThud"));
+	Multicast_HardLanding(ImpactSpeedCmS, Taken, bLethal);
+
+	// Death: a lethal speed, or the fall took the last Health. The ragdoll is the permadeath.
+	if (Body && (bLethal || Attributes->GetHealth() <= 0.f))
+	{
+		GetWorldTimerManager().ClearTimer(StaggerTimer);
+		Body->StartRagdoll(NAME_None, FVector::ZeroVector);
+		UE_LOG(LogMASurvivor, Log, TEXT("%s died in a fall at %.0f cm/s."), *GetName(), ImpactSpeedCmS);
+	}
+}
+
+void ASurvivorCharacter::EndStagger()
+{
+	bStaggered = false;
+	OnRep_Staggered();
+}
+
+void ASurvivorCharacter::OnRep_Staggered()
+{
+	ApplyGroundSpeed();
+}
+
+void ASurvivorCharacter::Multicast_HardLanding_Implementation(float ImpactSpeedCmS, float Damage, bool bLethal)
+{
+	OnHardLanding.Broadcast(ImpactSpeedCmS, Damage, bLethal);
+}
+
 void ASurvivorCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	{
+		const UCharacterMovementComponent* Movement = GetCharacterMovement();
+		if (Movement->IsFalling() && !IsClimbing())
+		{
+			FallPeakSpeed = FMath::Max(FallPeakSpeed, -Movement->Velocity.Z);
+		}
+		else if (!Movement->IsFalling())
+		{
+			FallPeakSpeed = 0.f;
+		}
+	}
 
 	if (bPendingAppearance)
 	{

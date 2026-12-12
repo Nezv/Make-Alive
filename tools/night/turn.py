@@ -8,6 +8,7 @@ Nobody sits at the PC, so nothing may wait for a click (Nez · 2026-12-07):
 import msvcrt
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -23,6 +24,8 @@ stall = 25.0
 if "--stall" in flags:
     stall = float(flags[flags.index("--stall") + 1])
 watch = "--ue" in flags and "--no-watch" not in flags
+REAP_QUIET = 60   # s of log silence after the exit sequence before a hung editor is reaped
+is_live_editor = any("live.py" in a.lower() for a in cmd) and "_editor" in cmd
 
 
 def set_autosaves_aside():
@@ -44,24 +47,59 @@ def newest_log():
     return max(times, default=0.0)
 
 
-def run_watched():
-    set_autosaves_aside()
+EXIT_MARK = re.compile(r"Log(Timing|Loading|Memory|Object|Networking)Profiler: Shutdown")
+
+
+def reap_exited_editors(run):
+    """An editor that finished and logged its shutdown but never quits holds the one slot for 5-25 min (12-12: twice in
+    an hour). Kills only the UnrealEditor processes of THIS run's tree, and only when all of these hold: the log shows the
+    engine's exit sequence, nothing has been written to it for REAP_QUIET s, and the process is idle. A long job keeps
+    logging (or never reaches the exit sequence), so it is never touched."""
+    try:
+        import psutil
+        tree = psutil.Process(run.pid).children(recursive=True)
+    except Exception:
+        return
+    for ed in tree:
+        try:
+            if ed.name().lower() not in ("unrealeditor.exe", "unrealeditor-cmd.exe"):
+                continue
+            args = ed.cmdline()
+            abslog = next((a.split("=", 1)[1] for a in args if a.lower().startswith("-abslog=")), None)
+            log = pathlib.Path(abslog.strip('"')) if abslog else root / "unreal" / "Saved" / "Logs" / "MakeAlive.log"
+            # a log older than this editor is the previous run's (it ends in an exit sequence too): not ours to judge
+            if not log.exists() or log.stat().st_mtime < ed.create_time() + 5 or time.time() - log.stat().st_mtime < REAP_QUIET:
+                continue
+            with open(log, "rb") as fh:
+                fh.seek(max(0, log.stat().st_size - 65536))
+                tail = fh.read().decode("utf-8", "ignore")
+            if EXIT_MARK.search(tail):
+                print(f"turn.py: reaping editor {ed.pid}: shutdown logged, silent {REAP_QUIET}s", flush=True)
+                subprocess.call(["taskkill", "/F", "/T", "/PID", str(ed.pid)])
+        except Exception:
+            continue
+
+
+def run_watched(stall_kill=True):
+    if stall_kill:
+        set_autosaves_aside()
     # -CrashForUAT: a crash does not open the crash reporter's window (and its "Restart" button) and wait for a click
-    p = subprocess.Popen(cmd + (["-CrashForUAT"] if "unrealeditor" in cmd[0].lower() else []))
+    p = subprocess.Popen(cmd + (["-CrashForUAT"] if "unrealeditor" in cmd[0].lower() and stall_kill else []))
     started = time.time()
     while True:
         try:
             return p.wait(timeout=20)
         except subprocess.TimeoutExpired:
             pass
+        if name == "ue":
+            reap_exited_editors(p)
         last = max(newest_log(), started)
-        if time.time() - last > stall * 60:
+        if stall_kill and time.time() - last > stall * 60:
             print(f"turn.py: no log activity for {stall:g} min, killing the run (a dialog or a hang)", flush=True)
             subprocess.call(["taskkill", "/F", "/T", "/PID", str(p.pid)])   # /T: the crash reporter too
             return 124
 
-
-asked = False
+last_ask = 0.0
 while True:
     for i in range(count):
         f = open(slots / f"{name}{i}", "a+")
@@ -71,9 +109,19 @@ while True:
         except OSError:
             f.close()
             continue
-        sys.exit(run_watched() if watch else subprocess.call(cmd))
-    if name == "ue" and not asked:   # an editor kept open (tools/unreal/live.py) gives way to a run that waits
-        asked = True
+        info = slots / f"{name}{i}.info"
+        try:
+            info.write_text(f"pid={os.getpid()} started={time.strftime('%Y-%m-%d %H:%M:%S')} cmd={' '.join(cmd)}\n", encoding="utf-8")
+        except OSError:
+            pass
+        try:
+            code = run_watched(True) if watch else (run_watched(False) if name == "ue" else subprocess.call(cmd))
+        finally:
+            info.unlink(missing_ok=True)
+        sys.exit(code)
+    if name == "ue" and not is_live_editor and time.time() - last_ask >= 30:
+        # an editor kept open (tools/unreal/live.py) gives way to a non-live run that waits; re-check periodically
+        last_ask = time.time()
         for home in [root, *root.glob(".worktrees/*")]:   # the editor may have been opened from the tree
             if (home / "tools/unreal/live.py").exists():
                 subprocess.call([sys.executable, str(home / "tools/unreal/live.py"), "stop"])

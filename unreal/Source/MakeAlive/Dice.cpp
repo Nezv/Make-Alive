@@ -20,6 +20,12 @@
 #include "Data/MAFabricData.h"
 #include "Data/MASurvivorData.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "MASurvivorCharacter.h"
+#include "MuCO/CustomizableObject.h"
+#include "EngineUtils.h"
+#include "Engine/Engine.h"
+#include "HAL/IConsoleManager.h"
+#include "Math/RandomStream.h"
 #include "Misc/PackageName.h"
 #include "Speed.h"
 
@@ -28,6 +34,63 @@ DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 namespace
 {
 	constexpr float Apart = 105.f, Away = 628.f;
+
+	/** P011 (S119, SPECS 2.14): the ten melee poses of the new-game screen, poses 11 to 20: what each holds, and where it stands in the pose. From
+	 *  assets/poses/melee_11_20/attachments.json (poses/melee/export_melee.py): the rig's world frame (X her left, -Y front, metres) turned into the
+	 *  skeleton's mesh space (Y flipped, centimetres, the quaternion's x and z negated). The prop is fixed to the bone at runtime from where the posed bone is. */
+	struct FMeleeItem
+	{
+		const TCHAR* Mesh;   // /Game/Authored/Animations/MenuPoses/Props/<Mesh>
+		const TCHAR* Bone;   // what it is attached to
+		float Loc[2][3];     // her, his: where the prop's origin (its butt) stands in the pose
+		float Rot[2][4];     // her, his: x, y, z, w
+	};
+	struct FMeleePose
+	{
+		const TCHAR* Id;     // AS_Melee_<Number>_<Id> under MenuPoses/Her and MenuPoses/His
+		int32 Number;
+		TArray<FMeleeItem> Items;
+	};
+	const TArray<FMeleePose>& MeleeSet()
+	{
+		static const TArray<FMeleePose> Set = {
+			{ TEXT("bat_shoulder"), 11, {
+				{ TEXT("SM_baseball_bat"), TEXT("hand_r"), { { -22.44f, 21.81f, 114.58f }, { -25.85f, 22.89f, 121.35f } }, { { 0.35608f, 0.12805f, 0.04934f, 0.92432f }, { 0.35608f, 0.12805f, 0.04934f, 0.92432f } } }
+			} },
+			{ TEXT("crowbar_low"), 12, {
+				{ TEXT("SM_crowbar"), TEXT("hand_r"), { { -21.50f, 0.80f, 91.40f }, { -24.14f, 2.25f, 96.34f } }, { { -0.63247f, 0.63245f, 0.31622f, 0.31622f }, { -0.63247f, 0.63245f, 0.31622f, 0.31622f } } }
+			} },
+			{ TEXT("machete_hip"), 13, {
+				{ TEXT("SM_machete"), TEXT("hand_r"), { { -17.53f, 22.85f, 99.58f }, { -21.35f, 24.83f, 105.27f } }, { { -0.77280f, 0.12542f, 0.61409f, 0.09966f }, { -0.77280f, 0.12542f, 0.61409f, 0.09966f } } }
+			} },
+			{ TEXT("axe_shoulder"), 14, {
+				{ TEXT("SM_fire_axe"), TEXT("hand_r"), { { -44.50f, 17.94f, 133.13f }, { -48.33f, 18.80f, 140.86f } }, { { 0.16196f, 0.58271f, -0.21325f, 0.76729f }, { 0.16196f, 0.58271f, -0.21325f, 0.76729f } } }
+			} },
+			{ TEXT("knife_lips"), 15, {
+				{ TEXT("SM_kitchen_knife"), TEXT("hand_r"), { { 2.56f, 34.53f, 117.68f }, { 0.23f, 37.08f, 124.97f } }, { { 0.23374f, 0.05870f, 0.01414f, 0.97042f }, { 0.23374f, 0.05870f, 0.01413f, 0.97042f } } }
+			} },
+			{ TEXT("pipe_low"), 16, {
+				{ TEXT("SM_lead_pipe"), TEXT("hand_r"), { { -30.00f, 20.00f, 96.00f }, { -32.77f, 22.18f, 101.51f } }, { { 0.70710f, 0.00000f, 0.70711f, 0.00001f }, { 0.70710f, 0.00000f, 0.70711f, 0.00001f } } }
+			} },
+			{ TEXT("sledge_rest"), 17, {
+				{ TEXT("SM_sledgehammer"), TEXT("hand_r"), { { 2.00f, 22.00f, 88.00f }, { 0.08f, 24.38f, 92.64f } }, { { -0.98694f, -0.00000f, 0.00001f, 0.16107f }, { -0.98694f, -0.00000f, 0.00001f, 0.16107f } } }
+			} },
+			{ TEXT("shovel_lean"), 18, {
+				{ TEXT("SM_shovel"), TEXT("hand_l"), { { 15.00f, 27.00f, 106.50f }, { 17.46f, 30.06f, 112.12f } }, { { 0.70538f, 0.70711f, 0.04932f, 0.00007f }, { 0.70538f, 0.70711f, 0.04932f, 0.00007f } } }
+			} },
+			{ TEXT("katana_low_guard"), 19, {
+				{ TEXT("SM_katana"), TEXT("hand_r"), { { -18.81f, 30.14f, 89.05f }, { -22.22f, 33.60f, 95.23f } }, { { -0.22501f, 0.27989f, 0.93083f, 0.06766f }, { -0.22501f, 0.27989f, 0.93083f, 0.06767f } } }
+			} },
+			{ TEXT("tireiron_belt"), 20, {
+				{ TEXT("SM_tire_iron"), TEXT("hand_r"), { { -26.80f, 6.91f, 98.04f }, { -29.78f, 7.89f, 102.95f } }, { { 0.69290f, -0.69711f, 0.14099f, 0.11856f }, { 0.69290f, -0.69711f, 0.14099f, 0.11856f } } },
+				{ TEXT("SM_belt_loop"), TEXT("pelvis"), { { -4.85f, 2.70f, 92.25f }, { -4.85f, 2.98f, 92.82f } }, { { -0.02973f, 0.05288f, 0.06915f, 0.99576f }, { -0.02973f, 0.05288f, 0.06915f, 0.99576f } } }
+			} },
+		};
+		return Set;
+	}
+
+	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
+	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
 	// Tops, then bottoms, then the boots: the names of /Game/Dice/Clothes/SK_<name>, the sewn garments. What a survivor can be (the
 	// models, hair, skin and hair tones, stats and the first clothes' colours) is in the survivor preset assets (S123).
@@ -85,6 +148,37 @@ bool Dice::HasMen()
 	return bFound;
 }
 
+FMutableWardrobeLook Dice::WardrobeFor(const FRolledSurvivor& Who)
+{
+	FMutableWardrobeLook Look;
+	Look.InnerTop = TEXT("Polo"); // the one top of wave 3 so far
+	Look.OuterLayer = Who.Top >= Fabric::WorkJacket ? TEXT("Overcoat") : TEXT("None"); // the jackets' wearers (wave 1's tops 3 and 4)
+	Look.Bottoms = TEXT("Jeans");
+	Look.Footwear = TEXT("Boots");
+	Look.Headwear = TEXT("None");
+	Look.Dirt = FMath::Clamp(Who.Dirt, 0.f, 1.f);
+	// The dyes of the roll: a coat takes the jacket's dye, and the polo under it the under-shirt's; otherwise the polo has its own.
+	const bool bCoat = Look.OuterLayer != TEXT("None");
+	const FMAFabricRolled& Polo = bCoat && Who.UnderLook.Fabric >= 0 ? Who.UnderLook : Who.ClothTop2;
+	if (Polo.Fabric >= 0)
+	{
+		Look.FabricTint = Polo.A;
+	}
+	if (bCoat && Who.ClothTop2.Fabric >= 0)
+	{
+		Look.TintOuterLayer = Who.ClothTop2.A;
+	}
+	if (Who.ClothBottom2.Fabric >= 0)
+	{
+		Look.TintBottoms = Who.ClothBottom2.A;
+	}
+	if (Who.ClothBoots2.Fabric >= 0)
+	{
+		Look.TintFootwear = Who.ClothBoots2.A;
+	}
+	return Look;
+}
+
 float UDiceWardrobe::BuiltHeightOf(const FRolledSurvivor& Who)
 {
 	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
@@ -133,9 +227,38 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		static const int32 UnderOf[] = { Fabric::Tee, Fabric::Henley, Fabric::Shirt };
 		One.Under = Dyes.RandRange(0, UE_ARRAY_COUNT(UnderOf) - 1); // from the dyes' stream: the rest of a seed's roll stays as it was
 		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
+		One.Wardrobe = WardrobeFor(One);
+		One.bHasWardrobe = true;
 		Group.Add(One);
 	}
 	return Group;
+}
+
+TArray<int32> Dice::MeleePoseDeal(const TArray<FRolledSurvivor>& Group)
+{
+	// Seeded by what the roll made (the group does not carry its seed), so that the same roll stands in the same poses on every machine; a shuffle of
+	// the ten and the first of them for the first, so that no two of the three share a pose.
+	uint32 Hash = 0x9E3779B9u;
+	for (const FRolledSurvivor& Who : Group)
+	{
+		for (const int32 Part : { Who.bMale ? 1 : 0, Who.Beard, Who.Skin, Who.Eyes, Who.Hair, Who.HairColour, Who.Top, Who.TopColour, Who.Bottom, Who.BottomColour,
+			Who.Age, FMath::RoundToInt(Who.Height * 10.f) })
+		{
+			Hash = HashCombineFast(Hash, GetTypeHash(Part));
+		}
+	}
+	FRandomStream Stream(static_cast<int32>(Hash));
+	TArray<int32> Order;
+	for (int32 I = 0; I < MeleePoses; ++I)
+	{
+		Order.Add(I);
+	}
+	for (int32 I = MeleePoses - 1; I > 0; --I)
+	{
+		Order.Swap(I, Stream.RandRange(0, I));
+	}
+	Order.SetNum(FMath::Min(Group.Num(), MeleePoses));
+	return Order;
 }
 
 bool UDiceWardrobe::LoadKit(bool bMale)
@@ -192,8 +315,46 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	return true;
 }
 
+namespace
+{
+	/** MA.Clothes changed in a running game: everybody in it is dressed again (the survivors of the street, the three of the new-game screen). */
+	void DressEveryoneAgain(IConsoleVariable*)
+	{
+		if (!GEngine)
+		{
+			return;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			if (!World)
+			{
+				continue;
+			}
+			for (TActorIterator<ASurvivorCharacter> It(World); It; ++It)
+			{
+				It->ReapplyAppearance();
+			}
+			for (TActorIterator<ADiceStage> It(World); It; ++It)
+			{
+				It->Redress();
+			}
+		}
+	}
+}
+
 bool UDiceWardrobe::Load()
 {
+	static bool bWatching = false;
+	if (!bWatching)
+	{
+		bWatching = true;
+		if (IConsoleVariable* Clothes = IConsoleManager::Get().FindConsoleVariable(TEXT("MA.Clothes")))
+		{
+			Clothes->SetOnChangedCallback(FConsoleVariableDelegate::CreateStatic(&DressEveryoneAgain));
+		}
+		CVarMenuPoses.AsVariable()->SetOnChangedCallback(FConsoleVariableDelegate::CreateStatic(&DressEveryoneAgain));
+	}
 	DirtLayer = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Dice/M_Dirt.M_Dirt"));
 	if (!DirtLayer || !LoadKit(false))
 	{
@@ -308,12 +469,85 @@ AActor* ADiceStage::Place(int32 Slot, bool bMale)
 	{
 		Levels->ForcedLOD = 0; // the screen is theirs: full detail
 	}
-	if (USkeletalMeshComponent* Body = UDiceWardrobe::Part(Person, TEXT("Body")); Body && Idle)
-	{
-		Body->PlayAnimation(Idle, true);
-		Body->SetPosition(1.3f * Slot, false); // not breathing in step
-	}
+	Pose(Slot); // the idle, or the melee pose the deal gave them (P011)
 	return Person;
+}
+
+void ADiceStage::Pose(int32 Slot)
+{
+	USkeletalMeshComponent* Body = People.IsValidIndex(Slot) && People[Slot] ? UDiceWardrobe::Part(People[Slot], TEXT("Body")) : nullptr;
+	if (!Body)
+	{
+		return;
+	}
+	if (Held.Num() <= Slot)
+	{
+		Held.SetNum(Slot + 1);
+	}
+	for (UStaticMeshComponent* Old : Held[Slot].Items)
+	{
+		if (IsValid(Old))
+		{
+			Old->DestroyComponent();
+		}
+	}
+	Held[Slot].Items.Reset();
+
+	const bool bMale = Men.IsValidIndex(Slot) && Men[Slot];
+	const TArray<FMeleePose>& Set = MeleeSet();
+	const int32 Which = Poses.IsValidIndex(Slot) ? Poses[Slot] : -1;
+	UAnimSequence* Clip = nullptr;
+	if (Which >= 0 && Set.IsValidIndex(Which))
+	{
+		Clip = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Authored/Animations/MenuPoses/%s/AS_Melee_%d_%s.AS_Melee_%d_%s"),
+			bMale ? TEXT("His") : TEXT("Her"), Set[Which].Number, Set[Which].Id, Set[Which].Number, Set[Which].Id));
+	}
+	if (!Clip)
+	{
+		if (Idle) // MA.MenuPoses 0, or their content is not in this build (tools/unreal/characters/poses/import_menu_poses.py)
+		{
+			Body->PlayAnimation(Idle, true);
+			Body->SetPosition(1.3f * Slot, false); // not breathing in step
+		}
+		return;
+	}
+
+	// One frame, held: the bones as the pose has them now, so that what they hold can be fixed to a bone where the hand is.
+	Body->PlayAnimation(Clip, true);
+	Body->SetPosition(0.f, false);
+	if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
+	{
+		Node->SetPlayRate(0.f);
+	}
+	Body->TickAnimation(0.f, false);
+	Body->RefreshBoneTransforms();
+	UMaterialInterface* Steel = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	for (const FMeleeItem& Item : Set[Which].Items)
+	{
+		const int32 Bone = Body->GetBoneIndex(Item.Bone);
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Authored/Animations/MenuPoses/Props/%s.%s"), Item.Mesh, Item.Mesh));
+		if (Bone == INDEX_NONE || !Mesh)
+		{
+			UE_LOG(LogDice, Warning, TEXT("DICE pose %d: no %s or no bone %s"), Set[Which].Number, Item.Mesh, Item.Bone);
+			continue;
+		}
+		const int32 Sex = bMale ? 1 : 0;
+		const FTransform Stands(FQuat(Item.Rot[Sex][0], Item.Rot[Sex][1], Item.Rot[Sex][2], Item.Rot[Sex][3]), FVector(Item.Loc[Sex][0], Item.Loc[Sex][1], Item.Loc[Sex][2]));
+		UStaticMeshComponent* Held_ = NewObject<UStaticMeshComponent>(People[Slot], NAME_None, RF_Transient);
+		Held_->SetMobility(EComponentMobility::Movable);
+		Held_->SetStaticMesh(Mesh);
+		Held_->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (Steel)
+		{
+			UMaterialInstanceDynamic* Grey = UMaterialInstanceDynamic::Create(Steel, Held_);
+			Grey->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.09f, 0.09f, 0.1f));
+			Held_->SetMaterial(0, Grey);
+		}
+		Held_->RegisterComponent();
+		Held_->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, Item.Bone);
+		Held_->SetRelativeTransform(Stands.GetRelativeTransform(Body->GetBoneTransform(Bone, FTransform::Identity)));
+		Held[Slot].Items.Add(Held_);
+	}
 }
 
 void ADiceStage::Swatch(int32 Which)
@@ -477,7 +711,7 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 		Cloth->SetSkeletalMesh(Mesh);
 		Cloth->SetLeaderPoseComponent(Body, true);
 	}
-	const bool bFabric = Fabric::Wave() == 2 && Fabrics.IsValidIndex(Look.Fabric) && Fabrics[Look.Fabric];
+	const bool bFabric = Fabric::Wave() >= 2 && Fabrics.IsValidIndex(Look.Fabric) && Fabrics[Look.Fabric];
 	const UMAFabricData* FData = !Look.AssetId.IsNone() ? MAData::FindFabric(Look.AssetId) : Fabric::DataForFabric(Look.Fabric);
 	const float TileScale = FData ? FData->TilesPerMScale : (bBoots ? 0.3f : 1.f);
 	for (int32 I = 0; Mesh && I < Cloth->GetNumMaterials(); ++I)
@@ -547,6 +781,15 @@ UMaterialInstanceDynamic* UDiceWardrobe::Swatched(UObject* Outer, const Fabric::
 void ADiceStage::Show(const TArray<FRolledSurvivor>& Group)
 {
 	Shown = Group;
+	Poses.Init(-1, 3);
+	if (CVarMenuPoses.GetValueOnGameThread() > 0)
+	{
+		const TArray<int32> Deal = Dice::MeleePoseDeal(Group);
+		for (int32 Slot = 0; Slot < Deal.Num() && Slot < 3; ++Slot)
+		{
+			Poses[Slot] = Deal[Slot];
+		}
+	}
 	for (int32 Slot = 0; Slot < People.Num() && Slot < Group.Num(); ++Slot)
 	{
 		if (Men[Slot] != Group[Slot].bMale && !Place(Slot, Group[Slot].bMale))
@@ -555,6 +798,52 @@ void ADiceStage::Show(const TArray<FRolledSurvivor>& Group)
 		}
 		People[Slot]->SetActorScale3D(FVector(Group[Slot].Height / UDiceWardrobe::BuiltHeightOf(Group[Slot])));
 		Wardrobe->Dress(People[Slot], Group[Slot], true);
+		// A body whose mesh was swapped (the wardrobe's merged mesh, or the first back) forgets its pose: stand them in it again, now and when Mutable's update lands.
+		USkeletalMeshComponent* Body = UDiceWardrobe::Part(People[Slot], TEXT("Body"));
+		if (Body)
+		{
+			auto Replay = [Stage = TWeakObjectPtr<ADiceStage>(this), Slot]()
+			{
+				if (Stage.IsValid())
+				{
+					Stage->Pose(Slot);
+				}
+			};
+			Replay();
+			UMutableWardrobeComponent* Mutable = People[Slot]->FindComponentByClass<UMutableWardrobeComponent>();
+			if (Mutable && Mutable->IsBuilt() && !Mutable->ComponentHasTag(TEXT("IdleBound")))
+			{
+				Mutable->ComponentTags.Add(TEXT("IdleBound"));
+				Mutable->OnUpdatedNative.AddLambda([Replay](bool) { Replay(); });
+			}
+		}
+	}
+}
+
+bool ADiceStage::BuildAndRoll(int32 Seed)
+{
+	if (!Build())
+	{
+		return false;
+	}
+	Show(Dice::RollGroup(Seed));
+	return true;
+}
+
+void ADiceStage::Reroll(int32 Seed)
+{
+	if (Wardrobe)
+	{
+		Show(Dice::RollGroup(Seed));
+	}
+}
+
+void ADiceStage::Redress()
+{
+	if (Wardrobe && Shown.Num() > 0)
+	{
+		const TArray<FRolledSurvivor> Again = Shown;
+		Show(Again);
 	}
 }
 
@@ -570,7 +859,7 @@ FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 	static const TCHAR* const Colour[Dice::ClothColours] = { TEXT("charcoal"), TEXT("olive"), TEXT("blue"), TEXT("rust"), TEXT("sand"),
 		TEXT("white"), TEXT("burgundy"), TEXT("grey"), TEXT("teal"), TEXT("black") };
 	static const TCHAR* const Top[Dice::Tops] = { TEXT("tee"), TEXT("shirt"), TEXT("long top"), TEXT("long jacket"), TEXT("short jacket") };
-	if (Fabric::Wave() == 2 && Who.ClothTop2.Fabric >= 0)
+	if (Fabric::Wave() >= 2 && Who.ClothTop2.Fabric >= 0)
 	{
 		return FString::Printf(TEXT("%s hair%s, %s %s"), *Hair, Who.Beard > 0 ? TEXT(" and beard") : TEXT(""), *Who.ClothTop2.Word,
 			Who.Top <= Fabric::Shirt ? TEXT("polo shirt") : Top[FMath::Clamp(Who.Top, 0, Dice::Tops - 1)]);
@@ -579,16 +868,86 @@ FString UDiceWardrobe::Describe(const FRolledSurvivor& Who)
 		Colour[FMath::Clamp(Who.TopColour, 0, Dice::ClothColours - 1)], Top[FMath::Clamp(Who.Top, 0, Dice::Tops - 1)]);
 }
 
+bool UDiceWardrobe::WearsMutable(const AActor* Person)
+{
+	const UMutableWardrobeComponent* Wardrobe = Person ? Person->FindComponentByClass<UMutableWardrobeComponent>() : nullptr;
+	return Wardrobe && Wardrobe->IsBuilt();
+}
+
+bool UDiceWardrobe::PrepareMutable(AActor* Person, const FRolledSurvivor& Who) const
+{
+	USkeletalMeshComponent* Body = Part(Person, TEXT("Body"));
+	if (!Body)
+	{
+		return false;
+	}
+	const TCHAR* Path = Who.bMale ? TEXT("/Game/Authored/Characters/Mutable/CO_Survivor_Pilot_M.CO_Survivor_Pilot_M")
+		: TEXT("/Game/Authored/Characters/Mutable/CO_Survivor_Pilot_F.CO_Survivor_Pilot_F");
+	UCustomizableObject* CO = LoadObject<UCustomizableObject>(nullptr, Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+#if WITH_EDITOR
+	if (CO && !CO->IsCompiled())
+	{
+		UMutableGraphLib::CompileNow(CO, false);	// an editor session has the COs uncompiled; a cooked game carries them compiled
+	}
+#endif
+	if (!CO || !CO->IsCompiled())
+	{
+		static bool bWarned = false;
+		UE_CLOG(!bWarned, LogDice, Warning, TEXT("DICE wave 3: %s %s: wave 2 stands in"), Path, CO ? TEXT("is not compiled") : TEXT("is not in this build"));
+		bWarned = true;
+		return false;
+	}
+	UMutableWardrobeComponent* Wardrobe = Person->FindComponentByClass<UMutableWardrobeComponent>();
+	if (!Wardrobe)
+	{
+		Wardrobe = NewObject<UMutableWardrobeComponent>(Person, TEXT("Wardrobe"));
+		Person->AddInstanceComponent(Wardrobe);
+		Wardrobe->RegisterComponent();
+	}
+	if (!Wardrobe->IsBuilt())
+	{
+		// What wave 1 or 2 put on the body (their dyed skin, the dirt layer) is not the wardrobe's body's.
+		Body->EmptyOverrideMaterials();
+		for (int32 I = 0; I < Body->GetNumMaterials(); ++I)
+		{
+			Body->SetOverlayMaterial(static_cast<UMaterialInterface*>(nullptr), true, I);
+		}
+	}
+	Wardrobe->Object = CO;
+	return Wardrobe->Build(CO, Body);
+}
+
+void UDiceWardrobe::ReleaseMutable(AActor* Person)
+{
+	if (UMutableWardrobeComponent* Wardrobe = Person ? Person->FindComponentByClass<UMutableWardrobeComponent>() : nullptr)
+	{
+		if (Wardrobe->IsBuilt())
+		{
+			Wardrobe->Release();
+			if (USkeletalMeshComponent* Body = Part(Person, TEXT("Body")))
+			{
+				Body->EmptyOverrideMaterials(); // the wardrobe's materials were the mesh's own; wave 1 and 2 dye the original again
+			}
+		}
+	}
+}
+
 void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bCloseUp) const
 {
 	const FDiceKit& Kit = this->Kit(Who.bMale);
 	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
 	const FLinearColor SkinTone = SkinToneOf(Preset, Who.Skin);
+	// Wave 3 (S127): the Mutable wardrobe's merged mesh is the body; where it cannot be had, the person wears wave 2.
+	const bool bMutable = Fabric::Wave() == 3 && PrepareMutable(Person, Who);
+	if (!bMutable)
+	{
+		ReleaseMutable(Person);
+	}
 	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
 	{
 		USkeletalMeshComponent* Mesh = Part(Person, Name);
-		if (!Mesh)
+		if (!Mesh || (bMutable && FCString::Strcmp(Name, TEXT("Body")) == 0)) // the body's skin and dirt are the wardrobe's (DirtAmount, its baked skin)
 		{
 			continue;
 		}
@@ -598,7 +957,10 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			const FString Base = Now && Now->GetMaterial() ? Now->GetMaterial()->GetName() : FString();
 			if (Base == TEXT("M_skin_unified_baked"))
 			{
-				Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTone);
+				if (!bMutable) // the wardrobe's body has its baked tone, which the face keeps too
+				{
+					Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTone);
+				}
 			}
 			else if (Base == TEXT("M_eye_eyeball_unified"))
 			{
@@ -711,13 +1073,50 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 	}
 
+	if (bMutable)
+	{
+		// The sewn garments of waves 1 and 2 stay off once the wardrobe's polo, coat, jeans and boots are in the body's mesh.
+		// Until its first update is done (seconds, asynchronous) they stay on, so nobody stands there in underwear.
+		auto TakeOffSewn = [](AActor* Who2)
+		{
+			for (const TCHAR* Slot : { TEXT("Top"), TEXT("Under"), TEXT("Bottom"), TEXT("Boots") })
+			{
+				if (USkeletalMeshComponent* Cloth = Part(Who2, Slot))
+				{
+					Cloth->SetSkeletalMesh(nullptr);
+				}
+			}
+		};
+		bool bWaiting = false;
+		if (UMutableWardrobeComponent* Wardrobe = Person->FindComponentByClass<UMutableWardrobeComponent>())
+		{
+			Wardrobe->Apply(Who.bHasWardrobe ? Who.Wardrobe : Dice::WardrobeFor(Who));
+			bWaiting = !Wardrobe->HasMesh();
+			if (bWaiting && !Wardrobe->ComponentHasTag(TEXT("SewnOffBound")))
+			{
+				Wardrobe->ComponentTags.Add(TEXT("SewnOffBound"));
+				Wardrobe->OnUpdatedNative.AddWeakLambda(Wardrobe, [Weak = TWeakObjectPtr<AActor>(Person), TakeOffSewn](bool bOk)
+				{
+					if (bOk && Weak.IsValid() && Fabric::Wave() == 3)
+					{
+						TakeOffSewn(Weak.Get());
+					}
+				});
+			}
+		}
+		if (!bWaiting)
+		{
+			TakeOffSewn(Person);
+			return;
+		}
+	}
 	USkeletalMesh* Top = Kit.Clothes[Who.Top];
-	const bool bJeans2 = Fabric::Wave() == 2 && Who.Bottom == 0 && Kit.Jeans2;
+	const bool bJeans2 = Fabric::Wave() >= 2 && Who.Bottom == 0 && Kit.Jeans2;
 	if (bJeans2 && Kit.OverJeans2.IsValidIndex(Who.Top - 2) && Kit.OverJeans2[Who.Top - 2])
 	{
 		Top = Kit.OverJeans2[Who.Top - 2];
 	}
-	if (Fabric::Wave() == 2) // S118 step 3: wave 2's inner tops, the other tops stay wave 1's until step 4
+	if (Fabric::Wave() >= 2) // S118 step 3: wave 2's inner tops, the other tops stay wave 1's until step 4
 	{
 		// A tee or a shirt worn by itself is a polo (SPECS 5.25); the tee, henley and flannel wait to go under a jacket.
 		const int32 Inner = Who.Inner >= 0 ? Who.Inner : (Who.Top <= Fabric::Shirt ? 3 : -1);
@@ -728,7 +1127,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 	Wear(Person, TEXT("Top"), Top, ClothToneOf(Preset, Who.TopColour), Who.ClothTop2);
 	// An open jacket has a shirt under it (SPECS 5.25): without one it hung over a bare chest.
-	const bool bOpen = Fabric::Wave() == 2 && Who.Inner < 0 && (Who.Top == Fabric::WorkJacket || Who.Top == Fabric::LeatherJacket);
+	const bool bOpen = Fabric::Wave() >= 2 && Who.Inner < 0 && (Who.Top == Fabric::WorkJacket || Who.Top == Fabric::LeatherJacket);
 	Wear(Person, TEXT("Under"), bOpen && Kit.Under2.IsValidIndex(Who.Under) ? Kit.Under2[Who.Under].Get() : nullptr, ClothToneOf(Preset, 7), // wave 1's grey
 		Who.UnderLook.Fabric >= 0 ? Who.UnderLook : Fabric::Swatch(Fabric::Jersey, 1));
 	USkeletalMesh* Bottom = Kit.Clothes[Dice::Tops + Who.Bottom];

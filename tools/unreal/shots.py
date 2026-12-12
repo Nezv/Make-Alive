@@ -5,6 +5,7 @@
 The views file is MALightingShots' (unreal/Plugins/MALighting/Source/MALighting/Public/MALightingShots.h): lines
 `shot <name> <noon|sunrise|night> ex ey ez lx ly lz fov`, `cmd <console command>` before a shot. Every picture waits until
 nothing is compiling, so there is no "Preparing shaders" text in one. The log line of each picture says its frame time.
+MA_MAP=/Game/Maps/PropsRoom takes the pictures in another map (S133's furniture room); the default is the street.
 Refuses to run while another Unreal process is running (one at a time on this PC).
 """
 import os
@@ -24,7 +25,7 @@ EDITOR = ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe"
 
 def busy():
     out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                          "Get-Process | Where-Object { $_.Name -match '^(UnrealEditor|UnrealBuildTool|MakeAlive)' } | "
+                          "Get-Process | Where-Object { $_.Name -match '^(UnrealEditor|UnrealBuildTool|MakeAlive)' -and -not $_.HasExited } | "
                           "ForEach-Object { $_.Name }"], capture_output=True, text=True).stdout.split()
     return out
 
@@ -41,10 +42,15 @@ def main():
     live.stop()  # the editor kept open (live.py) closes: one Unreal at a time
     if busy():
         sys.exit(f"Unreal is running ({', '.join(busy())}): wait for it")
-    log = ROOT / "unreal/Saved/shots_f006.log"
+    log = ROOT / "unreal/Saved" / os.environ.get("MA_SHOTS_LOG", "shots_f006.log")  # S133: another name when a dead run still holds the file
     log.unlink(missing_ok=True)
     env = {**os.environ, "MA_SHOTS": str(folder), "MA_VIEWS": str(views)}
-    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Street", "-game", "-fullscreen",
+    map_arg = os.environ.get("MA_MAP", "/Game/Maps/Street")
+    # Git Bash (MSYS2) rewrites /Game/... into C:/Program Files/Git/Game/... unless MSYS_NO_PATHCONV=1
+    m = re.match(r"^[A-Za-z]:[/\\].*?(/Game/.*)$", map_arg.replace("\\", "/"))
+    if m:
+        map_arg = m.group(1)
+    cmd = [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), map_arg, "-game", "-fullscreen",
            f"-ResX={width}", f"-ResY={height}", "-ForceRes", "-benchmark", "-fps=30", "-nosplash",
            "-NoSound", f"-abslog={log}"] + extra
     game = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

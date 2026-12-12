@@ -7,7 +7,7 @@ public class MakeAlive : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		// Each .cpp keeps its own anonymous-namespace helpers (Names, Grey, Words, Pace, ...): merged into one unity file they collide.
 		bUseUnity = false;
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "MALighting", "NightGuns", "GunSounds", "MakeAliveScope", "NightRain", "GroundWater", "HairStrandsCore" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "MALighting", "NightGuns", "GunSounds", "MakeAliveScope", "NightRain", "GroundWater", "HairStrandsCore", "CustomizableObject", "PhysicsCore", "StreetAcoustics" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore", "AssetRegistry" });
 		// NVIDIA DLSS (S116): only where tools\dlss.ps1 has unpacked NVIDIA's plugins; without them no DLSS lines.
 		bool bDlss = System.IO.File.Exists(System.IO.Path.Combine(ModuleDirectory, "..", "..", "Plugins", "NVIDIA", "DLSS", "DLSS.uplugin"));
@@ -19,7 +19,10 @@ public class MakeAlive : ModuleRules
 		// S118's cloth test: the editor makes the coat into Chaos Cloth (ClothCompare.cpp). The packaged game needs none of it.
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "ClothingSystemEditor", "ClothingSystemEditorInterface", "ClothingSystemRuntimeCommon", "ClothingSystemRuntimeInterface" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "ClothingSystemEditor", "ClothingSystemEditorInterface", "ClothingSystemRuntimeCommon", "ClothingSystemRuntimeInterface", "CustomizableObjectEditor" });
+			// S127: Mutable's editor headers include its Internal folder (the graph calls in MutableWardrobe.cpp)
+			string MutableSource = System.IO.Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source");
+			PrivateIncludePaths.AddRange(new string[] { System.IO.Path.Combine(MutableSource, "CustomizableObject", "Internal"), System.IO.Path.Combine(MutableSource, "MutableRuntime", "Internal"), System.IO.Path.Combine(MutableSource, "CustomizableObjectEditor", "Internal") });
 		}
 	}
 }

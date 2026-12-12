@@ -17,6 +17,7 @@
 		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true },
 		{ "Name": "MakeAliveAutomation", "Enabled": true },
-		{ "Name": "GameplayAbilities", "Enabled": true }
+		{ "Name": "GameplayAbilities", "Enabled": true },
+		{ "Name": "Mutable", "Enabled": true }
 	]
 }

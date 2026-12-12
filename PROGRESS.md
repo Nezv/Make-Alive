@@ -7,7 +7,7 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history. Every item has a wave tag.
 - A new id is the highest one plus one. Ids never change.
 
-**Now:** Barkhead Wave 2 city (`S132` + `S106`) is built and polished (`78` buildings from `22` archetypes with `+12%` wider corridors/doors, `2,506` HISM trees, `30` farm plots, open seawalls & `6` piers, `42` lamps w/ `2` Military Outpost gate lamps & dark farms, full-city `ANightRain` + `Horizon_Land`/`Horizon_Sea`, `275` Wave 3 infill provisions), verified (`CHECK DONE: 0 failed of 68`), and packaged (`%LOCALAPPDATA%\Programs\MakeAlive` + Desktop shortcut) — uncommitted for Nez's playtest. City performance / 60 FPS analysis is deferred: not now, later. Next up: back to characters (`S118`/`S119`), then zombies (`S045`/`S128`).
+**Now:** Characters & layered clothing Milestone 1 (`S127`) paused on 5h Claude limits (Main resets 21:20, Sub resets 21:50; hand-off in `library/gated/characters/M1_handoff.md`). Done: `S109` hair research (`library/gated/characters/hair_research/report.md`), `Mutable` compiled + `CO_Survivor_Pilot` runtime mesh generation verified (`#17`), and Wave 3 FBX LOD0–3 + 2K bakes exported for Jeans+Belt F/M, Combat Boots F/M (`#19`), White Wool Overcoat F/M (`#22`), and Knit Polo F (`#21`). On reset: finish Polo M + small visual polish + `8B` smoother skin & in-game MetaHuman Mutable shots (`M1_pilot`), then report Milestone 1. Barkhead Wave 2 city (`S132` + `S106`) stays uncommitted for Nez's playtest.
 
 # 1 · Track A: Core Game
 
@@ -46,7 +46,7 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S031 | needs: none | size: M | tags: #survivors #player #wave1
 ### [x] 1.2.8 · Third person, State of Decay 2's way
 > id: S112 | needs: none | size: M | tags: #ue5 #player #wave2
-### [~] 1.2.9 · Standard survivors, one mesh, three detail levels; still to rig into the game
+### [x] 1.2.9 · Standard survivors, one mesh, three detail levels (retired per SPECS 5.34: MetaHumans are the single base)
 > id: S098 | needs: none | size: L | tags: #survivors #models #wave3
 ### [~] 1.2.10 · MetaHuman hero at the reference's level
 > id: S099 | needs: none | size: L | tags: #survivors #ue5 #wave4
@@ -59,8 +59,9 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S117 | needs: S104 | size: M | tags: #survivors #ue5 #wave1
 ### [ ] 1.2.14 · Shape controls for rolled survivors: weight, jaw, nose, eye spacing
 > id: S108 | needs: S104 | size: L | tags: #survivors #ue5 #wave2
-### [ ] 1.2.15 · Hair made fast: a mesh whose length is a value
+### [~] 1.2.15 · Hair made fast: a mesh whose length is a value
 > id: S109 | needs: S104 | size: M | tags: #survivors #hair #wave2
+- [x] 1.2.15.1 · Research hair solutions beyond plain cards/strands in UE 5.8 (`SPECS 5.21, 5.34`) -> `library/gated/characters/hair_research/report.md`
 ### [~] 1.2.16 · Survivor clothes, wave 2: fabrics, construction, wear
 > id: S118 | needs: S100, S104, S117 | size: L | tags: #survivors #ue5 #wave2
 - [x] 1.2.16.1 · Fabrics and neutral palettes
@@ -114,10 +115,20 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S005 | needs: none | size: M | tags: #player #ui #wave1
 ### [~] 1.2.36 · NVIDIA DLSS; Nez still to try each mode on the laptop
 > id: S116 | needs: S005 | size: S | tags: #render #ui #wave1
+### [ ] 1.2.37 · Furniture textures, wave 2 (beside S107's grey wave 1; `MA.PropTex 0` puts it back)
+> id: S133 | needs: S107 | size: M | tags: #props #textures #wave2
+- [ ] 1.2.37.1 · Why the furniture looks worse in the game than in the Blender pictures (`library/gated/props_textures/report.md`)
+- [ ] 1.2.37.2 · Six tiling surfaces (wood, fabric, paper, metal, plastic, enamel) and `/Game/Props/Materials/MP2_*`
+- [ ] 1.2.37.3 · On all 107 props, closed and open pairs; in-game before/after sheet and close-ups for Nez
 
 ## 1.3 · Next wave: clothing (Mutable) and zombies (Mass Entity)
-### [ ] 1.3.1 · Survivor clothing on Mutable: merged, swappable, tearable
+### [~] 1.3.1 · Survivor clothing on Mutable: merged, swappable, tearable
 > id: S127 | needs: S118 | size: L | tags: #survivors #ue5 #wave3
+- [ ] 1.3.1.1 · M1: Enable UE 5.8 `Mutable` plugin, `CO_Survivor_Pilot` on 1F+1M MetaHuman, skin hiding, tear/wear masks, smoother skin shader (`8B`), 1–2 draw calls
+- [ ] 1.3.1.2 · M1: Pattern-draped hero pilot outfit in `/Game/Authored/` (Knit Polo, White Wool Overcoat, Straight Jeans + belt, Laced Combat Boots, LOD0–3, dismemberment tear zones)
+- [ ] 1.3.1.3 · M1: In-game MetaHuman verification sheets in `library/gated/characters/M1_pilot/`, triangle (60–80k LOD0), draw-call & GPU/CPU frame-time gate
+- [ ] 1.3.1.4 · M2: Full Wave 3 survivor roster (Crew Tee, Henley, Flannel, Work Jacket, Leather Jacket, Hoodie, Work Trousers, Leggings, Skirt, High-Top Sneakers, Knit Beanie)
+- [ ] 1.3.1.5 · M3: Hybrid faces (3–4 DNA presets/sex) + body/face morphs (`S108`) + Tier 1 ML Deformer (NNE) & Tier 2 Chaos Cloth LOD0 coat
 ### [ ] 1.3.2 · Zombie models on the survivors' bodies (SPECS 4.5)
 > id: S045 | needs: S118 | size: L | tags: #zombies #models #wave1
 ### [ ] 1.3.3 · Zombie variants: male, female, skeleton, wounds, cuts, outfits (SPECS 4.6)

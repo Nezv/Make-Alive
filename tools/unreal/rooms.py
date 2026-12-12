@@ -40,6 +40,7 @@ ROOMS = {
     ],
 }
 GREY = {"wood": 0.22, "fabric": 0.32, "paper": 0.55, "metal": 0.14, "plastic": 0.25, "enamel": 0.6}
+ROUGH = {"enamel": 0.35}  # every other slot 0.8
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
@@ -58,11 +59,34 @@ def grey(slot):
     colour.set_editor_property("constant", unreal.LinearColor(value, value, value, 1.0))
     lib.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 200)
-    rough.set_editor_property("r", 0.35 if slot == "enamel" else 0.8)
+    rough.set_editor_property("r", ROUGH.get(slot, 0.8))
     lib.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     lib.recompile_material(mat)
     assets.save_loaded_asset(mat)
     return mat
+
+
+def surface(slot):
+    """The material of a slot kind: wave 2's (prop_materials.py, S133), which at `MA.PropTex 0` looks as wave 1's grey
+    below; MA_PROPS_GREY=1 builds the grey assets themselves."""
+    if os.environ.get("MA_PROPS_GREY"):
+        return grey(slot)
+    import sys
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import prop_materials
+    return prop_materials.surface(slot, GREY.get(slot, 0.3), ROUGH.get(slot, 0.8))
+
+
+def simple_collision(mesh, name):
+    """P020: tools/unreal/physics/build_prop_collisions.py gives the imported prop its simple boxes and physical material."""
+    import sys
+    here = str(Path(__file__).resolve().parent / "physics")
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import build_prop_collisions
+    build_prop_collisions.apply_to_mesh(mesh, name, log=False)
 
 
 def mesh_of(name):
@@ -81,10 +105,9 @@ def mesh_of(name):
     nanite = mesh.get_editor_property("nanite_settings")
     nanite.set_editor_property("enabled", False)
     mesh.set_editor_property("nanite_settings", nanite)
-    mesh.get_editor_property("body_setup").set_editor_property(
-        "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    simple_collision(mesh, name)  # P020: <= 6 boxes + PM_*, CTF_UseDefault (never complex-as-simple)
     for i, slot in enumerate(mesh.get_editor_property("static_materials")):
-        mesh.set_material(i, grey(str(slot.get_editor_property("imported_material_slot_name")).lower()))
+        mesh.set_material(i, surface(str(slot.get_editor_property("imported_material_slot_name")).lower()))
     assets.save_loaded_asset(mesh)
     return mesh
 
@@ -152,4 +175,5 @@ def main():
     unreal.log(f"PROPS built: {placed} in {len(ROOMS)} rooms, {found} of them searchable")
 
 
-main()
+if __name__ == "__main__":  # prop_room.py (S133) imports ROOMS and mesh_of without placing anything
+    main()

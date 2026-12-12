@@ -1,0 +1,819 @@
+[
+ {
+  "id": "sedan_wreck",
+  "group": "cover_car",
+  "state": "single",
+  "pair": null,
+  "lootable": false,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "sedan_wreck.glb",
+    "triangles": 660
+   },
+   "lod1": {
+    "file": "sedan_wreck_lod1.glb",
+    "triangles": 564
+   },
+   "lod2": {
+    "file": "sedan_wreck_lod2.glb",
+    "triangles": 240
+   }
+  },
+  "size_m": [
+   1.94,
+   4.8,
+   1.42
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.97,
+    -2.4,
+    0.0
+   ],
+   "max": [
+    0.97,
+    2.4,
+    1.42
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_sedan_wreck_00",
+    "verts": 30,
+    "faces": 33,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_sedan_wreck_01",
+    "verts": 22,
+    "faces": 20,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 2,
+  "walkable": {
+   "hood": {
+    "centre_m": [
+     0.0,
+     1.27,
+     0.87
+    ],
+    "size_xy_m": [
+     1.5,
+     0.65
+    ]
+   },
+   "roof": {
+    "centre_m": [
+     0.0,
+     -0.22,
+     1.42
+    ],
+    "size_xy_m": [
+     1.3,
+     1.0
+    ]
+   },
+   "trunk": {
+    "centre_m": [
+     0.0,
+     -1.7,
+     0.9
+    ],
+    "size_xy_m": [
+     1.5,
+     0.8
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "walk_hood": [
+    0.0,
+    1.27,
+    0.87
+   ],
+   "walk_roof": [
+    0.0,
+    -0.22,
+    1.42
+   ],
+   "walk_trunk": [
+    0.0,
+    -1.7,
+    0.9
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "pickup_wreck",
+  "group": "cover_car",
+  "state": "single",
+  "pair": null,
+  "lootable": false,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "pickup_wreck.glb",
+    "triangles": 688
+   },
+   "lod1": {
+    "file": "pickup_wreck_lod1.glb",
+    "triangles": 624
+   },
+   "lod2": {
+    "file": "pickup_wreck_lod2.glb",
+    "triangles": 300
+   }
+  },
+  "size_m": [
+   2.174,
+   5.62,
+   1.86
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -1.087,
+    -2.82,
+    0.0
+   ],
+   "max": [
+    1.087,
+    2.8,
+    1.86
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_pickup_wreck_00",
+    "verts": 12,
+    "faces": 10,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_pickup_wreck_01",
+    "verts": 12,
+    "faces": 9,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_pickup_wreck_02",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 3,
+  "walkable": {
+   "hood": {
+    "centre_m": [
+     0.0,
+     1.85,
+     1.03
+    ],
+    "size_xy_m": [
+     1.7,
+     1.4
+    ]
+   },
+   "cab_roof": {
+    "centre_m": [
+     0.0,
+     0.05,
+     1.86
+    ],
+    "size_xy_m": [
+     1.5,
+     0.9
+    ]
+   },
+   "bed_rim": {
+    "centre_m": [
+     0.0,
+     -1.55,
+     1.1
+    ],
+    "size_xy_m": [
+     2.0,
+     2.3
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    3.2,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    -1.5,
+    1.1
+   ],
+   "walk_hood": [
+    0.0,
+    1.85,
+    1.03
+   ],
+   "walk_cab_roof": [
+    0.0,
+    0.05,
+    1.86
+   ],
+   "walk_bed_rim": [
+    0.0,
+    -1.55,
+    1.1
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "jersey_barrier",
+  "group": "cover_barrier",
+  "state": "single",
+  "pair": null,
+  "lootable": false,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "jersey_barrier.glb",
+    "triangles": 80
+   },
+   "lod1": {
+    "file": "jersey_barrier_lod1.glb",
+    "triangles": 64
+   },
+   "lod2": {
+    "file": "jersey_barrier_lod2.glb",
+    "triangles": 44
+   }
+  },
+  "size_m": [
+   0.61,
+   3.07,
+   0.84
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.305,
+    -1.525,
+    0.0
+   ],
+   "max": [
+    0.305,
+    1.545,
+    0.84
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_jersey_barrier_00",
+    "verts": 16,
+    "faces": 10,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 1,
+  "walkable": {
+   "top": {
+    "centre_m": [
+     0.0,
+     0.0,
+     0.81
+    ],
+    "size_xy_m": [
+     0.16,
+     3.05
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    0.81
+   ],
+   "walk_top": [
+    0.0,
+    0.0,
+    0.81
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "dumpster_closed",
+  "group": "cover_dumpster",
+  "state": "closed",
+  "pair": "dumpster_open",
+  "lootable": true,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "dumpster_closed.glb",
+    "triangles": 484
+   },
+   "lod1": {
+    "file": "dumpster_closed_lod1.glb",
+    "triangles": 266
+   },
+   "lod2": {
+    "file": "dumpster_closed_lod2.glb",
+    "triangles": 120
+   }
+  },
+  "size_m": [
+   1.98,
+   1.25,
+   1.195
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.99,
+    -0.615,
+    0.0
+   ],
+   "max": [
+    0.99,
+    0.635,
+    1.195
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_dumpster_closed_00",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 1,
+  "walkable": {
+   "lid": {
+    "centre_m": [
+     0.0,
+     0.0,
+     1.195
+    ],
+    "size_xy_m": [
+     1.9,
+     1.2
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    1.8,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    1.195
+   ],
+   "hinge_lid": [
+    0.0,
+    -0.595,
+    1.12
+   ],
+   "walk_lid": [
+    0.0,
+    0.0,
+    1.195
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "dumpster_open",
+  "group": "cover_dumpster",
+  "state": "open",
+  "pair": "dumpster_closed",
+  "lootable": true,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "dumpster_open.glb",
+    "triangles": 484
+   },
+   "lod1": {
+    "file": "dumpster_open_lod1.glb",
+    "triangles": 266
+   },
+   "lod2": {
+    "file": "dumpster_open_lod2.glb",
+    "triangles": 120
+   }
+  },
+  "size_m": [
+   1.98,
+   1.562,
+   2.321
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.99,
+    -0.947,
+    0.0
+   ],
+   "max": [
+    0.99,
+    0.615,
+    2.321
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_dumpster_open_00",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_dumpster_open_01",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 2,
+  "walkable": {
+   "rim": {
+    "centre_m": [
+     0.0,
+     0.0,
+     1.11
+    ],
+    "size_xy_m": [
+     2.0,
+     1.2
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    1.8,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    1.11
+   ],
+   "hinge_lid": [
+    0.0,
+    -0.595,
+    1.12
+   ],
+   "walk_rim": [
+    0.0,
+    0.0,
+    1.11
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "shipping_container",
+  "group": "cover_container",
+  "state": "single",
+  "pair": null,
+  "lootable": false,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "shipping_container.glb",
+    "triangles": 1176
+   },
+   "lod1": {
+    "file": "shipping_container_lod1.glb",
+    "triangles": 768
+   },
+   "lod2": {
+    "file": "shipping_container_lod2.glb",
+    "triangles": 268
+   }
+  },
+  "size_m": [
+   2.64,
+   6.26,
+   2.59
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -1.32,
+    -3.13,
+    0.0
+   ],
+   "max": [
+    1.32,
+    3.13,
+    2.59
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_shipping_container_00",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 1,
+  "walkable": {
+   "roof": {
+    "centre_m": [
+     0.0,
+     0.0,
+     2.59
+    ],
+    "size_xy_m": [
+     2.3,
+     5.9
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    5.03,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    3.13,
+    1.0
+   ],
+   "walk_roof": [
+    0.0,
+    0.0,
+    2.59
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ },
+ {
+  "id": "sandbag_wall",
+  "group": "cover_sandbag",
+  "state": "single",
+  "pair": null,
+  "lootable": false,
+  "slots": [
+   "metal",
+   "concrete",
+   "fabric",
+   "plastic"
+  ],
+  "unreal_materials": {
+   "metal": "MP2_metal",
+   "concrete": "MP2_concrete",
+   "fabric": "MP2_fabric",
+   "plastic": "MP2_plastic"
+  },
+  "lods": {
+   "lod0": {
+    "file": "sandbag_wall.glb",
+    "triangles": 2112
+   },
+   "lod1": {
+    "file": "sandbag_wall_lod1.glb",
+    "triangles": 1056
+   },
+   "lod2": {
+    "file": "sandbag_wall_lod2.glb",
+    "triangles": 528
+   }
+  },
+  "size_m": [
+   2.994,
+   0.689,
+   1.011
+  ],
+  "min_z_m": 0.0031,
+  "bounds_m": {
+   "min": [
+    -1.498,
+    -0.344,
+    0.003
+   ],
+   "max": [
+    1.496,
+    0.345,
+    1.014
+   ]
+  },
+  "hulls": [
+   {
+    "name": "UCX_sandbag_wall_00",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "hull_count": 1,
+  "walkable": {
+   "top": {
+    "centre_m": [
+     0.0,
+     0.0,
+     0.995
+    ],
+    "size_xy_m": [
+     2.9,
+     0.58
+    ]
+   }
+  },
+  "anchors": {
+   "front": [
+    0.0,
+    1.5,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "walk_top": [
+    0.0,
+    0.0,
+    0.995
+   ]
+  },
+  "pass": {
+   "lod0_tris_le_3500": true,
+   "hulls_le_5": true,
+   "hulls_convex": true,
+   "grounded": true,
+   "lods_descend": true,
+   "all": true
+  }
+ }
+]

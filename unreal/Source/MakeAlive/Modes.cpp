@@ -298,7 +298,9 @@ void AStreetMode::SpawnCommunity()
 	}
 	else if (GS->GetOrLoadWardrobe() != nullptr)
 	{
-		Profiles = Dice::RollGroup(1);
+		int32 StreetSeed = 1;
+		FParse::Value(FCommandLine::Get(), TEXT("MASeed="), StreetSeed);	// the pictures' own seed, as the menu has it
+		Profiles = Dice::RollGroup(StreetSeed);
 	}
 	else
 	{

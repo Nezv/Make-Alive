@@ -1,0 +1,129 @@
+{
+ "sex": "M",
+ "lods": {
+  "LOD0": {
+   "tris": 8164,
+   "verts": 4888,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 1468,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_BootLeather",
+    "MI_BootRubber",
+    "MI_Hardware",
+    "MI_BootLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ]
+  },
+  "LOD1": {
+   "tris": 3200,
+   "verts": 2216,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 1088,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_BootLeather",
+    "MI_BootRubber",
+    "MI_Hardware",
+    "MI_BootLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ]
+  },
+  "LOD2": {
+   "tris": 1499,
+   "verts": 1272,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 895,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_BootLeather",
+    "MI_BootRubber",
+    "MI_Hardware",
+    "MI_BootLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ]
+  },
+  "LOD3": {
+   "tris": 600,
+   "verts": 716,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 372,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_BootLeather",
+    "MI_BootRubber",
+    "MI_Hardware",
+    "MI_BootLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ]
+  }
+ },
+ "px": 2048,
+ "extent_m": {
+  "L": {
+   "zmin": -0.0017746862722560763,
+   "zmax": 0.18777625262737274,
+   "xmin": 0.07139038294553757,
+   "xmax": 0.232822984457016,
+   "ymin": -0.25068023800849915,
+   "ymax": 0.07745739072561264
+  },
+  "R": {
+   "zmin": -0.0017746862722560763,
+   "zmax": 0.18777625262737274,
+   "xmin": -0.232822984457016,
+   "xmax": -0.07139038294553757,
+   "ymin": -0.25068023800849915,
+   "ymax": 0.07745739072561264
+  }
+ },
+ "stitch_edges": 424
+}
