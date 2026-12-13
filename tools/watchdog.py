@@ -126,9 +126,18 @@ def task_usd(cache, effort):
     return TASK_USD_GUESS.get(effort, 3.0), 0
 
 
+def worker_ppu(log, accts=("main", "sub")):
+    """Both accounts are the same plan, so a worker dollar costs the same 5h points on either. main's 5h
+    also carries the master desktop chat, which Ember's dollars don't see: its own ratio overstates a task.
+    Take the lowest measured ratio."""
+    got = [pct_per_usd(log, a) for a in accts]
+    measured = [p for p, m in got if m]
+    return (min(measured), True) if measured else (PCT_PER_USD_GUESS, False)
+
+
 def room(row, effort, cache, log, acct):
     """New threads of this effort the account's 5h window can still pay for."""
-    ppu, measured = pct_per_usd(log, acct)
+    ppu, measured = worker_ppu(log)
     usd, n = task_usd(cache, effort)
     tp = usd * ppu
     owed = row["threads"] * RUNNING_OWES * task_usd(cache, "high")[0] * ppu
@@ -202,6 +211,7 @@ def evaluate(s, log):
 
 def add_room(rows, log, cache):
     for name, r in rows.items():
+        r["own_ppu"] = pct_per_usd(log, name)
         r["room_high"] = room(r, "high", cache, log, name)
         r["room_medium"] = room(r, "medium", cache, log, name)
     return rows
@@ -218,11 +228,12 @@ def report(rows, s, why):
     go = [n for n, r in rows.items() if r["state"] == "GO"]
     L += ["", "Dispatch on: " + (", ".join(f"{n} (stop its window at {rows[n]['ceiling_5h']:.0f}% 5h)" for n in go) or "nobody; wait")]
     if all("room_high" in r for r in rows.values()):
-        L += ["", "| acct | 5h per $ | task high: $ / 5h pts | task medium: $ / 5h pts | running (owe) | new threads that fit (high / medium) |",
+        L += ["", "| acct | 5h per worker $ (own ratio) | task high: $ / 5h pts | task medium: $ / 5h pts | running (owe) | new threads that fit (high / medium) |",
               "|---|---|---|---|---|---|"]
         for n, r in rows.items():
             h, m = r["room_high"], r["room_medium"]
-            L.append(f"| {n} | {h['pct_per_usd']:.1f} {'measured' if h['ppu_measured'] else 'guess'} "
+            own = r.get("own_ppu", (0.0, False))
+            L.append(f"| {n} | {h['pct_per_usd']:.1f} {'measured' if h['ppu_measured'] else 'guess'} ({own[0]:.1f}) "
                      f"| ${h['task_usd']:.2f} / {h['task_pct']:.0f} (n={h['task_n']}) "
                      f"| ${m['task_usd']:.2f} / {m['task_pct']:.0f} (n={m['task_n']}) "
                      f"| {r['threads']} ({h['owed']:.0f} pts) | **{h['room']} / {m['room']}** |")
