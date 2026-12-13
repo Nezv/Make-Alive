@@ -15,6 +15,17 @@ RATIO_GUESS until CALIBRATE_5H points of 5h use were seen). Per account:
   budget       = (WEEK_STOP - weekly%) / windows_left      weekly points per window
   ceiling_5h   = min(STOP_5H, 100 * budget / ratio)         % of a 5h window we may burn
 If ceiling_5h < MIN_USEFUL the account is parked until the weekly reset.
+
+Task cost (Nez, 12-13: "don't spawn 4 agents at 80% and get 4 agents stuck on the limit"):
+  pct_per_usd = 5h points per dollar of Ember cost on that account (measured from the log's
+                `cost` column, bootstrap PCT_PER_USD_GUESS until CALIBRATE_USD dollars were seen)
+  task_usd    = average dollar cost of the last TASK_WINDOW finished Ember threads of that effort
+                (thread_costs.json caches them; account does not matter for dollars)
+  task_pct    = task_usd * pct_per_usd                         5h points one task is expected to take
+  owed        = running threads * RUNNING_OWES * task_pct      what the running ones still need
+  room        = floor((ceiling_5h - h5 - owed) / task_pct)     new threads this window can pay for
+
+  python tools\watchdog.py --can-spawn sub 3 --effort high   exit 0 if 3 fit, 1 if not (prints why)
 """
 import argparse, json, subprocess, sys, time
 from datetime import datetime, timedelta
@@ -29,10 +40,16 @@ EMBER = r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py"
 STOP_5H = 85.0        # CLAUDE.md: do not start complex work past this
 WEEK_STOP = 95.0      # keep 5 points as reserve
 MIN_USEFUL = 15.0     # a 5h ceiling below this is not worth starting a window
-RATIO_GUESS = 5.0     # weekly points per full 5h window until measured (Nez 12-11: 20% hourly = 1% weekly)
+RATIO_GUESS = 7.5     # weekly points per full 5h window until measured (12-12 log: main 7.1, sub 7.8; 1% weekly = ~13-14% hourly)
 CALIBRATE_5H = 25.0   # points of 5h use needed before trusting the measured ratio
 POLL = 300
 SETTLED = {"idle", "done", "ended", "failed"}   # a worker that stopped = needs the master
+COSTS = OUT / "thread_costs.json"
+PCT_PER_USD_GUESS = 6.0   # 12-13 00:15-01:00: sub 60 points for ~$11.3 (5.3), main 66 for $7.3 (9, incl. the master chat)
+CALIBRATE_USD = 3.0       # dollars of logged cost needed before trusting the measured pct_per_usd
+TASK_WINDOW = 20          # finished threads averaged per effort level
+TASK_USD_GUESS = {"high": 3.0, "medium": 1.0, "low": 0.5}
+RUNNING_OWES = 0.5        # a running thread is assumed half done
 
 
 def run(args):
@@ -53,8 +70,67 @@ def sample():
             "wk": float(w["percent"]),
             "wk_reset": w["resetsAt"],
             "threads": a.get("activeThreads", 0),
+            "cost": float((a.get("month") or {}).get("cost", 0.0)),   # cumulative $, live (running threads too)
         }
     return {"t": d["now"], "accounts": accts}
+
+
+def pct_per_usd(log, acct):
+    """5h points per dollar on one account, from consecutive samples inside one 5h window."""
+    p = usd = 0.0
+    for a, b in zip(log, log[1:]):
+        x, y = a["accounts"].get(acct), b["accounts"].get(acct)
+        if not x or not y or "cost" not in x or "cost" not in y or x["h5_reset"] != y["h5_reset"]:
+            continue
+        dc, d5 = y["cost"] - x["cost"], y["h5"] - x["h5"]
+        if dc > 0.01 and d5 >= 0:
+            p += d5
+            usd += dc
+    if usd >= CALIBRATE_USD and p > 0:
+        return p / usd, True
+    return PCT_PER_USD_GUESS, False
+
+
+def task_costs():
+    """Dollar cost of finished Ember threads, cached; only threads not seen yet are asked for."""
+    cache = json.loads(COSTS.read_text("utf-8")) if COSTS.exists() else {}
+    for line in run(["list"]).splitlines():
+        if not line.startswith("id=") or "]" not in line:
+            continue
+        num = line.split("#")[1].split()[0]
+        i = line.index("]")
+        rest = line[i + 1:].split()
+        state, effort = rest[0], (rest[1:3] or ["", "/high"])[1].lstrip("/")
+        if state not in {"done", "ended", "failed"} or num in cache:
+            continue
+        try:
+            d = json.loads(run(["status", num]))
+        except Exception:
+            continue
+        cost = float((d.get("usage") or {}).get("cost") or 0.0)
+        if cost > 0:
+            cache[num] = {"acct": d.get("account"), "effort": d.get("effort") or effort,
+                          "usd": round(cost, 3), "title": d.get("title", "")}
+    COSTS.write_text(json.dumps(cache, indent=1), "utf-8")
+    return cache
+
+
+def task_usd(cache, effort):
+    xs = [v["usd"] for k, v in sorted(cache.items(), key=lambda kv: int(kv[0])) if v["effort"] == effort][-TASK_WINDOW:]
+    if len(xs) >= 3:
+        return sum(xs) / len(xs), len(xs)
+    return TASK_USD_GUESS.get(effort, 3.0), 0
+
+
+def room(row, effort, cache, log, acct):
+    """New threads of this effort the account's 5h window can still pay for."""
+    ppu, measured = pct_per_usd(log, acct)
+    usd, n = task_usd(cache, effort)
+    tp = usd * ppu
+    owed = row["threads"] * RUNNING_OWES * task_usd(cache, "high")[0] * ppu
+    free = min(row["ceiling_used"], STOP_5H) - row["h5"] - owed
+    return dict(pct_per_usd=ppu, ppu_measured=measured, task_usd=usd, task_n=n, task_pct=tp,
+                owed=owed, room=max(int(free // tp), 0) if tp > 0 else 0)
 
 
 def thread_states():
@@ -114,7 +190,16 @@ def evaluate(s, log):
         else:
             state = "GO"
         rows[name] = dict(a, hours_to_week_reset=hrs, windows_before_reset=wins, ratio=r,
-                          measured=measured, ceiling_5h=ceiling, windows_fit=fits, state=state)
+                          measured=measured, ceiling_5h=ceiling, windows_fit=fits, state=state,
+                          # room counts against the full window (STOP_5H) unless the weekly can't pay for it
+                          ceiling_used=min(STOP_5H, 100.0 * fits))
+    return rows
+
+
+def add_room(rows, log, cache):
+    for name, r in rows.items():
+        r["room_high"] = room(r, "high", cache, log, name)
+        r["room_medium"] = room(r, "medium", cache, log, name)
     return rows
 
 
@@ -128,6 +213,17 @@ def report(rows, s, why):
                  f"| {r['windows_fit']:.1f} of {r['windows_before_reset']:.1f} left | **{r['state']}** |")
     go = [n for n, r in rows.items() if r["state"] == "GO"]
     L += ["", "Dispatch on: " + (", ".join(f"{n} (stop its window at {rows[n]['ceiling_5h']:.0f}% 5h)" for n in go) or "nobody; wait")]
+    if all("room_high" in r for r in rows.values()):
+        L += ["", "| acct | 5h per $ | task high: $ / 5h pts | task medium: $ / 5h pts | running (owe) | new threads that fit (high / medium) |",
+              "|---|---|---|---|---|---|"]
+        for n, r in rows.items():
+            h, m = r["room_high"], r["room_medium"]
+            L.append(f"| {n} | {h['pct_per_usd']:.1f} {'measured' if h['ppu_measured'] else 'guess'} "
+                     f"| ${h['task_usd']:.2f} / {h['task_pct']:.0f} (n={h['task_n']}) "
+                     f"| ${m['task_usd']:.2f} / {m['task_pct']:.0f} (n={m['task_n']}) "
+                     f"| {r['threads']} ({h['owed']:.0f} pts) | **{h['room']} / {m['room']}** |")
+        L += ["", f"Fit = (min({STOP_5H:.0f}, what the weekly pays) - 5h% - owed by running threads) / points per task. "
+                  "Spawn no more than that; `--can-spawn <acct> <n> --effort <e>` checks it."]
     return "\n".join(L)
 
 
@@ -139,7 +235,7 @@ def take(why):
     OUT.mkdir(parents=True, exist_ok=True)
     s = sample()
     log = load_log()
-    rows = evaluate(s, log)
+    rows = add_room(evaluate(s, log), log + [s], task_costs())
     with LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(s) + "\n")
     text = report(rows, s, why)
@@ -152,7 +248,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--until", help="HH:MM today/tomorrow: sleep quietly to then (ignores thread/state events)")
+    ap.add_argument("--can-spawn", nargs="+", metavar=("ACCT", "N"), help="exit 0 if N new threads fit on ACCT's window")
+    ap.add_argument("--effort", default="high", choices=["high", "medium", "low"])
     a = ap.parse_args()
+    if a.can_spawn:
+        acct, n = a.can_spawn[0], int(a.can_spawn[1]) if len(a.can_spawn) > 1 else 1
+        s, rows = take(f"can-spawn {acct} {n} {a.effort}")
+        r = rows[acct]
+        fit = room(r, a.effort, json.loads(COSTS.read_text("utf-8")), load_log(), acct)
+        ok = r["state"] == "GO" and fit["room"] >= n
+        print(f"CAN-SPAWN {acct} {n} x {a.effort}: {'YES' if ok else 'NO'} (fits {fit['room']}, "
+              f"~{fit['task_pct']:.0f} pts each, 5h {r['h5']:.0f}%, running owe {fit['owed']:.0f})")
+        sys.exit(0 if ok else 1)
     if not a.wait:
         take("manual")
         return
