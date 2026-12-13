@@ -23,9 +23,11 @@
 #include "AbilitySystemInterface.h"
 #include "GameFramework/Character.h"
 #include "../Data/MAZombieData.h"
+#include "../Physics/MARagdollComponent.h"
 #include "MAZombieCharacter.generated.h"
 
 class AMAZombieCharacter;
+class AMASeveredLimbActor;
 class UAbilitySystemComponent;
 class UMAFootstepComponent;
 class UMAPhysicalHitReactionComponent;
@@ -68,6 +70,8 @@ struct MAKEALIVE_API FMAZombieSpawnSpec
 
 /** A limb has just come off (every machine, once per limb): hook the gib, the blood and the sound here. Bone is the limb's root bone. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FMAZombieLimbSeveredSignature, EMAZombieLimb, Limb, FName, Bone);
+/** A leg has just come off and the zombie is a crawler now (every machine, once): the animation blueprint's cue to drop to the floor. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMAZombieBecameCrawlerSignature);
 /** The zombie has died (authority only): its AI stops here. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMAZombieDiedSignature, AMAZombieCharacter*, Zombie);
 
@@ -153,7 +157,11 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
 	float ApplyZombieHit(float Damage, FName HitBone, FVector ImpulseVector);
 
-	/** Cuts a limb off now (replicated). Taking the head off kills the zombie. */
+	/**
+	 * Cuts a limb off now (replicated; ImpulseVector, kg*cm/s, throws the flying piece). The head kills the zombie (an instant
+	 * ragdoll); an arm takes that claw away (both: the zombie can only lunge and bite); a leg knocks it to the floor, and it
+	 * crawls from then on (OnBecameCrawler).
+	 */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
 	void SeverLimb(EMAZombieLimb Limb, FVector ImpulseVector = FVector::ZeroVector);
 
@@ -175,6 +183,27 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Zombie")
 	FMAZombieDiedSignature OnDied;
+
+	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Zombie")
+	FMAZombieBecameCrawlerSignature OnBecameCrawler;
+
+	// ---- Attacks (what the arms still allow) ---------------------------------------------------------------------
+
+	/** True while that arm is on: its claw swipe is available. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Attack")
+	bool CanClaw(bool bLeftArm) const { return !IsLimbSevered(bLeftArm ? EMAZombieLimb::LeftArm : EMAZombieLimb::RightArm); }
+
+	/** Arms left, 0 to 2. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Attack")
+	int32 GetClawArmCount() const { return (CanClaw(true) ? 1 : 0) + (CanClaw(false) ? 1 : 0); }
+
+	/** Both arms gone: the only attack left is the lunge and the bite. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Attack")
+	bool CanOnlyLungeBite() const { return GetClawArmCount() == 0; }
+
+	/** After a leg is cut: seconds the zombie lies on the floor, unable to move, before it starts to crawl. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
+	bool IsKnockedDown() const { return bFallStun; }
 
 	// ---- Tuning --------------------------------------------------------------------------------------------------
 
@@ -204,6 +233,40 @@ public:
 	/** The step a crawler can climb (a standing zombie uses the movement component's). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float CrawlerMaxStepHeightCm = 20.f;
+
+	/** Seconds on the floor after a leg comes off, before the crawl. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0", Units = "s"))
+	float LegSeverFallSeconds = 1.1f;
+
+	/** The shove of the leg's fall, as a multiple of the cutting hit's impulse. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0"))
+	float LegSeverKnockdownScale = 1.5f;
+
+	/** The class of the flying limb. Null: AMASeveredLimbActor itself; a Blueprint child brings authored pieces and caps. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	TSubclassOf<AMASeveredLimbActor> SeveredLimbClass;
+
+	/** Off: no flying limbs (the cut is only the mesh). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	bool bSpawnSeveredLimbActors = true;
+
+	/**
+	 * Stump caps on the body for a cut the mesh pool did not bake (placeholder bodies, a cut mesh still being built): P038's
+	 * SM_Stump_<Limb>_<Sex>, on the limb's root bone. Empty: nothing is added. A Mutable cut mesh brings its own stump.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	TMap<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>> StumpMeshesFemale;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	TMap<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>> StumpMeshesMale;
+
+	/** Where the stump sits on its bone: the cap's +Z points out of the body, along the bone's X (down the limb). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	FTransform StumpRelativeTransform = FTransform(FRotator(-90.f, 0.f, 0.f));
+
+	/** Limb radii, cm, of the flying pieces (Head, L arm, R arm, L leg, R leg): the zombie body is thinner than the survivor's. 0 means the actor's default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
+	TArray<float> FlyingLimbRadiiCm = { 0.f, 0.f, 0.f, 0.f, 0.f };
 
 	/** The ZombieGaunt morph target of the body (P037). Ignored when the mesh has none. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Look")
@@ -241,6 +304,18 @@ private:
 	// ---- Applying state (identical on every machine, driven by the replicated members)
 	void ApplyIdentity();
 	void ApplySeveredLimbs(bool bQuiet);
+	/** Picks the body mesh the severed mask asks for (the pool's cut mesh) and swaps to it. True when the mesh changed. */
+	bool UpdateCutMesh();
+	/** Limbs the current mesh has cut away itself (a Mutable cut mesh): their bones must not be hidden, or the stump cap collapses with them. */
+	uint8 ComputeBakedMask(const USkeletalMesh* Asset) const;
+	void ApplyStumps(uint8 HiddenBits);
+	void SpawnFlyingLimb(EMAZombieLimb Limb, FName Bone);
+	void OnSeverMeshReady(int32 VariantIndex, EMAZombieLimb Limb);
+	void UnbindSeverReady();
+	void RefreshAttackState();
+	/** Authority: a leg has come off. Stops it, puts it on the floor and starts the crawl after LegSeverFallSeconds. */
+	void BeginLegFall(FName Bone, const FVector& Impulse);
+	void EndLegFall();
 	void ApplyArmor();
 	void ApplyPosture(bool bMoveActor);
 	void RefreshMoveSpeed();
@@ -297,6 +372,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Armor)
 	uint8 ArmorMask = 0;
 
+	/** The hit that took the last limb off, for the flying limb's throw on every machine. Set just before the mask. */
+	UPROPERTY(Replicated)
+	FMAQuantizedImpulse SeverImpulse;
+
 	/** True from ReturnToPool until the next ActivateFromPool: clients then change the armour and the limbs silently (no helmet falling off a parked zombie). */
 	UPROPERTY(Replicated)
 	bool bInPool = false;
@@ -318,4 +397,18 @@ private:
 	/** Set by the damage component when its own flying helmet stands in for the pawn's loose one: ApplyArmor parks instead (authority). */
 	bool bHelmetHandledByDamage = false;
 	FTimerHandle HelmetTimer;
+
+	// ---- Limbs, local
+	/** The limb whose cut mesh is on the body (EMAZombieLimb as int), -1: the variant's own mesh. */
+	int32 CutMeshLimb = -1;
+	/** The cut mesh that was swapped on: the body is ours to change while it carries this or the variant's own mesh. */
+	TWeakObjectPtr<USkeletalMesh> SwappedCutMesh;
+	/** Waiting for the pool to finish building a cut mesh. */
+	FDelegateHandle SeverReadyHandle;
+	/** Stump caps on the body, by limb. */
+	UPROPERTY(Transient)
+	TMap<EMAZombieLimb, TObjectPtr<UStaticMeshComponent>> StumpComponents;
+	/** Authority: knocked to the floor by a leg cut, not yet crawling. */
+	bool bFallStun = false;
+	FTimerHandle LegFallTimer;
 };

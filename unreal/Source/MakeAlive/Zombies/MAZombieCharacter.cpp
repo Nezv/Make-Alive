@@ -21,6 +21,8 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "TimerManager.h"
 #include "MAZombiePoolSubsystem.h"
+#include "MASeveredLimbActor.h"
+#include "UObject/UObjectGlobals.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAZombie, Log, All);
 
@@ -30,6 +32,30 @@ namespace
 	constexpr int32 KLimbCount = 5;
 	constexpr uint8 KAllLimbBits = 0x1F;
 	constexpr uint8 KAllArmorBits = 0x03; // helmet and vest
+
+	/** The pool's variant of a seed (its index wrapped like the pool's own lookups). */
+	const FMAZombieVariant& VariantOf(const UMAZombiePoolSubsystem* Pool, int32 Seed)
+	{
+		const int32 Count = Pool->GetVariantCount();
+		return Pool->GetVariant(Count > 0 ? ((Seed % Count) + Count) % Count : INDEX_NONE);
+	}
+
+	/** The colour of the sleeve and the trouser leg by what the zombie did in life: the neutral palette (blacks, greys, off-whites, browns, khakis). */
+	FLinearColor FabricColorFor(EMAZombieOccupation Occupation, int32 Seed)
+	{
+		FLinearColor Base;
+		switch (Occupation)
+		{
+		case EMAZombieOccupation::Office:   Base = FLinearColor(0.26f, 0.265f, 0.275f); break; // grey suit
+		case EMAZombieOccupation::Work:     Base = FLinearColor(0.17f, 0.12f, 0.075f); break;  // brown overalls
+		case EMAZombieOccupation::Security: Base = FLinearColor(0.035f, 0.036f, 0.04f); break; // black uniform
+		case EMAZombieOccupation::Medical:  Base = FLinearColor(0.6f, 0.585f, 0.54f); break;   // off-white scrubs
+		default:                            Base = FLinearColor(0.3f, 0.25f, 0.17f); break;    // khaki
+		}
+		FRandomStream Random(Seed * 7919 + static_cast<int32>(Occupation));
+		const float Shade = 0.8f + 0.4f * Random.FRand();
+		return FLinearColor(Base.R * Shade, Base.G * Shade, Base.B * Shade);
+	}
 }
 
 AMAZombieCharacter::AMAZombieCharacter()
@@ -100,6 +126,7 @@ void AMAZombieCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(AMAZombieCharacter, Occupation);
 	DOREPLIFETIME(AMAZombieCharacter, SeveredLimbsMask);
 	DOREPLIFETIME(AMAZombieCharacter, ArmorMask);
+	DOREPLIFETIME(AMAZombieCharacter, SeverImpulse);
 	DOREPLIFETIME(AMAZombieCharacter, bInPool);
 }
 
@@ -137,6 +164,11 @@ void AMAZombieCharacter::BeginPlay()
 void AMAZombieCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ClearHelmetTimer();
+	UnbindSeverReady();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(LegFallTimer);
+	}
 	Super::EndPlay(Reason);
 }
 
@@ -250,7 +282,15 @@ void AMAZombieCharacter::ResetToClean()
 		}
 	}
 
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(LegFallTimer);
+	}
+	bFallStun = false;
+	UnbindSeverReady();
+
 	SeveredLimbsMask = 0;
+	SeverImpulse = FMAQuantizedImpulse();
 	ArmorMask = 0;
 	AppliedArmorMask = 0; // the helmet was parked above: nothing to take off
 	bChasing = false;
@@ -441,6 +481,10 @@ float AMAZombieCharacter::ComputeMoveSpeed() const
 	const float Walk = Data ? Data->WalkSpeed : 90.f;
 	const float Chase = Data ? Data->ChaseSpeed : 180.f;
 	const float Base = bChasing ? Chase : Walk;
+	if (bFallStun)
+	{
+		return 0.f; // on the floor with a leg gone: it cannot move until it has fallen and starts to crawl
+	}
 
 	const int32 LegsGone = (IsLimbSevered(EMAZombieLimb::LeftLeg) ? 1 : 0) + (IsLimbSevered(EMAZombieLimb::RightLeg) ? 1 : 0);
 	float Scale = 1.f;
@@ -504,6 +548,293 @@ bool AMAZombieCharacter::LimbFromBone(FName Bone, EMAZombieLimb& OutLimb) const
 	return false;
 }
 
+uint8 AMAZombieCharacter::ComputeBakedMask(const USkeletalMesh* Asset) const
+{
+	// Only a Mutable mesh (built in the transient package) has a limb cut out of it; a placeholder's cut is the bone alone.
+	if (!Asset || Asset->GetPackage() != GetTransientPackage())
+	{
+		return 0;
+	}
+	const UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(GetWorld());
+	if (!Pool || !Pool->IsMeshPoolReady())
+	{
+		return 0;
+	}
+	uint8 Baked = 0;
+	const bool bSwapped = Asset == SwappedCutMesh.Get();
+	if (Asset == Pool->GetVariantMesh(VariantSeed) || bSwapped)
+	{
+		const FMAZombieVariant& Variant = VariantOf(Pool, VariantSeed);
+		if (Variant.bPreSevered)
+		{
+			Baked |= FMAZombieSpawnSpec::LimbBit(Variant.SeveredLimb);
+		}
+	}
+	if (bSwapped && CutMeshLimb >= 0)
+	{
+		Baked |= FMAZombieSpawnSpec::LimbBit(static_cast<EMAZombieLimb>(CutMeshLimb));
+	}
+	return Baked;
+}
+
+bool AMAZombieCharacter::UpdateCutMesh()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	USkeletalMesh* Current = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(GetWorld());
+	if (!Current || !Pool || !Pool->IsMeshPoolReady())
+	{
+		return false;
+	}
+	USkeletalMesh* Base = Pool->GetVariantMesh(VariantSeed);
+	if (!Base)
+	{
+		return false;
+	}
+	if (Current == Base)
+	{
+		CutMeshLimb = -1;
+		SwappedCutMesh.Reset();
+	}
+	else if (Current != SwappedCutMesh.Get())
+	{
+		return false; // not a body the pool gave this zombie (a test pawn, a mesh somebody else set): leave it
+	}
+	if (Ragdoll && Ragdoll->IsRagdolling())
+	{
+		return false; // a corpse in its ragdoll keeps its body: the bone is hidden instead
+	}
+
+	// The limbs the variant's own mesh is already without do not count; the first of the others gets its cut mesh.
+	const FMAZombieVariant& Variant = VariantOf(Pool, VariantSeed);
+	const uint8 PreBit = Variant.bPreSevered ? FMAZombieSpawnSpec::LimbBit(Variant.SeveredLimb) : 0;
+	const uint8 Extra = static_cast<uint8>(SeveredLimbsMask & ~PreBit & KAllLimbBits);
+
+	USkeletalMesh* Want = Base;
+	int32 WantLimb = -1;
+	bool bPending = false;
+	if (Extra != 0)
+	{
+		int32 Pick = -1;
+		if (CutMeshLimb >= 0 && (Extra & FMAZombieSpawnSpec::LimbBit(static_cast<EMAZombieLimb>(CutMeshLimb))) != 0)
+		{
+			Pick = CutMeshLimb; // the mesh it already wears
+		}
+		else
+		{
+			for (int32 I = 0; I < KLimbCount && Pick < 0; ++I)
+			{
+				Pick = (Extra & FMAZombieSpawnSpec::LimbBit(static_cast<EMAZombieLimb>(I))) != 0 ? I : -1;
+			}
+		}
+		USkeletalMesh* Cut = Pool->GetSeveredVariantMesh(VariantSeed, static_cast<EMAZombieLimb>(Pick));
+		if (Cut)
+		{
+			Want = Cut;
+			WantLimb = Pick;
+		}
+		else
+		{
+			bPending = true; // being built on Mutable's threads: the bone hides the limb until then
+			Want = Current;
+			WantLimb = CutMeshLimb;
+		}
+	}
+	if (bPending)
+	{
+		if (!SeverReadyHandle.IsValid())
+		{
+			SeverReadyHandle = Pool->OnSeverMeshReady.AddUObject(this, &AMAZombieCharacter::OnSeverMeshReady);
+		}
+	}
+	else
+	{
+		UnbindSeverReady();
+	}
+
+	if (Want == Current)
+	{
+		return false;
+	}
+	if (HitReaction)
+	{
+		HitReaction->CancelReaction(); // its physics bodies belong to the mesh that is going
+	}
+	Body->SetSkeletalMesh(Want);
+	CutMeshLimb = Want == Base ? -1 : WantLimb;
+	if (Want == Base)
+	{
+		SwappedCutMesh.Reset();
+	}
+	else
+	{
+		SwappedCutMesh = Want;
+	}
+	ApplyBodyLook(); // the gaunt morph and the physics asset, on the new mesh
+	return true;
+}
+
+void AMAZombieCharacter::OnSeverMeshReady(int32 /*VariantIndex*/, EMAZombieLimb /*Limb*/)
+{
+	ApplySeveredLimbs(/*bQuiet=*/true); // the event fired when the limb came off: only the body changes now
+}
+
+void AMAZombieCharacter::UnbindSeverReady()
+{
+	if (SeverReadyHandle.IsValid())
+	{
+		if (UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(GetWorld()))
+		{
+			Pool->OnSeverMeshReady.Remove(SeverReadyHandle);
+		}
+		SeverReadyHandle.Reset();
+	}
+}
+
+void AMAZombieCharacter::ApplyStumps(uint8 HiddenBits)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	bool bMale = false;
+	if (const UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(GetWorld()))
+	{
+		bMale = VariantOf(Pool, VariantSeed).bMale;
+	}
+	const TMap<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Stumps = bMale ? StumpMeshesMale : StumpMeshesFemale;
+
+	for (int32 I = 0; I < KLimbCount; ++I)
+	{
+		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
+		const FName Bone = LimbRootBone(Limb);
+		UStaticMesh* Shape = nullptr;
+		if ((HiddenBits & FMAZombieSpawnSpec::LimbBit(Limb)) != 0 && Body->GetBoneIndex(Bone) != INDEX_NONE)
+		{
+			if (const TSoftObjectPtr<UStaticMesh>* Found = Stumps.Find(Limb))
+			{
+				Shape = Found->IsNull() ? nullptr : Found->LoadSynchronous();
+			}
+		}
+
+		TObjectPtr<UStaticMeshComponent>* Existing = StumpComponents.Find(Limb);
+		if (!Shape)
+		{
+			if (Existing && *Existing)
+			{
+				(*Existing)->SetVisibility(false);
+			}
+			continue;
+		}
+		UStaticMeshComponent* Stump = Existing ? Existing->Get() : nullptr;
+		if (!Stump)
+		{
+			Stump = NewObject<UStaticMeshComponent>(this, NAME_None, RF_Transient);
+			Stump->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Stump->SetGenerateOverlapEvents(false);
+			Stump->SetCanEverAffectNavigation(false);
+			Stump->PrimaryComponentTick.bCanEverTick = false;
+			Stump->SetupAttachment(Body, Bone);
+			Stump->RegisterComponent();
+			StumpComponents.Add(Limb, Stump);
+		}
+		if (Stump->GetStaticMesh() != Shape)
+		{
+			Stump->SetStaticMesh(Shape);
+		}
+		Stump->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Bone);
+		Stump->SetRelativeTransform(StumpRelativeTransform);
+		Stump->SetVisibility(true);
+	}
+}
+
+void AMAZombieCharacter::SpawnFlyingLimb(EMAZombieLimb Limb, FName Bone)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!bSpawnSeveredLimbActors || !Body || bInPool || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const int32 BoneIndex = Body->GetBoneIndex(Bone);
+	if (BoneIndex == INDEX_NONE)
+	{
+		return;
+	}
+
+	// Where it comes off, and which way it points: shoulder to hand, hip to foot, neck up the head.
+	const FVector Cut = Body->GetBoneLocation(Bone, EBoneSpaces::WorldSpace);
+	FName FarBone = NAME_None;
+	switch (Limb)
+	{
+	case EMAZombieLimb::LeftArm:  FarBone = FName(TEXT("hand_l")); break;
+	case EMAZombieLimb::RightArm: FarBone = FName(TEXT("hand_r")); break;
+	case EMAZombieLimb::LeftLeg:  FarBone = FName(TEXT("foot_l")); break;
+	case EMAZombieLimb::RightLeg: FarBone = FName(TEXT("foot_r")); break;
+	default: break;
+	}
+
+	FMASeveredLimbLaunch Launch;
+	Launch.Limb = Limb;
+	Launch.CutLocation = Cut;
+	Launch.Axis = GetActorUpVector();
+	if (!FarBone.IsNone() && Body->GetBoneIndex(FarBone) != INDEX_NONE)
+	{
+		const FVector Far = Body->GetBoneLocation(FarBone, EBoneSpaces::WorldSpace);
+		if (!(Far - Cut).IsNearlyZero())
+		{
+			Launch.Axis = (Far - Cut).GetSafeNormal();
+			Launch.LengthCm = (Far - Cut).Size();
+		}
+	}
+	else if (Limb == EMAZombieLimb::Head)
+	{
+		const FName Parent = Body->GetParentBone(Bone);
+		if (!Parent.IsNone())
+		{
+			const FVector Up = Cut - Body->GetBoneLocation(Parent, EBoneSpaces::WorldSpace);
+			if (!Up.IsNearlyZero())
+			{
+				Launch.Axis = Up.GetSafeNormal();
+			}
+		}
+	}
+	const FVector Away = FVector(Cut.X - GetActorLocation().X, Cut.Y - GetActorLocation().Y, 0.f);
+	Launch.OutwardDirection = Away.IsNearlyZero() ? GetActorForwardVector() : Away.GetSafeNormal();
+	Launch.InheritedVelocity = GetVelocity();
+	if (!SeverImpulse.IsZero())
+	{
+		Launch.Impulse = SeverImpulse.GetImpulse();
+	}
+	const int32 LimbIndex = static_cast<int32>(Limb);
+	if (FlyingLimbRadiiCm.IsValidIndex(LimbIndex))
+	{
+		Launch.RadiusCm = FlyingLimbRadiiCm[LimbIndex];
+	}
+
+	EMAZombieOccupation Job = static_cast<EMAZombieOccupation>(FMath::Min<int32>(Occupation, 4));
+	if (const UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(GetWorld()))
+	{
+		const FMAZombieVariant& Variant = VariantOf(Pool, VariantSeed);
+		Launch.bMale = Variant.bMale;
+	}
+	Launch.FabricTint = FabricColorFor(Job, VariantSeed);
+
+	AMASeveredLimbActor::SpawnLimb(GetWorld(), SeveredLimbClass, Launch);
+}
+
+void AMAZombieCharacter::RefreshAttackState()
+{
+	if (!HasAuthority() || !AbilitySystem || !Attributes)
+	{
+		return;
+	}
+	// A claw swipe needs an arm: none left, none of it. (Which arm swings is CanClaw's answer for the brain and the animation.)
+	const UMAZombieArchetypeData* Data = GetArchetypeData();
+	const float Claw = CanOnlyLungeBite() ? 0.f : (Data ? Data->ClawDamage : 10.f);
+	AbilitySystem->SetNumericAttributeBase(UMAZombieAttributeSet::GetClawDamageAttribute(), Claw);
+}
+
 void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 {
 	USkeletalMeshComponent* Body = GetMesh();
@@ -526,34 +857,92 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 	}
 
 	const uint8 Added = static_cast<uint8>(SeveredLimbsMask & ~AppliedSeveredMask);
-	const uint8 Removed = static_cast<uint8>(AppliedSeveredMask & ~SeveredLimbsMask);
 	AppliedSeveredMask = SeveredLimbsMask;
+	const bool bWasCrawler = bIsCrawler;
 
+	// What came off just now: the flying piece and the event, while the pose still has the limb where it was.
+	for (int32 I = 0; I < KLimbCount && !bQuiet; ++I)
+	{
+		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
+		if ((Added & FMAZombieSpawnSpec::LimbBit(Limb)) != 0)
+		{
+			const FName Bone = LimbRootBone(Limb);
+			SpawnFlyingLimb(Limb, Bone);
+			OnLimbSevered.Broadcast(Limb, Bone);
+		}
+	}
+
+	// The body the mask asks for: the pool's cut mesh (the limb and its sleeve or trouser leg gone in one piece, the stump cap on).
+	if (UpdateCutMesh())
+	{
+		Asset = Body->GetSkeletalMeshAsset();
+		HiddenOnMesh = Asset;
+	}
+
+	// The limbs no cut mesh has taken: their bones are hidden (the body stays in the physics asset, PBO_None: the ragdoll of a
+	// limbless corpse is still one piece) and, when set, a stump cap covers the end. A cut mesh keeps its limb's bone: it carries
+	// the stump's own vertices.
+	const uint8 HideBits = static_cast<uint8>(SeveredLimbsMask & ~ComputeBakedMask(Asset));
 	for (int32 I = 0; I < KLimbCount; ++I)
 	{
 		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
-		const uint8 Bit = FMAZombieSpawnSpec::LimbBit(Limb);
 		const FName Bone = LimbRootBone(Limb);
-		if (Added & Bit)
+		if (Body->GetBoneIndex(Bone) == INDEX_NONE)
 		{
-			if (Asset && Body->GetBoneIndex(Bone) != INDEX_NONE)
-			{
-				// The body stays in the physics asset (PBO_None): the ragdoll of a limbless corpse is still one piece.
-				Body->HideBoneByName(Bone, PBO_None);
-			}
-			if (!bQuiet)
-			{
-				OnLimbSevered.Broadcast(Limb, Bone);
-			}
+			continue;
 		}
-		else if ((Removed & Bit) && Asset && Body->GetBoneIndex(Bone) != INDEX_NONE)
+		const bool bWantHidden = (HideBits & FMAZombieSpawnSpec::LimbBit(Limb)) != 0;
+		const bool bBoneHidden = Body->IsBoneHiddenByName(Bone);
+		if (bWantHidden && !bBoneHidden)
+		{
+			Body->HideBoneByName(Bone, PBO_None);
+		}
+		else if (!bWantHidden && bBoneHidden)
 		{
 			Body->UnHideBoneByName(Bone);
 		}
 	}
+	ApplyStumps(HideBits);
 
 	ApplyPosture(/*bMoveActor=*/true); // a lost leg makes it a crawler
 	RefreshMoveSpeed();
+	RefreshAttackState();
+
+	const uint8 LegBits = FMAZombieSpawnSpec::LimbBit(EMAZombieLimb::LeftLeg) | FMAZombieSpawnSpec::LimbBit(EMAZombieLimb::RightLeg);
+	if (!bQuiet && !bWasCrawler && bIsCrawler && (Added & LegBits) != 0)
+	{
+		OnBecameCrawler.Broadcast();
+	}
+}
+
+void AMAZombieCharacter::BeginLegFall(FName Bone, const FVector& Impulse)
+{
+	if (!HasAuthority() || IsDead())
+	{
+		return;
+	}
+	bFallStun = true;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->StopMovementImmediately();
+	}
+	RefreshMoveSpeed(); // 0 while it falls
+	if (HitReaction)
+	{
+		// It goes down: the hit's own shove, or backwards when nothing pushed it.
+		const FVector Shove = Impulse.IsNearlyZero() ? GetActorForwardVector() * -900.f : Impulse * LegSeverKnockdownScale;
+		HitReaction->ReactToHit(Bone, Shove);
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(LegFallTimer, this, &AMAZombieCharacter::EndLegFall, FMath::Max(0.05f, LegSeverFallSeconds), false);
+	}
+}
+
+void AMAZombieCharacter::EndLegFall()
+{
+	bFallStun = false;
+	RefreshMoveSpeed(); // the crawl's speed
 }
 
 void AMAZombieCharacter::SeverLimb(EMAZombieLimb Limb, FVector ImpulseVector)
@@ -562,14 +951,24 @@ void AMAZombieCharacter::SeverLimb(EMAZombieLimb Limb, FVector ImpulseVector)
 	{
 		return;
 	}
+	const FName Bone = LimbRootBone(Limb);
+	SeverImpulse = FMAQuantizedImpulse::Make(Bone, ImpulseVector); // goes out in the same bunch as the mask: the clients throw the limb the way the server does
 	SeveredLimbsMask |= FMAZombieSpawnSpec::LimbBit(Limb);
 	ApplySeveredLimbs(/*bQuiet=*/false); // the authority's own copy (replication calls it on the clients)
 	ForceNetUpdate();
 
-	if (Limb == EMAZombieLimb::Head)
+	switch (Limb)
 	{
+	case EMAZombieLimb::Head:
 		DetachHelmet(ImpulseVector);
-		Die(LimbRootBone(Limb), ImpulseVector);
+		Die(Bone, ImpulseVector); // an instant, lethal collapse
+		break;
+	case EMAZombieLimb::LeftLeg:
+	case EMAZombieLimb::RightLeg:
+		BeginLegFall(Bone, ImpulseVector); // down on the floor, then a crawler for good (the posture follows the mask)
+		break;
+	default:
+		break; // an arm: RefreshAttackState has already taken that claw (both: the lunge and the bite only)
 	}
 }
 
