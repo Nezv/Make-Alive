@@ -1,0 +1,194 @@
+[
+  {
+    "id": "wild_meadow_grass",
+    "name": "Wild meadow grass",
+    "height_m": 0.4,
+    "lods": {
+      "lod0": {
+        "triangles": 138,
+        "vertices": 198,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      },
+      "lod1": {
+        "triangles": 66,
+        "vertices": 94,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      }
+    },
+    "bounds": {
+      "x_m": [
+        -0.274,
+        0.236
+      ],
+      "y_m": [
+        -0.325,
+        0.261
+      ],
+      "height_m": 0.461
+    }
+  },
+  {
+    "id": "tall_verge_grass",
+    "name": "Tall verge grass",
+    "height_m": 0.54,
+    "lods": {
+      "lod0": {
+        "triangles": 140,
+        "vertices": 204,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      },
+      "lod1": {
+        "triangles": 67,
+        "vertices": 97,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      }
+    },
+    "bounds": {
+      "x_m": [
+        -0.398,
+        0.369
+      ],
+      "y_m": [
+        -0.38,
+        0.473
+      ],
+      "height_m": 0.667
+    }
+  },
+  {
+    "id": "cracked_asphalt_weeds",
+    "name": "Cracked-asphalt weeds",
+    "height_m": 0.3,
+    "lods": {
+      "lod0": {
+        "triangles": 146,
+        "vertices": 202,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "flower"
+        ]
+      },
+      "lod1": {
+        "triangles": 71,
+        "vertices": 99,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "flower"
+        ]
+      }
+    },
+    "bounds": {
+      "x_m": [
+        -0.248,
+        0.243
+      ],
+      "y_m": [
+        -0.264,
+        0.267
+      ],
+      "height_m": 0.292
+    }
+  },
+  {
+    "id": "coastal_dune_grass",
+    "name": "Coastal dune grass",
+    "height_m": 0.46,
+    "lods": {
+      "lod0": {
+        "triangles": 144,
+        "vertices": 208,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      },
+      "lod1": {
+        "triangles": 72,
+        "vertices": 104,
+        "draw_calls": 3,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry"
+        ]
+      }
+    },
+    "bounds": {
+      "x_m": [
+        -0.341,
+        0.373
+      ],
+      "y_m": [
+        -0.29,
+        0.34
+      ],
+      "height_m": 0.571
+    }
+  },
+  {
+    "id": "riverbank_reeds_cattails",
+    "name": "Riverbank reeds & cattails",
+    "height_m": 1.3,
+    "lods": {
+      "lod0": {
+        "triangles": 167,
+        "vertices": 177,
+        "draw_calls": 4,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry",
+          "cattail"
+        ]
+      },
+      "lod1": {
+        "triangles": 48,
+        "vertices": 61,
+        "draw_calls": 4,
+        "materials": [
+          "grass_dark",
+          "grass_light",
+          "dry",
+          "cattail"
+        ]
+      }
+    },
+    "bounds": {
+      "x_m": [
+        -0.627,
+        0.458
+      ],
+      "y_m": [
+        -0.487,
+        0.526
+      ],
+      "height_m": 1.249
+    }
+  }
+]
