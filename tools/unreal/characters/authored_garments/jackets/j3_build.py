@@ -41,7 +41,7 @@ STITCH = dict(collar=1, placket=2, pocket=3, band=4, seam=5, yoke=6)
 ST = dict(
     work=dict(fold=0.0036, hang=0.0030, elbow=0.0034, thk=0.0042, hem_turn=0.022, stand=0.040, lean=0.006, rho=0.0060, ethk=0.0034,
               leaf=0.036, leaf_front=0.016, leaf_drop=-0.020, leaf_drop_front=-0.030, cuff_tight=0.0042, cuff_lift=0.0012),
-    leather=dict(fold=0.0020, hang=0.0016, elbow=0.0030, thk=0.0036, hem_turn=0.016, stand=0.040, lean=0.008, rho=0.0040, ethk=0.0030,
+    leather=dict(fold=0.0006, hang=0.0007, elbow=0.0030, thk=0.0036, hem_turn=0.016, stand=0.040, lean=0.008, rho=0.0040, ethk=0.0030,
                  leaf=0.006, leaf_front=0.004, leaf_drop=-0.002, leaf_drop_front=-0.004, cuff_tight=0.0034, cuff_lift=0.0010),
 )[JACKET]
 
@@ -217,6 +217,8 @@ def turn_edge(chain, thk, width, part, stitch_tag=STITCH["band"]):
     for k in range(len(chain)):
         a = pts[k] - nrm[k] * thk
         b = a + ins[k] * width - nrm[k] * 0.0006
+        if JACKET == "leather" and part == PART["front"]:                 # P161L: lay the facing ON the inside of the cloth (the tangent runs out through a convex chest)
+            b = onbody(a + ins[k] * width, 0.0)[0] - nrm[k] * (thk + 0.0004)
         r1.append(bm.verts.new(Vector(a)))
         r2.append(bm.verts.new(Vector(b)))
     for k in range(len(chain) - 1):
@@ -322,7 +324,7 @@ if Pnk[0][0] > Pnk[-1][0]:
     neck_chain = neck_chain[::-1]
     Pnk = Pnk[::-1]
 erun = list(neck_chain)
-ez = smooth_arr(np.array([P[i][2] for i in erun]), 6)
+ez = smooth_arr(np.array([P[i][2] for i in erun]), 60 if JACKET == 'leather' else 6)
 for i, z in zip(erun, ez):
     P[i][2] = z
     JV[i].co.z = z
@@ -473,7 +475,7 @@ else:
     zip_n = 0
     for ch, pts_, T_, nrm_, ins_ in chain_info:
         SS = [0.0, 0.0030, 0.0160]
-        SH = [0.0008, 0.0016, 0.0006]
+        SH = [0.0018, 0.0026, 0.0016]                                   # P161L: clear of the body (was 0.8-1.6 mm: z-fighting patches)
         rowsv = []
         for k in range(len(ch)):
             row = []

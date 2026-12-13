@@ -138,7 +138,7 @@ for i in range(nv):
     p_ = V[i]
     w1 = _noise.noise(Vector((p_[0] * 38, p_[1] * 38, p_[2] * 38)))
     w2 = _noise.noise(Vector((p_[0] * 130, p_[1] * 130, p_[2] * 130)))
-    disp[i] = (0.0009 * w1 + 0.00030 * w2) if JACKET == 'work' else (0.0005 * w1 + 0.00045 * w2)
+    disp[i] = (0.0009 * w1 + 0.00030 * w2) if JACKET == 'work' else (0.00022 * w1 + 0.00006 * w2)
 for i, v in enumerate(me.vertices):
     v.co = Vector(V[i] + Nrm[i] * disp[i])
 me.update()
@@ -193,7 +193,8 @@ for m in low.data.materials:
     m.use_nodes = True
 prefix = os.path.join(OUTA, f"T_{ANAME}_{sex}")
 img = new_image("bake_n", PX, (0.5, 0.5, 1, 1))
-bake_pass(hi, low, "NORMAL", img)
+if JACKET != "leather":          # P161L: the leather's high poly is its own smooth subsurf, so the ray bake only produced dark/white blotches around the zip tape: leave the base flat, keep the stitch normals
+    bake_pass(hi, low, "NORMAL", img)
 n_arr = img_to_np(img).copy()
 sn = stitch_normal(low, edges, PX)
 b = n_arr[..., :3] * 2 - 1

@@ -184,7 +184,8 @@ for f in bm.faces:
 adj = vert_adj(bm)
 co = np.array([v.co[:] for v in bm.verts])
 fixed = kind > 0
-co2 = taubin(co, adj, fixed, iters=5)
+LEATHER = os.environ.get('JACKET') == 'leather'
+co2 = taubin(co, adj, fixed, iters=(40 if LEATHER else 5))
 for i, v in enumerate(bm.verts):
     v.co = Vector(co2[i])
 bm.normal_update()
@@ -194,7 +195,7 @@ Nn = np.array([v.normal[:] for v in bm.verts])
 P2, dmin, nmoved = push_clear(Pn, Nn, inner, adj=adj, iters=6)
 for i, v in enumerate(bm.verts):
     v.co = Vector(P2[i])
-co3 = taubin(np.array([v.co[:] for v in bm.verts]), adj, fixed, iters=2)
+co3 = taubin(np.array([v.co[:] for v in bm.verts]), adj, fixed, iters=(12 if LEATHER else 2))
 P3, dmin2, nmoved2 = push_clear(co3, Nn, inner, adj=adj, iters=4)
 for i, v in enumerate(bm.verts):
     v.co = Vector(P3[i])

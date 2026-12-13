@@ -126,6 +126,15 @@ _, inner_parts = jkit.inner_union(sex)
 inner_all = np.concatenate([inner_parts[k_] for k_ in ("flannel", "henley", "tee")])
 inner_lab = np.array([lab_of(p) for p in inner_all])
 V2 = jkit.cylinder_sleeves(V2, lab, ag, inner_pts=inner_all, inner_lab=inner_lab)
+if os.environ.get("JACKET") == "leather":
+    # P161L: a moto sleeve tapers from the shoulder to the cuff (j2's clearance push keeps it off the inner layers)
+    for sd in (1, -1):
+        m_ = np.nonzero(lab == sd)[0]
+        Q = ag.mir(V2[m_], sd)
+        t_, rho_, _ = ag.param(V2[m_], sd)
+        c_ = jkit.arm_center(ag, Q)
+        f_ = np.interp(t_, [0.0, 0.06, 0.16, ag.L1, ag.L - 0.10, ag.L + 0.03], [1.0, 0.94, 0.86, 0.80, 0.76, 0.76])
+        V2[m_] = ag.mir(c_ + (Q - c_) * f_[:, None], sd)
 inner_pts = np.concatenate([inner_parts[k_] for k_ in inner_parts])
 inner_pts = inner_pts[np.array([lab_of(p) for p in inner_pts]) == 0]
 z_c = float(j["spine_05"][2]) - 0.02
