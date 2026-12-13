@@ -1,4 +1,4 @@
-"""Build tools/project_map.html: the P001-P200 plan as one 1920x1080 mind map.
+"""Build tools/project_map.html: the P001-P214 plan as one 1920x1080 mind map.
 
     python tools/project_map.py
 
@@ -15,6 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAN = ROOT / "library/prompts/WEEKLY_200_MASTER_PLAN.md"
 OUT = ROOT / "tools/project_map.html"
+CACHE = ROOT / "library/gated/weekly/project_map_status.json"
 EMBER = pathlib.Path(r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py")
 
 # Short names for the area nodes, in plan order (Phase 0-11).
@@ -31,6 +32,7 @@ AREAS = [
     ("Companions & co-op", "#e98f4c"),
     ("Research lab", "#7fd1c0"),
     ("Capstone", "#e8d36a"),
+    ("City & landmarks", "#d9a066"),
 ]
 
 # What Ember's thread list cannot tell: older threads with other titles,
@@ -60,9 +62,13 @@ def plan():
                 short = re.sub(r"(, | & | \+ )(?!.*(, | & | \+ )).*$", "", short)
             tasks.append({"id": m.group(1), "area": area, "tag": m.group(2),
                           "title": title, "short": short, "gate": m.group(2).startswith("GATE"),
-                          "astra": False, "status": "todo", "note": ""})
+                          "astra": False, "owner": "", "status": "todo", "note": ""})
         elif line.startswith("> **Owner:** `Astra`") and tasks:
-            tasks[-1]["astra"] = True
+            tasks[-1]["astra"], tasks[-1]["owner"] = True, "Astra"
+        elif line.startswith("> **Slot:**") and tasks and "**Owner:**" in line:
+            owner = re.search(r"\*\*Owner:\*\* `([^`]*)`", line).group(1)
+            tasks[-1]["owner"] = owner
+            tasks[-1]["astra"] = "Astra" in owner
     return tasks
 
 
@@ -93,8 +99,13 @@ def ember():
 
 def main():
     tasks = plan()
-    assert len(tasks) == 200, len(tasks)
+    assert len(tasks) == 214, len(tasks)
     live = ember()
+    if live:
+        CACHE.write_text(json.dumps(live), "utf-8")
+    elif CACHE.exists():
+        live = {k: tuple(v) for k, v in json.loads(CACHE.read_text("utf-8")).items()}
+        print("Ember unreachable: using the last saved statuses")
     for t in tasks:
         if t["id"] in live:
             t["status"], t["note"] = live[t["id"]]
@@ -130,7 +141,8 @@ svg{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none}
 .skipped{background:#1d1d20;color:#6f6a6d;border-style:dashed}
 .skipped span{text-decoration:line-through}
 .astra:not(.done)::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#ffffff10 0 4px,transparent 4px 9px);pointer-events:none}
-.astra .tag{position:absolute;right:3px;top:2px;background:#c9a3ff;color:#19191c;border-radius:6px;font:700 8.5px system-ui;padding:0 3px}
+.tag{position:absolute;font-style:normal;right:3px;top:2px;background:#c9a3ff;color:#19191c;border-radius:6px;font:700 8.5px system-ui;padding:0 3px}
+.tag.opus{background:#9ad0ff}
 .gate{box-shadow:inset 0 0 0 1.5px #19191c, 0 0 0 1.5px #f6f1e9}
 .area{position:absolute;box-sizing:border-box;width:140px;height:50px;border-radius:25px;display:flex;flex-direction:column;
  align-items:center;justify-content:center;font-weight:650;font-size:13px;color:#19191c;text-align:center;line-height:15px;padding:0 8px}
@@ -148,7 +160,7 @@ h1{position:absolute;left:0;right:0;top:14px;margin:0;text-align:center;font-siz
 #tip p{margin:4px 0 0;color:#c4bdc0}
 .dim{opacity:.13}
 </style>
-<div id="stage"><svg></svg><h1>Make Alive · 200-task plan</h1><div id="core">Make Alive<small></small></div><div id="legend"></div></div>
+<div id="stage"><svg></svg><h1>Make Alive · 214-task plan</h1><div id="core">Make Alive<small></small></div><div id="legend"></div></div>
 <div id="tip"></div>
 <script>
 const DATA=/*DATA*/null
@@ -156,9 +168,9 @@ const W=1920,H=1080,TOP=78,BOTTOM=1066,COLS=4,BW=168,GAP=5,PW=140,stage=document
 const LABEL={done:'Done',running:'Running now',partial:'Partly done',todo:'To do',skipped:'Skipped by Nez'}
 const areas=DATA.areas.map((a,i)=>({...a,i,tasks:DATA.tasks.filter(t=>t.area===i)}))
 areas.forEach(a=>a.rows=Math.ceil(a.tasks.length/COLS))
-// right side: areas 0-3 top to bottom; left side: 4-11 top to bottom
+// right side: areas 0-3 and 12 top to bottom; left side: 4-11 top to bottom
 const TW=COLS*BW+(COLS-1)*GAP
-const sides=[{x0:12,spine:12+TW+11,pill:728,list:areas.slice(4)},{x0:W-12-TW,spine:W-12-TW-11,pill:W-728-PW,list:areas.slice(0,4)}]
+const sides=[{x0:12,spine:12+TW+11,pill:728,list:areas.slice(4,12)},{x0:W-12-TW,spine:W-12-TW-11,pill:W-728-PW,list:[...areas.slice(0,4),areas[12]]}]
 const span=BOTTOM-TOP
 const pitch=Math.min(34,...sides.map(s=>(span-(s.list.length-1)*16)/s.list.reduce((n,a)=>n+a.rows,0)))
 const bh=pitch-4
@@ -178,7 +190,7 @@ sides.forEach((s,side)=>{
    b.style.cssText=`left:${s.x0+col*(BW+GAP)}px;top:${y+r*pitch}px;width:${BW}px;height:${bh}px;border-color:${c};--c:${c}`
    if(t.status==='done')b.style.background=c
    if(t.status==='partial')b.style.background=`linear-gradient(90deg,${c}66 50%,#232326 50%)`
-   b.innerHTML=`<span><b>${t.id.slice(1)}</b>${t.short}</span>`+(t.astra?'<em class="tag">ASTRA</em>':'')
+   b.innerHTML=`<span><b>${t.id.slice(1)}</b>${t.short}</span>`+(t.owner?`<em class="tag${t.astra?'':' opus'}">${t.owner.includes('Nez')?'NEZ+ASTRA':t.astra?'ASTRA':'OPUS'}</em>`:'')
    b.dataset.status=t.status;b.dataset.astra=t.astra;b.dataset.area=a.i
    b.onmouseenter=e=>tip(e,t,a);b.onmousemove=move;b.onmouseleave=()=>tipEl.style.display='none'
    stage.append(b);boxes.push(b)
@@ -211,7 +223,7 @@ document.title=`Make Alive · ${done}/${total} done`
 // legend
 const legend=document.querySelector('#legend')
 legend.insertAdjacentHTML('beforeend','<span style="color:#8d878a;font-size:11px;align-self:center;margin-left:6px">Hover a box for its full title · click a legend item or an area to pick it out</span>')
-const items=[['status','done','Done','background:#9aa5b8'],['status','running','Running','border-width:2.5px;border-color:#f6f1e9'],['status','partial','Partly done','background:linear-gradient(90deg,#9aa5b866 50%,#232326 50%)'],['status','todo','To do','background:#232326'],['status','skipped','Skipped','border-style:dashed'],['astra','true','Astra\'s','background:repeating-linear-gradient(135deg,#c9a3ff99 0 3px,transparent 3px 6px);border-color:#c9a3ff'],['gate','','Gate','box-shadow:0 0 0 1.5px #f6f1e9;border-color:#19191c']]
+const items=[['status','done','Done','background:#9aa5b8'],['status','running','Running','border-width:2.5px;border-color:#f6f1e9'],['status','partial','Partly done','background:linear-gradient(90deg,#9aa5b866 50%,#232326 50%)'],['status','todo','To do','background:#232326'],['status','skipped','Skipped','border-style:dashed'],['astra','true','Astra / Nez','background:repeating-linear-gradient(135deg,#c9a3ff99 0 3px,transparent 3px 6px);border-color:#c9a3ff'],['gate','','Gate','box-shadow:0 0 0 1.5px #f6f1e9;border-color:#19191c']]
 let active=null
 items.forEach(([k,v,label,css])=>{
  const b=document.createElement('button');b.innerHTML=`<i style="${css}"></i>${label} <small>${count(k,v)}${v==='running'?' · '+run.join(', '):''}</small>`
@@ -229,7 +241,7 @@ function filter(k,v,btn){
 }
 const tipEl=document.querySelector('#tip')
 function tip(e,t,a){
- tipEl.innerHTML=`<b>${t.id} · ${t.title}</b><p>${a.name} · ${t.tag}</p><p>${LABEL[t.status]}${t.astra?' · Astra\'s':''}${t.gate?' · milestone gate':''}${t.note?' · '+t.note:''}</p>`
+ tipEl.innerHTML=`<b>${t.id} · ${t.title}</b><p>${a.name} · ${t.tag}</p><p>${LABEL[t.status]}${t.owner?' · owner: '+t.owner:''}${t.gate?' · milestone gate':''}${t.note?' · '+t.note:''}</p>`
  tipEl.style.display='block';move(e)
 }
 function move(e){
