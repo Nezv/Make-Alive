@@ -1,0 +1,7 @@
+# P129: the water at night and at dusk ("sunrise" is the rig's low sun): calm bay, river flow, shallow edge. Metres: x, y up, z along (= Unreal x, z, y / 100).
+shot 1_bay_night night 0 2.5 -30 0 0 12 62
+shot 2_river_night night -45 2.2 118 5 0 120 62
+shot 3_shallow_night night -7 1.2 23 3 -0.2 30.6 62
+shot 4_bay_dusk sunrise 0 2.5 -30 0 0 12 62
+shot 5_river_dusk sunrise -45 2.2 118 5 0 120 62
+shot 6_shallow_dusk sunrise -7 1.2 23 3 -0.2 30.6 62
