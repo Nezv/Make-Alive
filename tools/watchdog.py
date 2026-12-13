@@ -40,6 +40,8 @@ EMBER = r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py"
 STOP_5H = 85.0        # CLAUDE.md: do not start complex work past this
 WEEK_STOP = 95.0      # keep 5 points as reserve
 MIN_USEFUL = 15.0     # a 5h ceiling below this is not worth starting a window
+PACE_WEEKLY = False   # Nez 12-13: use every 5h window in full instead of spreading the weekly over all windows
+                      # (unused night windows are lost anyway); only the weekly room itself stops an account.
 RATIO_GUESS = 7.5     # weekly points per full 5h window until measured (12-12 log: main 7.1, sub 7.8; 1% weekly = ~13-14% hourly)
 CALIBRATE_5H = 25.0   # points of 5h use needed before trusting the measured ratio
 POLL = 300
@@ -192,7 +194,7 @@ def evaluate(s, log):
         r, measured, c5 = ratio(log + [s], name)
         room = max(WEEK_STOP - a["wk"], 0.0)
         budget = room / wins if wins > 0.2 else room
-        ceiling = min(STOP_5H, 100.0 * budget / r)
+        ceiling = min(STOP_5H, 100.0 * (budget if PACE_WEEKLY else room) / r)
         fits = room / r                                   # full 5h windows the weekly room pays for
         if a["wk"] >= WEEK_STOP:
             state = "STOP-WEEK"
