@@ -7,7 +7,7 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history. Every item has a wave tag.
 - A new id is the highest one plus one. Ids never change.
 
-**Now:** Characters & layered clothing Milestone 1 (`S127`) paused on 5h Claude limits (Main resets 21:20, Sub resets 21:50; hand-off in `library/gated/characters/M1_handoff.md`). Done: `S109` hair research (`library/gated/characters/hair_research/report.md`), `Mutable` compiled + `CO_Survivor_Pilot` runtime mesh generation verified (`#17`), and Wave 3 FBX LOD0–3 + 2K bakes exported for Jeans+Belt F/M, Combat Boots F/M (`#19`), White Wool Overcoat F/M (`#22`), and Knit Polo F (`#21`). On reset: finish Polo M + small visual polish + `8B` smoother skin & in-game MetaHuman Mutable shots (`M1_pilot`), then report Milestone 1. Barkhead Wave 2 city (`S132` + `S106`) stays uncommitted for Nez's playtest.
+**Now:** Gate 1 committed (P031 placements, B001 window light, Wave 3 tee/henley/cargo/leggings/skirt/sneakers, zombie data + pool subsystem + gaunt body, wounds, stumps; first compile of P035/P043 passes). Next: P036 zombie skin, P039-P041 outfits, P160-P162 jackets/flannel/hoodie rework, then Milestone 1 of characters (`S127`). Barkhead Wave 2 city stays for Nez's playtest. 
 
 # 1 · Track A: Core Game
 
