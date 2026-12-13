@@ -160,6 +160,9 @@ void AMALightingShots::Start()
 			}
 		}
 		UE_LOG(LogMAShots, Display, TEXT("SHOT %s: window %d at %s"), *V.Name, V.WindowNumber, *V.Look.ToString());
+		UE_LOG(LogMAShots, Display, TEXT("SHOT %s: room lamp at %s, %d panes share it, glass wall %.0f cm wide"), *V.Name, *Rig->RoomLampAt(Rig->Windows.IndexOfByPredicate([&](const FMAWindow& W) { return W.Centre.Equals(V.Look, 1.f); })).ToString(),
+			Rig->RoomPanes(Rig->Windows.IndexOfByPredicate([&](const FMAWindow& W) { return W.Centre.Equals(V.Look, 1.f); })),
+			Rig->RoomWidth(Rig->Windows.IndexOfByPredicate([&](const FMAWindow& W) { return W.Centre.Equals(V.Look, 1.f); })));
 	}
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Camera)

@@ -114,6 +114,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomCandelas = 2.6f;
 	/** The room lamp's falloff exponent (bounded falloff, so a lamp near a wall does not blow it out). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomFalloff = 2.f;
+	/** B001b: panes that touch and share a wall of glass at least this wide (cm) get one lamp for the whole room; below this, one lamp per window as before. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomWallWidth = 500.f;
+	/** B001b: a glass wall's lamp lights a big, deep room with a wide reach, so it needs this much more than a small window's to read as lit as its glass (12 measured with the sweep of B001b; MA.Set RoomWallGain). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomWallGain = 12.f;
 	/** The pool of room lamps (RoomLightLimit of them are used), and how far from the eye (cm) a room still gets its lamp; it fades out over the last 40%. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 RoomLightCount = 6;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomLightRange = 1500.f;
@@ -181,6 +185,9 @@ public:
 	float RoomLevel(int32 WindowIndex) const;
 	/** B001: where this window's room lamp stands (world cm), and whether its room is one of the flickering quarter (for pictures). */
 	FVector RoomLampAt(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) ? RoomInfo[WindowIndex].Lamp : FVector::ZeroVector; }
+	/** B001b: how many panes share this window's lamp (1 for an ordinary window) and how wide that wall of glass is (cm). */
+	int32 RoomPanes(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) && RoomInfo[WindowIndex].Cluster >= 0 ? RoomClusters[RoomInfo[WindowIndex].Cluster].Members.Num() : 1; }
+	float RoomWidth(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) && RoomInfo[WindowIndex].Cluster >= 0 ? RoomClusters[RoomInfo[WindowIndex].Cluster].Width : 0.f; }
 	bool RoomFlickers(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) && FMath::Frac(RoomInfo[WindowIndex].Hash6 * 37.1f) < 0.25f; }
 	int32 CountLitWindows() const;
 	int32 CountLamps() const { return LampSpots.Num(); }
@@ -239,8 +246,23 @@ private:
 		bool bScreen = false;          // a screen's blue light, not a ceiling lamp
 		float Hash6 = 0.f;             // which rooms flicker
 		FVector Lamp = FVector::ZeroVector; // the lamp's place in the room, world cm
+		// B001b: the pane's own box in its frame (x across, z up from its centre, cm), kept to group the panes of a glass wall into one room.
+		FVector Across = FVector::RightVector;
+		float MinU = 0.f, MaxU = 0.f, MinV = 0.f, MaxV = 0.f;
+		int32 Cluster = -1;            // the glass wall this pane belongs to (an index into RoomClusters), -1 for an ordinary window
 	};
 	TArray<FRoomInfo> RoomInfo;        // parallel to Windows
+	/** B001b: a glass wall: the panes that share one big room, with one lamp for all of them (the lamp of Members[0], the window the lamp stays on). */
+	struct FRoomCluster
+	{
+		TArray<int32> Members;
+		float Width = 0.f;             // cm along the glass
+		float Radius = 700.f;          // the lamp's reach with shadows (cm); without shadows it reaches 65% of this
+	};
+	TArray<FRoomCluster> RoomClusters;
+	void BuildRoomClusters();
+	/** The lamp's reach for this window's room, with or without shadows. */
+	float RoomRadius(int32 WindowIndex, bool bShadow) const;
 	UPROPERTY() TObjectPtr<USpotLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Shafts;
 	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;

@@ -413,6 +413,169 @@ void AMALightingRig::BuildLamps()
 	}
 }
 
+/** B001b: the panes of a glass wall (storefront, office curtain wall: many panes that touch, in one plane, on one floor, in one big room) get one
+ *  lamp for the room instead of one each. Panes are joined when they touch (within 60 cm across, 30 cm up) in the same plane (40 cm); a run
+ *  longer than 1400 cm is cut into runs of at most that, so each lamp still reaches the room's far side. A run narrower than RoomWallWidth
+ *  stays what it was: one lamp per window. The lamp stands in the middle of the run, 220 cm behind the glass, 245 cm above the floor. */
+void AMALightingRig::BuildRoomClusters()
+{
+	const int32 N = Windows.Num();
+	RoomClusters.Reset();
+	if (N == 0 || RoomInfo.Num() != N)
+	{
+		return;
+	}
+	TArray<int32> Parent;
+	Parent.SetNumUninitialized(N);
+	for (int32 i = 0; i < N; ++i)
+	{
+		Parent[i] = i;
+	}
+	auto Find = [&Parent](int32 A)
+	{
+		while (Parent[A] != A)
+		{
+			Parent[A] = Parent[Parent[A]];
+			A = Parent[A];
+		}
+		return A;
+	};
+	TMap<FIntPoint, TArray<int32>> Grid;
+	const float Cell = 1500.f;
+	auto CellOf = [Cell](const FVector& P) { return FIntPoint(FMath::FloorToInt(P.X / Cell), FMath::FloorToInt(P.Y / Cell)); };
+	for (int32 i = 0; i < N; ++i)
+	{
+		Grid.FindOrAdd(CellOf(Windows[i].Centre)).Add(i);
+	}
+	for (int32 i = 0; i < N; ++i)
+	{
+		const FMAWindow& A = Windows[i];
+		const FRoomInfo& IA = RoomInfo[i];
+		const FIntPoint C = CellOf(A.Centre);
+		for (int32 dx = -1; dx <= 1; ++dx)
+		{
+			for (int32 dy = -1; dy <= 1; ++dy)
+			{
+				const TArray<int32>* List = Grid.Find(FIntPoint(C.X + dx, C.Y + dy));
+				if (!List)
+				{
+					continue;
+				}
+				for (const int32 j : *List)
+				{
+					if (j <= i)
+					{
+						continue;
+					}
+					const FMAWindow& B = Windows[j];
+					const FRoomInfo& IB = RoomInfo[j];
+					const FVector D = B.Centre - A.Centre;
+					if (A.Floor != B.Floor || FVector::DotProduct(A.Out, B.Out) < 0.98f || FMath::Abs(FVector::DotProduct(D, A.Out)) > 40.f)
+					{
+						continue;
+					}
+					const float Du = FVector::DotProduct(D, IA.Across);
+					const float UGap = FMath::Max(IA.MinU, Du + IB.MinU) - FMath::Min(IA.MaxU, Du + IB.MaxU);
+					const float VGap = FMath::Max(A.Centre.Z + IA.MinV, B.Centre.Z + IB.MinV) - FMath::Min(A.Centre.Z + IA.MaxV, B.Centre.Z + IB.MaxV);
+					if (UGap <= 60.f && VGap <= 30.f)
+					{
+						Parent[Find(j)] = Find(i);
+					}
+				}
+			}
+		}
+	}
+	TMap<int32, TArray<int32>> Groups;
+	for (int32 i = 0; i < N; ++i)
+	{
+		Groups.FindOrAdd(Find(i)).Add(i);
+	}
+	const float MaxRun = 1400.f;
+	int32 PaneCount = 0;
+	for (TPair<int32, TArray<int32>>& G : Groups)
+	{
+		TArray<int32>& M = G.Value;
+		if (M.Num() < 2)
+		{
+			continue;
+		}
+		const FVector Axis = RoomInfo[M[0]].Across;
+		const FVector Origin = Windows[M[0]].Centre;
+		auto Key = [&](int32 w) { return FVector::DotProduct(Windows[w].Centre - Origin, Axis); };
+		M.Sort([&](int32 A, int32 B) { return Key(A) < Key(B); });
+		for (int32 RunFrom = 0; RunFrom < M.Num();)
+		{
+			int32 RunTo = RunFrom;
+			const float Start = Key(M[RunFrom]) + RoomInfo[M[RunFrom]].MinU;
+			while (RunTo + 1 < M.Num() && Key(M[RunTo + 1]) + RoomInfo[M[RunTo + 1]].MaxU - Start <= MaxRun)
+			{
+				++RunTo;
+			}
+			float U0 = 1e9f, U1 = -1e9f, Z0 = 1e9f, Z1 = -1e9f;
+			for (int32 k = RunFrom; k <= RunTo; ++k)
+			{
+				const int32 w = M[k];
+				U0 = FMath::Min(U0, Key(w) + RoomInfo[w].MinU); U1 = FMath::Max(U1, Key(w) + RoomInfo[w].MaxU);
+				Z0 = FMath::Min(Z0, Windows[w].Centre.Z + RoomInfo[w].MinV); Z1 = FMath::Max(Z1, Windows[w].Centre.Z + RoomInfo[w].MaxV);
+			}
+			const float Width = U1 - U0;
+			if (RunTo > RunFrom && Width >= RoomWallWidth)
+			{
+				FRoomCluster Cl;
+				Cl.Width = Width;
+				Cl.Radius = FMath::Clamp(0.5f * Width + 650.f, 750.f, 1500.f);
+				FVector Out = FVector::ZeroVector;
+				FLinearColor Tint(0, 0, 0, 0);
+				float Weight = 0.f;
+				for (int32 k = RunFrom; k <= RunTo; ++k)
+				{
+					const int32 w = M[k];
+					Cl.Members.Add(w);
+					Out += Windows[w].Out;
+					if (!RoomInfo[w].bScreen)
+					{
+						Tint += RoomInfo[w].Tint * RoomInfo[w].Strength;
+						Weight += RoomInfo[w].Strength;
+					}
+				}
+				Out = Out.GetSafeNormal();
+				const FLinearColor Mix = Weight > 0.f ? FLinearColor(Tint.R / Weight, Tint.G / Weight, Tint.B / Weight, 1.f) : RoomInfo[Cl.Members[0]].Tint;
+				// The middle of the run, on the first pane's plane; the floor is the glass's foot (a storefront) or a sill below it.
+				const FVector OnGlass = Origin + Axis * (0.5f * (U0 + U1));
+				const float Floor = Z0 - (Z1 - Z0 > 230.f ? 4.f : 90.f);
+				const FVector Lamp(OnGlass.X - Out.X * 220.f, OnGlass.Y - Out.Y * 220.f, Floor + 245.f);
+				const int32 Id = RoomClusters.Num();
+				for (const int32 w : Cl.Members)
+				{
+					RoomInfo[w].Cluster = Id;
+					RoomInfo[w].Lamp = Lamp;
+					RoomInfo[w].Tint = Mix;
+					RoomInfo[w].bScreen = false;
+				}
+				PaneCount += Cl.Members.Num();
+				RoomClusters.Add(MoveTemp(Cl));
+			}
+			RunFrom = RunTo + 1;
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("MALIGHT glass walls: %d, with %d panes of %d windows"), RoomClusters.Num(), PaneCount, N);
+}
+
+/** The reach of this window's room lamp (cm), with shadows or, as a cheaper fill that would shine through walls, without. */
+float AMALightingRig::RoomRadius(int32 WindowIndex, bool bShadow) const
+{
+	if (!RoomInfo.IsValidIndex(WindowIndex))
+	{
+		return 700.f;
+	}
+	const FRoomInfo& Info = RoomInfo[WindowIndex];
+	if (Info.Cluster >= 0)
+	{
+		return RoomClusters[Info.Cluster].Radius * (bShadow ? 1.f : 0.65f);
+	}
+	return Info.bScreen ? 380.f : bShadow ? 700.f : 450.f;
+}
+
 float AMALightingRig::WindowRoll(const FMAWindow& W) const
 {
 	return Hash01(W.Seed, 1);
@@ -475,6 +638,8 @@ void AMALightingRig::BuildWindows()
 			Info.Strength = Strength / 1.2f;
 			Info.bScreen = Tint.B > Tint.R;
 			Info.Hash6 = Hy;
+			Info.Across = Across;
+			Info.MinU = MinU; Info.MaxU = MaxU; Info.MinV = MinV; Info.MaxV = MaxV;
 			// The card's room is a box of its own; the real one is not. The lamp stays near the window and under an ordinary ceiling,
 			// so it is in the room that window opens into, not behind a wall or above the slab.
 			float LampX = (XL + XR) * 0.5f + 40.f * (Hy - 0.5f), LampY = FMath::Min(Ceil - 22.f, Floor + 245.f), LampZ = FMath::Min(Depth * 0.45f, 190.f);
@@ -513,6 +678,7 @@ void AMALightingRig::BuildWindows()
 			}
 		}
 	}
+	BuildRoomClusters();
 	WindowMesh->CreateMeshSection_LinearColor(0, Verts, Tris, Normals, UV0, UV1, UV2, UV3, Tints,
 		TArray<FProcMeshTangent>(), false, false);
 	WindowMesh->SetMaterial(0, WindowGlowMid);
@@ -593,13 +759,33 @@ static void SetRoomLampKind(UPointLightComponent* L, bool bLegacyKind)
  *  nothing else, so the room is lit as much as the glow outside says. A dark window is 0. */
 float AMALightingRig::RoomLevel(int32 WindowIndex) const
 {
-	if (!Windows.IsValidIndex(WindowIndex) || !RoomInfo.IsValidIndex(WindowIndex) || !IsWindowLit(Windows[WindowIndex]))
+	if (!Windows.IsValidIndex(WindowIndex) || !RoomInfo.IsValidIndex(WindowIndex))
 	{
 		return 0.f;
 	}
-	const FRoomInfo& Info = RoomInfo[WindowIndex];
 	const float T = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
-	return Info.Strength * Now.WindowGlow * (Info.bScreen ? 0.45f : 1.f) * RoomFlicker(T, Info.Hash6);
+	auto One = [&](int32 w)
+	{
+		if (!IsWindowLit(Windows[w]))
+		{
+			return 0.f;
+		}
+		const FRoomInfo& Info = RoomInfo[w];
+		return Info.Strength * Now.WindowGlow * (Info.bScreen ? 0.45f : 1.f) * RoomFlicker(T, Info.Hash6);
+	};
+	const int32 Cluster = RoomInfo[WindowIndex].Cluster;
+	if (Cluster < 0)
+	{
+		return One(WindowIndex);
+	}
+	// A glass wall (B001b): the room is as lit as its panes are on average; a dark pane counts 0.
+	float Sum = 0.f;
+	const FRoomCluster& Cl = RoomClusters[Cluster];
+	for (const int32 w : Cl.Members)
+	{
+		Sum += One(w);
+	}
+	return RoomWallGain * Sum / FMath::Max(Cl.Members.Num(), 1);
 }
 
 /** The lit windows nearest the eye get a real lamp in their room, standing where the card's lamp stands: what the window shows
@@ -626,7 +812,25 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 			const float D = FVector::DistSquared(Windows[i].Centre, Eye);
 			if ((bLegacy ? WindowRoll(Windows[i]) < Now.WindowsLit : IsWindowLit(Windows[i])) && D < FMath::Square(bLegacy ? 3000.f : RoomLightRange))
 			{
-				Near.Emplace(D, i);
+				// B001b: a glass wall is one room, one lamp: asked for by its first pane, at the distance of its nearest lit pane.
+				const int32 Cluster = bLegacy ? -1 : RoomInfo[i].Cluster;
+				if (Cluster < 0)
+				{
+					Near.Emplace(D, i);
+				}
+				else
+				{
+					const int32 Rep = RoomClusters[Cluster].Members[0];
+					TPair<float, int32>* Found = Near.FindByPredicate([Rep](const TPair<float, int32>& P) { return P.Value == Rep; });
+					if (Found)
+					{
+						Found->Key = FMath::Min(Found->Key, D);
+					}
+					else
+					{
+						Near.Emplace(D, Rep);
+					}
+				}
 			}
 		}
 		Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
@@ -669,7 +873,7 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 		if (RoomWindow[s] >= 0 && RoomsLegacy < 0.5f && !RoomInfo[RoomWindow[s]].bScreen)
 		{
 			// A lamp without shadows would shine through walls: it reaches less far.
-			Rooms[s]->SetAttenuationRadius(bShadow ? 700.f : 450.f);
+			Rooms[s]->SetAttenuationRadius(RoomRadius(RoomWindow[s], bShadow));
 		}
 	}
 	// A wanted window with no lamp takes one that has faded out.
@@ -706,7 +910,7 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 					Rooms[s]->SetUseTemperature(false);
 					Rooms[s]->SetWorldLocation(Info.Lamp);
 					Rooms[s]->SetLightColor(Info.Tint);
-					Rooms[s]->SetAttenuationRadius(Info.bScreen ? 380.f : 700.f);
+					Rooms[s]->SetAttenuationRadius(RoomRadius(Near[n].Value, true));
 					Rooms[s]->SetSourceRadius(Info.bScreen ? 14.f : 30.f);
 				}
 				break;
