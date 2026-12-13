@@ -1137,6 +1137,325 @@ def door_clear(city, g, others):
     return True
 
 
+# ------------------------------------------------------------------ P031: where the world's physics actors stand
+# Doors (AMADoorActor), ground-floor window panes (AMABreakableWindowActor), loose clutter (AMAPhysicsClutterActor) and
+# the street cover (assets/props/street_cover). Data only: tools/unreal/physics/place_world_physics.py spawns them.
+# Every point is [x, y, z] in the street's axes (metres, Y up); a direction is [x, z] on the ground.
+
+DOOR_FRAME = 0.07        # the street doors' jambs (openings.py `fw`)
+INNER_LINING = 0.05      # interior.LINING: the frame inside an inner doorway's hole
+COVER_SIZE = {"sedan_wreck": (1.94, 4.8), "pickup_wreck": (2.174, 5.62), "jersey_barrier": (0.61, 3.07),
+              "dumpster_closed": (1.98, 1.25), "dumpster_open": (1.98, 1.562), "shipping_container": (2.64, 6.26),
+              "sandbag_wall": (2.994, 0.689)}   # width, length (assets/props/street_cover/street_cover.json)
+CLUTTER_KINDS = (("TinCan", 0.46), ("CardboardBox", 0.26), ("PaintBucket", 0.16), ("Bottle", 0.12))
+ROOM_CLUTTER_KINDS = ("storage", "back_room", "hall", "corridor")
+SPAWN_KEEP = 26.0        # no cover this close to the spawn
+
+
+def _templates(city, arch_id):
+    """One archetype's ground-floor windows, inner doors and clutter rooms in lot space (cached): the same openings and
+    room plan the building's glb is made from (the plan is deterministic)."""
+    cache = city.__dict__.setdefault("_templates", {})
+    if arch_id in cache:
+        return cache[arch_id]
+    import interior as I
+    sp = city.arch[arch_id]
+    ops = city.ops[arch_id]
+    edges = S.edges_of(sp["footprint"])
+    t = sp["wall_t"]
+    windows = []
+    for o in ops:
+        if o["floor"] != 0 or o["kind"] != "window":
+            continue
+        a, b = edges[o["edge"]]
+        length = math.dist(a, b)
+        dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        nx, ny = S.outward(a, b)
+        u = o["u"] + o["w"] / 2
+        windows.append({"c": (a[0] + dx * u - nx * t / 2, a[1] + dy * u - ny * t / 2), "n": (nx, ny),
+                        "z": o["sill"] + o["h"] / 2, "w": max(0.2, o["w"] - 0.06), "h": max(0.2, o["h"] - 0.06)})
+    side = []
+    for o in ops:
+        if o["floor"] != 0 or o["kind"] not in ("door", "shopfront") or o["edge"] in sp["street_edges"]:
+            continue
+        a, b = edges[o["edge"]]
+        length = math.dist(a, b)
+        dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        nx, ny = S.outward(a, b)
+        u = o["u"] + o["w"] / 2
+        side.append({"c": (a[0] + dx * u - nx * t / 2, a[1] + dy * u - ny * t / 2), "along": (dx, dy),
+                     "w": o["w"] - 2 * DOOR_FRAME, "h": o["h"] - 0.02})
+    graph = I.plan_rooms(sp, ops)
+    inner = []
+    for d in graph["doors"]:
+        if d["floor"] != 0:
+            continue
+        c = (d["c"], d["u"]) if d["axis"] == "x" else (d["u"], d["c"])
+        along = (0.0, 1.0) if d["axis"] == "x" else (1.0, 0.0)
+        inner.append({"c": c, "along": along, "w": d["hole_w"] - 2 * INNER_LINING, "h": d["hole_h"] - INNER_LINING})
+    rooms = []
+    for r in graph["rooms"]:
+        if r["floor"] != 0 or r["kind"] not in ROOM_CLUTTER_KINDS or not r["rects"]:
+            continue
+        rect = max(r["rects"], key=lambda q: (q[2] - q[0]) * (q[3] - q[1]))
+        if (rect[2] - rect[0]) < 1.6 or (rect[3] - rect[1]) < 1.6:
+            continue
+        rooms.append({"id": r["id"], "kind": r["kind"], "rect": tuple(rect)})
+    cache[arch_id] = {"windows": windows, "inner": inner, "side": side, "rooms": rooms}
+    return cache[arch_id]
+
+
+def world_slots(city, s, arch_id, fronts):
+    """The building's door and window slots, placed (s carries the placement). Street doors come from `fronts`.
+    A door: `at` the middle of the doorway on the floor, `tan` the unit direction along the doorway, `w` and `h` the leaf."""
+    tpl = _templates(city, arch_id)
+    t = s["wall_t"]
+    doors = []
+    for d in fronts["doors"]:
+        n = d["normal"]
+        at = [_r(d["at"][0] - n[0] * t / 2), d["at"][1], _r(d["at"][2] - n[1] * t / 2)]
+        doors.append({"kind": "front", "at": at, "tan": [_r(n[1]), _r(-n[0])], "w": _r(d["w"] - 2 * DOOR_FRAME),
+                      "h": _r(d["h"] - 0.02), "front": bool(d["front"])})
+    for d in tpl["side"]:
+        doors.append({"kind": "side", "at": S.street_point(s, d["c"][0], d["c"][1], 0.0),
+                      "tan": S.street_dir(s, d["along"][0], d["along"][1]), "w": _r(d["w"]), "h": _r(d["h"]), "front": False})
+    for d in tpl["inner"]:
+        doors.append({"kind": "inner", "at": S.street_point(s, d["c"][0], d["c"][1], 0.0),
+                      "tan": S.street_dir(s, d["along"][0], d["along"][1]), "w": _r(d["w"]), "h": _r(d["h"]), "front": False})
+    windows = []
+    for w in tpl["windows"]:
+        windows.append({"at": S.street_point(s, w["c"][0], w["c"][1], w["z"]), "n": S.street_dir(s, w["n"][0], w["n"][1]),
+                        "w": _r(w["w"]), "h": _r(w["h"])})
+    return {"doors": doors, "windows": windows}
+
+
+class _Sites:
+    """Places for cover and clutter: what is free ground and what is not."""
+
+    def __init__(self, city, buildings):
+        self.city = city
+        self.items = []
+        self.fps = [(b["id"], [tuple(p) for p in b["footprint"]], [tuple(p) for p in b["lot"]]) for b in buildings]
+        self.index = Index()
+        for bid, fp, lot in self.fps:
+            self.index.add((fp, lot), bbox(lot, 1.0))
+
+    def free(self, p, radius, road=None, off_road_extra=None):
+        """True if a disc of `radius` at p touches no building lot, no water, no military wall, no other road's corridor
+        (when `road` names the one it stands on), no pier and nothing placed before."""
+        city = self.city
+        box = (p[0] - radius, p[1] - radius, p[0] + radius, p[1] + radius)
+        for fp, lot in self.index.near(box):
+            if S.inside(p, lot) or min(S.point_segment(p, a, b) for a, b in S.edges_of(lot)) < radius + 0.5:
+                return False
+        if boxes_meet(box, city.water_box) and (S.inside(p, city.water) or min(S.point_segment(p, a, b) for a, b in S.edges_of(city.water)) < radius + 1.0):
+            return False
+        for kind, obj in city.block_index.near(bbox([p], radius + 1.5)):
+            if kind == "wall" and S.point_segment(p, obj["a"], obj["b"]) < radius + 0.6:
+                return False
+            if kind == "pier" and (S.inside(p, [tuple(q) for q in obj["polygon"]])
+                                   or min(S.point_segment(p, a, b) for a, b in S.edges_of([tuple(q) for q in obj["polygon"]])) < radius + 0.6):
+                return False
+        if road is not None:
+            for r in city.roads_near(bbox([p], radius + 14.0)):
+                if r["name"] != road and S.point_segment(p, r["a"], r["b"]) < r["road_w"] / 2 + r["curb_w"] + radius + 3.0:
+                    return False
+        if math.dist(p, (0.0, -2.0)) < SPAWN_KEEP:
+            return False
+        return all(math.dist(p, q["_p"]) >= radius + q["_r"] for q in self.items)
+
+    def add(self, model, p, direction, y, radius, site, **extra):
+        item = {"model": model, "at": [_r(p[0]), y, _r(p[1])], "dir": [_r(direction[0]), _r(direction[1])], "site": site, **extra}
+        self.items.append({**item, "_p": p, "_r": radius})
+        return item
+
+    def out(self):
+        return [{k: v for k, v in it.items() if not k.startswith("_")} for it in self.items]
+
+
+def _polyline_points(roads, step, start):
+    """Points every `step` m along a named road's segments: (point, unit direction, segment)."""
+    done = 0.0
+    nxt = start
+    for r in roads:
+        a, b = r["a"], r["b"]
+        length = math.dist(a, b)
+        u = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        while nxt - done < length:
+            t = nxt - done
+            yield (a[0] + u[0] * t, a[1] + u[1] * t), u, r
+            nxt += step
+        done += length
+
+
+def _across(p, u, lateral):
+    """p moved sideways (to the left of direction u, looking along it) by `lateral` metres."""
+    return (p[0] - u[1] * lateral, p[1] + u[0] * lateral)
+
+
+def _turn(u, degrees):
+    a = math.radians(degrees)
+    c, sn = math.cos(a), math.sin(a)
+    return (u[0] * c - u[1] * sn, u[0] * sn + u[1] * c)
+
+
+def build_world_cover(city, buildings):
+    """The cover wrecks and barriers and the loose clutter of the city, deterministic from the seed."""
+    rng = random.Random(f"worldphys:{city.seed}")
+    sites = _Sites(city, buildings)
+
+    def road_pose(road, p, u, lateral, model, jitter, site, y=None):
+        """A piece of cover on a road, its long axis along it (jittered); False if the place is not free."""
+        w, length = COVER_SIZE[model]
+        q = _across(p, u, lateral)
+        radius = max(w, length) * 0.5
+        d = _turn(u, rng.uniform(-jitter, jitter))
+        if not sites.free(q, radius, road=road["name"]):
+            return False
+        on_road = abs(lateral) < road["road_w"] / 2
+        sites.add(model, q, d, ROAD_Y if on_road else PAVEMENT_Y, radius, site)
+        return True
+
+    # Main Spine: a wreck, a dumpster or a barrier every ~34 m, alternating sides
+    spine = [r for r in city.roads if r["name"] == "Central Spine"]
+    cycle = ["sedan_wreck", "dumpster_closed", "pickup_wreck", "jersey_barrier", "sedan_wreck", "dumpster_open", "pickup_wreck"]
+    for k, (p, u, r) in enumerate(_polyline_points(spine, 34.0, 30.0)):
+        model = cycle[k % len(cycle)]
+        side = 1 if k % 2 == 0 else -1
+        hw = r["road_w"] / 2
+        if model.startswith("dumpster"):
+            road_pose(r, p, u, side * (hw - 0.2), model, 6.0, "main_spine")
+        elif model == "jersey_barrier":
+            for j in (0.0, 3.3):
+                q = (p[0] + u[0] * j, p[1] + u[1] * j)
+                road_pose(r, q, u, side * (hw - 1.1), model, 3.0, "main_spine")
+        else:
+            road_pose(r, p, u, side * (hw - 2.4), model, 14.0, "main_spine")
+
+    # Pear Harbour: containers on the quay side of Harbour Blvd, dumpsters, a few wrecks
+    blvd = [r for r in city.roads if r["name"] == "Harbour Blvd"]
+    mix = ["shipping_container", "dumpster_closed", "pickup_wreck", "shipping_container", "sedan_wreck", "dumpster_open"]
+    for k, (p, u, r) in enumerate(_polyline_points(blvd, 29.0, 14.0)):
+        model = mix[k % len(mix)]
+        hw = r["road_w"] / 2
+        if model == "shipping_container":
+            for side in (1, -1):
+                if road_pose(r, p, u, side * (hw + 1.9), model, 5.0, "pear_harbour"):
+                    break
+        elif model.startswith("dumpster"):
+            for side in (1, -1):
+                if road_pose(r, p, u, side * (hw - 0.2), model, 5.0, "pear_harbour"):
+                    break
+        else:
+            road_pose(r, p, u, (1 if k % 2 else -1) * (hw - 2.4), model, 18.0, "pear_harbour")
+
+    # Police roadblocks: the road in front of each station is shut by barriers, leaving a gap, with a wreck behind
+    roads_by_id = {r["id"]: r for r in city.roads}
+    for b in buildings:
+        if b.get("provision", {}).get("role") != "police":
+            continue
+        r = roads_by_id.get(b["road"])
+        door = next((d for d in b["doors"] if d["front"]), None)
+        if r is None or door is None:
+            continue
+        a, c = r["a"], r["b"]
+        length = math.dist(a, c)
+        u = ((c[0] - a[0]) / length, (c[1] - a[1]) / length)
+        dp = (door["at"][0], door["at"][2])
+        t0 = (dp[0] - a[0]) * u[0] + (dp[1] - a[1]) * u[1]
+        hw = r["road_w"] / 2
+        n_barriers = int((r["road_w"] - 2.8) // 3.2)
+        for dt in (16.0, -16.0, 24.0, -24.0, 32.0, -32.0):
+            t = min(max(t0 + dt, 3.0), length - 3.0)
+            centre = (a[0] + u[0] * t, a[1] + u[1] * t)
+            cross = [(centre, -hw + 1.6 + 3.2 * i) for i in range(n_barriers)]
+            if all(sites.free(_across(cp, u, lat), 1.6, road=r["name"]) for cp, lat in cross):
+                for cp, lat in cross:
+                    sites.add("jersey_barrier", _across(cp, u, lat), _across((0, 0), u, 1.0), ROAD_Y, 1.6, "police_roadblock")
+                behind = (centre[0] + u[0] * 5.0, centre[1] + u[1] * 5.0)
+                wreck = _across(behind, u, hw - 1.6)
+                if sites.free(wreck, 2.8, road=r["name"]):
+                    sites.add("sedan_wreck", wreck, _turn(u, 35.0), ROAD_Y, 2.8, "police_roadblock")
+                break
+
+    # The military outpost's gate: sandbag wings and a chicane on the access road, a wreck and a container outside
+    gx, gz = city.gate["at"]
+    fx, fz = city.gate["facing"]            # outward: (-1, 0), toward the access road
+    gl = (-fz, fx)                           # the wall's direction
+    half = city.gate["w"] / 2
+    out = lambda d_out, d_side: (gx + fx * d_out + gl[0] * d_side, gz + fz * d_out + gl[1] * d_side)
+    for side in (1, -1):
+        for k, off in enumerate((half + 1.4, half + 4.6)):
+            q = out(1.9, side * off)
+            if sites.free(q, 1.6):
+                sites.add("sandbag_wall", q, gl, PAVEMENT_Y, 1.6, "military_gate")
+    for k, (d_out, d_side) in enumerate(((9.0, 2.35), (9.0, -2.35), (12.4, 2.35), (12.4, -2.35))):
+        q = out(d_out, d_side)
+        if sites.free(q, 1.6):
+            sites.add("jersey_barrier", q, (-fx, -fz), ROAD_Y, 1.6, "military_gate")
+    for model, d_out, d_side, turn, y in (("pickup_wreck", 19.0, 5.2, 28.0, PAVEMENT_Y), ("shipping_container", 6.5, -14.0, 0.0, FOREST_Y),
+                                          ("sedan_wreck", 27.0, -3.4, -20.0, ROAD_Y)):
+        w, length = COVER_SIZE[model]
+        q = out(d_out, d_side)
+        d = _turn((-fx, -fz), turn) if turn else (gl if model == "shipping_container" else (-fx, -fz))
+        if sites.free(q, max(w, length) * 0.5):
+            sites.add(model, q, d, y, max(w, length) * 0.5, "military_gate")
+
+    cover = sites.out()
+
+    # Clutter: cans, boxes, buckets and bottles in the alleys (beside the walls inside each lot) and in the back rooms
+    clutter = []
+    kinds = [k for k, _ in CLUTTER_KINDS]
+    weights = [w for _, w in CLUTTER_KINDS]
+    for b in buildings:
+        if b["zone"] == "border" and not b.get("provision") and rng.random() < 0.4:
+            continue
+        fp = [tuple(p) for p in b["footprint"]]
+        lot = [tuple(p) for p in b["lot"]]
+        # alleys: just outside the footprint's side and back walls, inside the lot
+        want = rng.choice((0, 1, 1, 2, 2, 3))
+        edges = list(S.edges_of(fp))
+        rng.shuffle(edges)
+        got = 0
+        for a, c in edges:
+            if got >= want:
+                break
+            length = math.dist(a, c)
+            if length < 2.5:
+                continue
+            dx, dz = (c[0] - a[0]) / length, (c[1] - a[1]) / length
+            nx, nz = dz, -dx
+            mid = ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
+            if S.inside((mid[0] + nx * 0.3, mid[1] + nz * 0.3), fp):
+                nx, nz = -nx, -nz
+            t = rng.uniform(0.2, 0.8)
+            off = rng.uniform(0.7, 1.6)
+            p = (a[0] + (c[0] - a[0]) * t + nx * off, a[1] + (c[1] - a[1]) * t + nz * off)
+            if not S.inside(p, lot) or S.inside(p, fp) or min(S.point_segment(p, e0, e1) for e0, e1 in S.edges_of(fp)) < 0.45:
+                continue
+            if any(math.dist(p, q["at"][::2]) < 0.8 for q in clutter):
+                continue
+            kind = rng.choices(kinds, weights)[0]
+            clutter.append({"kind": kind, "at": [_r(p[0]), PAVEMENT_Y, _r(p[1])], "yaw": _r(rng.uniform(0, 360)), "where": "alley",
+                            "building": b["id"]})
+            got += 1
+        # rooms: one thing in a back room or a hall, clear of the doorways
+        tpl = _templates(city, b["archetype"])
+        s = b["spec"]
+        doors = [(d["at"][0], d["at"][2]) for d in b["world_physics"]["doors"]]
+        spots = list(tpl["rooms"])
+        rng.shuffle(spots)
+        for room in spots[:rng.choice((0, 1, 1, 2))]:
+            x0, y0, x1, y1 = room["rect"]
+            lx, ly = rng.uniform(x0 + 0.7, x1 - 0.7), rng.uniform(y0 + 0.7, y1 - 0.7)
+            at = S.street_point(s, lx, ly, 0.0)
+            if any(math.dist((at[0], at[2]), d) < 1.4 for d in doors):
+                continue
+            kind = "CardboardBox" if room["kind"] == "storage" else rng.choices(kinds, weights)[0]
+            clutter.append({"kind": kind, "at": at, "yaw": _r(rng.uniform(0, 360)), "where": "room", "building": b["id"]})
+    return {"cover": cover, "clutter": clutter}
+
+
 # ------------------------------------------------------------------ city.json
 
 def building_json(city, g):
@@ -1160,6 +1479,7 @@ def building_json(city, g):
         **fronts,
         "main_street": bool(g.get("main_street")),
     }
+    out["world_physics"] = world_slots(city, s, g["arch"], fronts)
     if g.get("provision"):
         out["provision"] = g["provision"]
     out["spec"] = s
@@ -1176,6 +1496,7 @@ def make_city(seed: int) -> dict:
     c.build_forest()
     c.build_lamps()
     buildings = [building_json(c, g) for g in c.lots]
+    world_physics = build_world_cover(c, buildings)
     # door checks: Main Street, the first lot of every archetype, the civic lots
     seen = set()
     for b in buildings:
@@ -1209,6 +1530,7 @@ def make_city(seed: int) -> dict:
             "farms": c.farms,
         },
         "buildings": buildings,
+        "world_physics": world_physics,
         "wave3_lots": c.wave3,
         "forest": c.forest,
         "lamps": c.lamps,

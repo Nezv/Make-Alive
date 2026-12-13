@@ -644,6 +644,19 @@ def climbs():
         actor.set_folder_path("Climbs")
 
 
+def world_physics():
+    """P031: the doors, breakable windows, clutter and cover wrecks (tools/unreal/physics/place_world_physics.py, which also
+    runs alone on a built map). The game's code must be compiled first. MA_NO_WORLD_PHYSICS=1 leaves them out."""
+    if os.environ.get("MA_NO_WORLD_PHYSICS"):
+        return
+    import sys
+    path = str(ROOT / "tools/unreal/physics")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import place_world_physics
+    place_world_physics.apply(STREET)
+
+
 def sky():
     def light(cls, label, rot=None):
         actor = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 2000), rot or unreal.Rotator())
@@ -760,6 +773,8 @@ def main():
         end_buildings(meshes)
     climbs()
     sky()
+    if CITY:
+        world_physics()
     start = actors.spawn_actor_from_class(unreal.PlayerStart, place(0.0, 1.0, 3.2),
                                           unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
     start.set_actor_label("Spawn")

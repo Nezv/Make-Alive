@@ -13,6 +13,8 @@
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Kismet/GameplayStatics.h"
 #include "../Loot.h"
 #include "../MASurvivorCharacter.h"
@@ -30,6 +32,19 @@ namespace
 	constexpr float ServerSlackCm = 260.f; // what the server accepts, for lag
 	constexpr float LateJoinSeconds = 1.f; // OnReps this soon after BeginPlay are the level's state arriving, not a change
 	constexpr float UseCooldown = 0.3f;
+
+	/** P031: the automation runs (-MakeAliveCheck=, -MAWalk=, the shot runs) have a walker that cannot press E: a
+	 *  survivor that walks up to a closed door in such a run opens it the quiet way, like a player's E. */
+	bool AutomationRun()
+	{
+		static const bool bRun = []()
+		{
+			FString Ignored;
+			return FParse::Value(FCommandLine::Get(), TEXT("MakeAliveCheck="), Ignored) || FParse::Value(FCommandLine::Get(), TEXT("MAWalk="), Ignored)
+				|| FParse::Value(FCommandLine::Get(), TEXT("MakeAliveShots="), Ignored) || FParse::Value(FCommandLine::Get(), TEXT("MAGroupShots="), Ignored);
+		}();
+		return bRun;
+	}
 }
 
 UMANavArea_DoorClosed::UMANavArea_DoorClosed()
@@ -545,6 +560,14 @@ void AMADoorActor::Tick(float DeltaSeconds)
 			if (IsZombie(Pawn))
 			{
 				Bashers += ReachedBy(Pawn, 70.f) ? 1 : 0;
+			}
+			else if (Cast<ASurvivorCharacter>(Pawn) && AutomationRun() && !IsSprinting(Pawn) && ReachedBy(Pawn, 120.f))
+			{
+				const FVector Toward = (GetActorTransform().TransformPosition(FVector(DoorWidth * 0.5f, 0.f, 0.f)) - Pawn->GetActorLocation()).GetSafeNormal2D();
+				if (FVector::DotProduct(Pawn->GetVelocity().GetSafeNormal2D(), Toward) > 0.3f)
+				{
+					Interact(Pawn);
+				}
 			}
 			else if (Cast<ASurvivorCharacter>(Pawn) && IsSprinting(Pawn) && ReachedBy(Pawn, 110.f))
 			{

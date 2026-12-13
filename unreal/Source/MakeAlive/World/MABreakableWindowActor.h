@@ -181,7 +181,8 @@ public:
 
 	// ---- Replicated state -------------------------------------------------------------------------------------------
 
-	UPROPERTY(ReplicatedUsing = OnRep_PaneSize)
+	/** Width (X) and height (Y) of the pane. Editable so the world builder (place_world_physics.py) can size it. */
+	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_PaneSize, Category = "Window")
 	FVector2D PaneSizeCm = FVector2D(110.0, 130.0);
 
 	UPROPERTY(ReplicatedUsing = OnRep_Shattered, BlueprintReadOnly, Category = "Window")
