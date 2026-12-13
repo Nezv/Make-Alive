@@ -1,0 +1,215 @@
+{
+ "Suppressor_Pistol": {
+  "name": "Pistol Suppressor",
+  "kind": "suppressor",
+  "fits": "p19",
+  "size_m_xyz": [
+   0.0378,
+   0.0378,
+   0.172
+  ],
+  "triangles": 730,
+  "sockets": {
+   "MuzzleMount": [
+    0,
+    0,
+    0
+   ],
+   "MuzzleOut": [
+    0,
+    0,
+    -0.172
+   ]
+  }
+ },
+ "Suppressor_Rifle": {
+  "name": "Rifle Suppressor",
+  "kind": "suppressor",
+  "fits": "ak47, type95, dragunov, t5000",
+  "size_m_xyz": [
+   0.0476,
+   0.0464,
+   0.255
+  ],
+  "triangles": 836,
+  "sockets": {
+   "MuzzleMount": [
+    0,
+    0,
+    0
+   ],
+   "MuzzleOut": [
+    0,
+    0,
+    -0.255
+   ]
+  }
+ },
+ "Suppressor_OilFilter": {
+  "name": "Oil-Filter Suppressor",
+  "kind": "suppressor",
+  "fits": "p19, p90, ak47, type95 (taped on, improvised)",
+  "size_m_xyz": [
+   0.089,
+   0.0893,
+   0.188
+  ],
+  "triangles": 788,
+  "sockets": {
+   "MuzzleMount": [
+    0,
+    0,
+    0
+   ],
+   "MuzzleOut": [
+    0,
+    0,
+    -0.188
+   ]
+  }
+ },
+ "AmmoBox_9mm": {
+  "name": "9mm box",
+  "kind": "ammo",
+  "fits": "p19, p90",
+  "size_m_xyz": [
+   0.114,
+   0.036,
+   0.0724
+  ],
+  "triangles": 176,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.018,
+    0
+   ]
+  }
+ },
+ "AmmoBox_45ACP": {
+  "name": ".45 ACP box",
+  "kind": "ammo",
+  "fits": "",
+  "size_m_xyz": [
+   0.124,
+   0.0407,
+   0.0844
+  ],
+  "triangles": 188,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.02,
+    0
+   ]
+  }
+ },
+ "AmmoBox_556": {
+  "name": "5.56 box",
+  "kind": "ammo",
+  "fits": "type95",
+  "size_m_xyz": [
+   0.189,
+   0.11,
+   0.086
+  ],
+  "triangles": 212,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.0525,
+    0
+   ]
+  }
+ },
+ "AmmoBox_762": {
+  "name": "7.62 can",
+  "kind": "ammo",
+  "fits": "ak47, dragunov",
+  "size_m_xyz": [
+   0.215,
+   0.119,
+   0.126
+  ],
+  "triangles": 308,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.0575,
+    0
+   ]
+  }
+ },
+ "AmmoBox_12Gauge": {
+  "name": "12 gauge shells",
+  "kind": "ammo",
+  "fits": "spas12, usas12",
+  "size_m_xyz": [
+   0.129,
+   0.0685,
+   0.0939
+  ],
+  "triangles": 572,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.029,
+    0
+   ]
+  }
+ },
+ "BandageRoll": {
+  "name": "Bandage Roll",
+  "kind": "medical",
+  "fits": "",
+  "size_m_xyz": [
+   0.1066,
+   0.042,
+   0.0622
+  ],
+  "triangles": 692,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.021,
+    0
+   ]
+  }
+ },
+ "PillBottle": {
+  "name": "Pill Bottle",
+  "kind": "medical",
+  "fits": "",
+  "size_m_xyz": [
+   0.0358,
+   0.082,
+   0.0358
+  ],
+  "triangles": 760,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.041,
+    0
+   ]
+  }
+ },
+ "PlagueCureVial": {
+  "name": "Plague Cure Vial",
+  "kind": "medical",
+  "fits": "",
+  "size_m_xyz": [
+   0.02,
+   0.088,
+   0.0212
+  ],
+  "triangles": 406,
+  "sockets": {
+   "Pickup": [
+    0,
+    0.044,
+    0
+   ]
+  }
+ }
+}
