@@ -1,5 +1,20 @@
 {
  "style": "bob_sweep",
+ "guides": [
+  "sweep_main",
+  "sweep_b",
+  "sweep_wisp",
+  "l_face",
+  "r_front",
+  "r_back",
+  "l_front",
+  "l_back",
+  "back_r",
+  "back_l",
+  "back_c",
+  "top_back",
+  "top_front"
+ ],
  "sex": "F",
  "crown_z_m": 1.6979267597198486,
  "chin_z_m": 1.4129267597198487,
@@ -43,9 +58,9 @@
  ],
  "lods": {
   "LOD0": {
-   "tris": 9496,
-   "verts": 6093,
-   "locks": 76,
+   "tris": 9499,
+   "verts": 6128,
+   "locks": 87,
    "shell_tris": 2968,
    "max_influences": 3
   },

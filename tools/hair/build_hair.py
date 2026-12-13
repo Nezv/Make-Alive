@@ -41,7 +41,7 @@ WORK = GATED / "_work"
 STEPS = ["Buzz", "Short", "Chin", "Shoulder", "Long"]
 LOD_TARGETS = [9500, 4800, 1900, 400]
 LOD_SPEC = [  # shell (azimuth, rings), lock count, cols across a lock, width multiplier
-    dict(A=56, R=27, locks=84, cols=3, wmul=1.0),
+    dict(A=56, R=27, locks=90, cols=3, wmul=1.0),
     dict(A=40, R=26, locks=42, cols=2, wmul=1.25),
     dict(A=28, R=19, locks=21, cols=2, wmul=1.7),
     dict(A=16, R=8, locks=8, cols=1, wmul=3.0),
@@ -67,9 +67,9 @@ STYLES = {
     ),
     # ref_face_male.jpg: short cut, faded nape, fringe swept to the side above the brows
     "quiff_short": dict(
-        sex="M", seed=23, color_root=(0.020, 0.013, 0.009), color_tip=(0.070, 0.044, 0.028),
-        hairline={0: 56, 35: 60, 70: 68, 100: 78, 125: 110, 150: 128, 180: 131},
-        shell_thick=0.0058, volume=0.95,
+        sex="M", seed=23, color_root=(0.030, 0.019, 0.013), color_tip=(0.060, 0.038, 0.024),
+        hairline={0: 34, 30: 39, 55: 54, 80: 67, 100: 79, 125: 110, 150: 128, 180: 131},
+        shell_thick=0.0058, volume=0.95, shell_boost=dict(k=2.6, theta0=15.0, theta1=60.0),
         fall={0: 0.072, 45: 0.078, 90: 0.088, 135: 0.105, 180: 0.115}, side=(1.0, 1.0),
         max_len={0: 0.20, 45: 0.20, 90: 0.14, 135: 0.14, 180: 0.14},
         sweep_theta=75.0, sweep_fwd=0.5, sweep_k={0: 3.0, 45: 2.2, 90: 0.8, 135: 0.4, 180: 0.2},
@@ -248,6 +248,11 @@ def build_shell_grid(c, style, A, R):
     # a touch more volume at the back, flatter over the forehead (theta 0)
     vol = 1.0 + 0.25 * (1 - np.cos(np.radians(th_arr)))[None, :] * 0.5
     off = off * vol
+    bk = style.get("shell_boost")
+    if bk:  # thicker short hair on the sides and back (the cut's 15-30 mm), feathered to the border
+        bump = smoothstep(0.05, 0.35, tt) * (1 - smoothstep(0.72, 0.97, tt))
+        mask = smoothstep(bk.get("theta0", 20.0), bk.get("theta1", 70.0), np.abs((th_arr[None, :] + 180.0) % 360.0 - 180.0))
+        off = off * (1.0 + (bk["k"] - 1.0) * bump * mask)
     P = H + N * off[:, :, None]
     feather = 1.0 - smoothstep(0.86, 1.0, tt)  # B channel
     return dict(P=P, N=N, t=tt, theta=np.array(thetas), phis_h=phis_h, H=H, feather=feather, A=A, R=R, off=off)
@@ -444,16 +449,148 @@ def make_locks(c, style, shell, n_locks):
     return locks
 
 
+# --------------------------------------------------------------------------------------------------------------------------------------
+# WAVE 2: guide curves. tools/hair/guides/<style>.json holds 8-14 hand-placed guides; the locks are grown around them.
+GUIDE_DIR = ROOT / "tools" / "hair" / "guides"
+
+
+def load_guides(style_name):
+    f = GUIDE_DIR / f"{style_name}.json"
+    if not f.exists():
+        return None
+    return json.loads(f.read_text(encoding="utf-8"))["guides"]
+
+
+def catmull(P, sub=14):
+    """Uniform Catmull-Rom through the points P (n x 3), end points doubled."""
+    P = np.asarray(P, dtype=float)
+    Q = np.vstack([P[0] + (P[0] - P[1]) * 0.0, P, P[-1]])
+    out = []
+    for i in range(len(P) - 1):
+        p0, p1, p2, p3 = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
+        for k in range(sub):
+            t = k / sub
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(P[-1])
+    return np.array(out)
+
+
+def guide_world(c, pt):
+    """Authoring frame -> world: [x (+ character's left), y (negative = front), dz (metres below the crown; negative = above)]."""
+    return np.array([pt[0], pt[1], c.z_top - pt[2]])
+
+
+def push_out(c, P, cmin, only_near=0.07):
+    """Shrink-wrap: lift every sample that is nearer than cmin to the cap / head / body surface onto cmin."""
+    Q = P.copy()
+    O = np.zeros_like(P)
+    for i, p in enumerate(P):
+        hit = nearest_collider(c, Vector(p))
+        if hit is not None and hit[3] < only_near:
+            loc, nrm = hit[0], hit[1]
+            d = (Vector(p) - loc).dot(nrm)
+            if d < cmin:
+                Q[i] = np.array(loc + nrm * cmin)
+            O[i] = np.array(nrm)
+        else:
+            O[i] = (0.0, 0.0, 0.0)
+    return Q, O
+
+
+def guide_path(c, g, ds=0.004):
+    pts = np.array([guide_world(c, g["root"])] + [guide_world(c, q) for q in g["ctrl"]])
+    # the root sits on the cap
+    loc, nrm, _, _ = c.shell_bvh.find_nearest(Vector(pts[0]))
+    pts[0] = np.array(loc + nrm * 0.0035)
+    curve = catmull(pts)
+    for _ in range(3):  # keep clear of the head, then relax the kinks the push makes
+        curve, _ = push_out(c, curve, g.get("clear", 0.007))
+        for _ in range(4):
+            curve[1:-1] = 0.25 * curve[:-2] + 0.5 * curve[1:-1] + 0.25 * curve[2:]
+    curve, _ = push_out(c, curve, g.get("clear", 0.007))
+    return resample(curve, max(int(np.linalg.norm(np.diff(curve, axis=0), axis=1).sum() / ds), 6))
+
+
+def make_locks_guided(c, style, shell, guides, n_locks):
+    """Locks follow their guide curve: same path, fanned sideways over the clump width (converging a little toward the tip),
+    short stagger on the length, small waves and a splayed tip. Order = round-robin over guides (centre lock first), so any
+    prefix is an even sample (the LOD subsets)."""
+    rng = np.random.default_rng(style["seed"] + 1)
+    build_shell_bvh(c, shell)
+    per_guide = []
+    for gi, g in enumerate(guides):
+        G = guide_path(c, g)
+        Lg = float(np.linalg.norm(np.diff(G, axis=0), axis=1).sum())
+        T = np.gradient(G, axis=0)
+        T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+        O = np.zeros_like(G)
+        prev = Vector((0, -1, 0))
+        for i in range(len(G)):
+            hit = nearest_collider(c, Vector(G[i]))
+            if hit is not None and hit[3] < 0.09:
+                o = Vector(G[i]) - hit[0]
+                o = o.normalized() if o.length > 1e-6 else hit[1]
+            else:
+                o = Vector((G[i][0] - c.c.x, G[i][1] - c.c.y, 0.3)).normalized()
+            O[i] = np.array(o)
+        for _ in range(8):
+            O[1:-1] = 0.25 * O[:-2] + 0.5 * O[1:-1] + 0.25 * O[2:]
+        O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-9)
+        S = np.cross(T, O)
+        S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-9)
+        n = int(g["n"])
+        lw = float(g.get("lw", 0.032))
+        order = sorted(range(n), key=lambda j: (abs(j - (n - 1) / 2.0), j))  # centre first
+        locks = []
+        arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=1))]
+        for rank, j in enumerate(order):
+            fan = g.get("fan", [-1.0, 1.0])  # offset range as fractions of half the clump width; + = the side of (tangent x outward)
+            off = (fan[0] + (fan[1] - fan[0]) * (j / (n - 1.0))) * 0.5 * g["width"] if n > 1 else 0.0
+            off += rng.uniform(-0.12, 0.12) * g["width"] / max(n, 1)
+            lead = 1.0 - (0.0 if rank == 0 else rng.uniform(0.0, g.get("stagger", 0.14)))
+            L = Lg * lead
+            m = max(int(L / 0.004), 8)
+            u = np.linspace(0, L, m)
+            idx = np.clip(np.searchsorted(arc, u), 0, len(G) - 1)
+            base = G[idx]
+            uu = (u / Lg)[:, None]
+            conv = 1.0 - g.get("converge", 0.30) * uu ** 2
+            splay = (1.0 + g.get("splay", 0.6) * rng.uniform(0.2, 1.0) * uu ** 3)
+            wph = rng.uniform(0, 2 * math.pi)
+            wave = np.sin(u / 0.12 * 2 * math.pi + wph)[:, None] * style["wave"] * rng.uniform(0.4, 1.4) * np.clip(uu * 4, 0, 1)
+            layer = (rank % 4) * 0.0010 + rng.uniform(0, 0.0006)
+            path = base + S[idx] * (off * conv * splay + wave) + O[idx] * (layer * np.clip(uu * 6, 0, 1))
+            cmin = 0.0032 + (rank % 4) * 0.0010 + rng.uniform(0, 0.0006)
+            path, _ = push_out(c, path, cmin)
+            for _ in range(4):
+                path[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
+                path, _ = push_out(c, path, cmin)  # smoothing must not sink the lock back into the cap
+            Lp = float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
+            thd = (math.degrees(math.atan2(path[0][0] - c.c.x, -(path[0][1] - c.c.y))) + 180.0) % 360.0 - 180.0
+            wmul = float(g.get("lw_mul", 1.0))
+            locks.append(dict(i=gi * 100 + j, theta=thd, t=0.3, top=bool(g.get("top", False)), pts=resample(path, 16), L=Lp,
+                              width=lw * wmul * rng.uniform(0.9, 1.1), group=g["group"], rid=float(rng.uniform(0.1, 1.0)),
+                              strip=int(rng.integers(0, 4)), twist=float(rng.uniform(-0.15, 0.15)), root=np.array(path[0]),
+                              sway=float(g.get("sway", 1.0)), guide=g["id"], blunt=float(g.get("blunt", 2.0))))
+        per_guide.append(locks)
+    out = []
+    for r in range(max(len(m) for m in per_guide)):
+        for m in per_guide:
+            if r < len(m):
+                out.append(m[r])
+    return out[:n_locks]
+
+
 def resample(pts, n):
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
     s = np.linspace(0, d[-1], n)
     return np.stack([np.interp(s, d, pts[:, k]) for k in range(3)], axis=1)
 
 
-def taper(u):
-    """width factor: grows from the root, holds, tapers to 0 at the tip."""
+def taper(u, blunt=2.0):
+    """width factor: grows from the root, holds, tapers to 0 at the tip (blunt > 2: a fuller, rounder tip for short hair)."""
     u = np.asarray(u, dtype=float)
-    return (0.45 + 0.55 * smoothstep(0.0, 0.22, u)) * np.power(np.clip(1 - np.power(u, 2.0), 0, 1), 0.7)
+    return (0.45 + 0.55 * smoothstep(0.0, 0.22, u)) * np.power(np.clip(1 - np.power(u, blunt), 0, 1), 0.7)
 
 
 def ribbon(c, style, lock, rows, cols, wmul, step_cuts):
@@ -487,7 +624,7 @@ def ribbon(c, style, lock, rows, cols, wmul, step_cuts):
     tw = lock["twist"] * 0.6 * U
     Sx = Svec * np.cos(tw)[:, None] + Nvec * np.sin(tw)[:, None]
     Nx = Nvec * np.cos(tw)[:, None] - Svec * np.sin(tw)[:, None]
-    w = lock["width"] * wmul * taper(U)
+    w = lock["width"] * wmul * taper(U, lock.get("blunt", 2.0))
     verts, uv0, uv1, col, rows_info = [], [], [], [], []
     xs = np.linspace(-1, 1, cols + 1)
     last_single = True
@@ -906,6 +1043,8 @@ def main_blender(argv):
     ap.add_argument("--out", default=str(OUT_DEFAULT))
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--top", action="store_true", help="also render a top view and a front close-up (debug)")
+    ap.add_argument("--no-steps", action="store_true", help="skip the 5 length-step renders")
     a = ap.parse_args(argv)
     style_name = a.style or ("bob_sweep" if a.sex == "F" else "quiff_short")
     style = STYLES[style_name]
@@ -916,7 +1055,12 @@ def main_blender(argv):
     print("HEAD", a.sex, "z_top %.3f chin %.3f centre" % (c.z_top, c.chin_z), tuple(round(x, 3) for x in c.c), "cuts", {k: round(v, 3) for k, v in c.cuts.items()})
     mat = hair_material(style)
     # grow once at LOD0 density; LOD subsets are prefixes of this list (low-discrepancy order)
-    locks_all = make_locks(c, style, build_shell_grid(c, style, LOD_SPEC[0]["A"], LOD_SPEC[0]["R"]), LOD_SPEC[0]["locks"])
+    shell0 = build_shell_grid(c, style, LOD_SPEC[0]["A"], LOD_SPEC[0]["R"])
+    guides = load_guides(style_name)
+    if guides:
+        locks_all = make_locks_guided(c, style, shell0, guides, LOD_SPEC[0]["locks"])
+    else:
+        locks_all = make_locks(c, style, shell0, LOD_SPEC[0]["locks"])
     print("LOCKS", len(locks_all), "mean length %.3f" % np.mean([l["L"] for l in locks_all]))
     bone_defs = chain_bones(c, locks_all)
     obs, report = [], {}
@@ -935,8 +1079,14 @@ def main_blender(argv):
         for nm, az in (("a", 32), ("b", 148), ("c", 0), ("d", 90)):
             aim(co, c, az)
             render(WORK / f"{a.sex}_{nm}.png")
+        if a.top:
+            co.location = Vector((0.0, c.c.y - 0.15, c.z_top + 0.9))
+            co.rotation_euler = (Vector((0.0, c.c.y, c.z_top)) - co.location).to_track_quat("-Z", "Y").to_euler()
+            render(WORK / f"{a.sex}_top.png")
+            aim(co, c, 0, dist=0.9, dz=-0.02)
+            render(WORK / f"{a.sex}_close.png")
         # length steps (Mutable UV1 clip), 3/4 view
-        for st in range(5):
+        for st in ([] if a.no_steps else range(5)):
             tmp = obs[0].copy()
             tmp.data = obs[0].data.copy()
             bpy.context.scene.collection.objects.link(tmp)
@@ -960,7 +1110,7 @@ def main_blender(argv):
         files = export_fbx(c, rig, obs, out_dir, f"{style_name}_{a.sex}")
         for f in files:
             print("FBX", f, f.stat().st_size)
-    meta = dict(style=style_name, sex=a.sex, crown_z_m=c.z_top, chin_z_m=c.chin_z, H_LONG_m=c.H,
+    meta = dict(style=style_name, guides=[g["id"] for g in (guides or [])], sex=a.sex, crown_z_m=c.z_top, chin_z_m=c.chin_z, H_LONG_m=c.H,
                 step_cut_fall_m={k: round(v, 4) for k, v in c.cuts.items()},
                 step_cut_fall_G={k: round(v / c.H, 4) for k, v in c.cuts.items()},
                 steps=STEPS, uv1="u=(step+0.5)/5", vertex_color="Col: R=rootToTip U, G=fallHeight (m below crown / H_LONG), B=feather, A=lock id (0 on shell)",

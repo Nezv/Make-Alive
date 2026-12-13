@@ -1,5 +1,19 @@
 {
  "style": "quiff_short",
+ "guides": [
+  "quiff_main",
+  "quiff_b",
+  "quiff_flick",
+  "quiff_wing",
+  "side_l_up",
+  "side_l_low",
+  "side_r_up",
+  "side_r_low",
+  "back_up",
+  "back_low",
+  "crown_swirl",
+  "top_mid"
+ ],
  "sex": "M",
  "crown_z_m": 1.798301339149475,
  "chin_z_m": 1.5133013391494752,
@@ -44,8 +58,8 @@
  "lods": {
   "LOD0": {
    "tris": 9499,
-   "verts": 6056,
-   "locks": 63,
+   "verts": 6128,
+   "locks": 87,
    "shell_tris": 2968,
    "max_influences": 3
   },
