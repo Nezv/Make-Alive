@@ -12,6 +12,9 @@
 //
 // Console: MA.Foliage 0 stops the push (slots go empty), MA.Wind.Dir <degrees, 0 = +X>, MA.Wind.Speed <m/s>, MA.Wind.Gust
 // <0..1> set the wind, MA.Foliage.Probe "x y z [radius]" adds a made-up interactor in slot 7 (for pictures; "" removes it).
+// MA.Wind.Weather 1 (default, P149): while a NightRain actor is in the world the wind follows its rain (MakeAlive reads
+// NightRain, never the reverse) and writes the same vector to the rain's Wind so the streaks lean with the leaves;
+// 0 leaves the MA.Wind.* values and the rain's own Wind alone.
 // Not created on a dedicated server (nothing to draw).
 #pragma once
 
@@ -60,6 +63,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage", meta = (ClampMin = "1"))
 	float RadiusPerCapsuleRadius = 2.7f;
 
+	/** P149: the wind in m/s when the rain scale is 1 (a dry night 0.25 = 3 m/s, a full storm 0.85 = about 10 m/s). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wind", meta = (ClampMin = "0", Units = "m/s"))
+	float WindScaleMS = 12.f;
+
+	/** P149: how much of the wind's speed the rain's streaks lean (1 = they drift at the wind's speed). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wind", meta = (ClampMin = "0"))
+	float RainLeanPerWind = 0.5f;
+
 	/** The time a pawn takes to fade in or out of a slot, in seconds. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage", meta = (ClampMin = "0.01", Units = "s"))
 	float FadeSeconds = 0.25f;
@@ -86,4 +97,5 @@ private:
 	FLinearColor Sent[MaxInteractors];
 	FLinearColor SentWind = FLinearColor(-1.f, -1.f, -1.f, -1.f);
 	bool bLoadTried = false;
+	float WindClock = 0.f;
 };

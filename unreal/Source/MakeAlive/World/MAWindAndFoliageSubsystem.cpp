@@ -11,6 +11,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "NightRain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAFoliage, Log, All);
 
@@ -26,6 +27,8 @@ namespace
 		TEXT("The wind in m/s (0 is still air, 3 a light breeze, 10 a gale)."), ECVF_Default);
 	TAutoConsoleVariable<float> CVarWindGust(TEXT("MA.Wind.Gust"), 0.5f,
 		TEXT("How much the wind surges, 0..1."), ECVF_Default);
+	TAutoConsoleVariable<int32> CVarWindWeather(TEXT("MA.Wind.Weather"), 1,
+		TEXT("P149: 1 (default) the wind follows the rain (calm 3 m/s dry, a gusty 10 m/s gale in a full storm) and the rain's streaks lean with it; 0 the MA.Wind.* values are used as set."), ECVF_Default);
 	TAutoConsoleVariable<FString> CVarProbe(TEXT("MA.Foliage.Probe"), TEXT(""),
 		TEXT("\"x y z [radius]\" (cm): a made-up interactor in the last slot, for pictures. Empty: none."), ECVF_Default);
 
@@ -144,9 +147,31 @@ void UMAWindAndFoliageSubsystem::Tick(float DeltaTime)
 	}
 
 	// ---- wind
-	const float Dir = FMath::DegreesToRadians(CVarWindDir.GetValueOnGameThread());
-	const FLinearColor NewWind(FMath::Cos(Dir), FMath::Sin(Dir), FMath::Max(0.f, CVarWindSpeed.GetValueOnGameThread()),
-		FMath::Clamp(CVarWindGust.GetValueOnGameThread(), 0.f, 1.f));
+	float DirDeg = CVarWindDir.GetValueOnGameThread();
+	float SpeedMS = FMath::Max(0.f, CVarWindSpeed.GetValueOnGameThread());
+	float GustAmt = FMath::Clamp(CVarWindGust.GetValueOnGameThread(), 0.f, 1.f);
+	ANightRain* Rain = CVarWindWeather.GetValueOnGameThread() != 0 ? ANightRain::Find(World) : nullptr;
+	if (Rain)
+	{
+		// P149: the rain sets how hard it blows: 0.25 of the scale dry (a breeze), 0.85 in a full storm (a gale), with
+		// rolling Perlin gusts on top; the direction is the console's (the base azimuth) and wanders with the gusts.
+		const float RainAmount = FMath::Clamp(Rain->GetRain(), 0.f, 1.f);
+		const float Base = FMath::Lerp(0.25f, 0.85f, RainAmount);
+		GustAmt = FMath::Lerp(0.3f, 1.f, RainAmount);
+		WindClock += DeltaTime;
+		const float GustWave = FMath::PerlinNoise1D(WindClock * 0.23f + 11.3f) * 1.6f; // about -1..1
+		const float Wander = FMath::PerlinNoise1D(WindClock * 0.11f + 47.9f) * 1.6f;
+		SpeedMS = FMath::Max(0.f, Base * WindScaleMS * (1.f + 0.5f * GustAmt * GustWave));
+		DirDeg += 25.f * GustAmt * Wander;
+	}
+	const float Dir = FMath::DegreesToRadians(DirDeg);
+	const FLinearColor NewWind(FMath::Cos(Dir), FMath::Sin(Dir), SpeedMS, GustAmt);
+	if (Rain)
+	{
+		// the streaks lean along the same vector (cm/s on the ground; the plugin's own default is about 1.2 m/s)
+		const float Lean = FMath::Min(SpeedMS * 100.f * RainLeanPerWind, 700.f);
+		Rain->Wind = FVector2D(NewWind.R * Lean, NewWind.G * Lean);
+	}
 	if (!NewWind.Equals(SentWind, 1e-4f))
 	{
 		SentWind = NewWind;

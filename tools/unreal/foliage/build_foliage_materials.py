@@ -238,7 +238,7 @@ def master(mpc):
         inputs.append((f"P{i}", n, ""))
     g.y = 0
     params = {}
-    for name, default in (("SwayCm", 38.0), ("FlutterCm", 1.6), ("PushCm", 50.0), ("DroopCm", 0.45), ("HalfH", 95.0),
+    for name, default in (("SwayCm", 85.0), ("FlutterCm", 3.2), ("PushCm", 50.0), ("DroopCm", 0.45), ("HalfH", 95.0),
                           ("DecodeSRGB", 1.0)):
         params[name] = g.scalar(name, default, -1950)
         inputs.append((name, params[name], ""))
