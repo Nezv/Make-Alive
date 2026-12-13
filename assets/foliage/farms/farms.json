@@ -1,0 +1,842 @@
+[
+  {
+    "id": "crop_cornstalk_row",
+    "family": "crop",
+    "name": "Cornstalk row",
+    "size_note": "2.0 x 0.76 m tile, 8 plants (LOD1: 5)",
+    "slots": [
+      "corn_stalk",
+      "corn_leaf",
+      "corn_leaf_dry",
+      "corn_husk",
+      "corn_kernel"
+    ],
+    "wind": "COLOR_0 WindWeights: R sway, G flutter, B height/crop height, A AO",
+    "lods": {
+      "lod0": {
+        "file": "crop_cornstalk_row.glb",
+        "triangles": 1320,
+        "vertices": 1395,
+        "draw_calls": 5,
+        "materials": [
+          "corn_stalk",
+          "corn_leaf",
+          "corn_leaf_dry",
+          "corn_husk",
+          "corn_kernel"
+        ]
+      },
+      "lod1": {
+        "file": "crop_cornstalk_row_lod1.glb",
+        "triangles": 395,
+        "vertices": 470,
+        "draw_calls": 5,
+        "materials": [
+          "corn_stalk",
+          "corn_leaf",
+          "corn_leaf_dry",
+          "corn_husk",
+          "corn_kernel"
+        ]
+      }
+    },
+    "bounds_m": {
+      "x": [
+        -1.361,
+        1.077
+      ],
+      "y": [
+        -0.873,
+        0.873
+      ],
+      "height": 2.095
+    },
+    "height_m": 2.095,
+    "pass": {
+      "lod0_in_budget": true,
+      "lod1_in_budget": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "crop_wheat_patch",
+    "family": "crop",
+    "name": "Wheat patch",
+    "size_note": "1 x 1 m tile, 81 stems",
+    "slots": [
+      "wheat_stem",
+      "wheat_head",
+      "wheat_leaf"
+    ],
+    "wind": "COLOR_0 WindWeights: R sway, G flutter, B height/crop height, A AO",
+    "lods": {
+      "lod0": {
+        "file": "crop_wheat_patch.glb",
+        "triangles": 1439,
+        "vertices": 1885,
+        "draw_calls": 3,
+        "materials": [
+          "wheat_stem",
+          "wheat_head",
+          "wheat_leaf"
+        ]
+      },
+      "lod1": {
+        "file": "crop_wheat_patch_lod1.glb",
+        "triangles": 462,
+        "vertices": 474,
+        "draw_calls": 3,
+        "materials": [
+          "wheat_stem",
+          "wheat_head",
+          "wheat_leaf"
+        ]
+      }
+    },
+    "bounds_m": {
+      "x": [
+        -0.748,
+        0.656
+      ],
+      "y": [
+        -0.746,
+        0.699
+      ],
+      "height": 0.917
+    },
+    "height_m": 0.917,
+    "pass": {
+      "lod0_in_budget": true,
+      "lod1_in_budget": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "furrowed_soil_strip",
+    "family": "crop",
+    "name": "Furrowed soil strip",
+    "size_note": "3.0 x 1.5 m, two ridges",
+    "slots": [
+      "soil",
+      "soil_dry"
+    ],
+    "wind": "COLOR_0 WindWeights: R sway, G flutter, B height/crop height, A AO",
+    "lods": {
+      "lod0": {
+        "file": "furrowed_soil_strip.glb",
+        "triangles": 320,
+        "vertices": 187,
+        "draw_calls": 2,
+        "materials": [
+          "soil",
+          "soil_dry"
+        ]
+      },
+      "lod1": {
+        "file": "furrowed_soil_strip_lod1.glb",
+        "triangles": 80,
+        "vertices": 54,
+        "draw_calls": 2,
+        "materials": [
+          "soil",
+          "soil_dry"
+        ]
+      }
+    },
+    "bounds_m": {
+      "x": [
+        -1.5,
+        1.5
+      ],
+      "y": [
+        -0.75,
+        0.75
+      ],
+      "height": 0.161
+    },
+    "height_m": 0.161,
+    "pass": {
+      "lod0_in_budget": true,
+      "lod1_in_budget": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "hay_bale_round",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "straw",
+      "twine"
+    ],
+    "unreal_materials": {
+      "straw": "MP2_fabric",
+      "twine": "MP2_fabric"
+    },
+    "notes": {
+      "cover_height_m": 1.5,
+      "kind": "solid bullet cover; the top is not a vault (1.5 m)"
+    },
+    "lods": {
+      "lod0": {
+        "file": "hay_bale_round.glb",
+        "triangles": 956
+      },
+      "lod1": {
+        "file": "hay_bale_round_lod1.glb",
+        "triangles": 478
+      },
+      "lod2": {
+        "file": "hay_bale_round_lod2.glb",
+        "triangles": 190
+      }
+    },
+    "size_m": [
+      1.532,
+      1.2,
+      1.53
+    ],
+    "min_z_m": -0.0239,
+    "bounds_m": {
+      "min": [
+        -0.766,
+        -0.6,
+        -0.024
+      ],
+      "max": [
+        0.766,
+        0.6,
+        1.506
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_hay_bale_round_00",
+        "verts": 32,
+        "faces": 18,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 1,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.3,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        0.0,
+        1.5
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "hay_bale_square_stack",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "straw",
+      "twine"
+    ],
+    "unreal_materials": {
+      "straw": "MP2_fabric",
+      "twine": "MP2_fabric"
+    },
+    "notes": {
+      "cover_height_m": 1.08,
+      "kind": "stepped stack: 3 hulls, one per layer; the 0.36 m steps are climbable"
+    },
+    "lods": {
+      "lod0": {
+        "file": "hay_bale_square_stack.glb",
+        "triangles": 1032
+      },
+      "lod1": {
+        "file": "hay_bale_square_stack_lod1.glb",
+        "triangles": 516
+      },
+      "lod2": {
+        "file": "hay_bale_square_stack_lod2.glb",
+        "triangles": 206
+      }
+    },
+    "size_m": [
+      1.399,
+      0.942,
+      1.094
+    ],
+    "min_z_m": -0.0072,
+    "bounds_m": {
+      "min": [
+        -0.7,
+        -0.47,
+        -0.007
+      ],
+      "max": [
+        0.699,
+        0.472,
+        1.087
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_hay_bale_square_stack_00",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_hay_bale_square_stack_01",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_hay_bale_square_stack_02",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 3,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        0.0,
+        1.08
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "wooden_post_rail_fence",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "wood",
+      "metal"
+    ],
+    "unreal_materials": {
+      "wood": "MP2_wood",
+      "metal": "MP2_metal"
+    },
+    "notes": {
+      "vault_height_m": 0.95,
+      "kind": "vaultable: flat 0.95 m top"
+    },
+    "lods": {
+      "lod0": {
+        "file": "wooden_post_rail_fence.glb",
+        "triangles": 360
+      },
+      "lod1": {
+        "file": "wooden_post_rail_fence_lod1.glb",
+        "triangles": 172
+      },
+      "lod2": {
+        "file": "wooden_post_rail_fence_lod2.glb",
+        "triangles": 69
+      }
+    },
+    "size_m": [
+      3.13,
+      0.189,
+      1.01
+    ],
+    "min_z_m": -0.05,
+    "bounds_m": {
+      "min": [
+        -1.565,
+        -0.123,
+        -0.05
+      ],
+      "max": [
+        1.565,
+        0.066,
+        0.96
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_wooden_post_rail_fence_00",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 1,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        0.0,
+        0.95
+      ],
+      "vault_top": [
+        0.0,
+        0.0,
+        0.95
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "wooden_post_rail_fence_broken",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "wood",
+      "metal"
+    ],
+    "unreal_materials": {
+      "wood": "MP2_wood",
+      "metal": "MP2_metal"
+    },
+    "notes": {
+      "kind": "broken variant: a gap between the stump (0.4 m) and the leaning right post; walkable",
+      "vault_height_m": 0.95
+    },
+    "lods": {
+      "lod0": {
+        "file": "wooden_post_rail_fence_broken.glb",
+        "triangles": 288
+      },
+      "lod1": {
+        "file": "wooden_post_rail_fence_broken_lod1.glb",
+        "triangles": 139
+      },
+      "lod2": {
+        "file": "wooden_post_rail_fence_broken_lod2.glb",
+        "triangles": 56
+      }
+    },
+    "size_m": [
+      3.223,
+      0.612,
+      1.023
+    ],
+    "min_z_m": -0.0568,
+    "bounds_m": {
+      "min": [
+        -1.565,
+        -0.542,
+        -0.057
+      ],
+      "max": [
+        1.658,
+        0.07,
+        0.966
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_wooden_post_rail_fence_broken_00",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_wooden_post_rail_fence_broken_01",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_wooden_post_rail_fence_broken_02",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 3,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        0.0,
+        0.95
+      ],
+      "gap": [
+        0.75,
+        0.0,
+        0.0
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "farm_gate",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "wood",
+      "metal"
+    ],
+    "unreal_materials": {
+      "wood": "MP2_wood",
+      "metal": "MP2_metal"
+    },
+    "notes": {
+      "kind": "closed five-bar gate between two posts; swing about the `hinge` empty (the leaf is part of the mesh)",
+      "leaf_top_m": 1.34
+    },
+    "lods": {
+      "lod0": {
+        "file": "farm_gate.glb",
+        "triangles": 228
+      },
+      "lod1": {
+        "file": "farm_gate_lod1.glb",
+        "triangles": 114
+      },
+      "lod2": {
+        "file": "farm_gate_lod2.glb",
+        "triangles": 36
+      }
+    },
+    "size_m": [
+      3.8,
+      0.2,
+      1.63
+    ],
+    "min_z_m": -0.05,
+    "bounds_m": {
+      "min": [
+        -1.9,
+        -0.1,
+        -0.05
+      ],
+      "max": [
+        1.9,
+        0.1,
+        1.58
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_farm_gate_00",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_farm_gate_01",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_farm_gate_02",
+        "verts": 8,
+        "faces": 6,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 3,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.5,
+        0.0
+      ],
+      "interact": [
+        1.5,
+        -0.08,
+        0.95
+      ],
+      "hinge": [
+        -1.62,
+        0.0,
+        0.14
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "wooden_trough",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "wood",
+      "metal"
+    ],
+    "unreal_materials": {
+      "wood": "MP2_wood",
+      "metal": "MP2_metal"
+    },
+    "notes": {
+      "kind": "plank trough on legs, 0.58 m rim (low cover; the hull fills the inside)",
+      "rim_height_m": 0.58
+    },
+    "lods": {
+      "lod0": {
+        "file": "wooden_trough.glb",
+        "triangles": 204
+      },
+      "lod1": {
+        "file": "wooden_trough_lod1.glb",
+        "triangles": 112
+      },
+      "lod2": {
+        "file": "wooden_trough_lod2.glb",
+        "triangles": 54
+      }
+    },
+    "size_m": [
+      1.924,
+      0.62,
+      0.58
+    ],
+    "min_z_m": 0.0,
+    "bounds_m": {
+      "min": [
+        -0.962,
+        -0.31,
+        0.0
+      ],
+      "max": [
+        0.962,
+        0.31,
+        0.58
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_wooden_trough_00",
+        "verts": 12,
+        "faces": 12,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 1,
+    "anchors": {
+      "front": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        0.0,
+        0.58
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  },
+  {
+    "id": "rusted_farm_tractor",
+    "family": "prop",
+    "group": "farm cover",
+    "slots": [
+      "paint",
+      "metal",
+      "rubber"
+    ],
+    "unreal_materials": {
+      "paint": "MP2_enamel",
+      "metal": "MP2_metal",
+      "rubber": "MP2_plastic"
+    },
+    "notes": {
+      "kind": "old cab-less tractor wreck: faded paint, rusted metal, front left tyre flat",
+      "forward": "+y in Blender (glTF +z... mirrored by the exporter)",
+      "top_m": 1.9
+    },
+    "lods": {
+      "lod0": {
+        "file": "rusted_farm_tractor.glb",
+        "triangles": 2568
+      },
+      "lod1": {
+        "file": "rusted_farm_tractor_lod1.glb",
+        "triangles": 1281
+      },
+      "lod2": {
+        "file": "rusted_farm_tractor_lod2.glb",
+        "triangles": 549
+      }
+    },
+    "size_m": [
+      2.1,
+      3.147,
+      1.936
+    ],
+    "min_z_m": 0.0,
+    "bounds_m": {
+      "min": [
+        -1.05,
+        -1.242,
+        0.0
+      ],
+      "max": [
+        1.05,
+        1.905,
+        1.936
+      ]
+    },
+    "hulls": [
+      {
+        "name": "UCX_rusted_farm_tractor_00",
+        "verts": 12,
+        "faces": 10,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_rusted_farm_tractor_01",
+        "verts": 24,
+        "faces": 14,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_rusted_farm_tractor_02",
+        "verts": 24,
+        "faces": 14,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_rusted_farm_tractor_03",
+        "verts": 20,
+        "faces": 12,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      },
+      {
+        "name": "UCX_rusted_farm_tractor_04",
+        "verts": 20,
+        "faces": 12,
+        "worst_excess_m": 0.0,
+        "inward_faces": 0,
+        "open_edges": 0,
+        "ok": true
+      }
+    ],
+    "hull_count": 5,
+    "anchors": {
+      "front": [
+        0.0,
+        3.0,
+        0.0
+      ],
+      "interact": [
+        0.0,
+        -0.66,
+        1.18
+      ]
+    },
+    "pass": {
+      "lod0_tris_le_3500": true,
+      "hulls_1_to_5": true,
+      "hulls_convex": true,
+      "grounded": true,
+      "lods_descend": true,
+      "all": true
+    }
+  }
+]
