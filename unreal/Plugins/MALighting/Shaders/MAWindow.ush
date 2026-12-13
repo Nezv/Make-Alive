@@ -17,6 +17,20 @@ float WNoise(float2 P)
 	return lerp(lerp(WHash(I), WHash(I + float2(1, 0)), U.x), lerp(WHash(I + float2(0, 1)), WHash(I + 1), U.x), U.y);
 }
 
+float WHash2(float X, float Y)
+{
+	return WHash(float2(X, Y));
+}
+
+// B001: the failing profile (6.17) of a room, the same function as MALightingRig.cpp's RoomFlicker, on the same clock (the world's
+// time), so the card seen from the street and the lamp of the real room flicker as one. Not every room: a quarter.
+float WRoomFlicker(float T, float Hash6)
+{
+	if (frac(Hash6 * 37.1) >= 0.25) return 1.0;
+	if (WHash2(floor(T * 0.6), Hash6 * 91.7) < 0.22) return WHash2(floor(T * 11.0), Hash6 * 53.3) < 0.5 ? 0.12 : 0.85;
+	return 1.0;
+}
+
 float3 WPalette(float K)
 {
 	// wallpapers and paints of the rooms: cream, ochre, sage, dusty blue, rose, grey
@@ -174,5 +188,5 @@ float3 MAWindowRoom(float2 UV, float2 Roll, float2 Size, float2 Hash, float4 Tin
 	float3 CloudLight = Tint.rgb * (0.30 + 0.55 * saturate(1.0 - Falloff * 0.3));
 	Colour = lerp(Colour, Cloth * CloudLight * Fabric * 1.6, Cover);
 
-	return Colour * Tint.a * Gain;
+	return Colour * Tint.a * Gain * WRoomFlicker(View.GameTime, Hash.y);
 }

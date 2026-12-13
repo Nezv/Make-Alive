@@ -17,7 +17,8 @@ MALIGHTING_API bool MALightingWorldReady(FString* Why = nullptr);
  * MA_VIEWS=<file>. Lines of the file, in the street's own metres (x across, y up, z along):
  *   shot   <name> <time> ex ey ez lx ly lz fov
  *   switch <name> <from> <to> ex ey ez lx ly lz fov      (frames of the switch, <name>_000.png ...)
- *   litwin <name> <time> <n> <distance cm> <fov>           (the n-th lit window of the street's left side, seen from the street)
+ *   litwin <name> <time> <n> <distance cm> <fov> [in]      (the n-th lit, steady window of the street's left side, seen from the street;
+ *                                                          with "in": from inside its room, <distance> behind the glass, looking into the room)
  *   cmd    <console command ...>                           (run when the next shot or switch starts)
  * Every picture waits until MALightingWorldReady and then for the light to settle: no "Preparing shaders" text.
  * The player's body is sent far away first: the camera stands where the player spawns.
@@ -40,6 +41,7 @@ private:
 	{
 		bool bSwitch = false;
 		bool bLitWindow = false;
+		bool bInside = false;
 		int32 WindowNumber = 0;
 		float Distance = 0.f;
 		FString Name, From, To;

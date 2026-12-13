@@ -150,6 +150,32 @@ namespace
 	{
 		return (HashCombine(GetTypeHash(Seed), GetTypeHash(Salt * 7919 + 17)) % 10007) / 10007.f;
 	}
+
+	// B001: MAWindow.ush's hash, float for float, so the card (on the GPU) and the room's lamp (here) flicker together.
+	float WHash(float X, float Y)
+	{
+		float Q[3] = { FMath::Frac(X * 0.1031f), FMath::Frac(Y * 0.1031f), FMath::Frac(X * 0.1031f) };
+		const float D = Q[0] * (Q[1] + 33.33f) + Q[1] * (Q[2] + 33.33f) + Q[2] * (Q[0] + 33.33f);
+		for (float& C : Q)
+		{
+			C += D;
+		}
+		return FMath::Frac((Q[0] + Q[1]) * Q[2]);
+	}
+
+	/** The failing profile (6.17) of one room: not every room (a quarter), mostly on, a buzz of dips. Same in MAWindow.ush. */
+	float RoomFlicker(float T, float Hash6)
+	{
+		if (FMath::Frac(Hash6 * 37.1f) >= 0.25f)
+		{
+			return 1.f;
+		}
+		if (WHash(FMath::FloorToFloat(T * 0.6f), Hash6 * 91.7f) < 0.22f)
+		{
+			return WHash(FMath::FloorToFloat(T * 11.f), Hash6 * 53.3f) < 0.5f ? 0.12f : 0.85f;
+		}
+		return 1.f;
+	}
 }
 
 AMALightingRig::AMALightingRig()
@@ -411,6 +437,7 @@ void AMALightingRig::BuildWindows()
 	const FLinearColor Colours[] = {
 		FLinearColor(1.00f, 0.60f, 0.26f), FLinearColor(1.00f, 0.72f, 0.42f), FLinearColor(1.00f, 0.52f, 0.20f),
 		FLinearColor(0.96f, 0.82f, 0.60f), FLinearColor(0.45f, 0.62f, 1.00f) /* a screen */ };
+	RoomInfo.Reset();
 
 	TArray<FVector> Verts, Normals;
 	TArray<int32> Tris;
@@ -431,6 +458,39 @@ void AMALightingRig::BuildWindows()
 		const float Roll = WindowRoll(W), Strength = 0.45f + 0.75f * Hash01(W.Seed, 3), Curtain = Hash01(W.Seed, 4);
 		const FVector2D Size(FMath::Max(MaxU - MinU, 1.f), FMath::Max(MaxV - MinV, 1.f)); // cm: the room behind is drawn to it
 		const FVector2D Rooms2(Hash01(W.Seed, 5), Hash01(W.Seed, 6));
+
+		// B001: where MAWindow.ush puts the room's lamp (its box, in the window's own frame: x across, y up from the window's
+		// middle, z into the room), so the real lamp stands where the card's lamp does, and with the same colour and strength.
+		{
+			const float Hx = Rooms2.X, Hy = Rooms2.Y, Wd = Size.X, Ht = Size.Y;
+			const float Depth = 300.f + 260.f * Hx;
+			const float RoomW = FMath::Max(Wd + 140.f, 330.f + 280.f * Hy);
+			const float Shift = (Hx * 2.f - 1.f) * (RoomW - Wd) * 0.42f;
+			const float XL = -(RoomW * 0.5f + Shift), XR = RoomW * 0.5f - Shift;
+			const float Sill = Ht > 230.f ? 4.f : 75.f + 30.f * Hy;
+			const float Floor = -(Ht * 0.5f + Sill);
+			const float Ceil = Floor + FMath::Max(275.f, Ht + 40.f);
+			FRoomInfo Info;
+			Info.Tint = Tint;
+			Info.Strength = Strength / 1.2f;
+			Info.bScreen = Tint.B > Tint.R;
+			Info.Hash6 = Hy;
+			// The card's room is a box of its own; the real one is not. The lamp stays near the window and under an ordinary ceiling,
+			// so it is in the room that window opens into, not behind a wall or above the slab.
+			float LampX = (XL + XR) * 0.5f + 40.f * (Hy - 0.5f), LampY = FMath::Min(Ceil - 22.f, Floor + 245.f), LampZ = FMath::Min(Depth * 0.45f, 190.f);
+			LampX = FMath::Clamp(LampX, -Wd * 0.5f - 60.f, Wd * 0.5f + 60.f);
+			if (Info.bScreen)
+			{
+				const float K2 = FMath::Frac(Hy * 17.3f + Hx * 5.1f);
+				const float BW = 90.f + 110.f * FMath::Frac(K2 * 9.1f), BD = 45.f + 60.f * FMath::Frac(K2 * 3.7f);
+				const float BH = K2 < 0.33f ? 55.f : K2 < 0.66f ? 75.f : 190.f;
+				LampX = FMath::Lerp(XL + BW * 0.5f + 10.f, XR - BW * 0.5f - 10.f, FMath::Frac(K2 * 6.3f));
+				LampY = Floor + BH * 0.6f;
+				LampZ = Depth - BD - 30.f;
+			}
+			Info.Lamp = W.Centre + Across * LampX + FVector::UpVector * LampY - W.Out * LampZ;
+			RoomInfo.Add(Info);
+		}
 		for (int32 i = 0; i + 2 < W.Tris.Num(); i += 3)
 		{
 			FVector A = W.Tris[i], B = W.Tris[i + 1], C = W.Tris[i + 2];
@@ -463,13 +523,22 @@ void AMALightingRig::BuildWindows()
 		Room->SetMobility(EComponentMobility::Movable);
 		Room->SetupAttachment(GetRootComponent());
 		Room->IntensityUnits = ELightUnits::Candelas;
-		Room->AttenuationRadius = 650.f;
-		Room->SourceRadius = 20.f;
+		Room->AttenuationRadius = 700.f;
+		Room->SourceRadius = 30.f;
+		// The card's light is a bounded glow (MAWindow.ush: an ambient and a soft falloff), not an inverse square that blows up near a wall:
+		// a room lamp of the same kind lights a room evenly whatever its size.
+		Room->bUseInverseSquaredFalloff = false;
+		Room->IntensityUnits = ELightUnits::Unitless;
+		Room->SetLightFalloffExponent(RoomFalloff);
 		Room->VolumetricScatteringIntensity = 0.f;
+		Room->SetUseTemperature(false); // the card's own colour (MAWindow.ush), not a kelvin
 		Room->RegisterComponent();
 		Room->SetVisibility(false);
 		Rooms.Add(Room);
 	}
+	RoomWindow.Init(-1, Rooms.Num());
+	RoomFade.Init(0.f, Rooms.Num());
+	RoomTarget.Init(0.f, Rooms.Num());
 
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -509,12 +578,45 @@ int32 AMALightingRig::CountLitWindows() const
 	return N;
 }
 
-/** The rooms behind the lit windows nearest the eye get a real light, so they are lit from inside. */
+/** A room lamp is either B001's (bounded falloff, unitless) or the old one's (inverse square, candelas). */
+static void SetRoomLampKind(UPointLightComponent* L, bool bLegacyKind)
+{
+	if (L->bUseInverseSquaredFalloff != bLegacyKind)
+	{
+		L->bUseInverseSquaredFalloff = bLegacyKind;
+		L->IntensityUnits = bLegacyKind ? ELightUnits::Candelas : ELightUnits::Unitless;
+		L->MarkRenderStateDirty();
+	}
+}
+
+/** How bright the lamp of this window's room is now, 0..1.2 of RoomCandelas: the card's own number (strength, WindowGlow, flicker) and
+ *  nothing else, so the room is lit as much as the glow outside says. A dark window is 0. */
+float AMALightingRig::RoomLevel(int32 WindowIndex) const
+{
+	if (!Windows.IsValidIndex(WindowIndex) || !RoomInfo.IsValidIndex(WindowIndex) || !IsWindowLit(Windows[WindowIndex]))
+	{
+		return 0.f;
+	}
+	const FRoomInfo& Info = RoomInfo[WindowIndex];
+	const float T = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	return Info.Strength * Now.WindowGlow * (Info.bScreen ? 0.45f : 1.f) * RoomFlicker(T, Info.Hash6);
+}
+
+/** The lit windows nearest the eye get a real lamp in their room, standing where the card's lamp stands: what the window shows
+ *  from the street is what the room is from inside. A lamp fades in and out (no pop) as the eye comes and goes. */
 void AMALightingRig::TickRooms(const FVector& Eye)
 {
 	if (Rooms.Num() == 0)
 	{
 		return;
+	}
+	const bool bLegacy = RoomsLegacy > 0.5f;
+	if (bLegacy != bRoomsWereLegacy) // a switch of the before/after pictures: every lamp is placed again
+	{
+		bRoomsWereLegacy = bLegacy;
+		RoomWindow.Init(-1, Rooms.Num());
+		RoomFade.Init(0.f, Rooms.Num());
+		RoomTarget.Init(0.f, Rooms.Num());
 	}
 	TArray<TPair<float, int32>> Near;
 	if (Now.WindowGlow > 0.01f)
@@ -522,27 +624,120 @@ void AMALightingRig::TickRooms(const FVector& Eye)
 		for (int32 i = 0; i < Windows.Num(); ++i)
 		{
 			const float D = FVector::DistSquared(Windows[i].Centre, Eye);
-			if (WindowRoll(Windows[i]) < Now.WindowsLit && D < FMath::Square(3000.f))
+			if ((bLegacy ? WindowRoll(Windows[i]) < Now.WindowsLit : IsWindowLit(Windows[i])) && D < FMath::Square(bLegacy ? 3000.f : RoomLightRange))
 			{
 				Near.Emplace(D, i);
 			}
 		}
 		Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
+		const int32 Active = bLegacy ? Rooms.Num() : FMath::Clamp(FMath::RoundToInt(RoomLightLimit), 0, Rooms.Num());
+		if (Near.Num() > Active)
+		{
+			Near.SetNum(Active);
+		}
 	}
-	for (int32 i = 0; i < Rooms.Num(); ++i)
+	// Lamps already on a wanted window stay; the others fade out.
+	TArray<bool> Placed;
+	Placed.Init(false, Near.Num());
+	for (int32 s = 0; s < Rooms.Num(); ++s)
 	{
-		const bool bOn = i < Near.Num();
-		Rooms[i]->SetVisibility(bOn);
+		RoomTarget[s] = 0.f;
+		for (int32 n = 0; n < Near.Num(); ++n)
+		{
+			if (RoomWindow[s] == Near[n].Value)
+			{
+				Placed[n] = true;
+				// Full inside the first 60% of the range, then out to nothing at the range's edge.
+				const float Reach = FMath::Sqrt(Near[n].Key) / RoomLightRange;
+				RoomTarget[s] = bLegacy ? 1.f : 1.f - FMath::SmoothStep(0.6f, 1.f, Reach);
+			}
+		}
+	}
+	// The nearest few cast shadows.
+	for (int32 s = 0; s < Rooms.Num(); ++s)
+	{
+		int32 Rank = Near.Num();
+		for (int32 n = 0; n < Near.Num(); ++n)
+		{
+			Rank = RoomWindow[s] == Near[n].Value ? n : Rank;
+		}
+		const bool bShadow = Rank < FMath::RoundToInt(RoomShadowCount);
+		if (RoomWindow[s] >= 0 && Rooms[s]->CastShadows != bShadow)
+		{
+			Rooms[s]->SetCastShadows(bShadow);
+		}
+		if (RoomWindow[s] >= 0 && RoomsLegacy < 0.5f && !RoomInfo[RoomWindow[s]].bScreen)
+		{
+			// A lamp without shadows would shine through walls: it reaches less far.
+			Rooms[s]->SetAttenuationRadius(bShadow ? 700.f : 450.f);
+		}
+	}
+	// A wanted window with no lamp takes one that has faded out.
+	for (int32 n = 0; n < Near.Num(); ++n)
+	{
+		if (Placed[n])
+		{
+			continue;
+		}
+		for (int32 s = 0; s < Rooms.Num(); ++s)
+		{
+			if (RoomWindow[s] < 0 || (RoomFade[s] <= 0.001f && RoomTarget[s] <= 0.f))
+			{
+				const FRoomInfo& Info = RoomInfo[Near[n].Value];
+				RoomWindow[s] = Near[n].Value;
+				RoomFade[s] = 0.f;
+				RoomTarget[s] = bLegacy ? 1.f : 1.f - FMath::SmoothStep(0.6f, 1.f, FMath::Sqrt(Near[n].Key) / RoomLightRange);
+				if (bLegacy)
+				{
+					const FMAWindow& W = Windows[Near[n].Value];
+					const float Pick = Hash01(W.Seed, 2);
+					SetRoomLampKind(Rooms[s], true);
+					Rooms[s]->SetWorldLocation(W.Centre - W.Out * 140.f + FVector(0, 0, 40));
+					Rooms[s]->SetLightColor(Pick < 0.94f ? FLinearColor::White : FLinearColor(0.45f, 0.62f, 1.f));
+					Rooms[s]->SetUseTemperature(Pick < 0.94f);
+					Rooms[s]->SetTemperature(InsideKelvin);
+					Rooms[s]->SetAttenuationRadius(650.f);
+					Rooms[s]->SetSourceRadius(20.f);
+				}
+				else
+				{
+					SetRoomLampKind(Rooms[s], false);
+					Rooms[s]->SetLightFalloffExponent(RoomFalloff);
+					Rooms[s]->SetUseTemperature(false);
+					Rooms[s]->SetWorldLocation(Info.Lamp);
+					Rooms[s]->SetLightColor(Info.Tint);
+					Rooms[s]->SetAttenuationRadius(Info.bScreen ? 380.f : 700.f);
+					Rooms[s]->SetSourceRadius(Info.bScreen ? 14.f : 30.f);
+				}
+				break;
+			}
+		}
+	}
+}
+
+/** Every frame: each lamp's brightness follows its window's card (flicker, the time of day) and its own fade. */
+void AMALightingRig::TickRoomFade(float DeltaSeconds)
+{
+	for (int32 s = 0; s < Rooms.Num(); ++s)
+	{
+		RoomFade[s] = FMath::FInterpConstantTo(RoomFade[s], RoomTarget[s], DeltaSeconds, 1.6f); // about 0.6 s from dark to full
+		const bool bOn = RoomWindow[s] >= 0 && (RoomFade[s] > 0.001f || RoomTarget[s] > 0.f);
+		Rooms[s]->SetVisibility(bOn);
 		if (bOn)
 		{
-			const FMAWindow& W = Windows[Near[i].Value];
-			const float Pick = Hash01(W.Seed, 2);
-			Rooms[i]->SetWorldLocation(W.Centre - W.Out * 140.f + FVector(0, 0, 40));
-			// Most are lamps; a few are a screen's blue.
-			Rooms[i]->SetLightColor(Pick < 0.94f ? FLinearColor::White : FLinearColor(0.45f, 0.62f, 1.f));
-			Rooms[i]->SetUseTemperature(Pick < 0.94f);
-			Rooms[i]->SetTemperature(InsideKelvin);
-			Rooms[i]->SetIntensity(RoomCandelas * WindowsOn * Now.WindowGlow * (0.6f + 0.8f * Hash01(W.Seed, 3)) * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors));
+			if (RoomsLegacy > 0.5f)
+			{
+				Rooms[s]->SetIntensity(3.f * WindowsOn * Now.WindowGlow * (0.6f + 0.8f * Hash01(Windows[RoomWindow[s]].Seed, 3))
+					* (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors));
+			}
+			else
+			{
+				Rooms[s]->SetIntensity(RoomCandelas * RoomLevel(RoomWindow[s]) * RoomFade[s]);
+			}
+		}
+		else
+		{
+			RoomWindow[s] = -1;
 		}
 	}
 }
@@ -969,6 +1164,7 @@ void AMALightingRig::Tick(float DeltaSeconds)
 			Flash->SetLightColor(FMath::Lerp(FLinearColor(1.f, 0.84f, 0.62f), FLinearColor(0.86f, 0.92f, 1.f), FlashlightCold));
 		}
 	}
+	TickRoomFade(DeltaSeconds);
 	RoomClock -= DeltaSeconds;
 	if (RoomClock <= 0.f)
 	{

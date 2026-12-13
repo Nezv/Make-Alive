@@ -90,6 +90,7 @@ void AMALightingShots::BeginPlay()
 			V.WindowNumber = FCString::Atoi(*P[3]);
 			V.Distance = FCString::Atof(*P[4]);
 			V.Fov = FCString::Atof(*P[5]);
+			V.bInside = P.Num() >= 7 && P[6] == TEXT("in");
 			V.Commands = Pending;
 			Pending.Reset();
 			Views.Add(V);
@@ -137,13 +138,24 @@ void AMALightingShots::Start()
 		// The n-th window above the ground floor that is lit at night and looks along the street's across axis, in the
 		// near half of the street: the camera stands in the street, at its height, looking straight at it.
 		int32 Count = 0;
-		for (const FMAWindow& W : Rig->Windows)
+		for (int32 i = 0; i < Rig->Windows.Num(); ++i)
 		{
-			if (Rig->LitRoll(W) < 0.30f && FMath::Abs(W.Out.X) > 0.95f && W.Centre.Z > 260.f && W.Centre.Z < 900.f
+			const FMAWindow& W = Rig->Windows[i];
+			if (Rig->LitRoll(W) < 0.30f && !Rig->RoomFlickers(i) && FMath::Abs(W.Out.X) > 0.95f && W.Centre.Z > 260.f && W.Centre.Z < 900.f
 				&& W.Centre.Y < 0.f && W.Centre.Y > -4500.f && W.Out.X > 0.f && W.Centre.X < 0.f && Count++ == V.WindowNumber)
 			{
-				V.Eye = W.Centre + W.Out * V.Distance - FVector(0, 0, FMath::Min(150.f, W.Centre.Z - 170.f));
-				V.Look = W.Centre;
+				if (V.bInside)
+				{
+					// In the room, at the height of a standing eye (the lamp is about 2.5 m above the floor), looking into it.
+					const FVector Lamp = Rig->RoomLampAt(i);
+					V.Eye = FVector(W.Centre.X, W.Centre.Y, Lamp.Z - 90.f) - W.Out * V.Distance;
+					V.Look = V.Eye - W.Out * 400.f - FVector(0, 0, 30.f);
+				}
+				else
+				{
+					V.Eye = W.Centre + W.Out * V.Distance - FVector(0, 0, FMath::Min(150.f, W.Centre.Z - 170.f));
+					V.Look = W.Centre;
+				}
 				break;
 			}
 		}
@@ -225,8 +237,21 @@ void AMALightingShots::Tick(float DeltaSeconds)
 		if (bGo && !bAsked)
 		{
 			bAsked = true;
-			UE_LOG(LogMAShots, Display, TEXT("SHOT %s: %.1f ms a frame, %.1f ms GPU, %d windows lit, indoors %d, frame %d%s"), *V.Name,
-				1000.0 * Spent / FMath::Max(Timed, 1), 1000.0 * SpentGpu / FMath::Max(Timed, 1), Rig->CountLitWindows(),
+			// B001: the lit windows the camera sees, facing it, within 80 m: what the frame time is measured with.
+			int32 InView = 0;
+			const FVector Forward = (V.Look - V.Eye).GetSafeNormal();
+			for (const FMAWindow& W : Rig->Windows)
+			{
+				const FVector ToWindow = W.Centre - V.Eye;
+				const float Dist = ToWindow.Size();
+				if (Rig->IsWindowLit(W) && Dist < 8000.f && Dist > 1.f && FVector::DotProduct(ToWindow / Dist, Forward) > FMath::Cos(FMath::DegreesToRadians(V.Fov * 0.5f))
+					&& FVector::DotProduct(W.Out, -ToWindow) > 0.f)
+				{
+					++InView;
+				}
+			}
+			UE_LOG(LogMAShots, Display, TEXT("SHOT %s: %.1f ms a frame, %.1f ms GPU, %d windows lit, %d in view, indoors %d, frame %d%s"), *V.Name,
+				1000.0 * Spent / FMath::Max(Timed, 1), 1000.0 * SpentGpu / FMath::Max(Timed, 1), Rig->CountLitWindows(), InView,
 				Rig->IsIndoors(V.Eye) ? 1 : 0, Frame, Frame >= GiveUp ? TEXT(" (still busy: gave up)") : TEXT(""));
 			FScreenshotRequest::RequestScreenshot(Folder / (V.Name + TEXT(".png")), false, false);
 			AskedAt = Frame;

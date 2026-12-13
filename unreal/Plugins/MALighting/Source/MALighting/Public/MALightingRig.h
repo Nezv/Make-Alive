@@ -109,8 +109,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> PoleMaterial;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float LampCandelas = 26.f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomCandelas = 3.f;
+	/** B001: the lamp of a lit window's room, in unitless brightness at the window's full glow (strength 1, WindowGlow 1). Tuned so a wall of the
+	 *  real room, seen from inside, is as bright as the same wall drawn on the window card (MAWindow.ush) seen from the street. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomCandelas = 2.6f;
+	/** The room lamp's falloff exponent (bounded falloff, so a lamp near a wall does not blow it out). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomFalloff = 2.f;
+	/** The pool of room lamps (RoomLightLimit of them are used), and how far from the eye (cm) a room still gets its lamp; it fades out over the last 40%. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 RoomLightCount = 6;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomLightRange = 1500.f;
+	/** Of those lamps, the nearest this many cast shadows (a wall keeps a lamp's light in its room); the rest are cheap fills with a shorter reach (measured: 4 lamps, 2 shadowed, cost 0.75 ms of GPU in a room, 6 and 6 cost 3). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomShadowCount = 2.f;
+	/** How many of the pool's lamps are used (at most RoomLightCount, the size of the pool): the number MA.Set can change while playing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomLightLimit = 4.f;
+	/** 1: the room lamps as before B001 (3 cd, 140 cm behind the glass, dimmed by DarkLevel), only for the before/after pictures (MA.Set RoomsLegacy 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float RoomsLegacy = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") int32 FlickerLamp = 2;
 
 	/** How little light reaches the room the eye is in, 0..1: 0 is a lamp and the moon through the windows, 0.65 nearly
@@ -163,6 +175,13 @@ public:
 
 	/** 0..1, a window's place in the order the lit ones come in (a window is lit when this is below the time's share). */
 	float LitRoll(const FMAWindow& W) const { return WindowRoll(W); }
+	/** B001: is this window lit now? One answer for the card seen from outside and the lamp of the room behind it. */
+	bool IsWindowLit(const FMAWindow& W) const { return WindowRoll(W) < Now.WindowsLit * WindowsOn; }
+	/** B001: the lamp's brightness of this window's room now, as a share of RoomCandelas: 0 for a dark window. Flicker included. */
+	float RoomLevel(int32 WindowIndex) const;
+	/** B001: where this window's room lamp stands (world cm), and whether its room is one of the flickering quarter (for pictures). */
+	FVector RoomLampAt(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) ? RoomInfo[WindowIndex].Lamp : FVector::ZeroVector; }
+	bool RoomFlickers(int32 WindowIndex) const { return RoomInfo.IsValidIndex(WindowIndex) && FMath::Frac(RoomInfo[WindowIndex].Hash6 * 37.1f) < 0.25f; }
 	int32 CountLitWindows() const;
 	int32 CountLamps() const { return LampSpots.Num(); }
 	bool IsIndoors(const FVector& At) const;
@@ -175,6 +194,7 @@ private:
 	void BuildLamps();
 	void BuildWindows();
 	void TickRooms(const FVector& Eye);
+	void TickRoomFade(float DeltaSeconds);
 	void TickShafts(const FVector& Eye);
 	void TickFixtures();
 
@@ -207,6 +227,20 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> LampSpots;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LampHalos;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Rooms;
+	/** B001: what each room lamp of the pool lights (an index into Windows, -1 for none), how far it is faded in, and where it fades to. */
+	TArray<int32> RoomWindow;
+	TArray<float> RoomFade, RoomTarget;
+	bool bRoomsWereLegacy = false;
+	/** B001: what a window's card and its room's lamp share, worked out once in BuildWindows from the window's seed (MAWindow.ush has the same room). */
+	struct FRoomInfo
+	{
+		FLinearColor Tint = FLinearColor::White;
+		float Strength = 1.f;          // the card's alpha: 0.375 .. 1
+		bool bScreen = false;          // a screen's blue light, not a ceiling lamp
+		float Hash6 = 0.f;             // which rooms flicker
+		FVector Lamp = FVector::ZeroVector; // the lamp's place in the room, world cm
+	};
+	TArray<FRoomInfo> RoomInfo;        // parallel to Windows
 	UPROPERTY() TObjectPtr<USpotLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Shafts;
 	UPROPERTY() TObjectPtr<UTextureCube> AmbientCube;
