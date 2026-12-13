@@ -1,0 +1,1953 @@
+[
+ {
+  "id": "cabin_hunter",
+  "name": "Hunter's log cabin",
+  "kind": "cabin",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "cabin_hunter.glb",
+    "triangles": 14408
+   },
+   "lod1": {
+    "file": "cabin_hunter_lod1.glb",
+    "triangles": 6692
+   }
+  },
+  "size_m": [
+   6.735,
+   7.67,
+   5.316
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -3.368,
+    -4.62,
+    0.0
+   ],
+   "max": [
+    3.368,
+    3.05,
+    5.316
+   ]
+  },
+  "hull_count": 46,
+  "hulls": [
+   {
+    "name": "UCX_cabin_hunter_00",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_01",
+    "kind": "wall_front_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_02",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_03",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_04",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_05",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_06",
+    "kind": "wall_front_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_07",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_08",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_09",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_10",
+    "kind": "wall_back_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_11",
+    "kind": "wall_back_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_12",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_13",
+    "kind": "wall_back_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_14",
+    "kind": "wall_back_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_15",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_16",
+    "kind": "wall_left_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_17",
+    "kind": "wall_left_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_18",
+    "kind": "wall_left_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_19",
+    "kind": "wall_left_pier",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_20",
+    "kind": "wall_right_pier",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_21",
+    "kind": "wall_right_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_22",
+    "kind": "wall_right_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_23",
+    "kind": "wall_right_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_24",
+    "kind": "wall_right_sill",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_25",
+    "kind": "wall_right_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_26",
+    "kind": "wall_right_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_27",
+    "kind": "floor",
+    "verts": 8,
+    "faces": 10,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_28",
+    "kind": "porch",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_29",
+    "kind": "step",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_30",
+    "kind": "step",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_31",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_32",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_33",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_34",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_35",
+    "kind": "beam",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_36",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_37",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_38",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_39",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_40",
+    "kind": "roof",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_41",
+    "kind": "roof",
+    "verts": 8,
+    "faces": 7,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_42",
+    "kind": "chimney",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_43",
+    "kind": "chimney",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_44",
+    "kind": "stove",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_hunter_45",
+    "kind": "bunk",
+    "verts": 8,
+    "faces": 10,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "front": [
+    0,
+    -4.9,
+    0.45
+   ],
+   "interact": [
+    0.0,
+    -2.5,
+    1.45
+   ],
+   "spawn_inside": [
+    0.0,
+    0.0,
+    0.45
+   ],
+   "door_hinge": [
+    -0.56,
+    -2.09,
+    0.45
+   ],
+   "door_far_jamb": [
+    0.56,
+    -2.09,
+    0.45
+   ],
+   "loot_slot_01": [
+    1.9,
+    -0.9,
+    0.45
+   ],
+   "loot_slot_02": [
+    -0.9,
+    1.6,
+    0.45
+   ],
+   "loot_slot_03": [
+    1.9,
+    0.4,
+    0.45
+   ],
+   "bed_01": [
+    -2.08,
+    0.6,
+    0.9
+   ],
+   "bed_02": [
+    -2.08,
+    0.6,
+    1.8
+   ],
+   "stove": [
+    1.05,
+    1.7,
+    1.2
+   ],
+   "window_front_00": [
+    -1.85,
+    -2.09,
+    1.9
+   ],
+   "window_front_01": [
+    1.85,
+    -2.09,
+    1.9
+   ],
+   "window_back_02": [
+    -1.6,
+    2.09,
+    1.9
+   ],
+   "window_back_03": [
+    1.6,
+    2.09,
+    1.9
+   ],
+   "window_left_04": [
+    -2.69,
+    0.6,
+    1.9
+   ],
+   "window_right_05": [
+    2.69,
+    -0.2,
+    1.9
+   ],
+   "window_right_06": [
+    2.69,
+    1.4,
+    1.9
+   ]
+  },
+  "walkable": {
+   "porch": {
+    "centre_m": [
+     0.0,
+     -3.1,
+     0.45
+    ],
+    "size_xy_m": [
+     5.6,
+     1.8
+    ]
+   },
+   "room": {
+    "centre_m": [
+     0.0,
+     0.0,
+     0.45
+    ],
+    "size_xy_m": [
+     5.16,
+     3.96
+    ]
+   }
+  },
+  "door": {
+   "centre": [
+    0.0,
+    -2.09,
+    0.45
+   ],
+   "width": 1.12,
+   "height": 2.15,
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "hinge": [
+    -0.56,
+    -2.09,
+    0.45
+   ],
+   "doorway_unreal_cm": {
+    "DoorWidth": 112,
+    "DoorHeight": 215,
+    "DoorThickness": 5
+   }
+  },
+  "windows": [
+   {
+    "name": "window_front_00",
+    "centre_m": [
+     -1.85,
+     -2.09,
+     1.9
+    ],
+    "outward_normal": [
+     0,
+     -1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_front_01",
+    "centre_m": [
+     1.85,
+     -2.09,
+     1.9
+    ],
+    "outward_normal": [
+     0,
+     -1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_back_02",
+    "centre_m": [
+     -1.6,
+     2.09,
+     1.9
+    ],
+    "outward_normal": [
+     0,
+     1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_back_03",
+    "centre_m": [
+     1.6,
+     2.09,
+     1.9
+    ],
+    "outward_normal": [
+     0,
+     1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_left_04",
+    "centre_m": [
+     -2.69,
+     0.6,
+     1.9
+    ],
+    "outward_normal": [
+     -1,
+     0,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_right_05",
+    "centre_m": [
+     2.69,
+     -0.2,
+     1.9
+    ],
+    "outward_normal": [
+     1,
+     0,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   },
+   {
+    "name": "window_right_06",
+    "centre_m": [
+     2.69,
+     1.4,
+     1.9
+    ],
+    "outward_normal": [
+     1,
+     0,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     110
+    ]
+   }
+  ],
+  "roof": {
+   "ridge_z": 4.667,
+   "pitch_deg": 30,
+   "eave_z": 2.732
+  },
+  "walk_check": {
+   "sweep_fails": [],
+   "clear_door_width_m": 1.12,
+   "ok": true,
+   "lane_width_m": 1.57,
+   "player_box_m": [
+    0.7,
+    1.8
+   ],
+   "lowest_overhead_on_axis_m": 1.15
+  },
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "door_walk_clear": true,
+   "doorway_clear_ge_1_12": true,
+   "tris_le_20k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "cabin_ranger",
+  "name": "Ranger's board cabin",
+  "kind": "cabin",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "cabin_ranger.glb",
+    "triangles": 11856
+   },
+   "lod1": {
+    "file": "cabin_ranger_lod1.glb",
+    "triangles": 3776
+   }
+  },
+  "size_m": [
+   7.4,
+   7.535,
+   4.672
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -3.7,
+    -4.72,
+    0.0
+   ],
+   "max": [
+    3.7,
+    2.815,
+    4.672
+   ]
+  },
+  "hull_count": 43,
+  "hulls": [
+   {
+    "name": "UCX_cabin_ranger_00",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_01",
+    "kind": "wall_front_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_02",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_03",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_04",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_05",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_06",
+    "kind": "wall_front_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_07",
+    "kind": "wall_front_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_08",
+    "kind": "wall_front_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_09",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_10",
+    "kind": "wall_back_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_11",
+    "kind": "wall_back_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_12",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_13",
+    "kind": "wall_back_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_14",
+    "kind": "wall_back_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_15",
+    "kind": "wall_back_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_16",
+    "kind": "wall_left_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_17",
+    "kind": "wall_left_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_18",
+    "kind": "wall_left_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_19",
+    "kind": "wall_left_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_20",
+    "kind": "wall_right_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_21",
+    "kind": "wall_right_sill",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_22",
+    "kind": "wall_right_lintel",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_23",
+    "kind": "wall_right_pier",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_24",
+    "kind": "floor",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_25",
+    "kind": "porch",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_26",
+    "kind": "step",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_27",
+    "kind": "step",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_28",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_29",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_30",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_31",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_32",
+    "kind": "beam",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_33",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_34",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_35",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_36",
+    "kind": "rail",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_37",
+    "kind": "roof",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_38",
+    "kind": "roof",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_39",
+    "kind": "veranda_roof",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_40",
+    "kind": "stove",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_41",
+    "kind": "cot",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_cabin_ranger_42",
+    "kind": "counter",
+    "verts": 8,
+    "faces": 8,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "front": [
+    0,
+    -5.0,
+    0.5
+   ],
+   "interact": [
+    0.0,
+    -2.6,
+    1.5
+   ],
+   "spawn_inside": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "door_hinge": [
+    -0.56,
+    -2.22,
+    0.5
+   ],
+   "door_far_jamb": [
+    0.56,
+    -2.22,
+    0.5
+   ],
+   "loot_slot_01": [
+    -1.9,
+    -0.9,
+    0.5
+   ],
+   "loot_slot_02": [
+    1.5,
+    -1.2,
+    0.5
+   ],
+   "loot_slot_03": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "bed_01": [
+    -1.2,
+    1.73,
+    0.96
+   ],
+   "stove": [
+    -2.65,
+    1.8,
+    1.25
+   ],
+   "window_front_00": [
+    -2.0,
+    -2.22,
+    1.95
+   ],
+   "window_front_01": [
+    2.0,
+    -2.22,
+    1.95
+   ],
+   "window_back_02": [
+    -1.8,
+    2.22,
+    1.95
+   ],
+   "window_back_03": [
+    1.8,
+    2.22,
+    1.95
+   ],
+   "window_left_04": [
+    -3.12,
+    0.0,
+    1.95
+   ],
+   "window_right_05": [
+    3.12,
+    0.0,
+    1.95
+   ]
+  },
+  "walkable": {
+   "veranda": {
+    "centre_m": [
+     0.0,
+     -3.2,
+     0.5
+    ],
+    "size_xy_m": [
+     6.4,
+     1.8
+    ]
+   },
+   "room": {
+    "centre_m": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "size_xy_m": [
+     6.08,
+     4.28
+    ]
+   }
+  },
+  "door": {
+   "centre": [
+    0.0,
+    -2.22,
+    0.5
+   ],
+   "width": 1.12,
+   "height": 2.15,
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "hinge": [
+    -0.56,
+    -2.22,
+    0.5
+   ],
+   "doorway_unreal_cm": {
+    "DoorWidth": 112,
+    "DoorHeight": 215,
+    "DoorThickness": 5
+   }
+  },
+  "windows": [
+   {
+    "name": "window_front_00",
+    "centre_m": [
+     -2.0,
+     -2.22,
+     1.95
+    ],
+    "outward_normal": [
+     0,
+     -1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   },
+   {
+    "name": "window_front_01",
+    "centre_m": [
+     2.0,
+     -2.22,
+     1.95
+    ],
+    "outward_normal": [
+     0,
+     -1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   },
+   {
+    "name": "window_back_02",
+    "centre_m": [
+     -1.8,
+     2.22,
+     1.95
+    ],
+    "outward_normal": [
+     0,
+     1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   },
+   {
+    "name": "window_back_03",
+    "centre_m": [
+     1.8,
+     2.22,
+     1.95
+    ],
+    "outward_normal": [
+     0,
+     1,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   },
+   {
+    "name": "window_left_04",
+    "centre_m": [
+     -3.12,
+     0.0,
+     1.95
+    ],
+    "outward_normal": [
+     -1,
+     0,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   },
+   {
+    "name": "window_right_05",
+    "centre_m": [
+     3.12,
+     0.0,
+     1.95
+    ],
+    "outward_normal": [
+     1,
+     0,
+     0
+    ],
+    "pane_size_cm": [
+     90,
+     120
+    ]
+   }
+  ],
+  "roof": {
+   "ridge_z": 4.602,
+   "pitch_deg": 26,
+   "eave_z": 3.236
+  },
+  "walk_check": {
+   "sweep_fails": [],
+   "clear_door_width_m": 1.12,
+   "ok": true,
+   "lane_width_m": 1.57,
+   "player_box_m": [
+    0.7,
+    1.8
+   ],
+   "lowest_overhead_on_axis_m": 2.02
+  },
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "door_walk_clear": true,
+   "doorway_clear_ge_1_12": true,
+   "tris_le_20k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "fallen_mossy_log",
+  "name": "Fallen mossy log (vaultable)",
+  "kind": "prop",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "fallen_mossy_log.glb",
+    "triangles": 1540
+   },
+   "lod1": {
+    "file": "fallen_mossy_log_lod1.glb",
+    "triangles": 512
+   }
+  },
+  "size_m": [
+   5.082,
+   1.396,
+   1.135
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -2.607,
+    -0.663,
+    0.0
+   ],
+   "max": [
+    2.474,
+    0.733,
+    1.135
+   ]
+  },
+  "hull_count": 3,
+  "hulls": [
+   {
+    "name": "UCX_fallen_mossy_log_00",
+    "kind": "log",
+    "verts": 30,
+    "faces": 30,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_fallen_mossy_log_01",
+    "kind": "log",
+    "verts": 41,
+    "faces": 49,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_fallen_mossy_log_02",
+    "kind": "log",
+    "verts": 38,
+    "faces": 43,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "vault_a": [
+    0.0,
+    -0.95,
+    0.0
+   ],
+   "vault_b": [
+    0.0,
+    0.95,
+    0.0
+   ],
+   "interact": [
+    0.0,
+    0.0,
+    1.101
+   ]
+  },
+  "walkable": {
+   "top": {
+    "centre_m": [
+     0.4,
+     0.0,
+     0.648
+    ],
+    "size_xy_m": [
+     3.2,
+     0.3
+    ]
+   }
+  },
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "tris_le_6k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "cut_tree_stump",
+  "name": "Cut tree stump",
+  "kind": "prop",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "cut_tree_stump.glb",
+    "triangles": 364
+   },
+   "lod1": {
+    "file": "cut_tree_stump_lod1.glb",
+    "triangles": 292
+   }
+  },
+  "size_m": [
+   1.176,
+   1.222,
+   0.558
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.593,
+    -0.606,
+    0.0
+   ],
+   "max": [
+    0.584,
+    0.615,
+    0.558
+   ]
+  },
+  "hull_count": 1,
+  "hulls": [
+   {
+    "name": "UCX_cut_tree_stump_00",
+    "kind": "stump",
+    "verts": 28,
+    "faces": 30,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "interact": [
+    0,
+    0,
+    0.55
+   ]
+  },
+  "walkable": {
+   "top": {
+    "centre_m": [
+     0.0,
+     0.0,
+     0.55
+    ],
+    "size_xy_m": [
+     0.55,
+     0.55
+    ]
+   }
+  },
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "tris_le_6k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "forest_boulder_moss",
+  "name": "Mossy forest boulder",
+  "kind": "prop",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "forest_boulder_moss.glb",
+    "triangles": 560
+   },
+   "lod1": {
+    "file": "forest_boulder_moss_lod1.glb",
+    "triangles": 176
+   }
+  },
+  "size_m": [
+   1.719,
+   1.288,
+   1.353
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.795,
+    -0.549,
+    0.0
+   ],
+   "max": [
+    0.924,
+    0.739,
+    1.353
+   ]
+  },
+  "hull_count": 1,
+  "hulls": [
+   {
+    "name": "UCX_forest_boulder_moss_00",
+    "kind": "boulder",
+    "verts": 39,
+    "faces": 73,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "interact": [
+    0,
+    0,
+    1.245
+   ]
+  },
+  "walkable": {
+   "top": {
+    "centre_m": [
+     0.0,
+     0.0,
+     1.059
+    ],
+    "size_xy_m": [
+     0.9,
+     0.7
+    ]
+   }
+  },
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "tris_le_6k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "chopped_firewood_pile",
+  "name": "Chopped firewood pile",
+  "kind": "prop",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "chopped_firewood_pile.glb",
+    "triangles": 1164
+   },
+   "lod1": {
+    "file": "chopped_firewood_pile_lod1.glb",
+    "triangles": 852
+   }
+  },
+  "size_m": [
+   1.665,
+   0.59,
+   1.069
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.832,
+    -0.295,
+    0.0
+   ],
+   "max": [
+    0.832,
+    0.295,
+    1.069
+   ]
+  },
+  "hull_count": 1,
+  "hulls": [
+   {
+    "name": "UCX_chopped_firewood_pile_00",
+    "kind": "pile",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "interact": [
+    0.0,
+    -0.63,
+    0.5
+   ]
+  },
+  "walkable": {},
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "tris_le_6k": true,
+   "all": true
+  }
+ },
+ {
+  "id": "wooden_trail_signpost",
+  "name": "Wooden trail signpost",
+  "kind": "prop",
+  "slots": [
+   "bark",
+   "plank",
+   "shingle",
+   "stone",
+   "iron",
+   "moss",
+   "fabric"
+  ],
+  "lods": {
+   "lod0": {
+    "file": "wooden_trail_signpost.glb",
+    "triangles": 200
+   },
+   "lod1": {
+    "file": "wooden_trail_signpost_lod1.glb",
+    "triangles": 120
+   }
+  },
+  "size_m": [
+   1.06,
+   0.94,
+   2.2
+  ],
+  "min_z_m": 0.0,
+  "bounds_m": {
+   "min": [
+    -0.28,
+    -0.649,
+    0.0
+   ],
+   "max": [
+    0.78,
+    0.291,
+    2.2
+   ]
+  },
+  "hull_count": 2,
+  "hulls": [
+   {
+    "name": "UCX_wooden_trail_signpost_00",
+    "kind": "post",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   },
+   {
+    "name": "UCX_wooden_trail_signpost_01",
+    "kind": "cairn",
+    "verts": 8,
+    "faces": 6,
+    "worst_excess_m": 0.0,
+    "inward_faces": 0,
+    "open_edges": 0,
+    "ok": true
+   }
+  ],
+  "anchors": {
+   "interact": [
+    0.0,
+    -0.3,
+    1.5
+   ]
+  },
+  "walkable": {},
+  "pass": {
+   "grounded": true,
+   "hulls_convex_closed_outward": true,
+   "lods_descend": true,
+   "tris_le_6k": true,
+   "all": true
+  }
+ }
+]
