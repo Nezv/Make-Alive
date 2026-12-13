@@ -657,6 +657,21 @@ def world_physics():
     place_world_physics.apply(STREET)
 
 
+def navigation():
+    """P053: the NavMeshBoundsVolumes over the districts and every door's nav modifier opened for the bake
+    (tools/unreal/zombies/setup_navmesh.py). The tiles bake asynchronously: after -Build run
+    `python tools\\unreal\\live.py run tools\\unreal\\zombies\\setup_navmesh.py` (bakes, tests the paths, saves the map).
+    MA_NO_NAVMESH=1 leaves the volumes out."""
+    if os.environ.get("MA_NO_NAVMESH"):
+        return
+    import sys
+    path = str(ROOT / "tools/unreal/zombies")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import setup_navmesh
+    setup_navmesh.apply(STREET)
+
+
 def sky():
     def light(cls, label, rot=None):
         actor = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 2000), rot or unreal.Rotator())
@@ -775,6 +790,7 @@ def main():
     sky()
     if CITY:
         world_physics()
+        navigation()
     start = actors.spawn_actor_from_class(unreal.PlayerStart, place(0.0, 1.0, 3.2),
                                           unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
     start.set_actor_label("Spawn")
