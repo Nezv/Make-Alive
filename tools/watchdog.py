@@ -99,7 +99,10 @@ def pct_per_usd(log, acct):
 
 def task_costs():
     """Dollar cost of finished Ember threads, cached; only threads not seen yet are asked for."""
-    cache = json.loads(COSTS.read_text("utf-8")) if COSTS.exists() else {}
+    try:
+        cache = json.loads(COSTS.read_text("utf-8")) if COSTS.exists() else {}
+    except (ValueError, OSError):        # e.g. truncated when the disk filled up (12-13): rebuild it
+        cache = {}
     for line in run(["list"]).splitlines():
         if not line.startswith("id=") or "]" not in line:
             continue
@@ -165,7 +168,13 @@ def thread_states():
 def load_log():
     if not LOG.exists():
         return []
-    return [json.loads(l) for l in LOG.read_text("utf-8").splitlines() if l.strip()]
+    out = []
+    for l in LOG.read_text("utf-8").splitlines():
+        try:
+            out.append(json.loads(l)) if l.strip() else None
+        except ValueError:               # a line cut short when the disk filled up (12-13)
+            pass
+    return out
 
 
 def ratio(log, acct):
@@ -272,7 +281,7 @@ def main():
         acct, n = a.can_spawn[0], int(a.can_spawn[1]) if len(a.can_spawn) > 1 else 1
         s, rows = take(f"can-spawn {acct} {n} {a.effort}")
         r = rows[acct]
-        fit = room(r, a.effort, json.loads(COSTS.read_text("utf-8")), load_log(), acct)
+        fit = room(r, a.effort, task_costs(), load_log(), acct)
         ok = r["state"] == "GO" and fit["room"] >= n
         print(f"CAN-SPAWN {acct} {n} x {a.effort}: {'YES' if ok else 'NO'} (fits {fit['room']}, "
               f"~{fit['task_pct']:.0f} pts each, 5h {r['h5']:.0f}%, running owe {fit['owed']:.0f})")
