@@ -1,0 +1,44 @@
+{
+ "beard": "goatee",
+ "title": "Goatee",
+ "sex": "M",
+ "bones": [
+  "head",
+  "FACIAL_C_Jaw"
+ ],
+ "lods": {
+  "LOD0": {
+   "tris": 3572,
+   "verts": 2363,
+   "locks": 16,
+   "shell_tris": 608,
+   "max_influences": 2
+  },
+  "LOD1": {
+   "tris": 2584,
+   "verts": 1861,
+   "locks": 16,
+   "shell_tris": 608,
+   "max_influences": 2
+  },
+  "LOD2": {
+   "tris": 1400,
+   "verts": 973,
+   "locks": 16,
+   "shell_tris": 608,
+   "max_influences": 2
+  },
+  "LOD3": {
+   "tris": 359,
+   "verts": 301,
+   "locks": 5,
+   "shell_tris": 200,
+   "max_influences": 2
+  }
+ },
+ "units_fbx": "cm",
+ "crown_z_m": 1.798301339149475,
+ "H_LONG_m": 0.5,
+ "vertex_color": "Col: R=rootToTip U, G=fall (dz/H), B=feather alpha, A=lock id (0 on shell)",
+ "weights": "head + FACIAL_C_Jaw by height (jaw weight 0 above dz .175 -> .92 below .23)"
+}
