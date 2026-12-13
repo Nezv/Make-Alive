@@ -1,0 +1,254 @@
+{
+ "machete": {
+  "name": "Machete",
+  "hands": "1H",
+  "role": "slash / sever",
+  "length_m": 0.5996,
+  "proxy_length_m": 0.6,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "machete",
+  "triangles": 636,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.07,
+    0
+   ],
+   "BladeBase": [
+    0.022,
+    0.14,
+    0
+   ],
+   "BladeTip": [
+    0.006,
+    0.6,
+    0
+   ]
+  }
+ },
+ "knife": {
+  "name": "Combat Knife",
+  "hands": "1H",
+  "role": "fast / stealth",
+  "length_m": 0.334,
+  "proxy_length_m": 0.335,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "kitchen_knife",
+  "triangles": 896,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.06,
+    0
+   ],
+   "BladeBase": [
+    0.019,
+    0.128,
+    0
+   ],
+   "BladeTip": [
+    -0.002,
+    0.335,
+    0
+   ]
+  }
+ },
+ "tire_iron": {
+  "name": "Tire Iron",
+  "hands": "1H",
+  "role": "durable blunt",
+  "length_m": 0.525,
+  "proxy_length_m": 0.52,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "tire_iron",
+  "triangles": 576,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.06,
+    0
+   ],
+   "BladeBase": [
+    0,
+    0.4,
+    0
+   ],
+   "BladeTip": [
+    0,
+    0.525,
+    0
+   ]
+  }
+ },
+ "crowbar": {
+  "name": "Steel Crowbar",
+  "hands": "1H",
+  "role": "blunt + pries locked doors",
+  "length_m": 0.7342,
+  "proxy_length_m": 0.76,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "crowbar",
+  "triangles": 644,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.09,
+    0
+   ],
+   "BladeBase": [
+    0.0,
+    0.6,
+    0
+   ],
+   "BladeTip": [
+    0.128,
+    0.69,
+    0
+   ]
+  }
+ },
+ "katana": {
+  "name": "Katana",
+  "hands": "2H",
+  "role": "high-sever cleave",
+  "length_m": 0.994,
+  "proxy_length_m": 0.985,
+  "butt_at_origin_m": -0.01,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "katana",
+  "triangles": 1276,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.215,
+    0
+   ],
+   "GripSocket_Off": [
+    0,
+    0.065,
+    0
+   ],
+   "BladeBase": [
+    0.0155,
+    0.308,
+    0
+   ],
+   "BladeTip": [
+    -0.037,
+    0.985,
+    0
+   ]
+  }
+ },
+ "fire_axe": {
+  "name": "Fire Axe",
+  "hands": "2H",
+  "role": "heavy limb-chopper",
+  "length_m": 0.9219,
+  "proxy_length_m": 0.9,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "fire_axe",
+  "triangles": 560,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.2,
+    0
+   ],
+   "GripSocket_Off": [
+    0,
+    0.48,
+    0
+   ],
+   "BladeBase": [
+    0.02,
+    0.84,
+    0
+   ],
+   "BladeTip": [
+    0.126,
+    0.84,
+    0
+   ]
+  }
+ },
+ "shovel": {
+  "name": "Shovel",
+  "hands": "2H",
+  "role": "wide knockback",
+  "length_m": 1.0766,
+  "proxy_length_m": 1.07,
+  "butt_at_origin_m": -0.0048,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "shovel",
+  "triangles": 1140,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.03,
+    0
+   ],
+   "GripSocket_Off": [
+    0,
+    0.5,
+    0
+   ],
+   "BladeBase": [
+    0.0,
+    0.86,
+    0
+   ],
+   "BladeTip": [
+    0.01,
+    1.072,
+    0
+   ]
+  }
+ },
+ "bat": {
+  "name": "Wooden Baseball Bat",
+  "hands": "2H",
+  "role": "high-stagger blunt",
+  "length_m": 0.86,
+  "proxy_length_m": 0.86,
+  "butt_at_origin_m": 0.0,
+  "edge_side": "+x",
+  "handle_axis": "+y (glTF)",
+  "proxy_item": "baseball_bat",
+  "triangles": 1000,
+  "sockets": {
+   "GripSocket": [
+    0,
+    0.09,
+    0
+   ],
+   "GripSocket_Off": [
+    0,
+    0.24,
+    0
+   ],
+   "BladeBase": [
+    0,
+    0.52,
+    0
+   ],
+   "BladeTip": [
+    0,
+    0.855,
+    0
+   ]
+  }
+ }
+}
