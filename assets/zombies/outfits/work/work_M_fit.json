@@ -1,0 +1,14 @@
+{
+ "base": {
+  "verts": 2666,
+  "inside_body": 8,
+  "deepest_mm": 4.6,
+  "median_gap_mm": 36.3
+ },
+ "gaunt": {
+  "verts": 2666,
+  "inside_body": 7,
+  "deepest_mm": 3.7,
+  "median_gap_mm": 42.2
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "outfit": "work",
+ "sex": "F",
+ "tris": [
+  5035,
+  2618,
+  1258,
+  426
+ ],
+ "verts": [
+  2683,
+  1464,
+  743,
+  268
+ ],
+ "bones": 85,
+ "px": 2048,
+ "parts": {
+  "shirt": 0,
+  "collar": 1,
+  "tie": 2,
+  "trousers": 3,
+  "belt": 4,
+  "shoes": 5,
+  "tee": 6,
+  "vest": 7,
+  "strip": 8,
+  "workpants": 9,
+  "boots": 10,
+  "hat": 11,
+  "patch": 12
+ }
+}
