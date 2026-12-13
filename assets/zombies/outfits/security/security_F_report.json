@@ -1,0 +1,54 @@
+{
+ "outfit": "security",
+ "sex": "F",
+ "tris": [
+  4834,
+  2513,
+  1208,
+  410
+ ],
+ "verts": [
+  2762,
+  1572,
+  830,
+  354
+ ],
+ "helmet_tris": [
+  720,
+  373,
+  180,
+  144
+ ],
+ "helmet_pivot_m": [
+  0.0020723775175106674,
+  -0.03489868342876434,
+  1.5452808713912964
+ ],
+ "bones": 101,
+ "px": 2048,
+ "parts": {
+  "shirt": 0,
+  "collar": 1,
+  "tie": 2,
+  "trousers": 3,
+  "belt": 4,
+  "boots": 10,
+  "vest": 7,
+  "strip": 8,
+  "plate": 13,
+  "pouch": 14,
+  "holster": 15,
+  "patch": 12,
+  "pad": 16,
+  "helmet": 11,
+  "visor": 17,
+  "hinge": 18,
+  "scrub": 6,
+  "scrubpants": 9,
+  "clog": 5,
+  "pocket": 19,
+  "gown": 20,
+  "gownties": 21,
+  "gown_skirt": 22
+ }
+}

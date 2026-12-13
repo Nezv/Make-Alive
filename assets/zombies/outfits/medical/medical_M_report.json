@@ -1,0 +1,45 @@
+{
+ "outfit": "medical",
+ "sex": "M",
+ "tris": [
+  2527,
+  1313,
+  631,
+  214
+ ],
+ "verts": [
+  1475,
+  856,
+  472,
+  208
+ ],
+ "helmet_tris": [],
+ "helmet_pivot_m": null,
+ "bones": 79,
+ "px": 2048,
+ "parts": {
+  "shirt": 0,
+  "collar": 1,
+  "tie": 2,
+  "trousers": 3,
+  "belt": 4,
+  "boots": 10,
+  "vest": 7,
+  "strip": 8,
+  "plate": 13,
+  "pouch": 14,
+  "holster": 15,
+  "patch": 12,
+  "pad": 16,
+  "helmet": 11,
+  "visor": 17,
+  "hinge": 18,
+  "scrub": 6,
+  "scrubpants": 9,
+  "clog": 5,
+  "pocket": 19,
+  "gown": 20,
+  "gownties": 21,
+  "gown_skirt": 22
+ }
+}
