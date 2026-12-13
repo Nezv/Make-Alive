@@ -1,0 +1,385 @@
+[
+  {
+    "id": "forest_bramble",
+    "name": "Forest bramble",
+    "target_height_m": 1.4,
+    "lods": {
+      "lod0": {
+        "file": "forest_bramble.glb",
+        "triangles": 1558,
+        "vertices": 2010
+      },
+      "lod1": {
+        "file": "forest_bramble_lod1.glb",
+        "triangles": 480,
+        "vertices": 819
+      },
+      "lod2": {
+        "file": "forest_bramble_lod2.glb",
+        "triangles": 139,
+        "vertices": 267
+      }
+    },
+    "bounds": {
+      "width_m": 2.45,
+      "depth_m": 2.2,
+      "height_m": 1.38,
+      "min_z_m": -0.08
+    },
+    "slots": [
+      "wood",
+      "leaf_cluster"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.45,
+      "height_m": 0.84,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "leaf_cluster_atlas": {
+      "file": "textures/forest_bramble_leaves.png",
+      "size_px": 1024,
+      "cells": "2x2 (512 px), 9-20 small leaves per cluster",
+      "alpha": "cut-out (glTF alphaMode MASK, cutoff 0.5), double-sided",
+      "card": "V-folded 4-tri strip at LOD0, flat 2-tri quad at LOD1-2; UVMap0 points into one cell",
+      "cards_lod0": 292
+    },
+    "uv": "UVMap0: card -> one atlas cell; wood u around, v = 3 x arclength m",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 95.2,
+        "60": 98.3,
+        "120": 98.0
+      },
+      "hidden_pct_mean": 97.2,
+      "hidden_pct_worst": 95.2
+    }
+  },
+  {
+    "id": "broadleaf_undergrowth",
+    "name": "Broadleaf undergrowth",
+    "target_height_m": 1.2,
+    "lods": {
+      "lod0": {
+        "file": "broadleaf_undergrowth.glb",
+        "triangles": 1540,
+        "vertices": 2128
+      },
+      "lod1": {
+        "file": "broadleaf_undergrowth_lod1.glb",
+        "triangles": 480,
+        "vertices": 828
+      },
+      "lod2": {
+        "file": "broadleaf_undergrowth_lod2.glb",
+        "triangles": 139,
+        "vertices": 267
+      }
+    },
+    "bounds": {
+      "width_m": 1.6,
+      "depth_m": 1.66,
+      "height_m": 1.21,
+      "min_z_m": -0.07
+    },
+    "slots": [
+      "wood",
+      "leaf_cluster"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.35,
+      "height_m": 0.72,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "leaf_cluster_atlas": {
+      "file": "textures/broadleaf_undergrowth_leaves.png",
+      "size_px": 1024,
+      "cells": "2x2 (512 px), 9-20 small leaves per cluster",
+      "alpha": "cut-out (glTF alphaMode MASK, cutoff 0.5), double-sided",
+      "card": "V-folded 4-tri strip at LOD0, flat 2-tri quad at LOD1-2; UVMap0 points into one cell",
+      "cards_lod0": 335
+    },
+    "uv": "UVMap0: card -> one atlas cell; wood u around, v = 3 x arclength m",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 96.3,
+        "60": 98.5,
+        "120": 99.0
+      },
+      "hidden_pct_mean": 97.9,
+      "hidden_pct_worst": 96.3
+    }
+  },
+  {
+    "id": "coastal_scrub",
+    "name": "Coastal scrub",
+    "target_height_m": 0.9,
+    "lods": {
+      "lod0": {
+        "file": "coastal_scrub.glb",
+        "triangles": 1500,
+        "vertices": 2009
+      },
+      "lod1": {
+        "file": "coastal_scrub_lod1.glb",
+        "triangles": 480,
+        "vertices": 837
+      },
+      "lod2": {
+        "file": "coastal_scrub_lod2.glb",
+        "triangles": 139,
+        "vertices": 267
+      }
+    },
+    "bounds": {
+      "width_m": 2.1,
+      "depth_m": 1.55,
+      "height_m": 0.9,
+      "min_z_m": -0.06
+    },
+    "slots": [
+      "wood",
+      "leaf_cluster"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.4,
+      "height_m": 0.54,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "leaf_cluster_atlas": {
+      "file": "textures/coastal_scrub_leaves.png",
+      "size_px": 1024,
+      "cells": "2x2 (512 px), 9-20 small leaves per cluster",
+      "alpha": "cut-out (glTF alphaMode MASK, cutoff 0.5), double-sided",
+      "card": "V-folded 4-tri strip at LOD0, flat 2-tri quad at LOD1-2; UVMap0 points into one cell",
+      "cards_lod0": 308
+    },
+    "uv": "UVMap0: card -> one atlas cell; wood u around, v = 3 x arclength m",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 49.6,
+        "60": 60.3,
+        "120": 62.3
+      },
+      "hidden_pct_mean": 57.4,
+      "hidden_pct_worst": 49.6
+    }
+  },
+  {
+    "id": "overgrown_urban_hedge",
+    "name": "Overgrown urban hedge",
+    "target_height_m": 1.35,
+    "lods": {
+      "lod0": {
+        "file": "overgrown_urban_hedge.glb",
+        "triangles": 1560,
+        "vertices": 2190
+      },
+      "lod1": {
+        "file": "overgrown_urban_hedge_lod1.glb",
+        "triangles": 480,
+        "vertices": 837
+      },
+      "lod2": {
+        "file": "overgrown_urban_hedge_lod2.glb",
+        "triangles": 139,
+        "vertices": 267
+      }
+    },
+    "bounds": {
+      "width_m": 1.75,
+      "depth_m": 1.04,
+      "height_m": 1.37,
+      "min_z_m": -0.06
+    },
+    "slots": [
+      "wood",
+      "leaf_cluster"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.45,
+      "height_m": 0.81,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "leaf_cluster_atlas": {
+      "file": "textures/overgrown_urban_hedge_leaves.png",
+      "size_px": 1024,
+      "cells": "2x2 (512 px), 9-20 small leaves per cluster",
+      "alpha": "cut-out (glTF alphaMode MASK, cutoff 0.5), double-sided",
+      "card": "V-folded 4-tri strip at LOD0, flat 2-tri quad at LOD1-2; UVMap0 points into one cell",
+      "cards_lod0": 348
+    },
+    "uv": "UVMap0: card -> one atlas cell; wood u around, v = 3 x arclength m",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 94.4,
+        "60": 95.9,
+        "120": 93.6
+      },
+      "hidden_pct_mean": 94.6,
+      "hidden_pct_worst": 93.6
+    }
+  },
+  {
+    "id": "berry_thicket",
+    "name": "Berry thicket",
+    "target_height_m": 1.1,
+    "lods": {
+      "lod0": {
+        "file": "berry_thicket.glb",
+        "triangles": 1520,
+        "vertices": 1856
+      },
+      "lod1": {
+        "file": "berry_thicket_lod1.glb",
+        "triangles": 479,
+        "vertices": 766
+      },
+      "lod2": {
+        "file": "berry_thicket_lod2.glb",
+        "triangles": 139,
+        "vertices": 267
+      }
+    },
+    "bounds": {
+      "width_m": 1.79,
+      "depth_m": 1.73,
+      "height_m": 1.11,
+      "min_z_m": -0.03
+    },
+    "slots": [
+      "wood",
+      "berry",
+      "leaf_cluster"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.4,
+      "height_m": 0.66,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "leaf_cluster_atlas": {
+      "file": "textures/berry_thicket_leaves.png",
+      "size_px": 1024,
+      "cells": "2x2 (512 px), 9-20 small leaves per cluster",
+      "alpha": "cut-out (glTF alphaMode MASK, cutoff 0.5), double-sided",
+      "card": "V-folded 4-tri strip at LOD0, flat 2-tri quad at LOD1-2; UVMap0 points into one cell",
+      "cards_lod0": 250
+    },
+    "uv": "UVMap0: card -> one atlas cell; wood u around, v = 3 x arclength m",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 91.4,
+        "60": 92.2,
+        "120": 90.1
+      },
+      "hidden_pct_mean": 91.2,
+      "hidden_pct_worst": 90.1
+    }
+  },
+  {
+    "id": "dry_dead_shrub",
+    "name": "Dry dead shrub",
+    "target_height_m": 1.0,
+    "lods": {
+      "lod0": {
+        "file": "dry_dead_shrub.glb",
+        "triangles": 1212,
+        "vertices": 858
+      },
+      "lod1": {
+        "file": "dry_dead_shrub_lod1.glb",
+        "triangles": 478,
+        "vertices": 346
+      },
+      "lod2": {
+        "file": "dry_dead_shrub_lod2.glb",
+        "triangles": 139,
+        "vertices": 113
+      }
+    },
+    "bounds": {
+      "width_m": 0.9,
+      "depth_m": 0.82,
+      "height_m": 0.98,
+      "min_z_m": -0.03
+    },
+    "slots": [
+      "wood",
+      "leaf_light"
+    ],
+    "collision_capsule": {
+      "radius_m": 0.3,
+      "height_m": 0.6,
+      "note": "walk-through shrub; use as a slow/trip volume only"
+    },
+    "wind_channels": {
+      "R": "branch sway radial weight (horizontal distance from root axis / bush radius, ^1.2)",
+      "G": "leaf flutter weight (0 on wood, 0.28 card bottom -> 0.95 card top, x outward factor)",
+      "B": "height above ground / bush height (root-locked bending)",
+      "A": "baked ambient occlusion (card occupancy; 1 open .. 0.1 enclosed)"
+    },
+    "normals": "leaf vertices carry spherical outward normals (+0.22 up); cards face outward; double-sided",
+    "uv": "UVMap0 per blade 0..1 (u across, v along); wood u around, v = 3 x arclength m; no texture (geometry leaves)",
+    "cover": {
+      "crouched_figure_m": 1.1,
+      "view_distance_m": 10.0,
+      "figure_gap_behind_bush_m": 0.16,
+      "hidden_pct_by_azimuth_deg": {
+        "0": 14.7,
+        "60": 13.8,
+        "120": 14.5
+      },
+      "hidden_pct_mean": 14.3,
+      "hidden_pct_worst": 13.8
+    }
+  }
+]
