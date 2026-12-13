@@ -513,11 +513,11 @@ void UMAZombieDamageComponent::PopHelmet(const FVector& TravelDirection, const F
 		return;
 	}
 	const bool bClutter = bPopHelmetAsClutterActor && SpawnHelmetClutter(TravelDirection, ImpactPoint);
-	Zombie->DetachHelmet(Impulse); // clears the armour mask (the clients' copy) and drops the pawn's own helmet
 	if (bClutter)
 	{
-		HideOwnLooseHelmet(Zombie->HelmetMesh.Get());
+		Zombie->MarkHelmetHandledByDamage(); // the clutter actor falls: the pawn's own helmet is parked, not dropped
 	}
+	Zombie->DetachHelmet(Impulse); // clears the armour mask (the clients' copy)
 	OnHelmetPopped.Broadcast();
 }
 
@@ -568,24 +568,4 @@ bool UMAZombieDamageComponent::SpawnHelmetClutter(const FVector& TravelDirection
 	const FVector Velocity = TravelDirection * HelmetPopSpeedCmS * 0.6f + FVector(0.f, 0.f, HelmetPopSpeedCmS * 0.7f);
 	Prop->Kick(Velocity, ImpactPoint); // off-centre: it tumbles
 	return true;
-}
-
-void UMAZombieDamageComponent::HideOwnLooseHelmet(UStaticMesh* HelmetShape)
-{
-	AMAZombieCharacter* Zombie = GetZombie();
-	if (!Zombie || !HelmetShape)
-	{
-		return;
-	}
-	TArray<UStaticMeshComponent*> Pieces;
-	Zombie->GetComponents<UStaticMeshComponent>(Pieces);
-	for (UStaticMeshComponent* Piece : Pieces)
-	{
-		if (Piece && Piece->GetStaticMesh() == HelmetShape)
-		{
-			Piece->SetSimulatePhysics(false);
-			Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Piece->SetVisibility(false); // the pawn's timer parks it back on the head socket later
-		}
-	}
 }

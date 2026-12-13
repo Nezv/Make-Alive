@@ -3,8 +3,8 @@
 // UMAZombieDamageComponent sits on an AMAZombieCharacter (P045) and turns "this bone was hit by this much" into what happens
 // to that zombie. It listens on the authority to the owner's OnTakePointDamage (UGameplayStatics::ApplyPointDamage: the
 // ballistics subsystem's bullets, melee traces) and OnTakeRadialDamage (explosions), and does the whole job itself through the
-// pawn's public API (health attribute, SeverLimb, DetachHelmet, Die, hit reaction). It does not call AMAZombieCharacter::
-// ApplyZombieHit (that one has its own, simpler helmet and head rule: use one or the other for a given zombie, not both).
+// pawn's public API (health attribute, SeverLimb, DetachHelmet, Die, hit reaction). AMAZombieCharacter::
+// ApplyZombieHit (a thin wrapper that forwards here: one damage path).
 //
 // Zones (EMAZombieHitZone): every bone name of the MetaHuman skeleton maps to one of six zones, by name first (the fingers,
 // the twist and corrective bones, the face rig, the toes) and by the skeleton's hierarchy for anything the names do not
@@ -279,8 +279,6 @@ private:
 	/** The helmet comes off by damage: the clutter actor, then the pawn's own DetachHelmet. */
 	void PopHelmet(const FVector& TravelDirection, const FVector& ImpactPoint, const FVector& Impulse);
 	bool SpawnHelmetClutter(const FVector& TravelDirection, const FVector& ImpactPoint);
-	/** Hides the pawn's own falling helmet after DetachHelmet, when the clutter actor stands in for it. */
-	void HideOwnLooseHelmet(UStaticMesh* HelmetShape);
 	float PoiseFactor(EMAZombieHitZone Zone) const;
 	float RecoveredPoise(double Now) const;
 

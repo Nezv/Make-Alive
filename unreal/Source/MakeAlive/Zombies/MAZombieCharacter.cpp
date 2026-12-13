@@ -12,6 +12,7 @@
 #include "GameplayEffect.h"
 #include "GameplayEffectTypes.h"
 #include "MAZombieAttributeSet.h"
+#include "MAZombieDamageComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "../Physics/MAFootstepComponent.h"
 #include "../Physics/MAPhysicalHitReactionComponent.h"
@@ -80,6 +81,7 @@ AMAZombieCharacter::AMAZombieCharacter()
 	Ragdoll->bStopOwnerTickOnFreeze = true; // 40 corpses must cost nothing
 	HitReaction = CreateDefaultSubobject<UMAPhysicalHitReactionComponent>(TEXT("HitReaction"));
 	Footsteps = CreateDefaultSubobject<UMAFootstepComponent>(TEXT("Footsteps"));
+	DamageComponent = CreateDefaultSubobject<UMAZombieDamageComponent>(TEXT("DamageComponent"));
 
 	Helmet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Helmet"));
 	Helmet->SetupAttachment(Body);
@@ -225,6 +227,11 @@ void AMAZombieCharacter::ResetToClean()
 {
 	ClearHelmetTimer();
 	ParkHelmet();
+	bHelmetHandledByDamage = false;
+	if (DamageComponent)
+	{
+		DamageComponent->ResetForPool();
+	}
 
 	if (Ragdoll && Ragdoll->IsRagdolling())
 	{
@@ -243,10 +250,6 @@ void AMAZombieCharacter::ResetToClean()
 		}
 	}
 
-	for (float& Damage : LimbDamage)
-	{
-		Damage = 0.f;
-	}
 	SeveredLimbsMask = 0;
 	ArmorMask = 0;
 	AppliedArmorMask = 0; // the helmet was parked above: nothing to take off
@@ -589,7 +592,11 @@ void AMAZombieCharacter::ApplyArmor()
 	else if (bHad)
 	{
 		// Off the head. Falling is only worth a body where somebody could see it.
-		if (!bInPool && GetNetMode() != NM_DedicatedServer && GetWorld() && WasRecentlyRendered(1.f))
+		if (bHelmetHandledByDamage)
+		{
+			ParkHelmet(); // the damage component's clutter actor is the falling helmet
+		}
+		else if (!bInPool && GetNetMode() != NM_DedicatedServer && GetWorld() && WasRecentlyRendered(1.f))
 		{
 			LooseHelmetNow(PendingHelmetPush);
 		}
@@ -599,6 +606,7 @@ void AMAZombieCharacter::ApplyArmor()
 		}
 	}
 	PendingHelmetPush = FVector::ZeroVector;
+	bHelmetHandledByDamage = false;
 }
 
 void AMAZombieCharacter::AttachHelmet()
@@ -690,63 +698,11 @@ void AMAZombieCharacter::DetachHelmet(FVector ImpulseVector)
 
 float AMAZombieCharacter::ApplyZombieHit(float Damage, FName HitBone, FVector ImpulseVector)
 {
-	if (!HasAuthority() || !AbilitySystem || !Attributes || Damage <= 0.f || IsDead())
+	if (!DamageComponent)
 	{
 		return 0.f;
 	}
-	const UMAZombieArchetypeData* Data = GetArchetypeData();
-
-	EMAZombieLimb Limb = EMAZombieLimb::Head;
-	const bool bOnLimb = LimbFromBone(HitBone, Limb);
-	const bool bHead = bOnLimb && Limb == EMAZombieLimb::Head;
-	const bool bHelmeted = bHead && HasHelmetOn();
-
-	float Multiplier = 1.f;
-	if (bHelmeted)
-	{
-		Multiplier = HelmetDamageScale; // no headshot bonus through a helmet
-	}
-	else if (bHead)
-	{
-		Multiplier = Data ? Data->HeadshotMultiplier : 3.f;
-	}
-	const float Dealt = Damage * Multiplier;
-
-	const float Before = Attributes->GetHealth();
-	AbilitySystem->ApplyModToAttribute(UMAZombieAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, -Dealt);
-	const float Taken = Before - Attributes->GetHealth();
-
-	if (bHelmeted && Damage >= HelmetDetachDamage)
-	{
-		DetachHelmet(ImpulseVector);
-	}
-
-	if (bOnLimb && !IsLimbSevered(Limb))
-	{
-		const int32 Index = static_cast<int32>(Limb);
-		LimbDamage[Index] += Dealt;
-		const float Threshold = Data ? Data->GetLimbThreshold(Limb) : 50.f;
-		if (LimbDamage[Index] >= Threshold)
-		{
-			SeverLimb(Limb, ImpulseVector); // a head kills it from here
-		}
-	}
-
-	if (IsDead())
-	{
-		if (!(Ragdoll && Ragdoll->IsRagdolling()))
-		{
-			Die(HitBone, ImpulseVector); // the health ran out
-		}
-		return Taken;
-	}
-
-	const float Poise = Data ? Data->PoiseStaggerThreshold : 30.f;
-	if (HitReaction && Damage >= Poise)
-	{
-		HitReaction->ReactToHit(HitBone, ImpulseVector);
-	}
-	return Taken;
+	return DamageComponent->ApplyZombieDamage(Damage, HitBone, ImpulseVector, GetActorLocation(), EMAZombieHitKind::Bullet);
 }
 
 void AMAZombieCharacter::Die(FName HitBone, FVector ImpulseVector)

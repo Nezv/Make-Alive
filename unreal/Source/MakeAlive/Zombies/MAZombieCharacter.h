@@ -31,6 +31,7 @@ class UMAFootstepComponent;
 class UMAPhysicalHitReactionComponent;
 class UMARagdollComponent;
 class UMAZombieAttributeSet;
+class UMAZombieDamageComponent;
 class UPhysicsAsset;
 class USkeletalMesh;
 class UStaticMesh;
@@ -145,10 +146,9 @@ public:
 	// ---- Damage (authority) --------------------------------------------------------------------------------------
 
 	/**
-	 * One hit: Damage before the head multiplier, HitBone the bone that was hit (any bone of the skeleton, NAME_None = the torso),
-	 * ImpulseVector the world-space impulse in kg*cm/s. Takes the health off, adds the damage to the hit limb and severs it when its
-	 * threshold is reached, staggers the body when the hit is above the archetype's poise threshold, and kills it at 0 health or
-	 * when the head comes off. Returns the damage dealt (0 when already dead or not on the authority).
+	 * One bullet-kind hit: a thin wrapper over UMAZombieDamageComponent::ApplyZombieDamage (the one damage path: zones, headshots,
+	 * helmet, vest, limbs, poise). ImpulseVector gives the direction of travel. Returns the damage that reached the health
+	 * (0 when dead, not on the authority, or without the component).
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
 	float ApplyZombieHit(float Damage, FName HitBone, FVector ImpulseVector);
@@ -160,6 +160,11 @@ public:
 	/** Knocks the helmet off (replicated): it falls loose for a few seconds and then goes. No-op without one. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
 	void DetachHelmet(FVector ImpulseVector = FVector::ZeroVector);
+
+	/** The damage component calls this just before DetachHelmet when a clutter actor flies in the helmet's place: the next ApplyArmor parks the pawn's helmet instead of dropping it. */
+	void MarkHelmetHandledByDamage() { bHelmetHandledByDamage = true; }
+
+	UMAZombieDamageComponent* GetDamageComponent() const { return DamageComponent; }
 
 	/** Kills it: health 0, footsteps off, the death ragdoll with the killing impulse. Fires OnDied. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
@@ -223,14 +228,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Armor")
 	FTransform HelmetRelativeTransform = FTransform::Identity;
 
-	/** A head hit this hard (before multipliers) knocks the helmet off. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Armor", meta = (ClampMin = "0"))
-	float HelmetDetachDamage = 25.f;
-
-	/** The head multiplier does not apply, and the damage is scaled by this, while the helmet is on. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Armor", meta = (ClampMin = "0", ClampMax = "1"))
-	float HelmetDamageScale = 0.35f;
-
 	/** A loose helmet is hidden again after this long (s). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Armor", meta = (ClampMin = "0.5", Units = "s"))
 	float LooseHelmetSeconds = 6.f;
@@ -281,6 +278,9 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Armor", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> Helmet;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Damage", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMAZombieDamageComponent> DamageComponent;
+
 	// ---- Replicated: the spec of the zombie
 	UPROPERTY(ReplicatedUsing = OnRep_Identity)
 	uint16 VariantSeed = 0;
@@ -315,6 +315,7 @@ private:
 	/** The skeletal mesh the severed bones were hidden on: a new mesh resets their visibility. */
 	TWeakObjectPtr<USkeletalMesh> HiddenOnMesh;
 	/** Server: damage each limb has taken, in EMAZombieLimb order. */
-	float LimbDamage[5] = { 0.f, 0.f, 0.f, 0.f, 0.f };
+	/** Set by the damage component when its own flying helmet stands in for the pawn's loose one: ApplyArmor parks instead (authority). */
+	bool bHelmetHandledByDamage = false;
 	FTimerHandle HelmetTimer;
 };
