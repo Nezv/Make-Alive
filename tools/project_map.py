@@ -40,7 +40,7 @@ STATUS = {
     "P013": ("partial", "Sanity walk only partly done (blocked, retried)."),
     "P032": ("skipped", "Skipped by Nez: he tests ragdolls himself."),
     "P033": ("skipped", "Skipped by Nez: walking every door is not a useful test."),
-    "P156": ("partial", "Material builds; the look is not right yet (two-toned)."),
+    **{p: ("skipped", "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it.") for p in "P155 P156 P157".split()},
 }
 
 
