@@ -1,0 +1,18 @@
+{
+ "id": "mountain_vista",
+ "tris": 13824,
+ "verts": 7200,
+ "collision": false,
+ "centre_m": [
+  -3.0,
+  -135.0
+ ],
+ "radius_out_m": 2400.0,
+ "inner_edge": "base rectangle minus 12 m",
+ "height_range_m": [
+  -1.85,
+  833.5
+ ],
+ "origin": "street (0,0), place at identity; glTF Y up, street metres",
+ "vertex_colour": "COLOR_0 linear"
+}
