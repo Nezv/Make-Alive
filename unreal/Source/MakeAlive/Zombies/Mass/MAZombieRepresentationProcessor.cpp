@@ -384,20 +384,8 @@ void UMAZombieRepresentationProcessor::AdvanceEntity(const FMAZombieMassParamete
 			Placement.SetRotation(Flat.ToOrientationQuat());
 		}
 	}
-	if (bMoveOnly)
-	{
-		return;
-	}
-	Anger.TimeSinceStimulus += DeltaSeconds;
-	if (Anger.AngerLevel > 0.f)
-	{
-		Anger.AngerLevel *= FMath::Pow(0.5f, DeltaSeconds / FMath::Max(Params.AngerHalfLifeSeconds, 0.1f));
-		if (Anger.AngerLevel < 0.05f)
-		{
-			Anger.AngerLevel = 0.f;
-		}
-	}
-	Anger.State = Params.StateForAnger(Anger.AngerLevel);
+	// Anger (decay, state, forgetting) belongs to UMAZombieAngerProcessor (P056), which runs after this one.
+	// Decaying it here as well made far zombies cool twice as fast.
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
