@@ -76,16 +76,20 @@ def sample():
 
 
 def pct_per_usd(log, acct):
-    """5h points per dollar on one account, from consecutive samples inside one 5h window."""
-    p = usd = 0.0
-    for a, b in zip(log, log[1:]):
-        x, y = a["accounts"].get(acct), b["accounts"].get(acct)
-        if not x or not y or "cost" not in x or "cost" not in y or x["h5_reset"] != y["h5_reset"]:
+    """5h points per dollar on one account, per whole 5h window: last h5 / (last cost - first cost).
+    Pairs of samples were too noisy: Ember's 5h percent lags its live dollar cost by minutes."""
+    wins = {}
+    for s in log:
+        x = s["accounts"].get(acct)
+        if not x or "cost" not in x:
             continue
-        dc, d5 = y["cost"] - x["cost"], y["h5"] - x["h5"]
-        if dc > 0.01 and d5 >= 0:
-            p += d5
-            usd += dc
+        w = wins.setdefault(x["h5_reset"], {"c0": x["cost"], "c1": x["cost"], "h5": 0.0})
+        w["c1"], w["h5"] = x["cost"], max(w["h5"], x["h5"])
+    p = usd = 0.0
+    for w in wins.values():
+        if w["c1"] - w["c0"] > 0.5 and w["h5"] > 0:
+            p += w["h5"]
+            usd += w["c1"] - w["c0"]
     if usd >= CALIBRATE_USD and p > 0:
         return p / usd, True
     return PCT_PER_USD_GUESS, False
