@@ -1,0 +1,145 @@
+{
+ "sex": "M",
+ "lods": {
+  "LOD0": {
+   "tris": 7812,
+   "verts": 4574,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 1248,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_SneakerCanvas",
+    "MI_SneakerRubber",
+    "MI_Hardware",
+    "MI_SneakerLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ],
+   "attributes": [
+    "wear",
+    "TearZone"
+   ]
+  },
+  "LOD1": {
+   "tris": 3399,
+   "verts": 2218,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 949,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_SneakerCanvas",
+    "MI_SneakerRubber",
+    "MI_Hardware",
+    "MI_SneakerLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ],
+   "attributes": [
+    "wear",
+    "TearZone"
+   ]
+  },
+  "LOD2": {
+   "tris": 1600,
+   "verts": 1217,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 730,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_SneakerCanvas",
+    "MI_SneakerRubber",
+    "MI_Hardware",
+    "MI_SneakerLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ],
+   "attributes": [
+    "wear",
+    "TearZone"
+   ]
+  },
+  "LOD3": {
+   "tris": 650,
+   "verts": 661,
+   "nonmanifold_edges": 0,
+   "boundary_edges": 352,
+   "zero_area_faces": 0,
+   "loose_verts": 0,
+   "groups": [
+    "ball_l",
+    "ball_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
+   ],
+   "materials": [
+    "MI_SneakerCanvas",
+    "MI_SneakerRubber",
+    "MI_Hardware",
+    "MI_SneakerLace"
+   ],
+   "uv": [
+    "UV0",
+    "UV1"
+   ],
+   "attributes": [
+    "wear",
+    "TearZone"
+   ]
+  }
+ },
+ "px": 2048,
+ "extent_m": {
+  "L": {
+   "zmin": 0.0,
+   "zmax": 0.14857007563114166,
+   "xmin": 0.0767054557800293,
+   "xmax": 0.23533812165260315,
+   "ymin": -0.24575847387313843,
+   "ymax": 0.07132408022880554
+  },
+  "R": {
+   "zmin": 0.0,
+   "zmax": 0.14857007563114166,
+   "xmin": -0.23533812165260315,
+   "xmax": -0.0767054557800293,
+   "ymin": -0.24575847387313843,
+   "ymax": 0.07132408022880554
+  }
+ },
+ "collar_top_m": 0.14
+}

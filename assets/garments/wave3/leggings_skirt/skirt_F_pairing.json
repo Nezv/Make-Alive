@@ -1,0 +1,24 @@
+{
+ "tights": {
+  "mesh": "leggings F (SKM_leggings_F_LODn)",
+  "material": "MI_Tights",
+  "colour": [
+   0.022,
+   0.022,
+   0.025
+  ],
+  "roughness": 0.78,
+  "opaque": true,
+  "hem_z_m": null,
+  "note": "ankle-tucked; the skirt hem is above the leggings' knee seam, so nothing shows between them"
+ },
+ "bare_leg": {
+  "skin_hide_z_m": [
+   1.0582744076251986,
+   1.1102744076251987
+  ],
+  "note": "only the belly strip under the waistband is hidden; below it the skirt keeps >=5 mm from the thighs, so no clip mask is needed on the legs",
+  "hem_z_m": 0.5293780636787414,
+  "skin_visible_below_m": 0.5293780636787414
+ }
+}
