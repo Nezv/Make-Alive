@@ -1,0 +1,78 @@
+{
+ "sex": "M",
+ "proportions": {
+  "hand_l_moved_cm": 7.802255696027732,
+  "middle_tip_moved_cm": 16.87836452553556,
+  "head_moved_cm": 1.7575003724308635
+ },
+ "landmarks": {
+  "eye": [
+   [
+    0.0316,
+    -0.1095,
+    1.7209
+   ],
+   [
+    -0.0332,
+    -0.1088,
+    1.7211
+   ]
+  ],
+  "nose": [
+   0.0001,
+   -0.1537,
+   1.6782
+  ],
+  "corners": [
+   [
+    0.0244,
+    -0.1087,
+    1.6321
+   ],
+   [
+    -0.0223,
+    -0.1086,
+    1.6326
+   ]
+  ],
+  "chin": [
+   0.0032,
+   -0.1285,
+   1.5943
+  ],
+  "tmj": [
+   0.0,
+   -0.0191,
+   1.677
+  ],
+  "lip_chains": [
+   53,
+   57
+  ]
+ },
+ "gaunt": {
+  "max_mm": 48.156084591562205,
+  "mean_mm": 3.3444408059501263
+ },
+ "jaw": {
+  "angle_deg": 29.000000000000004,
+  "bite_z": 1.6296580652115773,
+  "lip_gap_cm": 5.372042537369004
+ },
+ "teeth": {
+  "max_mm": 9.663044958638588
+ },
+ "pictures": {
+  "front_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_front_base.png",
+  "torso_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_torso_base.png",
+  "face_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_face_base.png",
+  "side_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_side_base.png",
+  "front_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_front_zombie.png",
+  "torso_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_torso_zombie.png",
+  "face_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_face_zombie.png",
+  "side_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_side_zombie.png",
+  "pose_ref": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_ref.png",
+  "pose_face": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_face.png",
+  "pose_hand": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_hand.png"
+ }
+}

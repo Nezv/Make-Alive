@@ -6,6 +6,8 @@ class UMAFabricData;
 class UMALootTableData;
 class UMASurvivorPresetData;
 class UMAWeaponData;
+class UMAZombieArchetypeData;
+enum class EMAZombieClass : uint8;
 
 /**
  * S123: finds the authored DataAssets (/Game/Authored/Data/...) from runtime code.
@@ -29,4 +31,6 @@ namespace MAData
 	MAKEALIVE_API const UMAWeaponData* FindWeapon(FName WeaponId);
 	MAKEALIVE_API TArray<const UMAWeaponData*> GetAllWeapons();
 	MAKEALIVE_API const UMALootTableData* FindLootTable(FName TableId);
+	/** P035: the zombie archetype of a class, nullptr if its asset is not seeded. */
+	MAKEALIVE_API const UMAZombieArchetypeData* FindZombie(EMAZombieClass ZombieClass);
 }

@@ -4,6 +4,7 @@
 #include "MALootTableData.h"
 #include "MASurvivorData.h"
 #include "MAWeaponData.h"
+#include "MAZombieData.h"
 
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -27,6 +28,7 @@ namespace
 		TMap<FName, const UMAWeaponData*> Weapons;
 		TMap<FName, const UMAFabricData*> Fabrics;
 		TMap<FName, const UMALootTableData*> LootTables;
+		TMap<EMAZombieClass, const UMAZombieArchetypeData*> Zombies;
 		TArray<const UMAWeaponData*> WeaponList; // in load order
 
 		void Clear()
@@ -35,6 +37,7 @@ namespace
 			Weapons.Reset();
 			Fabrics.Reset();
 			LootTables.Reset();
+			Zombies.Reset();
 			WeaponList.Reset();
 			KeepAlive.Reset();
 			bLoaded = false;
@@ -141,8 +144,13 @@ void MAData::EnsureLoaded()
 		S.LootTables.Add(KeyOf(Table->TableId, Table), Table);
 	}
 
-	UE_LOG(LogMAData, Display, TEXT("DATA loaded: %d survivor presets, %d weapons, %d fabrics, %d loot tables"),
-		S.Survivors.Num(), S.Weapons.Num(), S.Fabrics.Num(), S.LootTables.Num());
+	for (UMAZombieArchetypeData* Zombie : LoadAll<UMAZombieArchetypeData>(TEXT("MAZombie"), TEXT("/Game/Authored/Data/Zombies")))
+	{
+		S.Zombies.Add(Zombie->ZombieClass, Zombie);
+	}
+
+	UE_LOG(LogMAData, Display, TEXT("DATA loaded: %d survivor presets, %d weapons, %d fabrics, %d loot tables, %d zombie archetypes"),
+		S.Survivors.Num(), S.Weapons.Num(), S.Fabrics.Num(), S.LootTables.Num(), S.Zombies.Num());
 }
 
 void MAData::Reload()
@@ -201,5 +209,12 @@ const UMALootTableData* MAData::FindLootTable(FName TableId)
 {
 	EnsureLoaded();
 	const UMALootTableData* const* Found = Store().LootTables.Find(Normalize(TableId));
+	return Found ? *Found : nullptr;
+}
+
+const UMAZombieArchetypeData* MAData::FindZombie(EMAZombieClass ZombieClass)
+{
+	EnsureLoaded();
+	const UMAZombieArchetypeData* const* Found = Store().Zombies.Find(ZombieClass);
 	return Found ? *Found : nullptr;
 }
