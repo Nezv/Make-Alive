@@ -1,0 +1,18 @@
+# P142's gate pictures, in MALightingShots' lines (x across, y up, z along, metres; Unreal's Y is z).
+# top row: one bush at rest, in a breeze, in a gale (the pole is the vertical); bottom row: a mannequin outside, at the edge
+# and in the middle of three bushes 15 m apart, in a breeze.
+cmd MA.Wind.Dir 0
+cmd MA.Wind.Speed 0
+cmd MA.Wind.Gust 0
+shot 1_rest noon 0 1.25 -5.2 0 0.62 0 52
+cmd MA.Wind.Speed 4
+cmd MA.Wind.Gust 0.4
+shot 2_breeze noon 0 1.25 -5.2 0 0.62 0 52
+cmd MA.Wind.Speed 10
+cmd MA.Wind.Gust 1
+shot 3_gale noon 0 1.25 -5.2 0 0.62 0 52
+cmd MA.Wind.Speed 3
+cmd MA.Wind.Gust 0.3
+shot 4_walker_outside noon 15 1.25 -5.2 15 0.62 0 52
+shot 5_walker_edge noon 30 1.25 -5.2 30 0.62 0 52
+shot 6_walker_inside noon 45 1.25 -5.2 45 0.62 0 52
