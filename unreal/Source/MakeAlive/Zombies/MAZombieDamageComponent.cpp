@@ -494,6 +494,42 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 	return Taken;
 }
 
+int32 UMAZombieDamageComponent::AddPoiseDamage(float Points, FName Bone, FVector Direction)
+{
+	AMAZombieCharacter* Zombie = GetZombie();
+	UWorld* World = GetWorld();
+	if (!Zombie || !World || !Zombie->HasAuthority() || Points <= 0.f || Zombie->IsDead() || Zombie->IsKnockedDown() || Zombie->IsGettingUp())
+	{
+		return 0;
+	}
+	const UMAZombieArchetypeData* Data = Zombie->GetArchetypeData();
+	const float Stagger = Data ? Data->PoiseStaggerThreshold : 30.f;
+	const FVector Facing = Direction.GetSafeNormal().IsNearlyZero() ? -Zombie->GetActorForwardVector() : Direction.GetSafeNormal();
+	Poise = RecoveredPoise(World->GetTimeSeconds()) + Points;
+	PoiseTime = World->GetTimeSeconds();
+	const FVector Impulse = Facing * FMath::Clamp(Points * ImpulsePerDamage, MinImpulse, MaxImpulse);
+	if (Stagger > 0.f && Poise >= Stagger * KnockdownPoiseMultiplier && !Zombie->IsCrawler())
+	{
+		const FVector Shove = Impulse * KnockdownImpulseScale;
+		if (Zombie->KnockDown(Bone, Shove))
+		{
+			OnKnockdown.Broadcast(Bone, Shove);
+			Poise = 0.f;
+			return 2;
+		}
+	}
+	if (Poise >= Stagger)
+	{
+		if (UMAPhysicalHitReactionComponent* Reaction = Zombie->GetHitReaction())
+		{
+			Reaction->ReactToHit(Bone, Impulse);
+			Poise = Stagger * 0.25f;
+			return 1;
+		}
+	}
+	return 0;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Armour
 

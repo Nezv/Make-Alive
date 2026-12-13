@@ -5,6 +5,7 @@
 #include "UObject/SoftObjectPtr.h"
 #include "MAWeaponData.generated.h"
 
+class UAnimMontage;
 class USkeletalMesh;
 
 UENUM(BlueprintType)
@@ -41,6 +42,24 @@ enum class EMAWeaponCasing : uint8
 	Rifle,
 	Shell,
 	Sniper,
+};
+
+/** P099: how a melee weapon is held. */
+UENUM(BlueprintType)
+enum class EMAMeleeStance : uint8
+{
+	OneHanded UMETA(DisplayName = "1H"),
+	TwoHanded UMETA(DisplayName = "2H"),
+};
+
+/** P099: what the weapon's striking part does to a zombie. */
+UENUM(BlueprintType)
+enum class EMAMeleeEdge : uint8
+{
+	/** Bats, pipes, crowbars, shovel faces: no severing bonus, a big poise hit. */
+	Blunt,
+	/** Machete, knife, katana, axe: the DismemberBonus counts on limbs. */
+	Bladed,
 };
 
 /** S123: one gun's numbers and model. The ids are the keys of assets/guns/guns.json ("p19", "ak47"). */
@@ -148,6 +167,64 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Aiming", meta = (ClampMin = "0"))
 	float DrawSeconds = 0.35f;
+
+	// ---- P099: melee (assets/melee/melee.json; UMAMeleeCombatComponent reads all of it) ---------------------------------------
+
+	/** A melee weapon: the gun fields above are unused. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee")
+	bool bIsMelee = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee")
+	EMAMeleeStance MeleeStance = EMAMeleeStance::OneHanded;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee")
+	EMAMeleeEdge MeleeEdge = EMAMeleeEdge::Blunt;
+
+	/** Stamina one swing costs (the survivor's Stamina attribute). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0"))
+	float StaminaCost = 8.f;
+
+	/** The most targets one swing can hit (a katana cleaves, a knife does not). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "1", ClampMax = "8"))
+	int32 MaxCleaveTargets = 1;
+
+	/** Bladed only: extra damage on arms and legs, as a fraction (0.5: +50%), so the limb's sever threshold is reached sooner. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0"))
+	float DismemberBonus = 0.f;
+
+	/** Poise points a hit adds on top of the damage's own (the zombie's PoiseStaggerThreshold is about 30; a knockdown is 2.5x that). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0"))
+	float PoiseStaggerDamage = 0.f;
+
+	/** Hits the weapon takes before it breaks (a broken weapon deals the component's BrokenDamageScale, 0.35x, until repaired). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "1"))
+	float MaxDurability = 100.f;
+
+	/** Seconds from the start of a light attack to its end (the next one of a combo can be pressed inside the component's combo window after). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0.1"))
+	float SwingSeconds = 0.6f;
+
+	/** The timer fallback of the hit window (what UANS_MAMeleeHitWindow will give once P092 is in): start and end as fractions of SwingSeconds. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0", ClampMax = "1"))
+	float HitWindowStart = 0.25f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "0", ClampMax = "1"))
+	float HitWindowEnd = 0.65f;
+
+	/** Where the striking part begins and ends, in cm along the handle from the grip (BladeBase and BladeTip of melee.json minus GripSocket). The sockets of the weapon mesh win when the component has one. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (Units = "cm"))
+	float BladeBaseCm = 8.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (Units = "cm"))
+	float BladeTipCm = 50.f;
+
+	/** Radius of the swept capsule round the BladeBase to BladeTip line. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee", meta = (ClampMin = "1", Units = "cm"))
+	float SweepRadiusCm = 6.f;
+
+	/** The three light-attack montages (P082 fills them; empty: the component's procedural arc is the swing). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Weapon|Melee")
+	TArray<TSoftObjectPtr<UAnimMontage>> LightAttackMontages;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 };

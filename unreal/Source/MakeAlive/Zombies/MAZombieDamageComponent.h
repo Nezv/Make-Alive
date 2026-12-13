@@ -138,6 +138,14 @@ public:
 	/** The hit being broadcast (OnZoneHit) has already told the gore subsystem its exact wound. */
 	bool WoundWasReported() const { return bWoundReported; }
 
+	/**
+	 * P099 hook: Points of poise on top of what a hit's own damage added (a blunt weapon's PoiseStaggerDamage, a shove), by the same
+	 * thresholds: a stagger at the archetype's PoiseStaggerThreshold, a knockdown at KnockdownPoiseMultiplier times that. Authority only.
+	 * Returns 0 nothing, 1 staggered, 2 knocked down.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
+	int32 AddPoiseDamage(float Points, FName Bone, FVector Direction);
+
 	/** The poise meter now, with its recovery counted up to this moment. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Damage")
 	float GetPoise() const;
