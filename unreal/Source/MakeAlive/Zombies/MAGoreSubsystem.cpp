@@ -187,6 +187,10 @@ void UMAGoreZombieProxy::HandleZoneHit(EMAZombieHitZone Zone, float HealthDamage
 	{
 		return;
 	}
+	if (const UMAZombieDamageComponent* Damage = Z->GetDamageComponent(); Damage && Damage->WoundWasReported())
+	{
+		return; // the damage component gave NotifyBulletWound the real impact point for this hit (P049)
+	}
 	// OnZoneHit carries no impact point: the zone's bone stands in for it, and the round is taken to come from the nearest
 	// survivor (a shot is usually the nearest survivor's). NotifyBulletWound has the exact version for a caller that knows it.
 	const USkeletalMeshComponent* Body = Z->GetMesh();

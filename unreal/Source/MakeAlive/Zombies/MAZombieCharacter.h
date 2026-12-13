@@ -21,6 +21,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "Animation/PoseSnapshot.h"
 #include "GameFramework/Character.h"
 #include "../Data/MAZombieData.h"
 #include "../Physics/MARagdollComponent.h"
@@ -72,6 +73,10 @@ struct MAKEALIVE_API FMAZombieSpawnSpec
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FMAZombieLimbSeveredSignature, EMAZombieLimb, Limb, FName, Bone);
 /** A leg has just come off and the zombie is a crawler now (every machine, once): the animation blueprint's cue to drop to the floor. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMAZombieBecameCrawlerSignature);
+/** A blast or a heavy volley has put the zombie in its temporary ragdoll (authority): the animation blueprint can stop its locomotion here. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMAZombieKnockedDownSignature);
+/** The knockdown is over and the zombie rises (authority, once): GetGetUpSnapshot() holds the ragdoll's last pose for the get-up blend. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMAZombieGotUpSignature);
 /** The zombie has died (authority only): its AI stops here. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMAZombieDiedSignature, AMAZombieCharacter*, Zombie);
 
@@ -120,7 +125,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
 	bool IsCrawler() const { return bIsCrawler; }
 
-	/** Dead: the health is gone or the ragdoll has begun. */
+	/** Dead: the health is gone or the death ragdoll has begun (the temporary knockdown ragdoll does not count). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
 	bool IsDead() const;
 
@@ -201,9 +206,36 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Attack")
 	bool CanOnlyLungeBite() const { return GetClawArmCount() == 0; }
 
-	/** After a leg is cut: seconds the zombie lies on the floor, unable to move, before it starts to crawl. */
+	/** On the floor and unable to move: a leg has just come off (until it crawls), or the knockdown ragdoll is running. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
-	bool IsKnockedDown() const { return bFallStun; }
+	bool IsKnockedDown() const { return bFallStun || bKnockdownRagdoll; }
+
+	/** The temporary knockdown ragdoll is running (alive: it rises again unless it is killed first). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
+	bool IsKnockdownRagdoll() const { return bKnockdownRagdoll; }
+
+	/** Rising from a knockdown: the zombie is upright again but cannot move until GetUpSeconds are over. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
+	bool IsGettingUp() const { return bGettingUp; }
+
+	/**
+	 * Authority only. Knocks the zombie into a temporary ragdoll: KnockdownSeconds on the floor, then the capsule is moved to where the
+	 * pelvis ended up, the pose at that moment is kept (GetGetUpSnapshot) and the zombie gets up, unless something kills it first
+	 * (a headshot, the health). Ignored when dead, a crawler, already down, or inside KnockdownCooldownSeconds of the last get-up.
+	 * ImpulseVector, kg*cm/s, throws the body (the way the blow went). Returns true when the zombie went down.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
+	bool KnockDown(FName HitBone, FVector ImpulseVector);
+
+	/** The ragdoll's pose at the moment of the last get-up (machines that simulate the mesh: not a dedicated server). For a Pose Snapshot node blending into the get-up animation. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie")
+	const FPoseSnapshot& GetGetUpSnapshot() const { return GetUpSnapshot; }
+
+	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Zombie")
+	FMAZombieKnockedDownSignature OnKnockedDown;
+
+	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Zombie")
+	FMAZombieGotUpSignature OnGotUp;
 
 	// ---- Tuning --------------------------------------------------------------------------------------------------
 
@@ -237,6 +269,22 @@ public:
 	/** Seconds on the floor after a leg comes off, before the crawl. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0", Units = "s"))
 	float LegSeverFallSeconds = 1.1f;
+
+	/** Seconds in the knockdown ragdoll (a shotgun or explosion blast) before the zombie rises. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown", meta = (ClampMin = "0", Units = "s"))
+	float KnockdownSeconds = 2.f;
+
+	/** After the ragdoll ends: seconds upright but unable to move, for the get-up animation. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown", meta = (ClampMin = "0", Units = "s"))
+	float GetUpSeconds = 0.9f;
+
+	/** After a get-up: seconds before another knockdown can happen (a shotgun cannot keep it on the floor for ever). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown", meta = (ClampMin = "0", Units = "s"))
+	float KnockdownCooldownSeconds = 2.5f;
+
+	/** The pelvis bone the get-up places the capsule on. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown")
+	FName PelvisBone = TEXT("pelvis");
 
 	/** The shove of the leg's fall, as a multiple of the cutting hit's impulse. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0"))
@@ -316,6 +364,11 @@ private:
 	/** Authority: a leg has come off. Stops it, puts it on the floor and starts the crawl after LegSeverFallSeconds. */
 	void BeginLegFall(FName Bone, const FVector& Impulse);
 	void EndLegFall();
+	/** Authority: the knockdown timer ran out. Snapshots the pose, puts the capsule where the pelvis lies and stands the zombie up. */
+	void GetUpFromKnockdown();
+	void FinishGetUp();
+	/** Authority: forgets a knockdown or get-up in progress (death, pool reset). */
+	void ClearKnockdownState();
 	void ApplyArmor();
 	void ApplyPosture(bool bMoveActor);
 	void RefreshMoveSpeed();
@@ -411,4 +464,15 @@ private:
 	/** Authority: knocked to the floor by a leg cut, not yet crawling. */
 	bool bFallStun = false;
 	FTimerHandle LegFallTimer;
+
+	// ---- Knockdown, authority
+	/** In the temporary ragdoll (the replicated ragdoll state is on, the zombie is alive). */
+	bool bKnockdownRagdoll = false;
+	bool bGettingUp = false;
+	/** The way the knocking blow went: the zombie rises facing back along it. */
+	FVector KnockdownDirection = FVector::ZeroVector;
+	double LastGetUpTime = -1000.0;
+	FTimerHandle KnockdownTimer;
+	FTimerHandle GetUpTimer;
+	FPoseSnapshot GetUpSnapshot;
 };

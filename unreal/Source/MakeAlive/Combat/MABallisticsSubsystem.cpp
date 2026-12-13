@@ -6,6 +6,7 @@
 #include "../Physics/MAPhysicsClutterActor.h"
 #include "../Physics/MAPhysicsTypes.h"
 #include "../Physics/MARagdollComponent.h"
+#include "../Zombies/MAZombieDamageComponent.h"
 #include "../World/MABreakableWindowActor.h"
 #include "Components/DecalComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -552,6 +553,7 @@ void UMABallisticsSubsystem::ApplyHit(const FHitResult& Hit, const FMABulletPara
 	if (!bSkipDamage && Damage > 0.f)
 	{
 		AController* Culprit = Cast<APawn>(Params.Shooter) ? Cast<APawn>(Params.Shooter)->GetController() : nullptr;
+		// The engine's point-damage event carries Hit.ImpactPoint and Hit.BoneName to a zombie's UMAZombieDamageComponent (P046).
 		UGameplayStatics::ApplyPointDamage(Target, Damage, Dir, Hit, Culprit, Params.Shooter, nullptr);
 	}
 
@@ -565,6 +567,10 @@ void UMABallisticsSubsystem::ApplyHit(const FHitResult& Hit, const FMABulletPara
 		Clutter->Kick(Dir * ClutterSpeedPerPush * PushScale, Hit.ImpactPoint);
 		return;
 	}
+	// A zombie's damage component (P046) took the point damage above with this hit's bone and impact point: zone, headshot, armour, limbs,
+	// the exact wound (P048), the stagger and the knockdown are its job. Here a zombie only gets the body push of a ragdoll that is
+	// already moving (a corpse, or one knocked down), never a second flinch.
+	const bool bZombie = UMAZombieDamageComponent::FindOn(Target) != nullptr;
 	const FVector Impulse = Dir * ImpulsePerPush * PushScale;
 	if (UMARagdollComponent* Ragdoll = Target->FindComponentByClass<UMARagdollComponent>())
 	{
@@ -576,13 +582,17 @@ void UMABallisticsSubsystem::ApplyHit(const FHitResult& Hit, const FMABulletPara
 				Mesh->AddImpulseAtLocation(Impulse, Hit.ImpactPoint, Hit.BoneName);
 			}
 		}
-		else if (!Ragdoll->IsRagdolling())
+		else if (!Ragdoll->IsRagdolling() && !bZombie)
 		{
 			if (UMAPhysicalHitReactionComponent* Flinch = Target->FindComponentByClass<UMAPhysicalHitReactionComponent>())
 			{
 				Flinch->ReactToHit(Hit.BoneName, Impulse);
 			}
 		}
+		return;
+	}
+	if (bZombie)
+	{
 		return;
 	}
 	if (UMAPhysicalHitReactionComponent* Flinch = Target->FindComponentByClass<UMAPhysicalHitReactionComponent>())

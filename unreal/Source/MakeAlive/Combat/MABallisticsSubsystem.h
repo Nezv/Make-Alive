@@ -6,6 +6,8 @@
 //   - thin Glass and thin Wood (a door, a pane) are crossed: the exit side is found by tracing back through the same
 //     component, the round carries on with 0.65x of its damage (ResidualAfterPenetration), at most MaxPenetrations times;
 //   - a shallow angle on Metal, Concrete or Asphalt (the entry's RicochetAngleDeg) bounces the round off, 0.5x damage;
+//   - a zombie (UMAZombieDamageComponent, P046) gets the point damage with the hit's own bone and impact point (zones, headshot,
+//     armour, limbs, exact wound, stagger, knockdown are the component's); it only gets the body push once it is a ragdoll;
 //   - what is hit is pushed: AMAPhysicsClutterActor::Kick, a simulating body's impulse, UMARagdollComponent (a corpse that
 //     is moving) or UMAPhysicalHitReactionComponent (a living flinch) on pawns;
 //   - decals are a ring buffer of MaxDecals (96) UDecalComponents made once and reused for ever: automatic fire costs the

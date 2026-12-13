@@ -23,8 +23,13 @@
 //                      comes off (SeverLimb; the head's kills).
 //   Poise              every hit adds damage * the zone's poise factor to one meter that recovers over time. At the
 //                      archetype's PoiseStaggerThreshold the zombie staggers (P018's directional hit reaction, the way the
-//                      bullet was travelling); at KnockdownPoiseMultiplier times that it is knocked down (a bigger shove and
-//                      OnKnockdown, for the animation blueprint: there is no get-up in the ragdoll, so this is a hard stagger).
+//                      bullet was travelling); at KnockdownPoiseMultiplier times that (or one blast of BlastKnockdownDamage) it is
+//                      knocked down: AMAZombieCharacter::KnockDown, a ragdoll for KnockdownSeconds (2 s) that gets up again by
+//                      itself from where the pelvis lies, unless the zombie is killed on the floor (a headshot, the health).
+//                      OnKnockdown fires too. A zombie on the floor is not staggered again and can still be shot, severed, killed.
+//
+// Wounds: an unarmoured bullet hit that hurt tells UMAGoreSubsystem::NotifyBulletWound the real impact point and travel direction
+// (P048); WoundWasReported() lets Gore's own zone-hit listener skip its stand-in for that same hit.
 //
 // Blast damage (radial) is always Torso, ignores the armour and the head multiplier, and adds limb damage and poise.
 //
@@ -129,6 +134,9 @@ public:
 	/** The helmet's durability left (HelmetMaxDurability when untouched). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Damage")
 	float GetHelmetDurability() const { return HelmetDurability < 0.f ? HelmetMaxDurability : HelmetDurability; }
+
+	/** The hit being broadcast (OnZoneHit) has already told the gore subsystem its exact wound. */
+	bool WoundWasReported() const { return bWoundReported; }
 
 	/** The poise meter now, with its recovery counted up to this moment. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Damage")
@@ -249,6 +257,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Poise", meta = (ClampMin = "1"))
 	float KnockdownPoiseMultiplier = 2.5f;
 
+	/** One blast (radial damage) with at least this much damage knocks a standing zombie down, whatever its poise. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Poise", meta = (ClampMin = "0"))
+	float BlastKnockdownDamage = 30.f;
+
 	/** The knockdown's shove, as a multiple of a stagger's. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Poise", meta = (ClampMin = "1"))
 	float KnockdownImpulseScale = 2.5f;
@@ -290,6 +302,8 @@ private:
 	float HelmetDurability = -1.f;
 	float Poise = 0.f;
 	double PoiseTime = 0.0;
+	/** The last hit told the gore subsystem its wound. */
+	bool bWoundReported = false;
 	/** Something has been recorded since the last reset. */
 	bool bDirty = false;
 	bool bBound = false;

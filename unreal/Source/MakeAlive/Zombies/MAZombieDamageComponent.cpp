@@ -11,6 +11,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "MAZombieAttributeSet.h"
+#include "MAGoreSubsystem.h"
 #include "MAZombieCharacter.h"
 #include "Sound/SoundBase.h"
 #include "../Physics/MAPhysicalHitReactionComponent.h"
@@ -425,6 +426,17 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 		UE_LOG(LogMAZombieDamage, Log, TEXT("%s: bone %s -> zone %d, raw %.1f, final %.1f, taken %.1f%s%s"), *GetNameSafe(Zombie), *Bone.ToString(), ZoneIndex, Damage, Final, Taken,
 			bDeflected ? (bHelmetHit ? TEXT(", helmet") : TEXT(", vest")) : TEXT(""), bPopHead ? TEXT(", head pops") : TEXT(""));
 	}
+	// The exact wound (P048): the real impact point and the way the round went. Gore's zone-hit listener checks WoundWasReported()
+	// and keeps out of it, so one hit makes one wound. Armour (a ping, no blood) and blasts leave it to that listener.
+	bWoundReported = false;
+	if (Kind == EMAZombieHitKind::Bullet && !bDeflected && Taken > 0.f)
+	{
+		if (UMAGoreSubsystem* Gore = UMAGoreSubsystem::Get(World))
+		{
+			Gore->NotifyBulletWound(Zombie, ImpactPoint, Direction, Zone == EMAZombieHitZone::Head);
+			bWoundReported = true;
+		}
+	}
 	OnZoneHit.Broadcast(Zone, Taken, bDeflected);
 
 	if (bDeflected && Kind != EMAZombieHitKind::Blast)
@@ -459,16 +471,21 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 	Poise = RecoveredPoise(Now) + Damage * PoiseFactor(Zone) * (bDeflected ? ArmorPoiseScale : 1.f);
 	PoiseTime = Now;
 	const float Stagger = Data ? Data->PoiseStaggerThreshold : 30.f;
-	if (UMAPhysicalHitReactionComponent* Reaction = Zombie->GetHitReaction())
+	const bool bBlastKnock = bBlast && Damage >= BlastKnockdownDamage;
+	const bool bPoiseKnock = Stagger > 0.f && Poise >= Stagger * KnockdownPoiseMultiplier;
+	if ((bBlastKnock || bPoiseKnock) && !Zombie->IsCrawler() && !Zombie->IsKnockedDown() && !Zombie->IsGettingUp())
 	{
-		if (Stagger > 0.f && Poise >= Stagger * KnockdownPoiseMultiplier && !Zombie->IsCrawler())
+		// A heavy blast or a shotgun volley: into a short ragdoll on the floor, up again after the pawn's KnockdownSeconds.
+		const FVector Shove = Impulse * KnockdownImpulseScale;
+		if (Zombie->KnockDown(Bone, Shove))
 		{
-			const FVector Shove = Impulse * KnockdownImpulseScale;
-			Reaction->ReactToHit(Bone, Shove);
 			OnKnockdown.Broadcast(Bone, Shove);
 			Poise = 0.f;
 		}
-		else if (Poise >= Stagger)
+	}
+	else if (Poise >= Stagger && !Zombie->IsKnockedDown())
+	{
+		if (UMAPhysicalHitReactionComponent* Reaction = Zombie->GetHitReaction())
 		{
 			Reaction->ReactToHit(Bone, Impulse);
 			Poise = Stagger * 0.25f; // staggered: a quarter of the threshold is left, so a second hit soon after tips it again

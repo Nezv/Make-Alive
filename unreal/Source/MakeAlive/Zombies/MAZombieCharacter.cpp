@@ -168,6 +168,8 @@ void AMAZombieCharacter::EndPlay(const EEndPlayReason::Type Reason)
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(LegFallTimer);
+		World->GetTimerManager().ClearTimer(KnockdownTimer);
+		World->GetTimerManager().ClearTimer(GetUpTimer);
 	}
 	Super::EndPlay(Reason);
 }
@@ -265,6 +267,7 @@ void AMAZombieCharacter::ResetToClean()
 		DamageComponent->ResetForPool();
 	}
 
+	ClearKnockdownState();
 	if (Ragdoll && Ragdoll->IsRagdolling())
 	{
 		Ragdoll->ResetRagdoll(); // mesh back on the capsule, collision, movement walking, replicated to the clients
@@ -323,7 +326,8 @@ FMAZombieSpawnSpec AMAZombieCharacter::GetSpawnSpec() const
 
 bool AMAZombieCharacter::IsDead() const
 {
-	return (Ragdoll && Ragdoll->IsRagdolling()) || (Attributes && Attributes->GetHealth() <= 0.f);
+	// The knockdown ragdoll is a living zombie on the floor: it can be shot, severed and killed.
+	return (Ragdoll && Ragdoll->IsRagdolling() && !bKnockdownRagdoll) || (Attributes && Attributes->GetHealth() <= 0.f);
 }
 
 float AMAZombieCharacter::GetHunchPitchDegrees() const
@@ -481,9 +485,9 @@ float AMAZombieCharacter::ComputeMoveSpeed() const
 	const float Walk = Data ? Data->WalkSpeed : 90.f;
 	const float Chase = Data ? Data->ChaseSpeed : 180.f;
 	const float Base = bChasing ? Chase : Walk;
-	if (bFallStun)
+	if (bFallStun || bKnockdownRagdoll || bGettingUp)
 	{
-		return 0.f; // on the floor with a leg gone: it cannot move until it has fallen and starts to crawl
+		return 0.f; // on the floor (a leg gone, or a blast): it cannot move until it has fallen and starts to crawl, or has got up
 	}
 
 	const int32 LegsGone = (IsLimbSevered(EMAZombieLimb::LeftLeg) ? 1 : 0) + (IsLimbSevered(EMAZombieLimb::RightLeg) ? 1 : 0);
@@ -927,7 +931,7 @@ void AMAZombieCharacter::BeginLegFall(FName Bone, const FVector& Impulse)
 		Movement->StopMovementImmediately();
 	}
 	RefreshMoveSpeed(); // 0 while it falls
-	if (HitReaction)
+	if (HitReaction && !bKnockdownRagdoll) // already on the floor in its knockdown ragdoll: nothing more to knock down
 	{
 		// It goes down: the hit's own shove, or backwards when nothing pushed it.
 		const FVector Shove = Impulse.IsNearlyZero() ? GetActorForwardVector() * -900.f : Impulse * LegSeverKnockdownScale;
@@ -943,6 +947,118 @@ void AMAZombieCharacter::EndLegFall()
 {
 	bFallStun = false;
 	RefreshMoveSpeed(); // the crawl's speed
+}
+
+bool AMAZombieCharacter::KnockDown(FName HitBone, FVector ImpulseVector)
+{
+	UWorld* World = GetWorld();
+	if (!HasAuthority() || !World || !Ragdoll || KnockdownSeconds <= 0.f || IsDead() || bIsCrawler || IsKnockedDown() || bGettingUp)
+	{
+		return false;
+	}
+	if (World->GetTimeSeconds() - LastGetUpTime < KnockdownCooldownSeconds)
+	{
+		return false;
+	}
+
+	bKnockdownRagdoll = true; // before the ragdoll starts: IsDead() must stay false while it runs
+	KnockdownDirection = ImpulseVector.GetSafeNormal2D();
+	if (HitReaction)
+	{
+		HitReaction->CancelReaction();
+	}
+	if (Footsteps)
+	{
+		Footsteps->SetFootstepsEnabled(false);
+	}
+	RefreshMoveSpeed(); // 0 while it lies there
+	Ragdoll->StartRagdoll(HitBone, ImpulseVector);
+	if (!Ragdoll->IsRagdolling())
+	{
+		// The component refused (a ragdoll already active): nothing to rise from.
+		bKnockdownRagdoll = false;
+		RefreshMoveSpeed();
+		return false;
+	}
+	World->GetTimerManager().SetTimer(KnockdownTimer, this, &AMAZombieCharacter::GetUpFromKnockdown, KnockdownSeconds, false);
+	OnKnockedDown.Broadcast();
+	return true;
+}
+
+void AMAZombieCharacter::GetUpFromKnockdown()
+{
+	UWorld* World = GetWorld();
+	if (!HasAuthority() || !World || !bKnockdownRagdoll || !Ragdoll)
+	{
+		return;
+	}
+	if (IsDead())
+	{
+		ClearKnockdownState(); // killed on the floor: the death ragdoll carries on
+		return;
+	}
+
+	// Where the body lies and how it lies, read while the mesh is still the ragdoll's (a dedicated server does not simulate it:
+	// the capsule then rises where it fell and there is no pose to keep).
+	USkeletalMeshComponent* Body = GetMesh();
+	FVector Rise = GetActorLocation();
+	const bool bHasBody = Body && GetNetMode() != NM_DedicatedServer && Body->GetBoneIndex(PelvisBone) != INDEX_NONE;
+	if (bHasBody)
+	{
+		Body->SnapshotPose(GetUpSnapshot);
+		Rise = Body->GetBoneLocation(PelvisBone, EBoneSpaces::WorldSpace);
+		// Down to the floor under the pelvis: the capsule's centre stands one half-height above it.
+		const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : StandHalfHeightCm;
+		FHitResult Floor;
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(MAZombieGetUp), false, this);
+		if (World->LineTraceSingleByChannel(Floor, Rise + FVector(0.f, 0.f, 120.f), Rise - FVector(0.f, 0.f, 400.f), ECC_Visibility, Query))
+		{
+			Rise.Z = Floor.ImpactPoint.Z + HalfHeight + 2.f;
+		}
+		else
+		{
+			Rise.Z = GetActorLocation().Z; // no floor found: keep the old height rather than drop into the void
+		}
+	}
+	FRotator Facing = GetActorRotation();
+	if (!KnockdownDirection.IsNearlyZero())
+	{
+		Facing.Yaw = (-KnockdownDirection).Rotation().Yaw; // up from the floor, looking back along the blow
+	}
+
+	Ragdoll->ResetRagdoll(); // capsule collision back, mesh on the capsule, movement walking: replicated to the clients
+	bKnockdownRagdoll = false;
+	ApplySeveredLimbs(/*bQuiet=*/true); // a limb cut while it lay there: the cut mesh and the crawler posture the ragdoll postponed
+	TeleportTo(Rise, Facing, /*bIsATest=*/false, /*bNoCheck=*/false);
+
+	bGettingUp = true;
+	LastGetUpTime = World->GetTimeSeconds();
+	if (Footsteps)
+	{
+		Footsteps->SetFootstepsEnabled(true);
+	}
+	RefreshMoveSpeed(); // 0 until it is up
+	World->GetTimerManager().SetTimer(GetUpTimer, this, &AMAZombieCharacter::FinishGetUp, FMath::Max(0.05f, GetUpSeconds), false);
+	ForceNetUpdate();
+	OnGotUp.Broadcast();
+}
+
+void AMAZombieCharacter::FinishGetUp()
+{
+	bGettingUp = false;
+	RefreshMoveSpeed();
+}
+
+void AMAZombieCharacter::ClearKnockdownState()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(KnockdownTimer);
+		World->GetTimerManager().ClearTimer(GetUpTimer);
+	}
+	bKnockdownRagdoll = false;
+	bGettingUp = false;
+	LastGetUpTime = -1000.0;
 }
 
 void AMAZombieCharacter::SeverLimb(EMAZombieLimb Limb, FVector ImpulseVector)
@@ -1106,10 +1222,19 @@ float AMAZombieCharacter::ApplyZombieHit(float Damage, FName HitBone, FVector Im
 
 void AMAZombieCharacter::Die(FName HitBone, FVector ImpulseVector)
 {
-	if (!HasAuthority() || (Ragdoll && Ragdoll->IsRagdolling()))
+	if (!HasAuthority() || (Ragdoll && Ragdoll->IsRagdolling() && !bKnockdownRagdoll))
 	{
-		return;
+		return; // already dead
 	}
+	// Killed on the floor in its knockdown: the ragdoll is already simulating and simply becomes the death ragdoll (no get-up).
+	const bool bWasKnockedDown = bKnockdownRagdoll;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(KnockdownTimer);
+		World->GetTimerManager().ClearTimer(GetUpTimer);
+	}
+	bKnockdownRagdoll = false;
+	bGettingUp = false;
 	if (AbilitySystem && Attributes && Attributes->GetHealth() > 0.f)
 	{
 		AbilitySystem->SetNumericAttributeBase(UMAZombieAttributeSet::GetHealthAttribute(), 0.f);
@@ -1122,7 +1247,14 @@ void AMAZombieCharacter::Die(FName HitBone, FVector ImpulseVector)
 	{
 		HitReaction->CancelReaction();
 	}
-	if (Ragdoll)
+	if (Ragdoll && bWasKnockedDown)
+	{
+		if (USkeletalMeshComponent* Body = Ragdoll->GetTargetMesh(); Body && GetNetMode() != NM_DedicatedServer && !Ragdoll->IsFrozen())
+		{
+			Body->AddImpulse(ImpulseVector, UMARagdollComponent::ResolveBodyBone(Body, HitBone)); // the killing blow lands on the moving body
+		}
+	}
+	else if (Ragdoll)
 	{
 		Ragdoll->StartRagdoll(HitBone, ImpulseVector); // the capsule off, the body limp on every machine; freezes into a free corpse
 	}
