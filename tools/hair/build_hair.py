@@ -67,7 +67,7 @@ STYLES = {
     ),
     # ref_face_male.jpg: short cut, faded nape, fringe swept to the side above the brows
     "quiff_short": dict(
-        sex="M", seed=23, color_root=(0.030, 0.019, 0.013), color_tip=(0.060, 0.038, 0.024),
+        sex="M", seed=23, color_root=(0.036, 0.023, 0.015), color_tip=(0.056, 0.036, 0.023),
         hairline={0: 34, 30: 39, 55: 54, 80: 67, 100: 79, 125: 110, 150: 128, 180: 131},
         shell_thick=0.0058, volume=0.95, shell_boost=dict(k=2.6, theta0=15.0, theta1=60.0),
         fall={0: 0.072, 45: 0.078, 90: 0.088, 135: 0.105, 180: 0.115}, side=(1.0, 1.0),
@@ -480,16 +480,16 @@ def guide_world(c, pt):
     return np.array([pt[0], pt[1], c.z_top - pt[2]])
 
 
-def push_out(c, P, cmin, only_near=0.07):
+def push_out(c, P, cmin, only_near=0.07, cling=False):
     """Shrink-wrap: lift every sample that is nearer than cmin to the cap / head / body surface onto cmin."""
     Q = P.copy()
     O = np.zeros_like(P)
     for i, p in enumerate(P):
-        hit = nearest_collider(c, Vector(p))
-        if hit is not None and hit[3] < only_near:
+        hit = c.shell_bvh.find_nearest(Vector(p)) if (cling and c.shell_bvh is not None) else nearest_collider(c, Vector(p))
+        if hit is not None and hit[0] is not None and hit[3] < only_near:
             loc, nrm = hit[0], hit[1]
             d = (Vector(p) - loc).dot(nrm)
-            if d < cmin:
+            if d < cmin or (cling and d < 0.05):  # cling: short hair lies ON the cap, so pull samples down as well as out
                 Q[i] = np.array(loc + nrm * cmin)
             O[i] = np.array(nrm)
         else:
@@ -504,10 +504,10 @@ def guide_path(c, g, ds=0.004):
     pts[0] = np.array(loc + nrm * 0.0035)
     curve = catmull(pts)
     for _ in range(3):  # keep clear of the head, then relax the kinks the push makes
-        curve, _ = push_out(c, curve, g.get("clear", 0.007))
+        curve, _ = push_out(c, curve, g.get("clear", 0.007), cling=bool(g.get("cling")))
         for _ in range(4):
             curve[1:-1] = 0.25 * curve[:-2] + 0.5 * curve[1:-1] + 0.25 * curve[2:]
-    curve, _ = push_out(c, curve, g.get("clear", 0.007))
+    curve, _ = push_out(c, curve, g.get("clear", 0.007), cling=bool(g.get("cling")))
     return resample(curve, max(int(np.linalg.norm(np.diff(curve, axis=0), axis=1).sum() / ds), 6))
 
 
@@ -558,20 +558,22 @@ def make_locks_guided(c, style, shell, guides, n_locks):
             splay = (1.0 + g.get("splay", 0.6) * rng.uniform(0.2, 1.0) * uu ** 3)
             wph = rng.uniform(0, 2 * math.pi)
             wave = np.sin(u / 0.12 * 2 * math.pi + wph)[:, None] * style["wave"] * rng.uniform(0.4, 1.4) * np.clip(uu * 4, 0, 1)
-            layer = (rank % 4) * 0.0010 + rng.uniform(0, 0.0006)
+            lstep = float(g.get("layer_step", 0.0010))
+            layer = (rank % 4) * lstep + rng.uniform(0, 0.0006)
             path = base + S[idx] * (off * conv * splay + wave) + O[idx] * (layer * np.clip(uu * 6, 0, 1))
-            cmin = 0.0032 + (rank % 4) * 0.0010 + rng.uniform(0, 0.0006)
-            path, _ = push_out(c, path, cmin)
+            cmin = float(g.get("cmin0", 0.0032)) + (rank % 4) * lstep + rng.uniform(0, 0.0006)
+            path, _ = push_out(c, path, cmin, cling=bool(g.get("cling")))
             for _ in range(4):
                 path[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
-                path, _ = push_out(c, path, cmin)  # smoothing must not sink the lock back into the cap
+                path, _ = push_out(c, path, cmin, cling=bool(g.get("cling")))  # smoothing must not sink the lock back into the cap
             Lp = float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
             thd = (math.degrees(math.atan2(path[0][0] - c.c.x, -(path[0][1] - c.c.y))) + 180.0) % 360.0 - 180.0
             wmul = float(g.get("lw_mul", 1.0))
             locks.append(dict(i=gi * 100 + j, theta=thd, t=0.3, top=bool(g.get("top", False)), pts=resample(path, 16), L=Lp,
                               width=lw * wmul * rng.uniform(0.9, 1.1), group=g["group"], rid=float(rng.uniform(0.1, 1.0)),
                               strip=int(rng.integers(0, 4)), twist=float(rng.uniform(-0.15, 0.15)), root=np.array(path[0]),
-                              sway=float(g.get("sway", 1.0)), guide=g["id"], blunt=float(g.get("blunt", 2.0))))
+                              sway=float(g.get("sway", 1.0)), guide=g["id"], blunt=float(g.get("blunt", 2.0)),
+                              arch=g.get("arch"), fade=float(g.get("fade", 0.0))))
         per_guide.append(locks)
     out = []
     for r in range(max(len(m) for m in per_guide)):
@@ -625,6 +627,7 @@ def ribbon(c, style, lock, rows, cols, wmul, step_cuts):
     Sx = Svec * np.cos(tw)[:, None] + Nvec * np.sin(tw)[:, None]
     Nx = Nvec * np.cos(tw)[:, None] - Svec * np.sin(tw)[:, None]
     w = lock["width"] * wmul * taper(U, lock.get("blunt", 2.0))
+    arch = style["arch"] if lock.get("arch") is None else lock["arch"]  # flat short locks: ~0.1 (they lie on the cap)
     verts, uv0, uv1, col, rows_info = [], [], [], [], []
     xs = np.linspace(-1, 1, cols + 1)
     last_single = True
@@ -637,7 +640,7 @@ def ribbon(c, style, lock, rows, cols, wmul, step_cuts):
         else:
             xs_i = xs
             for x in xs:
-                verts.append(P[i] + Sx[i] * (w[i] * 0.5) * x + Nx[i] * (w[i] * 0.5) * style["arch"] * (1 - x * x))
+                verts.append(P[i] + Sx[i] * (w[i] * 0.5) * x + Nx[i] * (w[i] * 0.5) * arch * (1 - x * x))
         for x in xs_i:
             cross = 0.5 + 0.5 * x
             uv0.append((0.5 + 0.5 * (lock["strip"] + cross) / 4.0, U[i]))
@@ -652,7 +655,8 @@ def ribbon(c, style, lock, rows, cols, wmul, step_cuts):
         if k == 0:
             continue
         stp = np.where((c.z_top - verts[:, 2]) <= step_cuts[name] + 1e-4, k, stp)
-    col = np.stack([Uv, fall, np.ones_like(Uv), np.full_like(Uv, lock["rid"])], axis=1)
+    feather = 1.0 - lock.get("fade", 0.0) * smoothstep(0.5, 1.0, Uv)  # B: short flat locks fade out into the cap at their tips
+    col = np.stack([Uv, fall, feather, np.full_like(Uv, lock["rid"])], axis=1)
     uv1 = np.stack([(stp + 0.5) / 5.0, np.full_like(Uv, lock["rid"])], axis=1)
     # triangles
     tris = []
