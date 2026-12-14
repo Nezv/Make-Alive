@@ -10,7 +10,6 @@
 #include "MassEntityUtils.h"
 #include "MassRequirements.h"
 #include "StateTree.h"
-#include "UObject/ConstructorHelpers.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
 #include "../MAZombieAttributeSet.h"
@@ -31,12 +30,19 @@ AMAZombieAIController::AMAZombieAIController()
 	Brain = CreateDefaultSubobject<UStateTreeAIComponent>(TEXT("ZombieBrain"));
 
 	// P063 authors this asset (tools/unreal/zombies/build_zombie_statetree.py); until it exists the brain
-	// simply has no tree to run (null-safe: SetStateTree is skipped, the tasks never tick).
-	static ConstructorHelpers::FObjectFinder<UStateTree> TreeFinder(TEXT("/Game/Authored/AI/ST_ZombieBrain.ST_ZombieBrain"));
-	if (TreeFinder.Succeeded())
+	// simply has no tree to run (null-safe: SetStateTree is skipped, the tasks never tick). Load it quietly:
+	// FObjectFinder logged a CDO-constructor error for the missing asset at every start (P242), and with no
+	// tree the component's own auto-start validation would log an error per zombie, so auto-start stays off
+	// until a tree is actually set (OnPossess, for an asset authored after this class loaded).
+	static UStateTree* DefaultTree = LoadObject<UStateTree>(nullptr, TEXT("/Game/Authored/AI/ST_ZombieBrain.ST_ZombieBrain"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (DefaultTree)
 	{
-		StateTreeAsset = TreeFinder.Object;
-		Brain->SetStateTree(StateTreeAsset);
+		StateTreeAsset = DefaultTree;
+		Brain->SetStateTree(DefaultTree);
+	}
+	else
+	{
+		Brain->SetStartLogicAutomatically(false);
 	}
 }
 
@@ -67,10 +73,28 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 	if (!StateTreeAsset && !bStateTreeLoadTried && Brain)
 	{
 		bStateTreeLoadTried = true;
-		if (UStateTree* Loaded = LoadObject<UStateTree>(nullptr, TEXT("/Game/Authored/AI/ST_ZombieBrain.ST_ZombieBrain")))
+		if (UStateTree* Loaded = LoadObject<UStateTree>(nullptr, TEXT("/Game/Authored/AI/ST_ZombieBrain.ST_ZombieBrain"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 		{
 			StateTreeAsset = Loaded;
 			Brain->SetStateTree(Loaded);
+			Brain->SetStartLogicAutomatically(true);
+			if (Brain->HasBegunPlay() && !Brain->IsRunning())
+			{
+				Brain->StartLogic(); // BeginPlay already passed without a tree: start it now, once
+			}
+		}
+	}
+	if (!StateTreeAsset)
+	{
+		// One warning for the whole process, not one per zombie (P242): name the manual step and what runs
+		// without the tree -- promoted zombies keep their Mass behaviour (P054 movement, P056 anger/chasing),
+		// standalone pawns get no MoveTo, door-bash or attack tasks, and the brain activity stays None.
+		static bool bMissingTreeWarned = false;
+		if (!bMissingTreeWarned)
+		{
+			bMissingTreeWarned = true;
+			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/unreal/zombies/build_zombie_statetree.py (manual editor step, P063). Until then promoted zombies keep Mass behaviour only (P054 movement, P056 anger/chasing); standalone pawns idle without the brain's MoveTo, door-bash and attack tasks."),
+				*GetName());
 		}
 	}
 }

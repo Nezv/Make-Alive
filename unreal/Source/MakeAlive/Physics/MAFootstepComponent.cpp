@@ -45,6 +45,29 @@ namespace
 		}
 	}
 
+	/** The nearest other sets to borrow sounds from when a set's own bank is empty (P242): the hard street
+	 *  surfaces borrow from each other, a puddle from concrete (the default hard surface), glass from dirt. */
+	void BankFallbackSets(EMAFootstepSet Set, const EMAFootstepSet*& Out, int32& Num)
+	{
+		static const EMAFootstepSet Asphalt[] = { EMAFootstepSet::Concrete, EMAFootstepSet::Dirt };
+		static const EMAFootstepSet Concrete[] = { EMAFootstepSet::Asphalt, EMAFootstepSet::Dirt };
+		static const EMAFootstepSet Wood[] = { EMAFootstepSet::Concrete, EMAFootstepSet::Asphalt };
+		static const EMAFootstepSet Metal[] = { EMAFootstepSet::Concrete, EMAFootstepSet::Asphalt };
+		static const EMAFootstepSet Dirt[] = { EMAFootstepSet::Asphalt, EMAFootstepSet::Concrete };
+		static const EMAFootstepSet Glass[] = { EMAFootstepSet::Dirt, EMAFootstepSet::Concrete };
+		static const EMAFootstepSet Puddle[] = { EMAFootstepSet::Concrete, EMAFootstepSet::Asphalt, EMAFootstepSet::Dirt };
+		switch (Set)
+		{
+		case EMAFootstepSet::Asphalt:  Out = Asphalt; Num = UE_ARRAY_COUNT(Asphalt); break;
+		case EMAFootstepSet::Wood:     Out = Wood; Num = UE_ARRAY_COUNT(Wood); break;
+		case EMAFootstepSet::Metal:    Out = Metal; Num = UE_ARRAY_COUNT(Metal); break;
+		case EMAFootstepSet::Dirt:     Out = Dirt; Num = UE_ARRAY_COUNT(Dirt); break;
+		case EMAFootstepSet::Glass:    Out = Glass; Num = UE_ARRAY_COUNT(Glass); break;
+		case EMAFootstepSet::Puddle:   Out = Puddle; Num = UE_ARRAY_COUNT(Puddle); break;
+		default:                       Out = Concrete; Num = UE_ARRAY_COUNT(Concrete); break;
+		}
+	}
+
 	bool HasTag(const AActor* Actor, const UPrimitiveComponent* Component, const FName& Tag)
 	{
 		return (Component && Component->ComponentHasTag(Tag)) || (Actor && Actor->ActorHasTag(Tag));
@@ -86,43 +109,91 @@ void UMAFootstepSubsystem::SetBank(EMAFootstepSet Set, const TArray<USoundBase*>
 
 void UMAFootstepSubsystem::ResolveBank(EMAFootstepSet Set, FMAFootstepBank& Bank)
 {
-	Bank.bResolved = true;
-	const TCHAR* Primary = nullptr;
-	const TCHAR* Fallback = nullptr;
-	BankKeys(Set, Primary, Fallback);
+	(void)Bank; // every set is resolved below; the caller's reference may not survive the map growing
 
-	for (const TCHAR* Key : { Primary, Fallback })
+	// The first unresolved bank a step asks for resolves the lot (P242): every set's own bank is loaded, a set
+	// with no sounds of its own borrows the nearest existing bank (BankFallbackSets), and the missing sets are
+	// named in one log line -- not one warning per set as its first step lands. A bank given with SetBank
+	// (already resolved) keeps its sounds untouched; a set nothing could be borrowed for stays silent, its
+	// noise radius still goes out.
+	const EMAFootstepSet AllSets[] = { EMAFootstepSet::Asphalt, EMAFootstepSet::Concrete, EMAFootstepSet::Wood,
+		EMAFootstepSet::Metal, EMAFootstepSet::Dirt, EMAFootstepSet::Glass, EMAFootstepSet::Puddle };
+
+	for (const EMAFootstepSet S : AllSets)
 	{
-		if (!Key || Bank.Sounds.Num() > 0)
+		FMAFootstepBank& B = Banks.FindOrAdd(S);
+		if (B.bResolved)
 		{
 			continue;
 		}
-		for (int32 N = 1; N <= MaxBankVariants; ++N)
+		B.bResolved = true;
+		const TCHAR* Primary = nullptr;
+		const TCHAR* Fallback = nullptr;
+		BankKeys(S, Primary, Fallback);
+		for (const TCHAR* Key : { Primary, Fallback })
 		{
-			const FString Asset = FString::Printf(TEXT("SW_step_%s_%d"), Key, N);
-			const FString Path = FString::Printf(TEXT("%s/%s.%s"), *SoundFolder(), *Asset, *Asset);
-			USoundBase* Sound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-			if (!Sound)
+			if (!Key || B.Sounds.Num() > 0)
 			{
-				break;
+				continue;
 			}
-			Bank.Sounds.Add(Sound);
+			for (int32 N = 1; N <= MaxBankVariants; ++N)
+			{
+				const FString Asset = FString::Printf(TEXT("SW_step_%s_%d"), Key, N);
+				const FString Path = FString::Printf(TEXT("%s/%s.%s"), *SoundFolder(), *Asset, *Asset);
+				USoundBase* Sound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+				if (!Sound)
+				{
+					break;
+				}
+				B.Sounds.Add(Sound);
+			}
 		}
 	}
-	if (Bank.Sounds.IsEmpty())
+
+	FString Missing;
+	for (const EMAFootstepSet S : AllSets)
 	{
-		UE_LOG(LogMAFootstep, Warning, TEXT("No footstep sounds for %s (looked for %s/SW_step_%s_1): silent, the noise radius still goes out"),
-			*UEnum::GetValueAsString(Set), *SoundFolder(), Primary);
+		FMAFootstepBank& B = Banks.FindOrAdd(S); // every set exists now: this inserts nothing, no rehash under the references
+		if (!B.Sounds.IsEmpty())
+		{
+			continue;
+		}
+		FString BorrowedFrom;
+		const EMAFootstepSet* Fallbacks = nullptr;
+		int32 NumFallbacks = 0;
+		BankFallbackSets(S, Fallbacks, NumFallbacks);
+		for (int32 i = 0; i < NumFallbacks && B.Sounds.IsEmpty(); ++i)
+		{
+			const FMAFootstepBank& Donor = Banks.FindOrAdd(Fallbacks[i]);
+			if (!Donor.Sounds.IsEmpty())
+			{
+				B.Sounds = Donor.Sounds; // a copy of the pointers: each set keeps its own never-the-same-twice roll
+				BorrowedFrom = UEnum::GetValueAsString(Fallbacks[i]);
+			}
+		}
+		const TCHAR* Primary = nullptr;
+		const TCHAR* Fallback = nullptr;
+		BankKeys(S, Primary, Fallback);
+		if (!Missing.IsEmpty())
+		{
+			Missing += TEXT("; ");
+		}
+		Missing += FString::Printf(TEXT("%s (%s/SW_step_%s_1, %s)"), *UEnum::GetValueAsString(S), *SoundFolder(), Primary,
+			BorrowedFrom.IsEmpty() ? TEXT("silent") : *FString::Printf(TEXT("using %s"), *BorrowedFrom));
+	}
+	if (!Missing.IsEmpty())
+	{
+		UE_LOG(LogMAFootstep, Warning, TEXT("Footstep sound banks missing: %s (a missing set borrows from the nearest existing set; silent sets still send their noise radius)"), *Missing);
 	}
 }
 
 USoundBase* UMAFootstepSubsystem::PickSound(EMAFootstepSet Set)
 {
-	FMAFootstepBank& Bank = Banks.FindOrAdd(Set);
-	if (!Bank.bResolved)
+	if (!Banks.FindOrAdd(Set).bResolved)
 	{
-		ResolveBank(Set, Bank);
+		ResolveBank(Set, Banks.FindOrAdd(Set)); // resolves every set; no reference is held across it
 	}
+	FMAFootstepBank& Bank = Banks.FindOrAdd(Set);
 	const int32 Count = Bank.Sounds.Num();
 	if (Count == 0)
 	{

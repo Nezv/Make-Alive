@@ -317,18 +317,22 @@ void UMAHordeDirectorSubsystem::Tick(float DeltaTime)
 	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	if (!bSeeded && Now >= NextSeedAttempt)
 	{
-		if (Manager && NavSys)
+		if (Manager && NavSys && !UNavigationSystemV1::IsNavigationBeingBuilt(World))
 		{
-			SeedPopulation(World, *Manager, *NavSys);
+			if (!SeedPopulation(World, *Manager, *NavSys))
+			{
+				NextSeedAttempt = Now + 2.0; // placed nobody: the navmesh is not usable yet, retry silently (P242)
+			}
 		}
 		else
 		{
 			NextSeedAttempt = Now + 2.0;
-			if (!bSeedWaitLogged)
+			if ((!Manager || !NavSys) && !bSeedWaitLogged)
 			{
 				bSeedWaitLogged = true;
 				UE_LOG(LogMAHordeDirector, Warning, TEXT("horde director idle: waiting for the Mass entity manager and the navmesh (the level's Mass setup) before seeding"));
 			}
+			// A navmesh still being built also lands here: wait silently, no seeded line until placement happens.
 		}
 	}
 
@@ -544,6 +548,14 @@ bool UMAHordeDirectorSubsystem::SeedPopulation(UWorld* World, FMassEntityManager
 	if (Planned != SeedPopulationCount)
 	{
 		UE_LOG(LogMAHordeDirector, Warning, TEXT("the district table plans %d zombies, SeedPopulationCount is %d"), Planned, SeedPopulationCount);
+	}
+
+	if (Placed.IsEmpty())
+	{
+		// Nobody could be projected onto the navmesh (its tiles are still building or streaming): that is not a
+		// seeding. Retry silently instead of logging a "seeded 0" line a later attempt then contradicts (P242).
+		UE_LOG(LogMAHordeDirector, Verbose, TEXT("seed attempt placed nobody yet (navmesh not ready): will retry"));
+		return false;
 	}
 
 	bSeeded = true;

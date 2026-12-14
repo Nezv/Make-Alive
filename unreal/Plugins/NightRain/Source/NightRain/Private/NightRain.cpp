@@ -15,6 +15,7 @@
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "Misc/App.h"
 #include "Modules/ModuleManager.h"
 #include "RenderingThread.h"
 #include "TextureResource.h"
@@ -222,6 +223,11 @@ void ANightRain::FindArea()
 /** A top-down depth picture of everything drawn: the highest surface at each spot. */
 void ANightRain::RebuildCover()
 {
+	// No renderer (-nullrhi, commandlets): there is nothing to capture or read back -- skip silently (P242).
+	if (!FApp::CanEverRender())
+	{
+		return;
+	}
 	if (!CoverTarget)
 	{
 		return;
@@ -259,8 +265,14 @@ void ANightRain::RebuildCover()
 	if (!bRead || Pixels.Num() != Side * Side)
 	{
 		// Tick tries again every second or so: until the cover map is read there is no falling rain.
-		UE_LOG(LogNightRain, Error, TEXT("RAIN cover map could not be read (resource %d, read %d, %d pixels of %d), frame %d"),
-			Resource != nullptr, bRead, Pixels.Num(), Side * Side, Frames);
+		// Log the failure once, not on every retry (P242).
+		static bool bCoverFailureLogged = false;
+		if (!bCoverFailureLogged)
+		{
+			bCoverFailureLogged = true;
+			UE_LOG(LogNightRain, Error, TEXT("RAIN cover map could not be read (resource %d, read %d, %d pixels of %d), frame %d"),
+				Resource != nullptr, bRead, Pixels.Num(), Side * Side, Frames);
+		}
 		return;
 	}
 	HeightMap.SetNumUninitialized(Side * Side);
