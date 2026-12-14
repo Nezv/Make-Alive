@@ -357,18 +357,17 @@ void AStreetMode::SpawnCommunity()
 		Profiles.AddDefaulted();
 	}
 
-	constexpr float Ahead = 250.f;
-	constexpr float Aside = 120.f;
+	// P272: the two companions start in their follow slots (MASurvivorAIController::ComputeFormationSlot: rank 1
+	// 2.7 m behind and 2.3 m right, rank 2 3.5 m behind and 2.7 m left), facing your way. They used to stand
+	// 2.5 m ahead facing you; since P185 they walk to those slots behind you at once, straight through you: the
+	// first steps forward were blocked by a companion pressed against you, and a right-click at the start talked.
+	static const FVector Slots[] = { FVector::ZeroVector, FVector(-270.f, 230.f, 0.f), FVector(-350.f, -270.f, 0.f) };
 	const FRotator BaseFacing(0.f, StartRot.Yaw, 0.f);
 
 	for (int32 I = 0; I < Profiles.Num(); ++I)
 	{
-		const FVector SpawnLoc = (I == 0)
-			? StartLoc
-			: StartLoc + BaseFacing.RotateVector(FVector(Ahead, I == 1 ? -Aside : Aside, 0.f));
-		const FRotator SpawnRot = (I == 0)
-			? BaseFacing
-			: FRotator(0.f, BaseFacing.Yaw + 180.f, 0.f);
+		const FVector SpawnLoc = StartLoc + BaseFacing.RotateVector(Slots[FMath::Min(I, 2)]);
+		const FRotator SpawnRot = BaseFacing;
 
 		FActorSpawnParameters How;
 		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;

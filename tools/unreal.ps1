@@ -50,6 +50,20 @@ if ($Play) {
     if (-not (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) { throw 'No street yet: tools\unreal.ps1 -Build' }
     Start-Process -FilePath (Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList "`"$project`"", '-game', '-windowed', '-ResX=1600', '-ResY=900'
 }
+# P272: -Check, -Render, -Night or -Package without -City while the city is the one built walked the one street's doors
+# through the city (12-14: "b2611080 door, walked 140 cm", "b2711001 wall, walked 660 cm"). Unless -Build makes a new
+# map, the built one decides: its building assets are named after the layout they came from (c2611_a01, ... for the city).
+if (-not $City -and -not $Build -and -not $Play) {
+    $builtDir = Join-Path $root 'unreal\Content\Street\Buildings'
+    $cityJson = Join-Path $root 'models\city\city.json'
+    if ((Test-Path $builtDir) -and (Test-Path $cityJson)) {
+        $cityId = & python -c "import json, sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['buildings'][0]['id'].split('_')[0])" $cityJson
+        if ($cityId -and (Get-ChildItem $builtDir -Filter "$($cityId)_*" -ErrorAction SilentlyContinue)) {
+            "The built map is the city ($cityId): as with -City"
+            $City = [switch]$true
+        }
+    }
+}
 $streetDir = Join-Path $root $(if ($City) { 'models\city' } else { 'models\street' })
 $streetJson = Join-Path $streetDir $(if ($City) { 'city.json' } else { 'street.json' })
 $env:MA_STREET = $streetDir   # build_street.py, place.py, rooms.py and render.py read it

@@ -250,6 +250,9 @@ private:
 	void TryOpenDoorToward(const FVector& GoalCm);
 	/** The stuck catch-up: far behind the leader with no progress, step to the leader's slot on the navmesh. */
 	void TryCatchUpTeleport(ASurvivorCharacter* Companion, const FVector& SlotCm);
+	/** P272: the companion and the one it follows walk through each other (each capsule's move ignores the other),
+	 *  so a companion standing on a stair or in a doorway never stops its leader; nullptr undoes the pair. */
+	void PassThroughLeader(ASurvivorCharacter* NewLeader);
 
 	/** P186: gathers this tick's combat inputs (vitals, skills, weapons, leader, the threat scan) for the evaluator. */
 	void BuildCombatInputs(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar, double NowSeconds, FMACompanionCombatInputs& OutInputs) const;
@@ -285,6 +288,7 @@ private:
 
 	TWeakObjectPtr<ASurvivorCharacter> SurvivorPawn;
 	TWeakObjectPtr<ASurvivorCharacter> Leader;
+	TWeakObjectPtr<ASurvivorCharacter> PassLeader; // P272: the leader whose capsule ours ignores (PassThroughLeader)
 
 	// P269: an explicit AI group leader for FollowLeader (SetFollowTarget), the roam goal/pause (SetRoamGoal/
 	// SetRoamPaused) and far-group suspension (SetBrainSuspended; the group subsystem moves the pawn instead).

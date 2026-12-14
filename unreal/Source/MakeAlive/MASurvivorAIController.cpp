@@ -161,6 +161,7 @@ void AMASurvivorAIController::OnUnPossess()
 			Movement->MaxWalkSpeedCrouched = CrouchSpeedCmS;
 		}
 	}
+	PassThroughLeader(nullptr);
 	SurvivorPawn.Reset();
 	Leader.Reset();
 	ClearFollowTarget(); // P269: never carry a stray group's explicit leader into the next possession
@@ -781,6 +782,7 @@ void AMASurvivorAIController::UpdateFollowing(float DeltaSeconds)
 	}
 	State = EMACompanionBrainState::Following;
 
+	PassThroughLeader(LeaderChar); // P272: never body-block the leader (the check's stairs, 12-14)
 	const FVector SlotCm = ComputeFormationSlot(LeaderChar);
 	TargetSpotCm = SlotCm;
 
@@ -817,6 +819,31 @@ void AMASurvivorAIController::UpdateFollowing(float DeltaSeconds)
 	}
 	DriveTo(GoalCm, ArrivalRadiusCm);
 	TryCatchUpTeleport(Companion, SlotCm);
+}
+
+void AMASurvivorAIController::PassThroughLeader(ASurvivorCharacter* NewLeader)
+{
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	ASurvivorCharacter* Old = PassLeader.Get();
+	if (Old == NewLeader)
+	{
+		return;
+	}
+	if (Old && Companion)
+	{
+		Old->MoveIgnoreActorRemove(Companion);
+		Companion->MoveIgnoreActorRemove(Old);
+	}
+	if (NewLeader && Companion && NewLeader != Companion)
+	{
+		NewLeader->MoveIgnoreActorAdd(Companion);
+		Companion->MoveIgnoreActorAdd(NewLeader);
+		PassLeader = NewLeader;
+	}
+	else
+	{
+		PassLeader.Reset();
+	}
 }
 
 void AMASurvivorAIController::UpdateHolding(float DeltaSeconds)

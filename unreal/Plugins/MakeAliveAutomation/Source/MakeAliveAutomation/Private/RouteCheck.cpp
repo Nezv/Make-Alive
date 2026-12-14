@@ -1,5 +1,6 @@
 #include "RouteCheck.h"
 
+#include "EngineUtils.h" // P272: TActorIterator
 #include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -151,8 +152,20 @@ bool FRouteCheck::Tick(ASurvivorCharacter* Walker, float DeltaSeconds)
 		Walker->Push(FVector2D(0, Way2D.Size() > 80.f ? 0.8f : 0.4f));
 		if (Age > 12.f)
 		{
-			Say(false, FString::Printf(TEXT("%s, stuck before point %d of %d at (%.0f, %.0f, %.0f)"), *Now.Name, Point,
-				Now.Points.Num(), Feet.X, Feet.Y, Feet.Z));
+			// P272: what stands nearest, when stuck (a companion on the stairs, a stray, a zombie?)
+			FString Who = TEXT("none");
+			double Nearest = 1e9;
+			for (TActorIterator<APawn> It(Walker->GetWorld()); It; ++It)
+			{
+				const double D = FVector::Dist(It->GetActorLocation(), Walker->GetActorLocation());
+				if (*It != Walker && D < Nearest)
+				{
+					Nearest = D;
+					Who = It->GetName();
+				}
+			}
+			Say(false, FString::Printf(TEXT("%s, stuck before point %d of %d at (%.0f, %.0f, %.0f); nearest pawn %s at %.0f cm"), *Now.Name, Point,
+				Now.Points.Num(), Feet.X, Feet.Y, Feet.Z, *Who, Nearest));
 			Next();
 		}
 		return false;

@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h" // P272: TActorIterator for the check's why-line
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -723,6 +724,25 @@ bool UMAAutomationSubsystem::TickViews(ASurvivorCharacter* Walker, float DeltaSe
 		{
 			Say(Walker->Wearing() && FootSwing > 10, FString::Printf(TEXT("your body runs (a foot swung %.0f cm, went %.0f cm)"),
 				FootSwing, FVector::Dist2D(Walker->GetActorLocation(), ViewFrom)));
+			if (FootSwing <= 10) // P272: why not, when it fails
+			{
+				const UCharacterMovementComponent* Move = Walker->GetCharacterMovement();
+				double Nearest = 1e9;
+				FString Who;
+				for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+				{
+					if (*It != Walker && FVector::Dist(It->GetActorLocation(), Walker->GetActorLocation()) < Nearest)
+					{
+						Nearest = FVector::Dist(It->GetActorLocation(), Walker->GetActorLocation());
+						Who = It->GetName();
+					}
+				}
+				UE_LOG(LogMakeAlive, Display, TEXT("CHECK WHY: mode %d, max speed %.0f, velocity %.0f, input ignored %d, controller %s, forward %s, nearest pawn %s at %.0f cm, time dilation %.2f"),
+					Move ? (int32)Move->MovementMode.GetValue() : -1, Move ? Move->GetMaxSpeed() : -1.f, Walker->GetVelocity().Size(),
+					Walker->GetController() ? (int32)Walker->GetController()->IsMoveInputIgnored() : -1,
+					Walker->GetController() ? *Walker->GetController()->GetName() : TEXT("none"), *Walker->GetActorForwardVector().ToString(),
+					*Who, Nearest, Walker->GetActorTimeDilation());
+			}
 			Say(Walker->CameraDistance() > 220, FString::Printf(TEXT("seen from behind (camera %.0f cm back)"), Walker->CameraDistance()));
 			Key(EKeys::RightMouseButton, true);
 			ViewStep = 2;
@@ -906,6 +926,10 @@ bool UMAAutomationSubsystem::TickGroupCheck(ASurvivorCharacter* Walker, float De
 		return false;
 	case 2:
 		Say(PC->Pointing() == 1, TEXT("the wheel moves to the next"));
+		// P272: where both stand as TAB is let go. Since P185 the others are companions that walk (to their slots
+		// round whoever is held), so "where they stood" is now, not when TAB went down a second ago.
+		GroupWas = Walker->GetActorLocation();
+		GroupThere = GS->GetCommunity()[1]->GetActorLocation();
 		Key(EKeys::Tab, false);
 		return false;
 	case 3:
@@ -915,8 +939,11 @@ bool UMAAutomationSubsystem::TickGroupCheck(ASurvivorCharacter* Walker, float De
 		const ASurvivorCharacter* Second = GS->GetCommunity()[1];
 		Say(PC->PlayingIndex() == 1 && !PC->Picking() && NowPlaying == Second
 			&& First && First->GetPlayerState() == nullptr
-			&& FVector::Dist2D(NowPlaying->GetActorLocation(), GroupThere) < 20
-			&& FVector::Dist2D(First->GetActorLocation(), GroupWas) < 20,
+			// P272: the body you left is a companion now (an AI holds it) and may already be walking to its slot
+			// round you: not thrown anywhere, but no longer frozen where you let it go
+			&& First->GetController() && !First->GetController()->IsPlayerController()
+			&& FVector::Dist2D(NowPlaying->GetActorLocation(), GroupThere) < 40
+			&& FVector::Dist2D(First->GetActorLocation(), GroupWas) < 300,
 			TEXT("letting go of TAB switches: you are where they stood, they where you did"));
 		Key(EKeys::Tab, true);
 		return false;
@@ -925,13 +952,14 @@ bool UMAAutomationSubsystem::TickGroupCheck(ASurvivorCharacter* Walker, float De
 		Wheel(EKeys::MouseScrollUp);
 		return false;
 	case 5:
+		GroupWas = GS->GetCommunity()[0]->GetActorLocation(); // P272: where the first stands as TAB is let go
 		Key(EKeys::Tab, false);
 		return false;
 	default:
 	{
 		const ASurvivorCharacter* NowPlaying = Cast<ASurvivorCharacter>(PC->GetPawn());
 		Say(PC->PlayingIndex() == 0 && NowPlaying == GS->GetCommunity()[0]
-			&& FVector::Dist2D(NowPlaying->GetActorLocation(), GroupWas) < 20, TEXT("and back again"));
+			&& FVector::Dist2D(NowPlaying->GetActorLocation(), GroupWas) < 40, TEXT("and back again"));
 		return true;
 	}
 	}
