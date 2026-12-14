@@ -205,6 +205,25 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
 	TArray<TSoftObjectPtr<UGroomAsset>> BeardGrooms;
 
+	/** HS01: wave 2's body (SKM_W2_Female/Male, a welded head under the MetaHuman face) worn in place of BodyMesh while MA.BodyW2 is 1; its material per skin family, [0] White, [1] Black. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
+	TSoftObjectPtr<USkeletalMesh> Wave2Body;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
+	TArray<TSoftObjectPtr<UMaterialInterface>> Wave2BodySkins;
+
+	/** The first of SkinTones that takes Wave2BodySkins[1] (the Black map); the rest take the White one. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
+	int32 Wave2BlackFromSkin = 3;
+
+	/** HS01: Astra's parametric hair roster, the ten roll slots in order (skeletal meshes on one hair skeleton per sex). When filled, the dice roll the hair over these and the MetaHuman scalp groom stays hidden; empty: the grooms above. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
+	TArray<TSoftObjectPtr<USkeletalMesh>> HairMeshes;
+
+	/** HS01: the style's material instance (M_MAHair_Parametric) for each of HairMeshes, same order. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
+	TArray<TSoftObjectPtr<UMaterialInterface>> HairMeshMaterials;
+
 	/** Stats are stars, 0 to 5. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Stats", meta = (ClampMin = "0", ClampMax = "5"))
 	int32 MinCardio = 1;

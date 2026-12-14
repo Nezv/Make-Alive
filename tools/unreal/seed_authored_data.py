@@ -279,6 +279,21 @@ FEMALE_HAIR = ["Hair_M_SideSweptFringe", "Hair_L_Straight", "Hair_L_StraightBang
                "Hair_M_BobCurly", "Hair_S_Pixie", "Hair_S_LowPonytail", "Hair_S_UpdoBuns", "Hair_S_Cornrows"]
 MALE_HAIR = ["Hair_S_SlickBack", "Hair_S_Casual", "Hair_S_BuzzCut", "Hair_S_CurlyFade", "Hair_S_AfroFade", "Hair_S_Messy",
              "Hair_S_RecedeMessy", "Hair_S_CoilBuzzCut", "Hair_S_360Waves", "Hair_M_SideSweptFringe"]
+def _hair_roster(sex):
+    """HS01: Astra's roll order for one sex from assets/hair/hair_roster.json: (skeletal meshes, material instances) as /Game paths."""
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    data = json.load(open(os.path.join(root, "assets", "hair", "hair_roster.json"), encoding="utf-8"))
+    names = data["dice_roll_female" if sex == "F" else "dice_roll_male"]
+    by_name = {st["asset_name"]: st for st in data["styles"]}
+    base = "/Game/Authored/Characters/Hair"
+    meshes = ["%s/Roster/%s/%s.%s" % (base, sex, n, n) for n in names]
+    mats = ["%s/Instances/%s/%s.%s" % (base, sex, by_name[n]["material_instance"], by_name[n]["material_instance"]) for n in names]
+    return meshes, mats
+
+
+W2 = "/Game/Authored/Characters/BodyWave2"
 MALE_BEARDS = [("Beards", "Beard_S_Stubble"), ("Beards", "Goatee_S_ChinStrap"), ("Beards", "Beard_S_Full"),
                ("Beards", "Beard_S_Uneven"), ("Mustaches", "Mustache_S_Full"), ("Beards", "Goatee_S_SoulpatchStrip")]
 
@@ -289,7 +304,9 @@ SURVIVORS = [
          hair_mat=HERO + "/MHC_HeroFemale/Grooms/MI_WI_Hair_M_SideSweptFringe_Hair.MI_WI_Hair_M_SideSweptFringe_Hair",
          hair_grooms=[groom_path("Hair", s) for s in FEMALE_HAIR],
          hair_bindings=[binding_path("/Game/Dice/Hair", s) for s in FEMALE_HAIR],
-         beard_grooms=[], beard_bindings=[]),
+         beard_grooms=[], beard_bindings=[],
+         hair_meshes=_hair_roster("F"),
+         w2_body=W2 + "/SKM_W2_Female.SKM_W2_Female", w2_skins=[W2 + "/MI_W2_Female.MI_W2_Female", W2 + "/MI_W2_Female_Black.MI_W2_Female_Black"]),
     dict(asset="DA_Survivor_Male", id="Male", male=True, min_h=168.0, max_h=192.0, built=178.9, beard=0.55, skirt=0.0,
          cls=HERO + "/MHC_HeroMale/BP_MHC_HeroMale.BP_MHC_HeroMale_C",
          body=HERO + "/MHC_HeroMale/Body/SKM_MHC_HeroMale_BodyMesh.SKM_MHC_HeroMale_BodyMesh",
@@ -297,7 +314,9 @@ SURVIVORS = [
          hair_grooms=[groom_path("Hair", s) for s in MALE_HAIR],
          hair_bindings=[binding_path("/Game/Dice/Male/Hair", s) for s in MALE_HAIR],
          beard_grooms=[groom_path(f, b) for f, b in MALE_BEARDS],
-         beard_bindings=[binding_path("/Game/Dice/Male/Beard", b) for _, b in MALE_BEARDS]),
+         beard_bindings=[binding_path("/Game/Dice/Male/Beard", b) for _, b in MALE_BEARDS],
+         hair_meshes=_hair_roster("M"),
+         w2_body=W2 + "/SKM_W2_Male.SKM_W2_Male", w2_skins=[W2 + "/MI_W2_Male.MI_W2_Male", W2 + "/MI_W2_Male_Black.MI_W2_Male_Black"]),
 ]
 
 
@@ -362,6 +381,11 @@ def seed_survivor(spec):
     set_soft_object(a, "HairMaterial", spec["hair_mat"])
     set_soft_object_array(a, "HairGrooms", spec["hair_grooms"])
     set_soft_object_array(a, "HairBindings", spec["hair_bindings"])
+    set_soft_object_array(a, "HairMeshes", spec["hair_meshes"][0])  # HS01
+    set_soft_object_array(a, "HairMeshMaterials", spec["hair_meshes"][1])
+    set_soft_object(a, "Wave2Body", spec["w2_body"])
+    set_soft_object_array(a, "Wave2BodySkins", spec["w2_skins"])
+    setp(a, "Wave2BlackFromSkin", 3)
     set_soft_object_array(a, "BeardGrooms", spec["beard_grooms"])
     set_soft_object_array(a, "BeardBindings", spec["beard_bindings"])
     check_close(spec["asset"] + " BuiltHeightCm", getp(a, "BuiltHeightCm"), spec["built"])

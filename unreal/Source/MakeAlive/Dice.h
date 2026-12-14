@@ -188,9 +188,15 @@ struct FDiceKit
 	GENERATED_BODY()
 
 	UPROPERTY() TObjectPtr<UClass> Who;
+	/** HS01: wave 2's body and its White and Black skin materials; the MetaHuman Shape stays for the grooms' and wave 3's sake. */
+	UPROPERTY() TObjectPtr<USkeletalMesh> Wave2Body;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Wave2Skins;
 	UPROPERTY() TObjectPtr<USkeletalMesh> Shape;
 	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> Grooms;
 	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> Bindings;
+	/** HS01: the parametric hair roster (skeletal meshes with their material instances); when present, Who.Hair indexes these instead of Grooms. */
+	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> HairMeshes;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairMeshMaterials;
 	UPROPERTY() TArray<TObjectPtr<UGroomAsset>> BeardGrooms;
 	UPROPERTY() TArray<TObjectPtr<UGroomBindingAsset>> BeardBindings;
 	UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Clothes;

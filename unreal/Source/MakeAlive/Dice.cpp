@@ -91,6 +91,7 @@ namespace
 	}
 
 	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
+	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra) under the MetaHuman face and the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
 	// Tops, then bottoms, then the boots: the names of /Game/Dice/Clothes/SK_<name>, the sewn garments. What a survivor can be (the
@@ -206,7 +207,7 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Skin = Random.RandRange(0, SkinCount - 1);
 		One.Dirt = FMath::Max(0.f, Random.FRandRange(-0.3f, 0.9f));
 		One.Eyes = Random.RandRange(0, EyeColours - 1);
-		const int32 HairCount = Preset && Preset->HairGrooms.Num() > 0 ? Preset->HairGrooms.Num() : Hairs;
+		const int32 HairCount = Preset && Preset->HairMeshes.Num() > 0 ? Preset->HairMeshes.Num() : Preset && Preset->HairGrooms.Num() > 0 ? Preset->HairGrooms.Num() : Hairs;
 		One.Hair = Random.RandRange(0, HairCount - 1);
 		One.HairColour = Preset ? Preset->RollHairToneIndex(Random) : 0; // dark is common, white rare: the weights are the preset's
 		One.Top = Random.RandRange(0, Tops - 1);
@@ -331,11 +332,29 @@ bool UDiceWardrobe::LoadKit(bool bMale)
 	{
 		return false;
 	}
+	Kit.Wave2Body = Preset->Wave2Body.LoadSynchronous();
+	for (const TSoftObjectPtr<UMaterialInterface>& Skin : Preset->Wave2BodySkins)
+	{
+		Kit.Wave2Skins.Add(Skin.LoadSynchronous());
+	}
 	// The order of the preset's HairGrooms is the order of Hair; the first is the one the person was built with.
 	for (int32 I = 0; I < Preset->HairGrooms.Num(); ++I)
 	{
 		Kit.Grooms.Add(Preset->HairGrooms[I].LoadSynchronous());
 		Kit.Bindings.Add(Preset->HairBindings.IsValidIndex(I) ? Preset->HairBindings[I].LoadSynchronous() : nullptr);
+	}
+	// HS01: Astra's roster, when the preset has it: the roll's Hair indexes these and the scalp groom stays hidden.
+	for (int32 I = 0; I < Preset->HairMeshes.Num(); ++I)
+	{
+		USkeletalMesh* Mesh = Preset->HairMeshes[I].LoadSynchronous();
+		if (!Mesh)
+		{
+			Kit.HairMeshes.Empty(); // a missing one: the grooms stand in for all of them, never half and half
+			Kit.HairMeshMaterials.Empty();
+			break;
+		}
+		Kit.HairMeshes.Add(Mesh);
+		Kit.HairMeshMaterials.Add(Preset->HairMeshMaterials.IsValidIndex(I) ? Preset->HairMeshMaterials[I].LoadSynchronous() : nullptr);
 	}
 	if (bMale)
 	{
@@ -992,15 +1011,65 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
 	const FLinearColor SkinTone = SkinToneOf(Preset, Who.Skin);
 	// Wave 3 (S127): the Mutable wardrobe's merged mesh is the body; where it cannot be had, the person wears wave 2.
-	const bool bMutable = Fabric::Wave() == 3 && PrepareMutable(Person, Who);
+	// HS01: wave 2's body is not the Mutable wardrobe's: where it is worn, the sewn clothes of wave 2 dress it.
+	USkeletalMeshComponent* Torso = Part(Person, TEXT("Body"));
+	const bool bW2Body = Torso && CVarBodyW2.GetValueOnGameThread() != 0 && Kit.Wave2Body && Kit.Wave2Skins.Num() > 0 && Kit.Wave2Skins[0];
+	const bool bMutable = !bW2Body && Fabric::Wave() == 3 && PrepareMutable(Person, Who);
 	if (!bMutable)
 	{
 		ReleaseMutable(Person);
 	}
+	if (bW2Body)
+	{
+		if (Torso->GetSkeletalMeshAsset() != Kit.Wave2Body)
+		{
+			Torso->SetSkeletalMesh(Kit.Wave2Body);
+			Torso->HideBoneByName(TEXT("head"), PBO_None); // the MetaHuman face stays; the welded head is under it
+			TInlineComponentArray<USkeletalMeshComponent*> Followers(Person);
+			for (USkeletalMeshComponent* Follower : Followers)
+			{
+				if (Follower != Torso && Follower->LeaderPoseComponent.Get() == Torso)
+				{
+					Follower->SetLeaderPoseComponent(Torso, true); // its bone map was made for the old mesh
+				}
+			}
+		}
+	}
+	else if (Torso && Kit.Wave2Body && Torso->GetSkeletalMeshAsset() == Kit.Wave2Body && Kit.Shape)
+	{
+		Torso->SetSkeletalMesh(Kit.Shape); // MA.BodyW2 0 in a running game: the MetaHuman body again
+		Torso->EmptyOverrideMaterials();
+	}
 	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
+	// HS01: the dark rolls on wave 2's body use its Black map, whose own colour is already dark; the multiplier is eased there (a root of the ratio
+	// to the map's tone) and the face's follows, so that face and body meet at the neck in the same brown instead of the face going black.
+	const bool bW2Black = bW2Body && Preset && Who.Skin >= Preset->Wave2BlackFromSkin && Kit.Wave2Skins.IsValidIndex(1) && Kit.Wave2Skins[1];
+	auto Ease = [](const FLinearColor& C, float Power) { return FLinearColor(FMath::Pow(C.R, Power), FMath::Pow(C.G, Power), FMath::Pow(C.B, Power), 1.f); };
+	const FLinearColor FaceTone = bW2Black ? Ease(SkinTone, 0.5f) : SkinTone;
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
 	{
 		USkeletalMeshComponent* Mesh = Part(Person, Name);
+		if (bW2Body && Mesh && Mesh == Torso)
+		{
+			// Wave 2's body: the White or Black map, the dice tone as the same multiplier the face has (the Black map is already its tone's darkness), the dirt in its own material.
+			const bool bBlack = bW2Black;
+			FLinearColor Multiply = SkinTone;
+			if (bBlack && Preset->SkinTones.IsValidIndex(Preset->Wave2BlackFromSkin))
+			{
+				const FLinearColor Base = Preset->SkinTones[Preset->Wave2BlackFromSkin];
+				Multiply = Ease(FLinearColor(SkinTone.R / Base.R, SkinTone.G / Base.G, SkinTone.B / Base.B, 1.f), 0.5f);
+			}
+			Mesh->EmptyOverrideMaterials();
+			for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
+			{
+				Mesh->SetMaterial(I, Kit.Wave2Skins[bBlack ? 1 : 0]);
+				UMaterialInstanceDynamic* Made = Own(Mesh, I);
+				Made->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), Multiply);
+				Made->SetScalarParameterValue(TEXT("Dirt"), Who.Dirt);
+				Mesh->SetOverlayMaterial(static_cast<UMaterialInterface*>(nullptr), true, I);
+			}
+			continue;
+		}
 		if (!Mesh || (bMutable && FCString::Strcmp(Name, TEXT("Body")) == 0)) // the body's skin and dirt are the wardrobe's (DirtAmount, its baked skin)
 		{
 			continue;
@@ -1013,7 +1082,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			{
 				if (!bMutable) // the wardrobe's body has its baked tone, which the face keeps too
 				{
-					Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTone);
+					Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), FaceTone);
 				}
 			}
 			else if (Base == TEXT("M_eye_eyeball_unified"))
@@ -1089,6 +1158,56 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			}
 		}
 	}
+	// HS01: the parametric hair roster. The hair skeleton's bones are not turned like the MetaHuman's (a leader pose would swing the hair 90 degrees
+	// about the head), so the hair is one rigid piece on the face's head bone: attached at the "head" socket, with the head's reference pose taken back off.
+	// The sway bones stay in reference pose. The MetaHuman scalp groom is hidden while it is worn; eyebrows, lashes and the beard keep theirs.
+	USkeletalMeshComponent* HairFace = Part(Person, TEXT("Face"));
+	const bool bHairMesh = Kit.HairMeshes.IsValidIndex(Who.Hair) && Kit.HairMeshes[Who.Hair] && HairFace && HairFace->GetSkeletalMeshAsset();
+	USkeletalMeshComponent* HairBody = bHairMesh ? HairFace : nullptr;
+	USkeletalMeshComponent* HairMesh = Part(Person, TEXT("HairMesh"));
+	if (bHairMesh)
+	{
+		if (!HairMesh)
+		{
+			HairMesh = NewObject<USkeletalMeshComponent>(Person, TEXT("HairMesh"));
+			HairMesh->SetupAttachment(HairFace, TEXT("head"));
+			HairMesh->RegisterComponent();
+			HairMesh->bUseAttachParentBound = true;
+		}
+		if (HairMesh->GetSkeletalMeshAsset() != Kit.HairMeshes[Who.Hair])
+		{
+			HairMesh->SetSkeletalMesh(Kit.HairMeshes[Who.Hair]);
+		}
+		const FReferenceSkeleton& Ref = HairFace->GetSkeletalMeshAsset()->GetRefSkeleton();
+		FTransform HeadAtRest = FTransform::Identity;
+		for (int32 Bone = Ref.FindBoneIndex(TEXT("head")); Bone != INDEX_NONE; Bone = Ref.GetParentIndex(Bone))
+		{
+			HeadAtRest = HeadAtRest * Ref.GetRefBonePose()[Bone];
+		}
+		HairMesh->SetRelativeTransform(HeadAtRest.Inverse());
+		HairMesh->SetVisibility(true);
+		HairMesh->EmptyOverrideMaterials();
+		UMaterialInterface* Style = Kit.HairMeshMaterials.IsValidIndex(Who.Hair) ? Kit.HairMeshMaterials[Who.Hair] : nullptr;
+		for (int32 I = 0; I < HairMesh->GetNumMaterials(); ++I)
+		{
+			if (Style)
+			{
+				HairMesh->SetMaterial(I, Style);
+			}
+			if (UMaterialInstanceDynamic* Strands = Own(HairMesh, I))
+			{
+				Strands->SetScalarParameterValue(TEXT("hairMelanin"), Tone.Melanin);
+				Strands->SetScalarParameterValue(TEXT("hairRedness"), Tone.Redness);
+				Strands->SetScalarParameterValue(TEXT("WhiteAmount"), Tone.White);
+				Strands->SetVectorParameterValue(TEXT("hairDye"), FLinearColor::White); // no dye: the tone alone
+				Strands->SetScalarParameterValue(TEXT("HairLength"), 1.f);
+			}
+		}
+	}
+	else if (HairMesh)
+	{
+		HairMesh->SetVisibility(false); // this person's roll has no mesh hair (the groom fallback): the hair mesh of a previous roll goes
+	}
 	TInlineComponentArray<UGroomComponent*> Hairs(Person);
 	for (UGroomComponent* Hair : Hairs)
 	{
@@ -1100,6 +1219,15 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		if (!bHead && Hair->GetName() != TEXT("Eyebrows") && Hair->GetName() != TEXT("Beard"))
 		{
 			continue;
+		}
+		if (bHead && bHairMesh && HairBody)
+		{
+			Hair->SetVisibility(false); // HS01: the mesh hair is worn instead
+			continue;
+		}
+		if (bHead)
+		{
+			Hair->SetVisibility(true);
 		}
 		if (bHead && Kit.Grooms.IsValidIndex(Who.Hair) && Kit.Bindings.IsValidIndex(Who.Hair) && Kit.Grooms[Who.Hair] && Kit.Bindings[Who.Hair]
 			&& Hair->GroomAsset != Kit.Grooms[Who.Hair])
