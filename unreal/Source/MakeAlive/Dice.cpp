@@ -28,6 +28,7 @@
 #include "Math/RandomStream.h"
 #include "Misc/PackageName.h"
 #include "Speed.h"
+#include "Survival/MAPersonaRoller.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 
@@ -238,6 +239,9 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Shooting = FMath::Clamp(One.Shooting + TraitMods.ShootingModifier, 0, 7);
 		One.TraitMaxHealthModifier = TraitMods.MaxHealthModifier;
 		One.TraitMaxStaminaModifier = TraitMods.MaxStaminaModifier;
+		// P216: the persona grows from the two traits above on its own stream (Seed + index), so a seed's looks,
+		// base stars and traits are as before; only the background's nudges land on the stars, clamped with them.
+		ApplyPersonaRoll(One, Seed, I);
 		static const int32 UnderOf[] = { Fabric::Tee, Fabric::Henley, Fabric::Shirt };
 		One.Under = Dyes.RandRange(0, UE_ARRAY_COUNT(UnderOf) - 1); // from the dyes' stream: the rest of a seed's roll stays as it was
 		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
@@ -246,6 +250,16 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		Group.Add(One);
 	}
 	return Group;
+}
+
+FMAPersonaRoll Dice::ApplyPersonaRoll(FRolledSurvivor& Who, int32 Seed, int32 SurvivorIndex, FName District)
+{
+	Who.Persona = MAPersonaRoller::Roll(Seed, SurvivorIndex, Who.bMale, District, Who.Traits);
+	Who.Cardio = FMath::Clamp(Who.Cardio + Who.Persona.CardioNudge, 0, 7);
+	Who.Wits = FMath::Clamp(Who.Wits + Who.Persona.WitsNudge, 0, 7);
+	Who.Fighting = FMath::Clamp(Who.Fighting + Who.Persona.FightingNudge, 0, 7);
+	Who.Shooting = FMath::Clamp(Who.Shooting + Who.Persona.ShootingNudge, 0, 7);
+	return Who.Persona;
 }
 
 FMASurvivorTraitModifiers Dice::TraitModifiersFor(const FRolledSurvivor& Who)

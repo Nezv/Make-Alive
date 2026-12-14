@@ -30,14 +30,26 @@ namespace SurvivorCards
 	 * four skills, each with seven squares (skills run 1 to 7 in play; a rolled count of 0 to 5 fills that many).
 	 * P109: under the skills, the rolled traits (text and kind), coloured by kind: green a strength, pale a quirk,
 	 * red a flaw. No names (SPECS 2.10).
+	 * P216: under the age, the persona's background in one line and its archetype as one word, when rolled.
 	 */
 	inline TSharedRef<SWidget> CardWithStars(int32 Age, float HeightCm, const int32 Stars[4],
-		const TArray<TTuple<FText, EMASurvivorTraitKind>>& Traits = {})
+		const TArray<TTuple<FText, EMASurvivorTraitKind>>& Traits = {},
+		const FString& PersonaBackground = FString(), const FString& PersonaArchetype = FString())
 	{
 		const FLinearColor Pale(0.75f, 0.75f, 0.75f);
 		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
 		Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)
 			[Words(FString::Printf(TEXT("Age %d  -  %.2f m"), Age, HeightCm / 100.f), 14, FLinearColor::White, "Bold")];
+		if (!PersonaBackground.IsEmpty())
+		{
+			Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 2)
+				[Words(PersonaBackground, 12, Pale)];
+		}
+		if (!PersonaArchetype.IsEmpty())
+		{
+			Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)
+				[Words(PersonaArchetype, 12, FLinearColor(0.9f, 0.85f, 0.7f), "Bold")];
+		}
 		const TCHAR* Names[] = { TEXT("Cardio"), TEXT("Wits"), TEXT("Fighting"), TEXT("Shooting") };
 		for (int32 Index = 0; Index < 4; ++Index)
 		{
@@ -65,7 +77,9 @@ namespace SurvivorCards
 	inline TSharedRef<SWidget> Card(const FRolledSurvivor& Who)
 	{
 		const int32 Stars[] = { Who.Cardio, Who.Wits, Who.Fighting, Who.Shooting };
-		return CardWithStars(Who.Age, Who.Height, Stars, Dice::TraitLinesFor(Who));
+		return CardWithStars(Who.Age, Who.Height, Stars, Dice::TraitLinesFor(Who),
+			Who.Persona.bHasPersona ? Who.Persona.BackgroundLine.ToString() : FString(),
+			Who.Persona.bHasPersona ? MAPersonaRoller::ArchetypeWord(Who.Persona.Archetype) : FString());
 	}
 
 	/** Seven star glyphs for a star count (0 to 7, clamped): the HUD skill-improved toast's "(star string)". */

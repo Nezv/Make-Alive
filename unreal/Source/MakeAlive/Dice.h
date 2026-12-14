@@ -7,6 +7,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
 #include "Data/MASurvivorData.h"
+#include "Survival/MAPersonaRoller.h"
 #include "Templates/Tuple.h"
 #include "Dice.generated.h"
 
@@ -118,6 +119,10 @@ struct MAKEALIVE_API FRolledSurvivor
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	float TraitMaxStaminaModifier = 0.f;
 
+	/** P216 (SPECS 2.15): the rolled persona (background and mind, from the seeded 20 and the traits above). bHasPersona false when nobody rolled one. */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FMAPersonaRoll Persona;
+
 	FMAFabricRolled& Cloth2At(int32 Idx)
 	{
 		return Idx == 0 ? ClothTop2 : (Idx == 1 ? ClothBottom2 : ClothBoots2);
@@ -160,6 +165,15 @@ namespace Dice
 
 	/** P109: a rolled survivor's traits as the cards show them (display text and kind, in roll order; unknown ids skipped). */
 	MAKEALIVE_API TArray<TTuple<FText, EMASurvivorTraitKind>> TraitLinesFor(const FRolledSurvivor& Who);
+
+	/**
+	 * P216: rolls Who's persona from Seed + SurvivorIndex (MAPersonaRoller), stores it on Who and adds its
+	 * skill nudges to Who's stars (clamped 0 to 7, with the traits'). RollGroup calls it for every New Game
+	 * survivor (District NAME_None). A stray NPC hookup (P118, when it lands): build the FRolledSurvivor,
+	 * roll its traits, then call this once with the world seed, the stray's index and the district it was
+	 * found in, before the survivor character is spawned from it.
+	 */
+	MAKEALIVE_API FMAPersonaRoll ApplyPersonaRoll(FRolledSurvivor& Who, int32 Seed, int32 SurvivorIndex, FName District = NAME_None);
 
 	constexpr int32 MeleePoses = 10; // SPECS 2.14: poses 11 to 20 of S119, the only ones in the game (firearm 1-10 and bare-handed 21-30 wait for wave 2)
 
