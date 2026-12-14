@@ -2,9 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "AI/MACompanionCombatEvaluator.h" // P186: the combat evaluator's inputs/decision (pure scoring)
+#include "NightGunsEvents.h"               // P186: HandleGunShotEvent's FNightGunEvent parameter
 #include "MASurvivorAIController.generated.h"
 
 class ASurvivorCharacter;
+class UMACompanionCombatEvaluator;
 
 /**
  * P185 (COOP-01 / S056): what a companion was ordered to do. P187's dialogue sets these; TAB possession
@@ -28,7 +31,10 @@ enum class EMACompanionBrainState : uint8
 	Following,        // moving to (or arrived at) the formation slot
 	Holding,          // moving to (or arrived at, watching) the guard spot
 	Resting,          // at the rest spot, recovering
-	AvoidingZombie,   // a zombie inside the buffer: backing off toward the leader (combat itself is P186)
+	AvoidingZombie,   // a zombie inside the buffer and the companion shouldn't fight: backing off toward the leader (P186)
+	Fighting,         // P186: melee/shove (or, when the noise rules allow, the gun) on the combat target
+	Rescuing,         // P186: the leader is bite-grappled: sprinting to the grappler to get it off
+	Bandaging,        // P186: hurt or bleeding, out of swing range: stopping to bandage
 };
 
 /**
@@ -39,8 +45,14 @@ enum class EMACompanionBrainState : uint8
  * closed doors quietly on the way, backs away from zombies inside 3 m toward the leader, and fidgets and
  * looks around instead of standing frozen when arrived. The rolled persona (P216) and the stress
  * component (P217) only nudge spacing and caution a little; there is no balance work (SPECS 2.16).
- * Combat is P186, not this brain. MA.Companion.Debug 1 draws state and target spot; MA.Companion.Enabled 0
- * parks every companion (the safety switch while this is tuned).
+ * P186 adds combat on top of the same state machine (no StateTree assets to author): each tick the
+ * UMACompanionCombatEvaluator (AI\MACompanionCombatEvaluator) scores the situation into Fighting
+ * (silent melee + shove by default; the gun only suppressed / after the player fired loud / 4+
+ * frenzied), Rescuing (the leader is bite-grappled: sprint to the grappler and get it off) or
+ * Bandaging (hurt or bleeding, out of swing range, a Bandage in the pack); AvoidingZombie stays for
+ * when the companion can't or shouldn't fight (hurt, unarmed, persona). A companion grappled itself
+ * does struggle taps. MA.Companion.Debug 1 draws state, combat decision and combat target;
+ * MA.Companion.Enabled 0 parks every companion (the safety switch while this is tuned).
  */
 UCLASS()
 class MAKEALIVE_API AMASurvivorAIController : public AAIController
@@ -85,6 +97,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
 	bool IsAtTarget() const { return bAtTarget; }
 
+	/** P186: the zombie this tick's combat decision targets (Fighting/Rescuing), null otherwise. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	AActor* GetCombatTargetActor() const { return CombatTarget.Get(); }
+
+	/** P186: this tick's combat decision word (None / FightMelee / Shoot / Rescue / BandageSelf / Avoid). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	FString GetCombatActionWord() const { return UMACompanionCombatEvaluator::ActionWord(LastCombatDecision.Action); }
+
 	/**
 	 * P185 TAB hand-over: the player just gave this controller's pawn up for a new held survivor.
 	 * Enters FollowLeader on NewLeader at once and restores the pawn's pre-switch velocity (HandlePossessionLost
@@ -120,6 +140,9 @@ private:
 	void UpdateResting(float DeltaSeconds);
 	void UpdateAvoidingZombie(float DeltaSeconds);
 	void UpdateWaitingForLeader(float DeltaSeconds);
+	void UpdateFighting(float DeltaSeconds);   // P186: melee/shove (or the gun, when allowed) on CombatTarget
+	void UpdateRescuing(float DeltaSeconds);   // P186: sprint to the grappler, shove/swing it off the leader
+	void UpdateBandaging(float DeltaSeconds);  // P186: stand out of swing range and bandage
 
 	// ---- Movement primitives shared by the states ------------------------------------------------------------------
 
@@ -150,6 +173,30 @@ private:
 	/** The stuck catch-up: far behind the leader with no progress, step to the leader's slot on the navmesh. */
 	void TryCatchUpTeleport(ASurvivorCharacter* Companion, const FVector& SlotCm);
 
+	/** P186: gathers this tick's combat inputs (vitals, skills, weapons, leader, the threat scan) for the evaluator. */
+	void BuildCombatInputs(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar, double NowSeconds, FMACompanionCombatInputs& OutInputs) const;
+	/** P186: closes on TargetZombie to swing/shove range, faces it and attacks (shared by Fighting/Rescuing). */
+	void EngageMeleeTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, float DeltaSeconds, bool bRescue);
+	/**
+	 * P186: shoots TargetZombie at AimPointCm through the player's own gun path (the pawn's
+	 * UNightGunsComponent: un-holster, aim, trigger burst); true when the shot (or the walk to gun
+	 * standoff) handled this tick, false to fall back to melee. A pawn with no NightGuns component
+	 * (the plugin puts one only on the local player's pawn) cannot fire this way: logged, false.
+	 */
+	bool TryShootTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, const FVector& AimPointCm, float DeltaSeconds);
+	/** P186: pairs off any trigger/aim this brain set (state exit, unpossess, reload). */
+	void ReleaseGunTrigger();
+	/** P186: turns toward PointCm quickly (combat facing; idle looks use FaceYaw's slower rate). */
+	void FacePoint(ASurvivorCharacter* Companion, const FVector& PointCm, float DeltaSeconds, float TurnDegreesPerSecond = 720.f);
+	/** P186: where between chest and head to aim at a zombie (the decision's AimHeadFraction). */
+	FVector AimPointOnZombie(AActor* ZombieActor, float HeadFraction) const;
+	/** P186: binds/unbinds the world gun events (the "player fired loud first" signal below). */
+	void BindGunEvents();
+	void UnbindGunEvents();
+	/** P186: a gun fired in the world: a loud shot by the player-held survivor arms companion guns for LoudShotWindowSeconds. */
+	UFUNCTION()
+	void HandleGunShotEvent(const FNightGunEvent& Event);
+
 	/** The throttled nearest-living-zombie scan (ThreatDistCm -1 when none, ThreatLocationCm its place). */
 	void RefreshThreatScan(ASurvivorCharacter* Companion, double NowSeconds);
 	/** MA.Companion.Debug 1: the state string over the pawn, a marker at the target spot, a line between. */
@@ -175,6 +222,39 @@ private:
 	float ThreatDistCm = -1.f;            // nearest living zombie, cm (-1: none known)
 	FVector ThreatLocationCm = FVector::ZeroVector;
 	double ThreatClearSinceSeconds = -1.0; // world time the buffer last cleared (the avoid hysteresis)
+
+	// P186: what the same scan counts for the evaluator (all from RefreshThreatScan's one pass).
+	TWeakObjectPtr<AActor> ThreatZombie;        // the nearest zombie actor (CombatTarget until the evaluator picks another)
+	TWeakObjectPtr<AActor> LeaderThreatZombie;  // nearest zombie to the leader (the "help the leader" target)
+	FVector LeaderThreatLocationCm = FVector::ZeroVector;
+	float LeaderThreatDistCm = -1.f;
+	int32 NearbyZombieCount = 0;    // living activated zombies within the evaluator's CombatScanCm of this pawn
+	int32 FrenziedNearbyCount = 0;  // ... of those, frenzied (zombie brain snapshot; actor zombies only)
+	int32 CloseZombieCount = 0;     // ... within shove-crowd range (the shove-over-swing choice)
+
+	// P186: the evaluator and its last word.
+	UPROPERTY()
+	TObjectPtr<UMACompanionCombatEvaluator> CombatEvaluator = nullptr;
+	FMACompanionCombatDecision LastCombatDecision;
+	TWeakObjectPtr<AActor> CombatTarget; // the decision's target (the debug draw's orange sphere)
+
+	// P186: bandaging (one attempt per injury; the flag clears on recovery or a fresh bleed).
+	double BandageStartSeconds = -1.0; // world time this bandage started (-1: not bandaging)
+	bool bBandagedForInjury = false;
+	bool bBleedingLastTick = false;
+	double NextWouldBandageLogSeconds = 0.0; // throttled "would bandage, none in pack" log
+
+	// P186: the gun (trigger bursts through the pawn's NightGuns component; always paired off).
+	bool bGunTriggerHeld = false;
+	bool bGunAimHeld = false;
+	double NextTriggerOffSeconds = 0.0; // when the current burst ends (then the trigger releases)
+	double NextWouldShootLogSeconds = 0.0; // throttled "would shoot, no gun component" log
+
+	// P186: the "player fired loud first" signal (UNightGunEvents Shot events, loud only).
+	TWeakObjectPtr<UNightGunEvents> BoundGunEvents;
+	bool bGunEventsBound = false;
+	double LastLeaderLoudShotSeconds = -1000.0;
+	double NextStruggleTapSeconds = 0.0; // this pawn grappled: the struggle-tap cadence
 
 	double NextDoorScanSeconds = 0.0; // the blocking-door check cadence (0.5 s, while moving)
 

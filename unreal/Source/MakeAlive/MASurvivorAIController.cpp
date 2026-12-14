@@ -14,7 +14,15 @@
 #include "MASurvivorCharacter.h"
 #include "NavigationSystem.h"
 #include "Survival/MASurvivorStressComponent.h"
+#include "AI/MACompanionCombatEvaluator.h"              // P186: the scoring evaluator (also in the header, for the structs)
+#include "Combat/MAMeleeCombatComponent.h"               // P186: swing/shove requests, weapon state, shove reach
+#include "Components/SkeletalMeshComponent.h"            // P186: the zombie head socket for the aim point
+#include "MAInventoryComponent.h"                        // P186: the Bandage-in-pack check
+#include "NightGunsComponent.h"                          // P186: the player's own gun path (un-holster, aim, trigger)
+#include "Survival/MASurvivorSkillsComponent.h"          // P186: Fighting/Shooting stars
 #include "World/MADoorActor.h"
+#include "Zombies/AI/MAZombieAIController.h"             // P186: the frenzied count reads the zombie brain snapshot
+#include "Zombies/Mass/MAZombieMassFragments.h"          // P186: EMAZombieAngerState (the snapshot's anger state)
 #include "Zombies/MAZombieCharacter.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMACompanion, Log, All);
@@ -35,6 +43,26 @@ namespace
 	constexpr float ThreatScanSeconds = 0.25f;
 	constexpr float DoorScanSeconds = 0.5f;
 	constexpr float AvoidClearSeconds = 0.75f; // buffer must stay clear this long before resuming the order
+
+	// P186 combat constants (engagement geometry and cadences, not balance):
+	constexpr float MeleeStopCm = 115.f;          // centre distance a fighter closes to before swinging (blade tip reaches past it)
+	constexpr float GunStandoffCm = 500.f;        // a shooter stops this far from its target (no claw range) and fires
+	constexpr float CloseCrowdCm = 250.f;         // zombies this close count as a crowd for the shove-over-swing choice
+	constexpr float BandageSeconds = 2.f;         // hands busy bandaging before the bleed stops (first guess; no item-use animation exists yet)
+	constexpr float StruggleTapSeconds = 0.25f;   // a grappled companion's struggle taps (the component spends stamina per counted tap)
+	constexpr float LoudShotWindowSeconds = 8.f;  // companion guns stay licensed this long after the player fires loud
+	constexpr float TriggerBurstSeconds = 0.18f;  // one trigger pull's burst, then release (semi guns get one click per pull)
+
+	bool IsZombieFrenzied(const AMAZombieCharacter* Zombie)
+	{
+		// The zombie brain snapshot's anger state (P059): the one public "frenzied" read for an actor zombie.
+		if (!Zombie)
+		{
+			return false;
+		}
+		const AMAZombieAIController* ZombieAI = Cast<AMAZombieAIController>(Zombie->GetController());
+		return ZombieAI && ZombieAI->GetBrainSnapshot().AngerState == EMAZombieAngerState::Frenzied;
+	}
 
 	int32 GCompanionEnabled = 1;
 	float GCompanionSpacingScale = 1.f;
@@ -58,6 +86,7 @@ AMASurvivorAIController::AMASurvivorAIController()
 	bSetControlRotationFromPawnOrientation = false;
 	bWantsPlayerState = false;
 	bAttachToPawn = false;
+	CombatEvaluator = CreateDefaultSubobject<UMACompanionCombatEvaluator>(TEXT("CombatEvaluator")); // P186
 }
 
 void AMASurvivorAIController::OnPossess(APawn* InPawn)
@@ -76,6 +105,15 @@ void AMASurvivorAIController::OnPossess(APawn* InPawn)
 	bCrouchApplied = SurvivorPawn.IsValid() ? SurvivorPawn->IsCrouched() : false;
 	ThreatDistCm = -1.f;
 	ThreatClearSinceSeconds = -1.0;
+	// P186: a fresh possession scores combat from scratch (the evaluators' inputs are rebuilt each tick).
+	CombatTarget.Reset();
+	LastCombatDecision = FMACompanionCombatDecision();
+	BandageStartSeconds = -1.0;
+	bBandagedForInjury = false;
+	bBleedingLastTick = false;
+	bGunTriggerHeld = false;
+	bGunAimHeld = false;
+	BindGunEvents();
 	bFidgetReady = false;
 	ProgressAnchorCm = TargetSpotCm;
 	ProgressAnchorSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
@@ -98,6 +136,9 @@ void AMASurvivorAIController::OnUnPossess()
 	{
 		StopMovement();
 	}
+	// P186: a player is taking this pawn: never leave its gun aiming or its trigger held for them.
+	ReleaseGunTrigger();
+	UnbindGunEvents();
 	// A player is taking this pawn: stand it up and give it the walk speeds back, so nothing of the
 	// companion's gait or crouch lingers into the player's hands.
 	if (ASurvivorCharacter* Companion = GetSurvivorPawn())
@@ -162,9 +203,15 @@ void AMASurvivorAIController::SetOrderAtSpot(EMACompanionOrder NewOrder, const F
 	{
 		HoldSpotCm = SpotCm;
 	}
-	if (State == EMACompanionBrainState::AvoidingZombie)
+	if (State == EMACompanionBrainState::AvoidingZombie
+		|| State == EMACompanionBrainState::Fighting
+		|| State == EMACompanionBrainState::Rescuing
+		|| State == EMACompanionBrainState::Bandaging)
 	{
-		State = EMACompanionBrainState::WaitingForLeader; // re-decided next tick, the avoid overlay re-enters if needed
+		// Re-decided next tick; the combat/avoid overlays re-enter on their own if still warranted (P186).
+		State = EMACompanionBrainState::WaitingForLeader;
+		BandageStartSeconds = -1.0;
+		ReleaseGunTrigger();
 	}
 }
 
@@ -187,6 +234,9 @@ FString AMASurvivorAIController::StateWord(EMACompanionBrainState StateValue)
 	case EMACompanionBrainState::Holding: return TEXT("Holding");
 	case EMACompanionBrainState::Resting: return TEXT("Resting");
 	case EMACompanionBrainState::AvoidingZombie: return TEXT("AvoidingZombie");
+	case EMACompanionBrainState::Fighting: return TEXT("Fighting");
+	case EMACompanionBrainState::Rescuing: return TEXT("Rescuing");
+	case EMACompanionBrainState::Bandaging: return TEXT("Bandaging");
 	case EMACompanionBrainState::WaitingForLeader:
 	default: return TEXT("WaitingForLeader");
 	}
@@ -395,13 +445,20 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 	{
 		StopMovement(); // a corpse, or on a fire-escape route the pawn drives itself (no AI climb in P185)
 		bMoveIssued = false;
+		ReleaseGunTrigger(); // P186
 		return;
 	}
-	if (const UMASurvivorGrappleComponent* Grapple = Companion->GetGrapple())
+	if (UMASurvivorGrappleComponent* Grapple = Companion->GetGrapple())
 	{
 		if (Grapple->IsGrappled())
 		{
-			StopMovement(); // held by a zombie: stand and struggle (the rescue is P186)
+			StopMovement(); // held by a zombie: stand and struggle (P186: counted taps, authority only here)
+			ReleaseGunTrigger();
+			if (Now >= NextStruggleTapSeconds)
+			{
+				NextStruggleTapSeconds = Now + StruggleTapSeconds;
+				Grapple->ProcessStruggleTap(); // spends stamina / refuses while Exhausted, inside the component
+			}
 			return;
 		}
 	}
@@ -410,17 +467,84 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 		if (Stress->IsFrozen())
 		{
 			StopMovement(); // P217 regression at the peak: frozen in place, no fidgets either
+			ReleaseGunTrigger(); // P186
 			return;
 		}
 	}
 
+	// The leader first (P186: the threat scan's leader-threat and the evaluator both read it).
+	ASurvivorCharacter* LeaderChar = FindLeader();
+	if (LeaderChar)
+	{
+		Leader = LeaderChar;
+	}
 	RefreshThreatScan(Companion, Now);
 
-	// The zombie overlay (this item: avoid only, combat is P186). Denial at the peak refuses to retreat (P217).
+	// P186: score the tick. The evaluator decides rescue / bandage / fight / shoot / avoid / none;
+	// the order states below run only on None (and during the avoid hysteresis). Denial at the peak
+	// refuses to retreat (P217), which the evaluator reads as an input.
+	// One bandage attempt per injury: a fresh bleed (or a recovery to full-ish health) re-arms it.
+	const UMASurvivorAttributeSet* AttributesNow = Companion->GetAttributes();
+	const bool bBleedingNow = AttributesNow && AttributesNow->IsBleeding();
+	if ((bBleedingNow && !bBleedingLastTick)
+		|| (AttributesNow && AttributesNow->GetHealth() >= UMACompanionCombatEvaluator::BandageHealthShare * FMath::Max(AttributesNow->GetEffectiveMaxHealth(), 1.f) && !bBleedingNow))
+	{
+		bBandagedForInjury = false;
+	}
+	bBleedingLastTick = bBleedingNow;
+
+	FMACompanionCombatInputs CombatInputs;
+	BuildCombatInputs(Companion, LeaderChar, Now, CombatInputs);
+	LastCombatDecision = CombatEvaluator.Get() ? CombatEvaluator->Evaluate(CombatInputs) : FMACompanionCombatDecision();
+	CombatTarget = LastCombatDecision.TargetZombie;
+	const EMACompanionCombatAction CombatAction = LastCombatDecision.Action;
+	if (CombatAction != EMACompanionCombatAction::BandageSelf)
+	{
+		BandageStartSeconds = -1.0; // interrupted (or never started): the next bandage starts its clock fresh
+	}
+	const bool bShootingThisTick = CombatAction == EMACompanionCombatAction::Shoot
+		|| (CombatAction == EMACompanionCombatAction::Rescue && LastCombatDecision.bShootTarget);
+	if (!bShootingThisTick)
+	{
+		ReleaseGunTrigger();
+	}
+	// Injured with nothing to bandage with: say so (throttled) and carry on; no item system is built here.
+	if (CombatInputs.bIsBleeding && !CombatInputs.bHasBandageItem && Now >= NextWouldBandageLogSeconds)
+	{
+		NextWouldBandageLogSeconds = Now + 15.0;
+		UE_LOG(LogMACompanion, Display, TEXT("%s: bleeding but no Bandage in the pack: would bandage, skipping (no consumable item-use yet)"), *GetName());
+	}
+
+	switch (CombatAction)
+	{
+	case EMACompanionCombatAction::Rescue:
+		State = EMACompanionBrainState::Rescuing;
+		UpdateRescuing(DeltaSeconds);
+		DrawCompanionDebug(Companion);
+		return;
+	case EMACompanionCombatAction::BandageSelf:
+		State = EMACompanionBrainState::Bandaging;
+		UpdateBandaging(DeltaSeconds);
+		DrawCompanionDebug(Companion);
+		return;
+	case EMACompanionCombatAction::FightMelee:
+	case EMACompanionCombatAction::Shoot:
+		State = EMACompanionBrainState::Fighting;
+		UpdateFighting(DeltaSeconds);
+		DrawCompanionDebug(Companion);
+		return;
+	case EMACompanionCombatAction::Avoid:
+	case EMACompanionCombatAction::None:
+	default:
+		break;
+	}
+
+	// The avoid overlay (P185's hysteresis, now fed by the evaluator's Avoid instead of the raw
+	// buffer test). Denial at the peak refuses to retreat (P217).
 	const UMASurvivorStressComponent* Stress = Companion->GetStressComponent();
 	const bool bRefusesRetreat = Stress && Stress->IsRefusesRetreat();
 	const float BufferCm = ZombieBufferCm();
-	const bool bThreatNow = ThreatDistCm >= 0.f && ThreatDistCm < BufferCm && !bRefusesRetreat;
+	const bool bThreatNow = CombatAction == EMACompanionCombatAction::Avoid && !bRefusesRetreat;
 	if (bThreatNow)
 	{
 		ThreatClearSinceSeconds = -1.0;
@@ -655,6 +779,378 @@ void AMASurvivorAIController::UpdateWaitingForLeader(float DeltaSeconds)
 	SetCrouchDesired(Companion, false);
 	ApplyDesiredSpeed(Companion, WalkSpeedCmS, false);
 	IdleAtSpot(DeltaSeconds, false);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// P186 combat states: Fighting, Rescuing, Bandaging (the evaluator's call, executed here)
+
+void AMASurvivorAIController::UpdateFighting(float DeltaSeconds)
+{
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	AMAZombieCharacter* Target = Cast<AMAZombieCharacter>(LastCombatDecision.TargetZombie.Get());
+	if (!Companion || !Target || Target->IsDead() || !Target->IsActivated())
+	{
+		if (Companion)
+		{
+			StopMovement(); // the target died/went: next tick's evaluation re-decides
+		}
+		return;
+	}
+	TargetSpotCm = Target->GetActorLocation();
+	bAtTarget = static_cast<float>(FVector::Dist2D(Companion->GetActorLocation(), TargetSpotCm)) <= MeleeStopCm;
+
+	// Shoot only when the evaluator licensed it (suppressed / leader fired loud / frenzied swarm);
+	// TryShootTarget falls back to melee when the shot can't be taken (no gun component, no line).
+	if (LastCombatDecision.Action == EMACompanionCombatAction::Shoot)
+	{
+		if (TryShootTarget(Companion, Target, AimPointOnZombie(Target, LastCombatDecision.AimHeadFraction), DeltaSeconds))
+		{
+			return;
+		}
+	}
+	EngageMeleeTarget(Companion, Target, DeltaSeconds, false);
+}
+
+void AMASurvivorAIController::UpdateRescuing(float DeltaSeconds)
+{
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	AMAZombieCharacter* Grappler = Cast<AMAZombieCharacter>(LastCombatDecision.TargetZombie.Get());
+	if (!Companion || !Grappler || Grappler->IsDead() || !Grappler->IsActivated())
+	{
+		if (Companion)
+		{
+			StopMovement(); // the hold ended (or the grappler died): next tick resumes the order
+		}
+		return;
+	}
+	TargetSpotCm = Grappler->GetActorLocation();
+	bAtTarget = static_cast<float>(FVector::Dist2D(Companion->GetActorLocation(), TargetSpotCm)) <= MeleeStopCm;
+
+	// A suppressed gun shoots the grappler off from range; anything louder keeps the noise rules and
+	// the rescue closes in instead (any melee hit on the grappler breaks the hold, zombie-side).
+	if (LastCombatDecision.bShootTarget
+		&& TryShootTarget(Companion, Grappler, AimPointOnZombie(Grappler, LastCombatDecision.AimHeadFraction), DeltaSeconds))
+	{
+		return;
+	}
+	EngageMeleeTarget(Companion, Grappler, DeltaSeconds, true);
+}
+
+void AMASurvivorAIController::UpdateBandaging(float DeltaSeconds)
+{
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	UWorld* World = GetWorld();
+	if (!Companion || !World)
+	{
+		return;
+	}
+	TargetSpotCm = Companion->GetActorLocation();
+	bAtTarget = true;
+	SetCrouchDesired(Companion, false); // standing, hands busy (no bandage animation exists yet)
+	ApplyDesiredSpeed(Companion, WalkSpeedCmS, false);
+	IdleAtSpot(DeltaSeconds, false); // brakes, and already looks at a threat instead of freezing
+
+	const double Now = World->GetTimeSeconds();
+	if (BandageStartSeconds < 0.0)
+	{
+		BandageStartSeconds = Now;
+		const UMASurvivorAttributeSet* Attributes = Companion->GetAttributes();
+		UE_LOG(LogMACompanion, Display, TEXT("%s: bandaging (bleeding=%d health=%.0f%%)"),
+			*GetName(), Attributes && Attributes->IsBleeding() ? 1 : 0,
+			Attributes ? 100.f * Attributes->GetHealth() / FMath::Max(Attributes->GetEffectiveMaxHealth(), 1.f) : 0.f);
+	}
+	if (ThreatDistCm >= 0.f)
+	{
+		FacePoint(Companion, ThreatLocationCm, DeltaSeconds); // hands busy, eyes on the threat
+	}
+	if (Now - BandageStartSeconds >= BandageSeconds)
+	{
+		// Bandage() stops the bleeding on the attribute set. The pack stack is not spent: the
+		// inventory has no remove API yet (P111), so consumption waits for that (see the report).
+		if (UMASurvivorAttributeSet* Attributes = Companion->GetAttributes())
+		{
+			Attributes->Bandage();
+		}
+		bBandagedForInjury = true; // one attempt per injury (cleared on recovery / a fresh bleed)
+		BandageStartSeconds = -1.0;
+		UE_LOG(LogMACompanion, Display, TEXT("%s: bandaged (bleeding stopped; pack Bandage not spent: no inventory remove API yet)"), *GetName());
+	}
+}
+
+void AMASurvivorAIController::EngageMeleeTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, float DeltaSeconds, bool bRescue)
+{
+	if (!Companion || !TargetZombie)
+	{
+		return;
+	}
+	const FVector PawnLocationCm = Companion->GetActorLocation();
+	const FVector TargetLocationCm = TargetZombie->GetActorLocation();
+	TargetSpotCm = TargetLocationCm;
+	const float DistCm = static_cast<float>(FVector::Dist2D(PawnLocationCm, TargetLocationCm));
+
+	SetCrouchDesired(Companion, false); // a fight is stood up (the leader's crouch resumes on the order states)
+	const bool bSprint = bRescue || DistCm > 350.f; // rescue is the 1.8 s grapple window: always flat out
+	ApplyDesiredSpeed(Companion, bSprint ? SprintSpeedCmS : WalkSpeedCmS, false);
+
+	if (DistCm > MeleeStopCm)
+	{
+		// Close to a point MeleeStopCm short of the target, on the companion's own side of it.
+		FVector ToTargetCm = TargetLocationCm - PawnLocationCm;
+		ToTargetCm.Z = 0.f;
+		FVector GoalCm = TargetLocationCm - ToTargetCm.GetSafeNormal() * MeleeStopCm;
+		FVector ProjectedCm;
+		if (ProjectToNavigation(GoalCm, ProjectedCm))
+		{
+			GoalCm = ProjectedCm;
+		}
+		DriveTo(GoalCm, 60.f);
+		bAtTarget = false;
+		return;
+	}
+	bAtTarget = true;
+
+	// In range: brake, face the target (the swing arc and the shove cone both read the pawn's
+	// forward), and attack. The melee component gates stamina, combo and cooldowns itself; calling
+	// only when it is not busy keeps a finished swing chaining into the next.
+	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+	{
+		StopMovement();
+	}
+	FacePoint(Companion, TargetLocationCm, DeltaSeconds);
+
+	UMAMeleeCombatComponent* Melee = Companion->GetMelee();
+	if (!Melee || Melee->IsBusy())
+	{
+		return;
+	}
+	const bool bHasWeapon = Melee->GetEquippedWeapon() != nullptr;
+	const bool bCrowd = CloseZombieCount >= 2 && DistCm <= Melee->ShoveReachCm;
+	if (bRescue && DistCm <= Melee->ShoveReachCm)
+	{
+		Melee->RequestShove(); // first: poise on the grappler (a knockdown/hit breaks the hold)
+	}
+	else if (bHasWeapon && !Melee->IsWeaponBroken() && !bCrowd)
+	{
+		Melee->RequestLightAttack();
+	}
+	else if (DistCm <= Melee->ShoveReachCm)
+	{
+		Melee->RequestShove(); // bare hands, a broken weapon, or a crowd: the shove needs no weapon
+	}
+	else if (bHasWeapon)
+	{
+		Melee->RequestLightAttack(); // broken weapon in reach of the blade but past shove reach
+	}
+}
+
+bool AMASurvivorAIController::TryShootTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, const FVector& AimPointCm, float DeltaSeconds)
+{
+	if (!Companion || !TargetZombie)
+	{
+		return false;
+	}
+	UNightGunsComponent* Guns = Companion->FindComponentByClass<UNightGunsComponent>();
+	if (!Guns)
+	{
+		// The player's fire path needs the pawn's NightGuns component, which the plugin creates only
+		// on the local player's pawn (its Tick also gates on local control). An AI pawn has none, so
+		// there is no honest shot to take through it; the melee fallback in the caller covers it.
+		if (const UWorld* World = GetWorld())
+		{
+			const double Now = World->GetTimeSeconds();
+			if (Now >= NextWouldShootLogSeconds)
+			{
+				NextWouldShootLogSeconds = Now + 15.0;
+				UE_LOG(LogMACompanion, Display, TEXT("%s: would shoot %s (%s) but the pawn has no NightGuns component (local-player plugin component; AI firing needs a plugin change): melee instead"),
+					*GetName(), *TargetZombie->GetName(), *LastCombatDecision.Reason.ToString());
+			}
+		}
+		return false;
+	}
+
+	const FVector PawnLocationCm = Companion->GetActorLocation();
+	const float DistCm = static_cast<float>(FVector::Dist(PawnLocationCm, AimPointCm));
+
+	// The same one-held-weapon rule as the player: gun out, melee away (guns component side), and
+	// the Shooting multipliers pushed the same way the pawn pushes them for itself (W004/W007).
+	Guns->SetHolstered(false);
+	if (const UMASurvivorSkillsComponent* Skills = Companion->GetSkills())
+	{
+		const FMASurvivorTraitModifiers& TraitMods = Companion->GetTraitModifiers();
+		Guns->SetSkillMultipliers(
+			Skills->GetRecoilMultiplier() * TraitMods.RecoilMultiplier,
+			Skills->GetReloadTimeMultiplier() * TraitMods.ReloadTimeMultiplier,
+			Skills->GetScopeSwayMultiplier() * TraitMods.ScopeSwayMultiplier
+				* (Companion->GetStressComponent() ? Companion->GetStressComponent()->GetAimSwayMultiplier() : 1.f));
+	}
+	Guns->SetAim(true);
+	bGunAimHeld = true;
+
+	// Face the aim point with the pawn and the control rotation (the plugin fires the pawn's camera
+	// forward; on an AI pawn both follow the facing set here).
+	FacePoint(Companion, AimPointCm, DeltaSeconds);
+	SetControlRotation((AimPointCm - PawnLocationCm).Rotation());
+
+	if (DistCm > GunStandoffCm)
+	{
+		// Walk to gun standoff on the companion's side of the target; opening fire waits for range.
+		FVector ToTargetCm = TargetZombie->GetActorLocation() - PawnLocationCm;
+		ToTargetCm.Z = 0.f;
+		FVector GoalCm = TargetZombie->GetActorLocation() - ToTargetCm.GetSafeNormal() * GunStandoffCm;
+		FVector ProjectedCm;
+		if (ProjectToNavigation(GoalCm, ProjectedCm))
+		{
+			GoalCm = ProjectedCm;
+		}
+		ApplyDesiredSpeed(Companion, DistCm > 800.f ? SprintSpeedCmS : WalkSpeedCmS, false);
+		DriveTo(GoalCm, 80.f);
+		return true;
+	}
+
+	// In range: hold still, and fire only down a clear line (the same Visibility trace the gun's own
+	// shot uses, eye to aim point; blocked is a wall between us and the zombie, not the zombie).
+	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+	{
+		StopMovement();
+	}
+	if (UWorld* World = GetWorld())
+	{
+		const FVector EyeCm = PawnLocationCm + FVector(0.f, 0.f, 150.f);
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(MACompanionShotLine), false, Companion);
+		const bool bBlocked = World->LineTraceSingleByChannel(Hit, EyeCm, AimPointCm, ECC_Visibility, Params)
+			&& Hit.GetActor() != TargetZombie && Hit.Distance < DistCm - 40.f;
+		if (bBlocked)
+		{
+			ReleaseGunTrigger(); // no shot down a wall; the zombie closing may clear the line
+			return true;
+		}
+	}
+
+	if (Guns->RoundsInGun() <= 0)
+	{
+		ReleaseGunTrigger(); // dry: reload through the same path, then the evaluator re-decides on rounds
+		if (!Guns->IsReloading())
+		{
+			Guns->Reload();
+		}
+		return true;
+	}
+
+	// Trigger bursts: held for TriggerBurstSeconds (auto fire rides its own rate in the plugin),
+	// released for a tick so semi guns get a fresh click edge per pull.
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	if (!bGunTriggerHeld)
+	{
+		Guns->SetTrigger(true);
+		bGunTriggerHeld = true;
+		NextTriggerOffSeconds = Now + TriggerBurstSeconds;
+	}
+	else if (Now >= NextTriggerOffSeconds)
+	{
+		Guns->SetTrigger(false);
+		bGunTriggerHeld = false;
+	}
+	return true;
+}
+
+void AMASurvivorAIController::ReleaseGunTrigger()
+{
+	if (!bGunTriggerHeld && !bGunAimHeld)
+	{
+		return;
+	}
+	bGunTriggerHeld = false;
+	bGunAimHeld = false;
+	if (ASurvivorCharacter* Companion = GetSurvivorPawn())
+	{
+		if (UNightGunsComponent* Guns = Companion->FindComponentByClass<UNightGunsComponent>())
+		{
+			Guns->SetTrigger(false);
+			Guns->SetAim(false);
+		}
+	}
+}
+
+void AMASurvivorAIController::FacePoint(ASurvivorCharacter* Companion, const FVector& PointCm, float DeltaSeconds, float TurnDegreesPerSecond)
+{
+	if (!Companion)
+	{
+		return;
+	}
+	FaceYaw((PointCm - Companion->GetActorLocation()).Rotation().Yaw, DeltaSeconds, TurnDegreesPerSecond);
+}
+
+FVector AMASurvivorAIController::AimPointOnZombie(AActor* ZombieActor, float HeadFraction) const
+{
+	const FVector LocationCm = ZombieActor ? ZombieActor->GetActorLocation() : FVector::ZeroVector;
+	FVector HeadCm = LocationCm + FVector(0.f, 0.f, 150.f);
+	if (const AMAZombieCharacter* Zombie = Cast<AMAZombieCharacter>(ZombieActor))
+	{
+		if (const USkeletalMeshComponent* Mesh = Zombie->GetMesh())
+		{
+			if (Mesh->DoesSocketExist(TEXT("head")))
+			{
+				HeadCm = Mesh->GetSocketLocation(TEXT("head"));
+			}
+			else if (Zombie->IsCrawler())
+			{
+				HeadCm = LocationCm + FVector(0.f, 0.f, 70.f); // a crawler's head is at floor height
+			}
+		}
+	}
+	const AMAZombieCharacter* ZombiePawn = Cast<AMAZombieCharacter>(ZombieActor);
+	const FVector ChestCm = LocationCm + FVector(0.f, 0.f, ZombiePawn && ZombiePawn->IsCrawler() ? 30.f : 110.f);
+	return FMath::Lerp(ChestCm, HeadCm, FMath::Clamp(HeadFraction, 0.f, 1.f));
+}
+
+void AMASurvivorAIController::BindGunEvents()
+{
+	UWorld* World = GetWorld();
+	UNightGunEvents* Events = World ? World->GetSubsystem<UNightGunEvents>() : nullptr;
+	if (Events && BoundGunEvents.Get() != Events)
+	{
+		UnbindGunEvents();
+		Events->OnGunEvent.AddDynamic(this, &AMASurvivorAIController::HandleGunShotEvent);
+		BoundGunEvents = Events;
+		bGunEventsBound = true;
+	}
+}
+
+void AMASurvivorAIController::UnbindGunEvents()
+{
+	if (bGunEventsBound)
+	{
+		if (UNightGunEvents* Events = BoundGunEvents.Get())
+		{
+			Events->OnGunEvent.RemoveDynamic(this, &AMASurvivorAIController::HandleGunShotEvent);
+		}
+		BoundGunEvents.Reset();
+		bGunEventsBound = false;
+	}
+}
+
+void AMASurvivorAIController::HandleGunShotEvent(const FNightGunEvent& Event)
+{
+	if (Event.Type != ENightGunEvent::Shot || Event.bSuppressed)
+	{
+		return; // only a loud shot licenses companion guns (the suppressed shot is its own gate)
+	}
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	AActor* Shooter = Event.Shooter.Get();
+	if (!Companion || !Shooter || Shooter == Companion)
+	{
+		return;
+	}
+	// The player firing: a player-held survivor pawn (the shooter actor is the pawn that fired).
+	const APawn* ShooterPawn = Cast<APawn>(Shooter);
+	if (ShooterPawn && Cast<APlayerController>(ShooterPawn->GetController()) != nullptr)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			LastLeaderLoudShotSeconds = World->GetTimeSeconds();
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1018,7 +1514,89 @@ void AMASurvivorAIController::TryCatchUpTeleport(ASurvivorCharacter* Companion, 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Threat scan and the debug draw
+// P186 combat inputs, the threat scan and the debug draw
+
+void AMASurvivorAIController::BuildCombatInputs(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar, double NowSeconds, FMACompanionCombatInputs& OutInputs) const
+{
+	OutInputs = FMACompanionCombatInputs();
+	if (!Companion)
+	{
+		return;
+	}
+	const FVector PawnLocationCm = Companion->GetActorLocation();
+	OutInputs.CompanionLocationCm = PawnLocationCm;
+	OutInputs.ZombieBufferCm = ZombieBufferCm();
+
+	if (const UMASurvivorAttributeSet* Attributes = Companion->GetAttributes())
+	{
+		const float EffectiveMax = FMath::Max(Attributes->GetEffectiveMaxHealth(), 1.f);
+		OutInputs.HealthShare = FMath::Clamp(Attributes->GetHealth() / EffectiveMax, 0.f, 1.f);
+		OutInputs.bIsBleeding = Attributes->IsBleeding();
+	}
+	OutInputs.bBandagedForInjury = bBandagedForInjury;
+	if (const UMAInventoryComponent* Inventory = Companion->GetInventory())
+	{
+		for (const FMAInventoryItem& Item : Inventory->GetItems())
+		{
+			if (Item.Quantity > 0 && Item.ItemId == TEXT("Bandage"))
+			{
+				OutInputs.bHasBandageItem = true;
+				break;
+			}
+		}
+	}
+	if (const UMAMeleeCombatComponent* Melee = Companion->GetMelee())
+	{
+		OutInputs.bHasMeleeWeapon = Melee->GetEquippedWeapon() != nullptr;
+		OutInputs.bMeleeWeaponBroken = Melee->IsWeaponBroken();
+		OutInputs.ShoveReachCm = Melee->ShoveReachCm;
+	}
+	if (const UMASurvivorSkillsComponent* Skills = Companion->GetSkills())
+	{
+		OutInputs.FightingStars = Skills->GetFightingStars();
+		OutInputs.ShootingStars = Skills->GetShootingStars();
+	}
+	if (const UMASurvivorStressComponent* Stress = Companion->GetStressComponent())
+	{
+		OutInputs.bRefusesRetreat = Stress->IsRefusesRetreat();
+		OutInputs.bCompanionQuiet = Stress->IsQuiet();
+	}
+
+	// The gun, when this pawn carries one (the plugin puts its component only on the local player's
+	// pawn today; see TryShootTarget). Suppressed is the plugin's own definition: a fitted silencer
+	// (IsSilenced) or a built-in suppressed gun (the AS Val, Flash None in NightGuns).
+	if (const UNightGunsComponent* Guns = Companion->FindComponentByClass<UNightGunsComponent>())
+	{
+		OutInputs.bHasGun = true;
+		OutInputs.bGunSuppressed = Guns->IsSilenced() || Guns->GunId() == TEXT("asval");
+		OutInputs.RoundsInGun = Guns->RoundsInGun();
+	}
+
+	if (LeaderChar)
+	{
+		OutInputs.LeaderLocationCm = LeaderChar->GetActorLocation();
+		OutInputs.bLeaderCrouched = LeaderChar->IsCrouched();
+		if (const UMASurvivorGrappleComponent* LeaderGrapple = LeaderChar->GetGrapple())
+		{
+			OutInputs.bLeaderGrappled = LeaderGrapple->IsGrappled();
+			if (AActor* Grappler = LeaderGrapple->GetGrapplingZombie())
+			{
+				OutInputs.GrapplingZombie = Grappler;
+				OutInputs.GrapplingZombieLocationCm = Grappler->GetActorLocation();
+			}
+		}
+	}
+	OutInputs.bLeaderFiredLoudRecently = NowSeconds - LastLeaderLoudShotSeconds <= LoudShotWindowSeconds;
+
+	OutInputs.NearestZombie = ThreatZombie.Get();
+	OutInputs.NearestZombieLocationCm = ThreatLocationCm;
+	OutInputs.NearestDistCm = ThreatDistCm;
+	OutInputs.LeaderThreatZombie = LeaderThreatZombie.Get();
+	OutInputs.LeaderThreatLocationCm = LeaderThreatLocationCm;
+	OutInputs.LeaderThreatDistCm = LeaderThreatDistCm;
+	OutInputs.NearbyZombieCount = NearbyZombieCount;
+	OutInputs.FrenziedNearbyCount = FrenziedNearbyCount;
+}
 
 void AMASurvivorAIController::RefreshThreatScan(ASurvivorCharacter* Companion, double NowSeconds)
 {
@@ -1029,12 +1607,21 @@ void AMASurvivorAIController::RefreshThreatScan(ASurvivorCharacter* Companion, d
 	NextThreatScanSeconds = NowSeconds + ThreatScanSeconds;
 
 	ThreatDistCm = -1.f;
+	ThreatZombie.Reset(); // P186: the same pass now also counts for the evaluator
+	LeaderThreatZombie.Reset();
+	LeaderThreatDistCm = -1.f;
+	LeaderThreatLocationCm = FVector::ZeroVector;
+	NearbyZombieCount = 0;
+	FrenziedNearbyCount = 0;
+	CloseZombieCount = 0;
 	UWorld* World = GetWorld();
 	if (!World)
 	{
 		return;
 	}
 	const FVector PawnLocationCm = Companion->GetActorLocation();
+	const ASurvivorCharacter* LeaderChar = Leader.Get(); // cached by UpdateBrain's FindLeader; may be null
+	const bool bHasLeader = LeaderChar && !IsPawnDead(LeaderChar);
 	for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
 	{
 		AMAZombieCharacter* Zombie = *It;
@@ -1042,11 +1629,37 @@ void AMASurvivorAIController::RefreshThreatScan(ASurvivorCharacter* Companion, d
 		{
 			continue;
 		}
-		const float DistCm = static_cast<float>(FVector::Dist(PawnLocationCm, Zombie->GetActorLocation()));
+		const FVector ZombieLocationCm = Zombie->GetActorLocation();
+		const float DistCm = static_cast<float>(FVector::Dist(PawnLocationCm, ZombieLocationCm));
 		if (ThreatDistCm < 0.f || DistCm < ThreatDistCm)
 		{
 			ThreatDistCm = DistCm;
-			ThreatLocationCm = Zombie->GetActorLocation();
+			ThreatLocationCm = ZombieLocationCm;
+			ThreatZombie = Zombie;
+		}
+		// P186 counts: nearby (the evaluator's scan radius), frenzied among them, and the close
+		// crowd for the shove choice. Actor zombies only, like everything above (P185's limit).
+		if (DistCm <= UMACompanionCombatEvaluator::CombatScanCm)
+		{
+			++NearbyZombieCount;
+			if (IsZombieFrenzied(Zombie))
+			{
+				++FrenziedNearbyCount;
+			}
+		}
+		if (DistCm <= CloseCrowdCm)
+		{
+			++CloseZombieCount;
+		}
+		if (bHasLeader)
+		{
+			const float LeaderDistCm = static_cast<float>(FVector::Dist(LeaderChar->GetActorLocation(), ZombieLocationCm));
+			if (LeaderThreatDistCm < 0.f || LeaderDistCm < LeaderThreatDistCm)
+			{
+				LeaderThreatDistCm = LeaderDistCm;
+				LeaderThreatLocationCm = ZombieLocationCm;
+				LeaderThreatZombie = Zombie;
+			}
 		}
 	}
 }
@@ -1063,12 +1676,26 @@ void AMASurvivorAIController::DrawCompanionDebug(ASurvivorCharacter* Companion) 
 		return;
 	}
 	const FVector PawnLocationCm = Companion->GetActorLocation();
-	const FString Text = FString::Printf(TEXT("P185 %s / %s%s"), *OrderWord(Order), *StateWord(State), bAtTarget ? TEXT(" (at spot)") : TEXT(""));
+	// P186: the combat decision and its reason ride along in the combat states (Fighting/Rescuing/Bandaging).
+	const bool bCombatState = State == EMACompanionBrainState::Fighting
+		|| State == EMACompanionBrainState::Rescuing
+		|| State == EMACompanionBrainState::Bandaging;
+	const FString CombatText = bCombatState
+		? FString::Printf(TEXT(" [%s/%s]"), *UMACompanionCombatEvaluator::ActionWord(LastCombatDecision.Action), *LastCombatDecision.Reason.ToString())
+		: FString();
+	const FString Text = FString::Printf(TEXT("P186 %s / %s%s%s"), *OrderWord(Order), *StateWord(State), bAtTarget ? TEXT(" (at spot)") : TEXT(""), *CombatText);
 	DrawDebugString(World, PawnLocationCm + FVector(0.f, 0.f, 230.f), Text, nullptr, FColor::Cyan, 0.f, true, 13.f);
 	DrawDebugSphere(World, TargetSpotCm + FVector(0.f, 0.f, 60.f), 26.f, 10, FColor::Green, false, 0.f);
 	DrawDebugLine(World, PawnLocationCm + FVector(0.f, 0.f, 90.f), TargetSpotCm + FVector(0.f, 0.f, 60.f), FColor::Green, false, 0.f, 0, 2.f);
 	if (ThreatDistCm >= 0.f)
 	{
 		DrawDebugSphere(World, ThreatLocationCm + FVector(0.f, 0.f, 90.f), 30.f, 10, FColor::Red, false, 0.f);
+	}
+	// P186: the combat target (orange) and the line to it: the zombie being fought / rescued from.
+	if (const AActor* CombatTargetActor = CombatTarget.Get())
+	{
+		const FVector CombatTargetCm = CombatTargetActor->GetActorLocation();
+		DrawDebugSphere(World, CombatTargetCm + FVector(0.f, 0.f, 90.f), 24.f, 10, FColor::Orange, false, 0.f);
+		DrawDebugLine(World, PawnLocationCm + FVector(0.f, 0.f, 90.f), CombatTargetCm + FVector(0.f, 0.f, 90.f), FColor::Orange, false, 0.f, 0, 2.f);
 	}
 }
