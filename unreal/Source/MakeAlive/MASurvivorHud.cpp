@@ -13,6 +13,7 @@
 #include "MASurvivorPlayerController.h"
 #include "Survival/MAPlagueReanimationSubsystem.h" // W006: the fever badge polls its seconds here
 #include "Survival/MASurvivorSkillsComponent.h" // W004: the improvement toast binds OnSkillImproved
+#include "Survival/MASurvivorStressComponent.h" // W007 (P217): the stress bar and heartbeat vignette poll it
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Styling/CoreStyle.h"
@@ -74,6 +75,8 @@ public:
 							[VitalLine(TEXT("Health"), true, FLinearColor(0.65f, 0.05f, 0.03f))]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 							[VitalLine(TEXT("Stamina"), false, FLinearColor(1.f, 0.62f, 0.08f))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+							[StressLine()]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 							[StatusLine()]
 					]
@@ -221,6 +224,92 @@ private:
 			];
 	}
 
+	/** W007 (P217): the shown survivor's stress component, polled like the vitals above (the Exhausted flag's
+	 *  pattern: the replicated reads are the same on the server and a client, no binding to keep per switch). */
+	const UMASurvivorStressComponent* StressOf() const
+	{
+		const ASurvivorCharacter* Who = Survivor.Get();
+		return Who ? Who->GetStressComponent() : nullptr;
+	}
+
+	float Stress01Now() const
+	{
+		const UMASurvivorStressComponent* Stress = StressOf();
+		return Stress ? Stress->GetStress01() : 0.f;
+	}
+
+	bool PeakingNow() const
+	{
+		const UMASurvivorStressComponent* Stress = StressOf();
+		return Stress && Stress->IsPeaking();
+	}
+
+	/** W007: high stress (65+) or any running peak brings the heartbeat vignette up. */
+	bool StressVignetteNow() const
+	{
+		const UMASurvivorStressComponent* Stress = StressOf();
+		return Stress && (Stress->IsPeaking() || Stress->GetStress01() >= 0.65f);
+	}
+
+	FOptionalSize StressFilledWidth() const
+	{
+		return FOptionalSize(MASurvivorHudParts::BarWidth * Stress01Now());
+	}
+
+	FText StressNumbers() const
+	{
+		const UMASurvivorStressComponent* Stress = StressOf();
+		return FText::FromString(FString::Printf(TEXT("%d"), Stress ? FMath::RoundToInt(Stress->GetStress()) : 0));
+	}
+
+	/** W007: mauve while stressed, hot red while the peak reaction runs (the peak, shown). */
+	FSlateColor StressColour() const
+	{
+		return PeakingNow() ? FLinearColor(1.f, 0.18f, 0.12f) : FLinearColor(0.72f, 0.42f, 0.82f);
+	}
+
+	/** W007: the stress row, in the vitals rows' shape (label, bar, number). Collapsed while calm (stress at
+	 *  most 2 of 100), so a settled survivor's panel looks as it did. */
+	TSharedRef<SWidget> StressLine()
+	{
+		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+		const TAttribute<FSlateColor> Colour = TAttribute<FSlateColor>::CreateSP(this, &SMASurvivorHud::StressColour);
+		return SNew(SHorizontalBox)
+			.Visibility_Lambda([this]() { return Stress01Now() > 0.02f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(MASurvivorHudParts::LabelWidth)
+				[
+					SurvivorCards::Words(TEXT("Stress"), 12, FLinearColor(0.75f, 0.75f, 0.75f))
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(MASurvivorHudParts::BarWidth).HeightOverride(MASurvivorHudParts::BarHeight)
+				[
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[
+						SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.08f, 0.08f, 0.08f))
+					]
+					+ SOverlay::Slot().HAlign(HAlign_Left)
+					[
+						SNew(SBox).WidthOverride_Lambda([this]() { return StressFilledWidth(); })
+						[
+							SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour).Padding(FMargin(0.f))
+						]
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).HAlign(HAlign_Right)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([this]() { return StressNumbers(); })
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 11))
+				.ColorAndOpacity(FLinearColor::White)
+			];
+	}
+
 	/** W001/W006: 0 Trauma, 1 Fatigue, 2 Infection, 3 Bleeding (0 or 1), 4 Fever (seconds left): what the status
 	 *  chips show. All zero without a survivor (the fever seconds are the owner's poll, see SetFeverSeconds). */
 	float StatusValue(int32 Kind) const
@@ -299,20 +388,29 @@ private:
 		return Who && Who->IsExhausted();
 	}
 
-	EVisibility VignetteVisibility() const { return ExhaustedNow() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	EVisibility VignetteVisibility() const { return (ExhaustedNow() || StressVignetteNow()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
 
-	/** The pulse: dark red at the edges, alpha breathing while Exhausted holds. */
+	/** The pulse: dark red at the edges, alpha breathing while Exhausted holds. W007: at high stress the same
+	 *  strips become a heartbeat (a sharper beat, faster while the peak reaction runs); Exhausted keeps the
+	 *  strips when both hold at once. */
 	FSlateColor VignetteColour() const
 	{
-		if (!ExhaustedNow())
+		if (ExhaustedNow())
 		{
-			return FLinearColor(0.f, 0.f, 0.f, 0.f);
+			const float Pulse = 0.5f + 0.5f * static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * 6.0));
+			return FLinearColor(0.35f, 0.02f, 0.01f, 0.14f + 0.2f * Pulse);
 		}
-		const float Pulse = 0.5f + 0.5f * static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * 6.0));
-		return FLinearColor(0.35f, 0.02f, 0.01f, 0.14f + 0.2f * Pulse);
+		if (StressVignetteNow())
+		{
+			const float Rate = PeakingNow() ? 9.0 : 6.0;
+			const float Beat = FMath::Pow(0.5f + 0.5f * static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * Rate)), 3.f);
+			const float Alpha = FMath::Clamp(0.1f + 0.18f * Stress01Now() + 0.16f * Beat, 0.f, 0.45f);
+			return FLinearColor(0.3f, 0.01f, 0.02f, Alpha);
+		}
+		return FLinearColor(0.f, 0.f, 0.f, 0.f);
 	}
 
-	/** W001: the Exhausted vignette: edge strips only, so the centre (the crosshair) is never covered. */
+	/** W001/W007: the Exhausted/stress vignette: edge strips only, so the centre (the crosshair) is never covered. */
 	TSharedRef<SWidget> Vignette()
 	{
 		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");

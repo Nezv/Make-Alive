@@ -5,10 +5,13 @@
 #include "Dice.h"
 #include "GameFramework/Character.h"
 #include "NightGunsEvents.h" // W004: HandleGunEvent's FNightGunEvent parameter
+#include "Survivors/MASurvivorGrappleComponent.h" // W007: HandleGrappleEndedForStress's EMAGrappleBreakReason parameter
+#include "Survival/MASurvivorStressComponent.h" // W007 (P217): the stress component this pawn carries
 #include "MASurvivorCharacter.generated.h"
 
 class AClimbRoute;
 class ALootContainer;
+class AMALightingRig; // W007: the street lighting rig, cached for the darkness feed
 class UAbilitySystemComponent;
 class UCameraComponent;
 class UInputAction;
@@ -18,7 +21,6 @@ class UMAInventoryComponent;
 class UMAMeleeCombatComponent;
 class UMARagdollComponent;
 class UMASurvivorAttributeSet;
-class UMASurvivorGrappleComponent;
 class UMASurvivorSkillsComponent;
 class UMAWeaponData;
 class UMeshComponent;
@@ -83,6 +85,12 @@ public:
 	UMASurvivorGrappleComponent* GetGrapple() const { return Grapple; }
 	/** W004 (P108): the four core skills (Cardio/Wits/Fighting/Shooting, replicated stars and XP). */
 	UMASurvivorSkillsComponent* GetSkills() const { return Skills; }
+	/**
+	 * W007 (P217): this survivor's persona-driven stress (replicated stress, peak reactions, mantra hook).
+	 * Created in the constructor beside Skills and initialised from the profile in SetSurvivorProfile;
+	 * the HUD polls it and TickGunSkillMultipliers/TickStamina read its multipliers.
+	 */
+	UMASurvivorStressComponent* GetStressComponent() const { return Stress; }
 	/**
 	 * W004 (P109): the summed modifiers of this survivor's 2 rolled traits, cached from the profile at spawn
 	 * (and on replication). The systems compose these once with the P108 skill getters at their own sites:
@@ -306,6 +314,18 @@ private:
 	UFUNCTION()
 	void HandleGunEvent(const FNightGunEvent& Event);
 
+	// ---- W007 internals (P217 stress hookups) ---------------------------------------------------------------------
+
+	/** Authority, on the TickVitals cadence: darkness (the lighting rig's night amount) and the nearest living zombie feed AdvanceStress, with the near-miss event under 1 m. */
+	void TickStress(float DeltaSeconds);
+	/** W007: 0 in daylight to 1 at night (AMALightingRig::GetNightAmount, cached on first read); 0 without a rig. */
+	float Darkness01();
+	/** W007 (P217 hookup 2): the survivor grapple ended: a landed neck bite (ApplyBite already applied zombie-side) feeds NotifyBite on the authority. */
+	UFUNCTION()
+	void HandleGrappleEndedForStress(AActor* Grappler, EMAGrappleBreakReason Reason, bool bBiteLanded);
+	/** W007: the stress component's peak voice hook (mantra first, then the defence's bark): logged until the P218 voice banks land. */
+	void HandleStressVoiceLine(FName VoiceBankId, FName LineId, EMAPersonaDefence Defence, FText Mantra);
+
 	// ---- W002 internals (P104 into the survivor) ----------------------------------------------------------------------------
 
 	/** Authority: AdvanceVitals about every VitalsTickSeconds, with the exertion of what the body is doing. */
@@ -375,6 +395,14 @@ private:
 	/** W004 (P108): the four core skills. Created here, initialised from the profile in SetSurvivorProfile after the attributes seed. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Skills", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMASurvivorSkillsComponent> Skills;
+
+	/** W007 (P217): persona-driven stress and peak reactions. Created here, initialised from the profile in SetSurvivorProfile after the attributes seed (its tick fallback also self-inits). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Stress", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMASurvivorStressComponent> Stress;
+
+	/** W007: the street lighting rig, found and cached on the first Darkness01 read (null in a level without one). */
+	UPROPERTY()
+	TObjectPtr<AMALightingRig> LightingRig;
 
 	/** W004 (P109): summed trait modifiers cached from Profile (see GetTraitModifiers); not replicated itself: it derives from the replicated profile. */
 	FMASurvivorTraitModifiers TraitModifiers;

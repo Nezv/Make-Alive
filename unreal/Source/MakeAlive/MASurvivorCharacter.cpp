@@ -5,9 +5,13 @@
 #include "Camera/CameraComponent.h"
 #include "ClimbRoute.h"
 #include "Combat/MAMeleeCombatComponent.h"
+#include "MALightingRig.h" // W007: the street rig's night amount is the darkness feed
 #include "Survivors/MASurvivorGrappleComponent.h"
+#include "Survival/MAPersonaRoller.h" // W007: DefenceWord, for the mantra hook's log line
 #include "Survival/MAPlagueReanimationSubsystem.h" // W006 (P107): fever start, death cause, the vial cure
 #include "Survival/MASurvivorSkillsComponent.h"
+#include "Survival/MASurvivorStressComponent.h" // W007 (P217)
+#include "Zombies/MAZombieCharacter.h" // W007: nearest living zombie actor, for the near-presence feed
 #include "Zombies/MAZombieDamageComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -163,6 +167,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Melee = CreateDefaultSubobject<UMAMeleeCombatComponent>(TEXT("Melee"));
 	Grapple = CreateDefaultSubobject<UMASurvivorGrappleComponent>(TEXT("Grapple"));
 	Skills = CreateDefaultSubobject<UMASurvivorSkillsComponent>(TEXT("Skills")); // W004 (P108)
+	Stress = CreateDefaultSubobject<UMASurvivorStressComponent>(TEXT("Stress")); // W007 (P217)
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -207,6 +212,18 @@ void ASurvivorCharacter::BeginPlay()
 		Attributes->OnInfectionLethal.AddUObject(this, &ASurvivorCharacter::HandleInfectionLethal);
 	}
 
+	// W007 (P217 hookups 2 and 10): a landed neck bite feeds the stress (the grapple's ended delegate says the
+	// bite landed, after ApplyBite already applied it zombie-side), and the peak's voice lines are logged until
+	// the P218 voice banks render them. Both delegates die with their components, like the attributes binds above.
+	if (Grapple)
+	{
+		Grapple->OnGrappleEnded.AddDynamic(this, &ASurvivorCharacter::HandleGrappleEndedForStress);
+	}
+	if (Stress)
+	{
+		Stress->OnVoiceLineRequested.AddUObject(this, &ASurvivorCharacter::HandleStressVoiceLine);
+	}
+
 	// W006 (P107 hookup 3): the plague subsystem watches this survivor from spawn (its 0.5 s scan would too).
 	if (UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(GetWorld()))
 	{
@@ -241,6 +258,10 @@ void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 		Events->OnGunEvent.RemoveDynamic(this, &ASurvivorCharacter::HandleGunEvent);
 	}
 	GunEvents.Reset();
+	if (Grapple) // W007: unbind the grapple-ended stress hook (see BeginPlay); the voice hook dies with Stress itself
+	{
+		Grapple->OnGrappleEnded.RemoveDynamic(this, &ASurvivorCharacter::HandleGrappleEndedForStress);
+	}
 	if (const UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StaggerTimer);
@@ -273,6 +294,12 @@ void ASurvivorCharacter::SetSurvivorProfile(const FRolledSurvivor& InProfile)
 	if (Skills)
 	{
 		Skills->InitFromProfile(Profile);
+	}
+	// W007 (P217 hookup 1): the mind takes the profile's persona (neuroticism, defence, voice bank, mantra)
+	// explicit here, after the attributes seed; the component's tick fallback self-inits either way.
+	if (Stress)
+	{
+		Stress->InitFromProfile(Profile);
 	}
 	if (HasActorBegunPlay())
 	{
@@ -1532,7 +1559,9 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 	const float Current = Attributes->GetStamina();
 	if (Now >= StaminaRegenReadyTime && Current < Cap)
 	{
-		const float Amount = FMath::Min(Cap - Current, StaminaRegenPerSecond * DeltaSeconds);
+		// W007 (P217 hookup 7): stress slows the regen itself (to 0.65x at stress 100, then the peak defence's share).
+		const float RegenPerSecond = Stress ? Stress->ScaleStaminaRegen(StaminaRegenPerSecond) : StaminaRegenPerSecond;
+		const float Amount = FMath::Min(Cap - Current, RegenPerSecond * DeltaSeconds);
 		if (Amount > 0.f)
 		{
 			AbilitySystem->ApplyModToAttribute(UMASurvivorAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, Amount);
@@ -1542,8 +1571,9 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 
 void ASurvivorCharacter::TickGunSkillMultipliers()
 {
-	// W004: the local pawn's guns read their own multiplier fields (the plugin cannot see the skills component):
-	// Shooting stars x traits, pushed every tick so a level-up lands at once. Other pawns' guns never act locally.
+	// W004/W007: the local pawn's guns read their own multiplier fields (the plugin cannot see the skills or
+	// stress components): Shooting stars x traits (x stress on the sway), pushed every tick so a level-up lands
+	// at once. Other pawns' guns never act locally.
 	if (!IsLocallyControlled())
 	{
 		return;
@@ -1553,10 +1583,13 @@ void ASurvivorCharacter::TickGunSkillMultipliers()
 	{
 		return;
 	}
+	// W007 (P217 hookup 6): stress scales the composed sway last, into the same SkillScopeSwayMultiplier the
+	// NightGuns Pose reads (NightGunsComponent.cpp's sway line), so no plugin change is needed.
 	Guns->SetSkillMultipliers(
 		(Skills ? Skills->GetRecoilMultiplier() : 1.f) * TraitModifiers.RecoilMultiplier,
 		(Skills ? Skills->GetReloadTimeMultiplier() : 1.f) * TraitModifiers.ReloadTimeMultiplier,
-		(Skills ? Skills->GetScopeSwayMultiplier() : 1.f) * TraitModifiers.ScopeSwayMultiplier);
+		(Skills ? Skills->GetScopeSwayMultiplier() : 1.f) * TraitModifiers.ScopeSwayMultiplier
+			* (Stress ? Stress->GetAimSwayMultiplier() : 1.f));
 }
 
 void ASurvivorCharacter::TickCrouchNoise()
@@ -1601,12 +1634,98 @@ void ASurvivorCharacter::TickVitals(float DeltaSeconds)
 	const float Step = VitalsAccum;
 	VitalsAccum = 0.f;
 	Attributes->AdvanceVitals(Step, VitalExertion());
+	TickStress(Step); // W007 (P217 hookup 5): the mind advances on the same ~0.25 s server cadence
 	// OnInfectionLethal fired inside AdvanceVitals if Infection reached 100 (its handler starts the plague
 	// fever now, W006); bleeding out to 0 ends here.
 	if (Attributes->GetHealth() <= 0.f)
 	{
 		DieFromVitals(Attributes->IsBleeding() ? TEXT("bled out") : TEXT("their wounds"));
 	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// W007: P217 stress feeds in the survivor. The component owns the numbers (see MASurvivorStressComponent.h);
+// this is only the pawn-side clock and sources: darkness from the lighting rig's already-measured night amount,
+// exhaustion left at -1 (the component reads the Fatigue share itself), hunger 0 (no hunger attribute exists
+// yet, so it stays caller-fed until one lands) and safety false (no safehouse volume exists yet, P117; the slow
+// unsafe decay applies meanwhile). The near-presence feed needs the nearest living zombie actor: mass zombies
+// have no actor to measure from, so only the actor form near the player counts here.
+
+void ASurvivorCharacter::TickStress(float DeltaSeconds)
+{
+	if (!HasAuthority() || !Stress || DeltaSeconds <= 0.f)
+	{
+		return;
+	}
+	if (Ragdoll && Ragdoll->IsRagdolling())
+	{
+		return; // permadeath already happened
+	}
+
+	float NearestCm = -1.f;
+	if (UWorld* World = GetWorld())
+	{
+		const FVector At = GetActorLocation();
+		for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
+		{
+			AMAZombieCharacter* Zombie = *It;
+			if (!Zombie || Zombie->IsDead())
+			{
+				continue;
+			}
+			const float Dist = FVector::Dist(At, Zombie->GetActorLocation());
+			if (NearestCm < 0.f || Dist < NearestCm)
+			{
+				NearestCm = Dist;
+			}
+			if (NearestCm < Stress->NearZombieCm)
+			{
+				break; // inside the near-presence range either way: the exact distance changes nothing downstream
+			}
+		}
+	}
+	if (NearestCm >= 0.f && NearestCm < Stress->NearZombieCm)
+	{
+		Stress->NotifyNearMiss(); // one hit per encounter: the component's 5 s cooldown gates the repeat calls
+	}
+
+	FMAStressInputs Inputs;
+	Inputs.Darkness = Darkness01();
+	Inputs.NearestZombieCm = NearestCm;
+	// Exhaustion stays -1 (the component reads the Fatigue share), Hunger 0 and bInSafety false: see above.
+	Stress->AdvanceStress(DeltaSeconds, Inputs);
+}
+
+float ASurvivorCharacter::Darkness01()
+{
+	if (!LightingRig)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AMALightingRig> It(World); It; ++It)
+			{
+				LightingRig = *It;
+				break;
+			}
+		}
+	}
+	return LightingRig ? FMath::Clamp(LightingRig->GetNightAmount(), 0.f, 1.f) : 0.f;
+}
+
+void ASurvivorCharacter::HandleGrappleEndedForStress(AActor* /*Grappler*/, EMAGrappleBreakReason /*Reason*/, bool bBiteLanded)
+{
+	// The authority broadcast (clients hear it too, via the grapple's OnRep): NotifyBite itself is authority-only.
+	if (bBiteLanded && Stress)
+	{
+		Stress->NotifyBite();
+	}
+}
+
+void ASurvivorCharacter::HandleStressVoiceLine(FName VoiceBankId, FName LineId, EMAPersonaDefence Defence, FText Mantra)
+{
+	// Until the P218 banks render, the peak's self-talk is a log line: who, which bank and line category, the defence.
+	UE_LOG(LogMASurvivor, Log, TEXT("STRESS voice %s: bank %s line %s (%s) mantra \"%s\""),
+		*GetName(), *VoiceBankId.ToString(), *LineId.ToString(), *MAPersonaRoller::DefenceWord(Defence), *Mantra.ToString());
 }
 
 float ASurvivorCharacter::VitalExertion() const
@@ -1701,6 +1820,23 @@ void ASurvivorCharacter::DieFromVitals(const TCHAR* Cause)
 		Plague->NotifySurvivorDiedInferred(this);
 	}
 	Ragdoll->StartRagdoll(NAME_None, FVector::ZeroVector); // the ragdoll is the permadeath, as for a lethal fall
+	// W007 (P217 hookup 4): the roster grieves. No group list exists yet (every survivor pawn is the community,
+	// switchable roster), so every other living survivor pawn is a companion of this one and takes the hit.
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<ASurvivorCharacter> It(World); It; ++It)
+		{
+			ASurvivorCharacter* Other = *It;
+			if (!Other || Other == this || (Other->Ragdoll && Other->Ragdoll->IsRagdolling()))
+			{
+				continue;
+			}
+			if (Other->Stress)
+			{
+				Other->Stress->NotifyCompanionDied();
+			}
+		}
+	}
 	if (Cause)
 	{
 		UE_LOG(LogMASurvivor, Log, TEXT("%s died: %s."), *GetName(), Cause);
