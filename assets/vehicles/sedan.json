@@ -1,0 +1,1131 @@
+{
+ "family": "sedan",
+ "models": [
+  "sedan",
+  "taxi",
+  "police"
+ ],
+ "states": [
+  "intact",
+  "crashed",
+  "burned"
+ ],
+ "budget": {
+  "lod0": 2500,
+  "lod1": 900,
+  "lod2": 250,
+  "states_extra": 0.1
+ },
+ "slots_contract": {
+  "0": [
+   "paint",
+   "trim",
+   "glass",
+   "interior"
+  ],
+  "1": [
+   "paint",
+   "glass_far"
+  ],
+  "2": [
+   "paint"
+  ]
+ },
+ "lod_screen_sizes": [
+  1.0,
+  0.25,
+  0.08
+ ],
+ "reference_ratios": {
+  "length_over_width": 2.72,
+  "length_over_height": 3.85,
+  "wheelbase_over_length": 0.535,
+  "front_overhang_over_length": 0.225,
+  "rear_overhang_over_length": 0.24,
+  "wheel_dia_over_length": 0.118,
+  "glass_height_over_height": 0.335,
+  "body_bottom_over_height": 0.172,
+  "hood_over_length": 0.31,
+  "roof_over_length": 0.225
+ },
+ "model_ratios": {
+  "length_over_width": 2.7273,
+  "length_over_height": 3.8571,
+  "wheelbase_over_length": 0.537,
+  "front_overhang_over_length": 0.2259,
+  "rear_overhang_over_length": 0.237,
+  "wheel_dia_over_length": 0.1185,
+  "glass_height_over_height": 0.3357,
+  "body_bottom_over_height": 0.1714,
+  "hood_over_length": 0.3111,
+  "roof_over_length": 0.2222
+ },
+ "atlas": "textures/atlas.json",
+ "entries": [
+  {
+   "id": "sedan_intact",
+   "model": "sedan",
+   "state": "intact",
+   "family": "sedan",
+   "livery": "civ_sedan",
+   "files": {
+    "lod0": "sedan_intact.glb",
+    "lod1": "sedan_intact_lod1.glb",
+    "lod2": "sedan_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1544,
+    "lod1": 548,
+    "lod2": 158
+   },
+   "triangles_no_interior": {
+    "lod0": 1336,
+    "lod1": 548,
+    "lod2": 158
+   },
+   "interior_triangles": 208,
+   "size_m": [
+    2.451,
+    5.45,
+    1.399
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.331,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.73,
+     1.399
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_sedan_intact_00",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_intact_01",
+     "verts": 16,
+     "faces": 22,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_intact_02",
+     "verts": 12,
+     "faces": 18,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.852
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.382
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.943
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.531
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.815
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "sedan_crashed",
+   "model": "sedan",
+   "state": "crashed",
+   "family": "sedan",
+   "livery": "civ_sedan",
+   "files": {
+    "lod0": "sedan_crashed.glb",
+    "lod1": "sedan_crashed_lod1.glb",
+    "lod2": "sedan_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1500,
+    "lod1": 548,
+    "lod2": 158
+   },
+   "triangles_no_interior": {
+    "lod0": 1264,
+    "lod1": 548,
+    "lod2": 158
+   },
+   "interior_triangles": 236,
+   "size_m": [
+    2.24,
+    5.14,
+    1.4
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.42,
+     1.4
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_sedan_crashed_00",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_crashed_01",
+     "verts": 16,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_crashed_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     -0.006,
+     1.681,
+     1.102
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.4
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.932
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.62
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.8
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "sedan_burned",
+   "model": "sedan",
+   "state": "burned",
+   "family": "sedan",
+   "livery": "civ_sedan",
+   "files": {
+    "lod0": "sedan_burned.glb",
+    "lod1": "sedan_burned_lod1.glb",
+    "lod2": "sedan_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1436,
+    "lod1": 536,
+    "lod2": 146
+   },
+   "triangles_no_interior": {
+    "lod0": 1248,
+    "lod1": 536,
+    "lod2": 146
+   },
+   "interior_triangles": 188,
+   "size_m": [
+    2.24,
+    5.45,
+    1.24
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.73,
+     1.24
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_sedan_burned_00",
+     "verts": 12,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_burned_01",
+     "verts": 16,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_sedan_burned_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.797
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.16
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.822
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.51
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.69
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "taxi_intact",
+   "model": "taxi",
+   "state": "intact",
+   "family": "sedan",
+   "livery": "taxi",
+   "files": {
+    "lod0": "taxi_intact.glb",
+    "lod1": "taxi_intact_lod1.glb",
+    "lod2": "taxi_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1566,
+    "lod1": 570,
+    "lod2": 180
+   },
+   "triangles_no_interior": {
+    "lod0": 1358,
+    "lod1": 570,
+    "lod2": 180
+   },
+   "interior_triangles": 208,
+   "size_m": [
+    2.451,
+    5.45,
+    1.522
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.331,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.73,
+     1.522
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_taxi_intact_00",
+     "verts": 12,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_intact_01",
+     "verts": 16,
+     "faces": 21,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_intact_02",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.916
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.336
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.808
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.601
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.657
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "taxi_crashed",
+   "model": "taxi",
+   "state": "crashed",
+   "family": "sedan",
+   "livery": "taxi",
+   "files": {
+    "lod0": "taxi_crashed.glb",
+    "lod1": "taxi_crashed_lod1.glb",
+    "lod2": "taxi_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1522,
+    "lod1": 570,
+    "lod2": 180
+   },
+   "triangles_no_interior": {
+    "lod0": 1286,
+    "lod1": 570,
+    "lod2": 180
+   },
+   "interior_triangles": 236,
+   "size_m": [
+    2.24,
+    5.14,
+    1.57
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.42,
+     1.57
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_taxi_crashed_00",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_crashed_01",
+     "verts": 16,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_crashed_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     -0.006,
+     1.681,
+     1.102
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.4
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.932
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.62
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.8
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "taxi_burned",
+   "model": "taxi",
+   "state": "burned",
+   "family": "sedan",
+   "livery": "taxi",
+   "files": {
+    "lod0": "taxi_burned.glb",
+    "lod1": "taxi_burned_lod1.glb",
+    "lod2": "taxi_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1458,
+    "lod1": 558,
+    "lod2": 168
+   },
+   "triangles_no_interior": {
+    "lod0": 1270,
+    "lod1": 558,
+    "lod2": 168
+   },
+   "interior_triangles": 188,
+   "size_m": [
+    2.24,
+    5.45,
+    1.374
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.73,
+     1.374
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_taxi_burned_00",
+     "verts": 12,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_burned_01",
+     "verts": 16,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_taxi_burned_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.797
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.16
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.822
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.51
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.69
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "police_intact",
+   "model": "police",
+   "state": "intact",
+   "family": "sedan",
+   "livery": "police",
+   "files": {
+    "lod0": "police_intact.glb",
+    "lod1": "police_intact_lod1.glb",
+    "lod2": "police_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1604,
+    "lod1": 628,
+    "lod2": 190
+   },
+   "triangles_no_interior": {
+    "lod0": 1396,
+    "lod1": 628,
+    "lod2": 190
+   },
+   "interior_triangles": 208,
+   "size_m": [
+    2.451,
+    5.57,
+    1.545
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.331,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.85,
+     1.545
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_police_intact_00",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_intact_01",
+     "verts": 16,
+     "faces": 21,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_intact_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.852
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.382
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.943
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.629
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.815
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "police_crashed",
+   "model": "police",
+   "state": "crashed",
+   "family": "sedan",
+   "livery": "police",
+   "files": {
+    "lod0": "police_crashed.glb",
+    "lod1": "police_crashed_lod1.glb",
+    "lod2": "police_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1560,
+    "lod1": 628,
+    "lod2": 190
+   },
+   "triangles_no_interior": {
+    "lod0": 1324,
+    "lod1": 628,
+    "lod2": 190
+   },
+   "interior_triangles": 236,
+   "size_m": [
+    2.24,
+    5.14,
+    1.55
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.42,
+     1.55
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_police_crashed_00",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_crashed_01",
+     "verts": 16,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_crashed_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     -0.006,
+     1.681,
+     1.102
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.4
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.932
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.62
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.8
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "police_burned",
+   "model": "police",
+   "state": "burned",
+   "family": "sedan",
+   "livery": "police",
+   "files": {
+    "lod0": "police_burned.glb",
+    "lod1": "police_burned_lod1.glb",
+    "lod2": "police_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1496,
+    "lod1": 616,
+    "lod2": 178
+   },
+   "triangles_no_interior": {
+    "lod0": 1308,
+    "lod1": 616,
+    "lod2": 178
+   },
+   "interior_triangles": 188,
+   "size_m": [
+    2.24,
+    5.57,
+    1.369
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.12,
+     -2.72,
+     0.0
+    ],
+    "max": [
+     1.12,
+     2.85,
+     1.369
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_police_burned_00",
+     "verts": 12,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_burned_01",
+     "verts": 16,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_police_burned_02",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_hood": [
+     0.0,
+     1.75,
+     0.797
+    ],
+    "walk_roof": [
+     0.0,
+     -0.38,
+     1.16
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.1,
+     0.822
+    ],
+    "door_driver": [
+     -0.97,
+     0.92,
+     0.51
+    ],
+    "trunk": [
+     0.0,
+     -2.67,
+     0.69
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  }
+ ]
+}
