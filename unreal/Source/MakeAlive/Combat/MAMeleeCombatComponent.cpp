@@ -20,6 +20,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "../MASurvivorAttributes.h"
+#include "../MASurvivorCharacter.h"
 #include "../Physics/MAPhysicsTypes.h"
 #include "../Zombies/AI/MAAcousticSubsystem.h"
 #include "../Zombies/MAZombieAttributeSet.h"
@@ -187,11 +188,55 @@ UAbilitySystemComponent* UMAMeleeCombatComponent::GetOwnerAbilities() const
 	return Interface ? Interface->GetAbilitySystemComponent() : nullptr;
 }
 
+float UMAMeleeCombatComponent::GetSwingStaminaCost() const
+{
+	if (!EquippedWeapon)
+	{
+		return 0.f;
+	}
+	const float Span = SwingStaminaSourceMax - SwingStaminaSourceMin;
+	const float Mapped = Span > 0.f
+		? FMath::Clamp((EquippedWeapon->StaminaCost - SwingStaminaSourceMin) / Span, 0.f, 1.f)
+		: 1.f;
+	return SwingStaminaCostMin + Mapped * (SwingStaminaCostMax - SwingStaminaCostMin);
+}
+
+float UMAMeleeCombatComponent::SwingSpeedScale() const
+{
+	// P105: Exhausted slows the swing (and the montage) to the survivor's scale; anyone else swings at full speed.
+	if (const ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(GetOwner()))
+	{
+		if (Survivor->IsExhausted())
+		{
+			return Survivor->ExhaustedSwingSpeedScale;
+		}
+	}
+	return 1.f;
+}
+
+float UMAMeleeCombatComponent::EffectiveSwingSeconds() const
+{
+	if (!EquippedWeapon)
+	{
+		return 0.f;
+	}
+	return FMath::Max(0.1f, EquippedWeapon->SwingSeconds) / FMath::Max(SwingSpeedScale(), 0.05f);
+}
+
 bool UMAMeleeCombatComponent::TakeStamina(float Cost)
 {
+	if (Cost <= 0.f)
+	{
+		return true;
+	}
+	// P105: a survivor's spend goes through the survivor, so the regen pause and the Exhausted spell come with it.
+	if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(GetOwner()))
+	{
+		return Survivor->SpendStamina(Cost);
+	}
 	UAbilitySystemComponent* Abilities = GetOwnerAbilities();
 	const FGameplayAttribute Stamina = UMASurvivorAttributeSet::GetStaminaAttribute();
-	if (Cost <= 0.f || !Abilities || !Abilities->HasAttributeSetForAttribute(Stamina))
+	if (!Abilities || !Abilities->HasAttributeSetForAttribute(Stamina))
 	{
 		return true; // a pawn without the survivor's attributes swings for free
 	}
@@ -214,13 +259,13 @@ FVector UMAMeleeCombatComponent::OwnerForward() const
 	return Flat.IsNearlyZero() ? FVector::ForwardVector : Flat;
 }
 
-void UMAMeleeCombatComponent::PlayMontage(UAnimMontage* Montage) const
+void UMAMeleeCombatComponent::PlayMontage(UAnimMontage* Montage, float PlayRate) const
 {
 	const ACharacter* Character = Cast<ACharacter>(GetOwner());
 	UAnimInstance* Anim = Character && Character->GetMesh() ? Character->GetMesh()->GetAnimInstance() : nullptr;
 	if (Montage && Anim)
 	{
-		Anim->Montage_Play(Montage, 1.f);
+		Anim->Montage_Play(Montage, PlayRate);
 	}
 }
 
@@ -243,14 +288,14 @@ bool UMAMeleeCombatComponent::StartLightAttack()
 	{
 		NextCombo = 0; // the chain was let go
 	}
-	if (!TakeStamina(EquippedWeapon->StaminaCost))
+	if (!TakeStamina(GetSwingStaminaCost()))
 	{
 		return false;
 	}
 
 	const int32 Combo = NextCombo;
 	BeginSwingState(Combo);
-	const float Swing = FMath::Max(0.1f, EquippedWeapon->SwingSeconds);
+	const float Swing = EffectiveSwingSeconds(); // P105: stretched while Exhausted; the window fractions ride along
 	if (!bNotifiesDriveHitWindow)
 	{
 		FTimerManager& Timers = World->GetTimerManager();
@@ -302,7 +347,7 @@ void UMAMeleeCombatComponent::Multicast_AttackStarted_Implementation(int32 Combo
 		{
 			if (UAnimMontage* Montage = Soft.LoadSynchronous())
 			{
-				PlayMontage(Montage);
+				PlayMontage(Montage, SwingSpeedScale()); // P105: the montage slows with the swing while Exhausted
 			}
 		}
 	}
@@ -437,7 +482,7 @@ float UMAMeleeCombatComponent::WindowAlphaNow() const
 	{
 		return 0.f;
 	}
-	const float Swing = FMath::Max(0.1f, EquippedWeapon->SwingSeconds);
+	const float Swing = EffectiveSwingSeconds();
 	const float Start = Swing * EquippedWeapon->HitWindowStart;
 	const float End = Swing * EquippedWeapon->HitWindowEnd;
 	const float Elapsed = static_cast<float>(World->GetTimeSeconds() - SwingStartTime);
@@ -850,7 +895,7 @@ TArray<FMAMeleeHitRecord> UMAMeleeCombatComponent::RunSwingImmediate(int32 Combo
 	FVector Prev[2];
 	ComputeBladeNow(Prev[0], Prev[1]);
 
-	const float Window = FMath::Max(0.01f, EquippedWeapon->SwingSeconds * (EquippedWeapon->HitWindowEnd - EquippedWeapon->HitWindowStart));
+	const float Window = FMath::Max(0.01f, EffectiveSwingSeconds() * (EquippedWeapon->HitWindowEnd - EquippedWeapon->HitWindowStart));
 	const int32 Frames = FMath::Max(1, FMath::CeilToInt(Window / FMath::Max(0.001f, StepSeconds)));
 	for (int32 Frame = 1; Frame <= Frames && !bSwingStopped; ++Frame)
 	{

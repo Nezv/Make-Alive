@@ -17,6 +17,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameplayEffect.h"
+#include "GameplayTagContainer.h"
+#include "GameplayTagsManager.h"
 #include "GroomComponent.h"
 #include "Data/MALootTableData.h"
 #include "InputAction.h"
@@ -162,6 +164,9 @@ void ASurvivorCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ASurvivorCharacter, bHasProfile);
 	DOREPLIFETIME(ASurvivorCharacter, Trauma);
 	DOREPLIFETIME(ASurvivorCharacter, bStaggered);
+	DOREPLIFETIME(ASurvivorCharacter, bExhausted);
+	DOREPLIFETIME(ASurvivorCharacter, bSteadyScopeBreathing);
+	DOREPLIFETIME(ASurvivorCharacter, bDeepSwimming);
 }
 
 void ASurvivorCharacter::BeginPlay()
@@ -188,6 +193,7 @@ void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 	if (const UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StaggerTimer);
+		World->GetTimerManager().ClearTimer(ExhaustedTimer);
 	}
 	if (Look)
 	{
@@ -807,8 +813,10 @@ void ASurvivorCharacter::StopSprint() { bSprinting = false; ApplyGroundSpeed(); 
 void ASurvivorCharacter::ApplyGroundSpeed()
 {
 	const float Scale = bStaggered ? StaggerSpeedScale : 1.f;
+	// P105: Exhausted blocks the sprint speed (the sprint key may still be held; the speed comes back when it ends).
+	const bool bSprintNow = bSprinting && !bExhausted;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	Movement->MaxWalkSpeed = (bSprinting ? SprintSpeed : WalkSpeed) * Scale;
+	Movement->MaxWalkSpeed = (bSprintNow ? SprintSpeed : WalkSpeed) * Scale;
 	Movement->MaxWalkSpeedCrouched = CrouchSpeed * Scale;
 }
 void ASurvivorCharacter::StartCrouch() { Crouch(); }
@@ -993,6 +1001,235 @@ void ASurvivorCharacter::Multicast_HardLanding_Implementation(float ImpactSpeedC
 	OnHardLanding.Broadcast(ImpactSpeedCmS, Damage, bLethal);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// P105: stamina exertion and Exhausted
+//
+// Every physical effort spends the one GAS Stamina (the attribute set clamps it to [0, EffectiveMaxStamina]): bursts
+// through SpendStamina (a melee swing and the shove, via the melee component; a vault when traversal lands), continuous
+// efforts through DrainStamina from TickStamina (sprinting at speed, moving along a climb route, a held scoped breath,
+// deep swimming). Bursts are decided on the authority, so the melee RPCs call SpendStamina on the server. Any spend
+// restarts the regen pause; the regen then runs to the current cap. Reaching 0 starts Exhausted (State.Exhausted):
+// sprint blocked (ApplyGroundSpeed), melee swings slowed (the component reads IsExhausted), and the panting / vignette
+// hooks fired through OnExhaustedChanged. The regen still runs during Exhausted once its pause is over.
+
+bool ASurvivorCharacter::SpendStamina(float Amount)
+{
+	if (Amount <= 0.f)
+	{
+		return true;
+	}
+	if (!AbilitySystem || !Attributes)
+	{
+		return true; // no survivor attributes: the effort is free (the melee component's fallback, kept)
+	}
+	if (!HasAuthority() || Attributes->GetStamina() < Amount)
+	{
+		return false;
+	}
+	AbilitySystem->ApplyModToAttribute(UMASurvivorAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, -Amount);
+	NoteStaminaSpent();
+	return true;
+}
+
+float ASurvivorCharacter::DrainStamina(float Amount)
+{
+	if (Amount <= 0.f)
+	{
+		return 0.f;
+	}
+	if (!AbilitySystem || !Attributes)
+	{
+		return Amount;
+	}
+	if (!HasAuthority())
+	{
+		return 0.f;
+	}
+	const float Drained = FMath::Min(Amount, Attributes->GetStamina());
+	if (Drained <= 0.f)
+	{
+		return 0.f;
+	}
+	AbilitySystem->ApplyModToAttribute(UMASurvivorAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, -Drained);
+	NoteStaminaSpent();
+	return Drained;
+}
+
+void ASurvivorCharacter::NoteStaminaSpent()
+{
+	const UWorld* World = GetWorld();
+	const double Now = World ? World->GetTimeSeconds() : 0.0;
+	StaminaRegenReadyTime = Now + StaminaRegenPauseSeconds;
+	if (Attributes && Attributes->GetStamina() <= 0.f)
+	{
+		EnterExhausted();
+	}
+}
+
+void ASurvivorCharacter::EnterExhausted()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	const bool bWasExhausted = bExhausted;
+	bExhausted = true;
+	OnRep_Exhausted(); // an already-exhausted survivor reaching 0 again only restarts the clock below
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(ExhaustedTimer, this, &ASurvivorCharacter::EndExhausted, ExhaustedSeconds, false);
+	}
+	if (!bWasExhausted)
+	{
+		Multicast_ExhaustedChanged(true);
+	}
+}
+
+void ASurvivorCharacter::EndExhausted()
+{
+	if (!bExhausted)
+	{
+		return;
+	}
+	bExhausted = false;
+	OnRep_Exhausted();
+	Multicast_ExhaustedChanged(false);
+}
+
+void ASurvivorCharacter::OnRep_Exhausted()
+{
+	ApplyGroundSpeed(); // sprint comes back (or goes) with the flag, on the authority and every client alike
+	RefreshExhaustedTag();
+}
+
+void ASurvivorCharacter::RefreshExhaustedTag()
+{
+	if (bExhausted)
+	{
+		Tags.AddUnique(TEXT("State.Exhausted"));
+	}
+	else
+	{
+		Tags.Remove(TEXT("State.Exhausted"));
+	}
+	if (!AbilitySystem)
+	{
+		return;
+	}
+	// The loose gameplay tag joins in as soon as State.Exhausted is registered in DefaultGameplayTags.ini
+	// (out of this task's claim); until then IsExhausted() and the actor tag above are the readable flags.
+	const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(TEXT("State.Exhausted"), /*ErrorIfNotFound=*/false);
+	if (!Tag.IsValid())
+	{
+		return;
+	}
+	if (bExhausted)
+	{
+		AbilitySystem->AddLooseGameplayTag(Tag);
+	}
+	else
+	{
+		AbilitySystem->RemoveLooseGameplayTag(Tag);
+	}
+}
+
+void ASurvivorCharacter::Multicast_ExhaustedChanged_Implementation(bool bNowExhausted)
+{
+	OnExhaustedChanged.Broadcast(bNowExhausted);
+}
+
+void ASurvivorCharacter::SetSteadyScopeBreathing(bool bBreathing)
+{
+	if (bSteadyScopeBreathing == bBreathing)
+	{
+		return;
+	}
+	bSteadyScopeBreathing = bBreathing; // set here too, so a client's repeat calls dedupe and its "off" still goes up
+	if (!HasAuthority())
+	{
+		Server_SetSteadyScopeBreathing(bBreathing);
+	}
+}
+
+void ASurvivorCharacter::Server_SetSteadyScopeBreathing_Implementation(bool bBreathing)
+{
+	bSteadyScopeBreathing = bBreathing;
+}
+
+void ASurvivorCharacter::SetDeepSwimming(bool bInDeepSwimming)
+{
+	if (bDeepSwimming == bInDeepSwimming)
+	{
+		return;
+	}
+	bDeepSwimming = bInDeepSwimming; // set here too, so a client's repeat calls dedupe and its "off" still goes up
+	if (!HasAuthority())
+	{
+		Server_SetDeepSwimming(bInDeepSwimming);
+	}
+}
+
+void ASurvivorCharacter::Server_SetDeepSwimming_Implementation(bool bInDeepSwimming)
+{
+	bDeepSwimming = bInDeepSwimming;
+}
+
+void ASurvivorCharacter::TickStamina(float DeltaSeconds)
+{
+	if (!HasAuthority() || !AbilitySystem || !Attributes || DeltaSeconds <= 0.f)
+	{
+		return;
+	}
+
+	float PerSecond = 0.f;
+	// Sprinting: the key held is not enough, the body has to be moving at running speed (not crouched, not climbing).
+	if (bSprinting && !bExhausted && !IsClimbing() && GetCharacterMovement()->Velocity.Size2D() > WalkSpeed * 0.9f)
+	{
+		PerSecond += SprintStaminaPerSecond;
+	}
+	// Climbing: charged while actually travelling along the route (the position moves on the authority either way:
+	// TickClimb locally, Server_UpdateClimb for a remote pawn).
+	if (IsClimbing())
+	{
+		if (bHasLastClimbLocation && FVector::DistSquared(GetActorLocation(), LastClimbLocation) > 1.f)
+		{
+			PerSecond += LadderClimbStaminaPerSecond;
+		}
+		LastClimbLocation = GetActorLocation();
+		bHasLastClimbLocation = true;
+	}
+	else
+	{
+		bHasLastClimbLocation = false;
+	}
+	if (bSteadyScopeBreathing)
+	{
+		PerSecond += SteadyScopeBreathStaminaPerSecond;
+	}
+	if (bDeepSwimming)
+	{
+		PerSecond += DeepSwimmingStaminaPerSecond;
+	}
+	if (PerSecond > 0.f)
+	{
+		DrainStamina(PerSecond * DeltaSeconds); // restarts the regen pause every tick it runs
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	const double Now = World ? World->GetTimeSeconds() : 0.0;
+	const float Cap = Attributes->GetEffectiveMaxStamina();
+	const float Current = Attributes->GetStamina();
+	if (Now >= StaminaRegenReadyTime && Current < Cap)
+	{
+		const float Amount = FMath::Min(Cap - Current, StaminaRegenPerSecond * DeltaSeconds);
+		if (Amount > 0.f)
+		{
+			AbilitySystem->ApplyModToAttribute(UMASurvivorAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, Amount);
+		}
+	}
+}
+
 void ASurvivorCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1029,6 +1266,8 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 		PlaceCamera(DeltaSeconds);
 		SyncNightGunsAppearance();
 	}
+
+	TickStamina(DeltaSeconds); // P105: authority drains and regen (after TickClimb, so a climb step this tick counts)
 
 	if (HasAuthority() && GetActorLocation().Z < -2000.f)
 	{

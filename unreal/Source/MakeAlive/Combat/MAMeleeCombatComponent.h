@@ -282,6 +282,31 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Swing", meta = (ClampMin = "1"))
 	int32 MaxSubsteps = 96;
 
+	// ---- Tuning: stamina (P105) ------------------------------------------------------------------------------------
+
+	/**
+	 * P105: one light swing costs between SwingStaminaCostMin and SwingStaminaCostMax, by the weapon's weight. The
+	 * weapon's own StaminaCost (the P099 data, seeded 4 to 16 in seed_melee_data.py) is mapped across that band, so
+	 * the ordering survives until the data itself is reseeded into the band. GetSwingStaminaCost is what is charged
+	 * (through the survivor's SpendStamina, which also pauses the regen and starts Exhausted at 0).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Stamina", meta = (ClampMin = "0"))
+	float SwingStaminaCostMin = 12.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Stamina", meta = (ClampMin = "0"))
+	float SwingStaminaCostMax = 20.f;
+
+	/** The seeded P099 StaminaCost range the band above maps from (knife 4 to fire axe 16 today). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Stamina", meta = (ClampMin = "0"))
+	float SwingStaminaSourceMin = 4.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Stamina", meta = (ClampMin = "0"))
+	float SwingStaminaSourceMax = 16.f;
+
+	/** What the next light swing costs (the equipped weapon's weight mapped into the P105 band; 0 with no weapon). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Melee|Stamina")
+	float GetSwingStaminaCost() const;
+
 	// ---- Tuning: wear and noise ----------------------------------------------------------------------------------
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Wear", meta = (ClampMin = "0", ClampMax = "1"))
@@ -331,8 +356,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Shove", meta = (ClampMin = "0"))
 	float ShovePoiseDamage = 45.f;
 
+	/** P105: what one crowd shove costs. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Shove", meta = (ClampMin = "0"))
-	float ShoveStaminaCost = 10.f;
+	float ShoveStaminaCost = 14.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Melee|Shove", meta = (ClampMin = "0", Units = "s"))
 	float ShoveCooldownSeconds = 0.8f;
@@ -379,11 +405,16 @@ private:
 	void ApplyToZombie(AActor* Zombie, UMAZombieDamageComponent* Damage, const FHitResult& Hit, const FVector& Direction, const FVector& Point);
 	void ApplyToOther(AActor* Actor, const FHitResult& Hit, const FVector& Direction, const FVector& Point);
 	float SwingDamage() const;
+	/** P105: the swing's length now: the weapon's SwingSeconds, stretched while the owner is Exhausted (speed x0.6). */
+	float EffectiveSwingSeconds() const;
+	/** P105: 1, or the survivor's ExhaustedSwingSpeedScale while Exhausted (a pawn that is not a survivor: 1). */
+	float SwingSpeedScale() const;
 	void WearWeapon(float Amount);
 	void EmitThud(const FVector& Where) const;
+	/** Spends through the survivor when the owner is one (regen pause and Exhausted included); else GAS directly. */
 	bool TakeStamina(float Cost);
 	UAbilitySystemComponent* GetOwnerAbilities() const;
-	void PlayMontage(UAnimMontage* Montage) const;
+	void PlayMontage(UAnimMontage* Montage, float PlayRate = 1.f) const;
 	FVector OwnerForward() const;
 	void BeginSwingState(int32 ComboIndex);
 	void ResetSwingState();

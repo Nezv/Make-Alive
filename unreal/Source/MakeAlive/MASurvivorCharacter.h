@@ -24,6 +24,9 @@ struct FMATraversalResult;
 /** P028: a hard landing (>= 8.5 m/s), on the server and every client. Damage is what the server took off Health. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMAHardLandingSignature, float, ImpactSpeedCmS, float, Damage, bool, bLethal);
 
+/** P105: Stamina reached 0 (true) or the Exhausted spell ended (false), on every machine. The HUD's vignette pulse and the panting sound bind here. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMAExhaustedChangedSignature, bool, bExhausted);
+
 /**
  * Unified, replicated survivor pawn (S125): replaces AWalker + ACompanion + UGroupPlay look-swapping.
  * Carries GAS attributes, replicated inventory, MetaHuman appearance (with standard-mesh fallback),
@@ -128,6 +131,77 @@ public:
 	 */
 	bool ProbeTraversal(FMATraversalResult& Out, const FVector& Direction = FVector::ZeroVector) const;
 
+	// ---- P105: stamina exertion and the Exhausted state ------------------------------------------------------------
+
+	/** Fired on every machine when Exhausted begins (true) and ends (false): panting sound and vignette pulse hook here. */
+	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Stamina")
+	FMAExhaustedChangedSignature OnExhaustedChanged;
+
+	/**
+	 * The Exhausted flag (replicated, State.Exhausted): true for ExhaustedSeconds after Stamina reaches 0. Sprint is
+	 * blocked and melee swings run at ExhaustedSwingSpeedScale while it holds. The zombie grapple (P060) reads this.
+	 */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Stamina")
+	bool IsExhausted() const { return bExhausted; }
+
+	/**
+	 * Authority: spends a burst of Stamina (a swing, a shove, a vault when traversal lands). All or nothing: returns
+	 * false and spends nothing when less than Amount is left. Any spend pauses the regen for StaminaRegenPauseSeconds,
+	 * and reaching exactly 0 starts Exhausted.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Stamina")
+	bool SpendStamina(float Amount);
+
+	/**
+	 * Authority: drains up to Amount of Stamina for a continuous effort (sprinting, climbing, holding breath, swimming),
+	 * taking only what is left. Returns what was actually drained. Pauses the regen like SpendStamina.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Stamina")
+	float DrainStamina(float Amount);
+
+	/**
+	 * Hook for the scope layer (MakeAliveScope / the guns): call with true while the survivor holds a steady scoped
+	 * breath. Drains SteadyScopeBreathStaminaPerSecond on the authority. There is no breath input yet, so nothing calls
+	 * this in game today.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Stamina")
+	void SetSteadyScopeBreathing(bool bBreathing);
+
+	/**
+	 * Hook for P134 deep water: call with true while swimming deep. Drains DeepSwimmingStaminaPerSecond; P134's
+	 * tread / swim / fast tiers can call DrainStamina directly instead when it lands.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Stamina")
+	void SetDeepSwimming(bool bInDeepSwimming);
+
+	/** Stamina per second while actually moving at sprint speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float SprintStaminaPerSecond = 11.f;
+	/** Stamina per second while moving along a climb route (the fast ladder climb; there is no slower climb speed). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float LadderClimbStaminaPerSecond = 8.f;
+	/** Stamina per second while holding a steady scoped breath (SetSteadyScopeBreathing). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float SteadyScopeBreathStaminaPerSecond = 10.f;
+	/** Stamina per second while deep swimming (SetDeepSwimming): P134's swimming tier. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float DeepSwimmingStaminaPerSecond = 7.5f;
+	/** Stamina one vault costs: charged with SpendStamina when the traversal move itself lands (ProbeTraversal only today). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float VaultStaminaCost = 10.f;
+	/** Seconds the regen holds off after any spend. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0", Units = "s"))
+	float StaminaRegenPauseSeconds = 1.1f;
+	/** Stamina the regen returns per second once the pause is over, up to the current (Fatigue) cap. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
+	float StaminaRegenPerSecond = 22.f;
+	/** How long Exhausted lasts when Stamina reaches 0 (a fresh reach to 0 restarts the clock). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0", Units = "s"))
+	float ExhaustedSeconds = 2.8f;
+	/** Melee swing speed (and montage play rate) while Exhausted, as a share of the usual. Read by the melee component. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0.05", ClampMax = "1"))
+	float ExhaustedSwingSpeedScale = 0.6f;
+
 private:
 	void ApplyAppearance();
 	void ApplyStandardFallback();
@@ -159,6 +233,28 @@ private:
 
 	UFUNCTION()
 	void OnRep_Staggered();
+
+	// ---- P105 internals (authority spends; the replicated flags drive the clients) ----------------------------------
+
+	/** Authority per tick: the continuous drains (sprint, climb, breath, swim) and the delayed regen. */
+	void TickStamina(float DeltaSeconds);
+	/** Any spend ends here: the regen pause restarts, and 0 Stamina starts (or restarts) Exhausted. */
+	void NoteStaminaSpent();
+	void EnterExhausted();
+	void EndExhausted();
+	/** The State.Exhausted actor tag, and the loose gameplay tag once one is registered for it. */
+	void RefreshExhaustedTag();
+
+	UFUNCTION() void OnRep_Exhausted();
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_ExhaustedChanged(bool bNowExhausted);
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetSteadyScopeBreathing(bool bBreathing);
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetDeepSwimming(bool bInDeepSwimming);
 
 	UFUNCTION(Server, Reliable)
 	void Server_SearchContainer(ALootContainer* Container);
@@ -202,6 +298,18 @@ private:
 	FTimerHandle StaggerTimer;
 	float FallPeakSpeed = 0.f;
 	bool bSprinting = false;
+
+	/** P105: replicated Exhausted (see IsExhausted). */
+	UPROPERTY(ReplicatedUsing = OnRep_Exhausted) bool bExhausted = false;
+	/** P105 hooks, set through the setters (Server_ RPC from a client): what TickStamina is draining for. */
+	UPROPERTY(Replicated) bool bSteadyScopeBreathing = false;
+	UPROPERTY(Replicated) bool bDeepSwimming = false;
+	FTimerHandle ExhaustedTimer;
+	/** World time when the regen pause after the last spend ends (authority only). */
+	double StaminaRegenReadyTime = 0.0;
+	/** Last tick's position while climbing, so the authority can tell a climbing pawn is actually moving. */
+	FVector LastClimbLocation = FVector::ZeroVector;
+	bool bHasLastClimbLocation = false;
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Look;
 	UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> Sleeve;
