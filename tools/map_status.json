@@ -33,7 +33,7 @@
  ],
  "P107": [
   "partial",
-  "Plague fever + reanimation subsystem compiled (uncommitted); pawn/HUD/loot hookups left (see P107 report)"
+  "W006 hookups 1-5 landed: pawn starts fever at Infection 100 (death fallback), registers at spawn, DieFromVitals notifies inferred death cause, TryUsePlagueCureVial pack entry calls subsystem cure, HUD Fever m:ss chip polls seconds (listen-host). Left: zombie appearance/loot-map hookups, vial spending (P111 remove API), remote-client badge mirror; in-game untested, link blocked by P217 stress WIP at compile"
  ],
  "P108": [
   "partial",
@@ -47,6 +47,18 @@
   "done",
   "camera hooks wired W001: ThirdPersonFov walking view, aim-shoulder flip, MouseSensitivity+InvertY in LookInput, polled live; audio/time hooks belong to their own tasks"
  ],
+ "P168": [
+  "todo",
+  "Nez, 12-14 night: hospital, school, pharmacy and interiors (do not dispatch)"
+ ],
+ "P169": [
+  "todo",
+  "Nez, 12-14 night: hospital, school, pharmacy and interiors (do not dispatch)"
+ ],
+ "P177": [
+  "todo",
+  "Nez, 12-14 night: hospital, school, pharmacy and interiors (do not dispatch)"
+ ],
  "P197": [
   "partial",
   "Muse (OpenCode) 12-13: 20 survivors' line catalogues with backgrounds and psychological profiles in tools/voices; audio (Qwen3-TTS) next, Nez."
@@ -55,12 +67,20 @@
   "partial",
   "P202a + P202b committed: sedan, taxi, police, van, ambulance, 4x4, pickup (3 states each). P202c (fire engine, bus, military truck) next."
  ],
+ "P206": [
+  "todo",
+  "Nez, 12-14 night: hospital, school, pharmacy and interiors (do not dispatch)"
+ ],
  "P215": [
   "partial",
   "20 personas seeded and reloaded OK (E001). Left: MASurvivorPersona scan line in DefaultGame.ini for cooking; no consumer until P216"
  ],
  "P216": [
   "partial",
-  "Persona roller (district-weighted background, trait-agreeing archetype/defence, skill nudges) + background/archetype on New Game and TAB cards; MA.PersonaTest 50-roll print unrun (needs a game run), stray API ready for P118"
+  "W006 verified spawn path: RollGroup stores Persona + clamped nudges on profile stars, street spawns pass it via SetSurvivorProfile; pawn adds GetPersona()/GetPersonaId() on replicated profile for P217/voices. Left: stray spawner P118 (ApplyPersonaRoll before spawn), in-game MA.PersonaTest run, no-wardrobe fallback profile has no persona"
+ ],
+ "P217": [
+  "partial",
+  "replicated stress component (neuroticism rise, per-defence peaks, mantra voice hook) compiled; pawn/HUD/companion hookups left"
  ]
 }
