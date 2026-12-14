@@ -47,6 +47,10 @@
   "partial",
   "W004: trait caps applied at spawn in SetSurvivorProfile, multipliers cached on pawn and composed at stamina/melee/gun/crouch sites; left: timed-search speed (no timed search exists), editor seed rerun (built-in table stands in)"
  ],
+ "P110": [
+  "partial",
+  "GameState permadeath marking (fallen records, inferred causes, backpack drops unless P107 takes body, kill/search/time counters, wipe flag), controller 2.5s death pull-back + possession handoff, TAB fallen crossed out, HUD COMMUNITY WIPED summary + Return to Main Menu clears slot. Left: pawn exact-cause hookup, sting asset, P112 backpack pickup, P119 slot naming. Compiled, untested in game."
+ ],
  "P120": [
   "done",
   "camera hooks wired W001: ThirdPersonFov walking view, aim-shoulder flip, MouseSensitivity+InvertY in LookInput, polled live; audio/time hooks belong to their own tasks"
