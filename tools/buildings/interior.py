@@ -23,6 +23,8 @@ import heapq
 import math
 import random
 
+import topology
+
 TP = 0.12            # partition thickness
 TC = 0.16            # stair core wall thickness
 SLAB = 0.20          # floor structure: the floor level is its top, the ceiling below is SLAB under it
@@ -1587,7 +1589,7 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
         plain = [o for o in entries if o["kind"] == "door"]
         entry = (plain or entries)[0]
 
-    if level == 0 and use in ("commercial", "mixed"):
+    if level == 0 and use in ("commercial", "mixed") and topology.planner(spec.get("program")) is None:
         side = None
         if use == "mixed":
             plain = [o for o in entries if o["kind"] == "door"]
@@ -1596,6 +1598,9 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
                 others = [o for o in entries if o is not side]
                 entry = others[0] if others else side
         rooms = shop_floor(floor, free, st, stair_room, rng, entry, side)
+    elif topology.planner(spec.get("program")) is not None:   # school, hospital, police, military: topology/
+        plan = topology.planner(spec["program"])
+        rooms = plan(floor, free, st, stair_room, rng, entry if level == 0 else None, level, spec)
     elif use == "commercial":
         rooms = office_floor(floor, free, st, stair_room, rng)
     else:

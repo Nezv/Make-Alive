@@ -326,6 +326,11 @@ def _front_door(sp, ops):
     return any(d["front"] for d in S.street_fronts(sp, ops)["doors"])
 
 
+# The archetypes with a floor plan of their own (tools/buildings/topology/, Nez 12-14): spec["program"].
+PROGRAM = {"hospital": "hospital", "school": "school", "police": "police",
+           "military_hq": "military", "barracks": "military", "armory": "military"}
+
+
 def make_archetypes(seed: int):
     out, roles, ops = [], {}, {}
     for i, (key, zone, args, (f_lo, f_hi), filt) in enumerate(ARCHETYPES):
@@ -337,6 +342,8 @@ def make_archetypes(seed: int):
                 if S._spread(s, 0) > 0.25 or S._spread(s, 1) > 0.28:
                     continue
             sp = S.make_spec(s, **args)
+            if key in PROGRAM:
+                sp["program"] = PROGRAM[key]
             if not f_lo <= sp["floors"] <= f_hi:
                 continue
             if "shape" in filt and sp["shape"] != filt["shape"]:

@@ -73,6 +73,8 @@ def check(seed: int, twice: bool = False) -> tuple[list[str], dict]:
             bad.append(f"{a['id']}: not a c{seed}_aNN id")
         again = S.make_spec(a["seed"], use=a["use"], size=a["size"], sector=a["sector"], corner=a["corner"])
         again["id"] = a["id"]
+        if "program" in a:  # city_layout.PROGRAM: the floor plan of its own (topology/), on top of make_spec
+            again["program"] = a["program"]
         if json.dumps(again, sort_keys=True) != json.dumps(a, sort_keys=True):
             bad.append(f"{a['id']}: not what make_spec({a['seed']}) makes")
     used = {b["archetype"] for b in js["buildings"]}
