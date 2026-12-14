@@ -57,8 +57,8 @@ struct MAKEALIVE_API FMAZombieAngerTuning
 	float SoundGain = 20.f;             // MA.Zombie.SoundGain: anger points a full-energy sound gives a zombie that hears it at its core
 	float SoundCoreFraction = 0.25f;    // MA.Zombie.SoundCore: R0 as a share of the sound's effective radius
 	float SightGainPerSecond = 14.f;    // MA.Zombie.SightGain
-	float SightRangeCm = 3000.f;        // MA.Zombie.SightRange
-	float SightFovDegrees = 140.f;      // MA.Zombie.SightFov (full angle)
+	float SightRangeCm = 3000.f;        // MA.Zombie.SightRange (W003: retired in game, fallback default sight only; P058's processor properties govern)
+	float SightFovDegrees = 140.f;      // MA.Zombie.SightFov (full angle; W003: retired in game, fallback default sight only)
 	float SuspiciousAnger = 15.f;       // MA.Zombie.AngerSuspicious
 	float HuntingAnger = 45.f;          // MA.Zombie.AngerHunting
 	float FrenziedAnger = 80.f;         // MA.Zombie.AngerFrenzied

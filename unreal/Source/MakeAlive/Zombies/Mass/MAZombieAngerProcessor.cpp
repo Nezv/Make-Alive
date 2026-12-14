@@ -59,9 +59,9 @@ namespace
 	FAutoConsoleVariableRef CVarSightGain(TEXT("MA.Zombie.SightGain"), GSightGain,
 		TEXT("Anger points per second while a zombie sees a survivor."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarSightRange(TEXT("MA.Zombie.SightRange"), GSightRange,
-		TEXT("Distance (cm) a zombie can see a survivor from."), ECVF_Cheat);
+		TEXT("RETIRED in game (W003): fallback default sight only, used when no perception resolver is bound (self-tests). In game UMAZombiePerceptionProcessor (P058) governs sight: its ConeRangeCm (1800) and PeripheralRangeCm (500) properties."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarSightFov(TEXT("MA.Zombie.SightFov"), GSightFov,
-		TEXT("Field of view (full angle, degrees) of a zombie's sight."), ECVF_Cheat);
+		TEXT("RETIRED in game (W003): fallback default sight only, used when no perception resolver is bound (self-tests). In game UMAZombiePerceptionProcessor (P058) governs sight: its ConeAngleDegrees property (110)."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarAngerSuspicious(TEXT("MA.Zombie.AngerSuspicious"), GAngerSuspicious,
 		TEXT("Anger at which a zombie turns Suspicious (investigates and searches)."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarAngerHunting(TEXT("MA.Zombie.AngerHunting"), GAngerHunting,

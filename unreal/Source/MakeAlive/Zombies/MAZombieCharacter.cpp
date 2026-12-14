@@ -13,6 +13,8 @@
 #include "GameplayEffectTypes.h"
 #include "MAZombieAttributeSet.h"
 #include "MAZombieDamageComponent.h"
+#include "AI/MAZombieAIController.h"
+#include "Combat/MAZombieCombatComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "../Physics/MAFootstepComponent.h"
 #include "../Physics/MAPhysicalHitReactionComponent.h"
@@ -69,7 +71,9 @@ AMAZombieCharacter::AMAZombieCharacter()
 	SetMinNetUpdateFrequency(4.f);
 	SetNetCullDistanceSquared(FMath::Square(8000.f));
 
-	// The pool's actors get an AI controller when they are spawned; the brain (a later thread) is what it runs.
+	// The pool's actors get an AI controller when they are spawned; W003: the P059 StateTree brain, possessed
+	// automatically (the combat component binds its attack hook; parked pooled zombies soak until activated).
+	AIControllerClass = AMAZombieAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	bUseControllerRotationYaw = false;
 
@@ -108,6 +112,7 @@ AMAZombieCharacter::AMAZombieCharacter()
 	HitReaction = CreateDefaultSubobject<UMAPhysicalHitReactionComponent>(TEXT("HitReaction"));
 	Footsteps = CreateDefaultSubobject<UMAFootstepComponent>(TEXT("Footsteps"));
 	DamageComponent = CreateDefaultSubobject<UMAZombieDamageComponent>(TEXT("DamageComponent"));
+	Combat = CreateDefaultSubobject<UMAZombieCombatComponent>(TEXT("Combat"));
 
 	Helmet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Helmet"));
 	Helmet->SetupAttachment(Body);
@@ -265,6 +270,10 @@ void AMAZombieCharacter::ResetToClean()
 	if (DamageComponent)
 	{
 		DamageComponent->ResetForPool();
+	}
+	if (Combat)
+	{
+		Combat->ResetForPool(); // releases any survivor this zombie was grappling before it is parked/reused
 	}
 
 	ClearKnockdownState();

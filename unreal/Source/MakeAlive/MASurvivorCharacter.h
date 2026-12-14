@@ -16,6 +16,7 @@ class UMAInventoryComponent;
 class UMAMeleeCombatComponent;
 class UMARagdollComponent;
 class UMASurvivorAttributeSet;
+class UMASurvivorGrappleComponent;
 class UMAWeaponData;
 class UMeshComponent;
 class UPoseableMeshComponent;
@@ -69,6 +70,7 @@ public:
 	UMAInventoryComponent* GetInventory() const { return Inventory; }
 	UMASurvivorAttributeSet* GetAttributes() const { return Attributes; }
 	UMAMeleeCombatComponent* GetMelee() const { return Melee; }
+	UMASurvivorGrappleComponent* GetGrapple() const { return Grapple; }
 	/**
 	 * W001: puts a melee weapon in hand through the combat component (the mesh may be null: the procedural arc
 	 * swings). The component applies it on the authority only, so inventory calls this on the server.
@@ -234,6 +236,8 @@ private:
 	void StopCrouch();
 	void OpenOptions();
 	void Search();
+	// W003 (P060): Space taps the struggle while grappled, and jumps otherwise (Search's E does the same tap).
+	void JumpOrStruggle();
 	// W001: melee input. Light only swings with a weapon in hand (so the guns keep the left mouse otherwise),
 	// the shove needs none, and V cycles the melee weapons (bare hands again after the last).
 	void LightAttack();
@@ -321,6 +325,10 @@ private:
 	/** W001: melee combat (P099): the light attack combo and the crowd shove, server validated. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Melee", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMAMeleeCombatComponent> Melee;
+
+	/** W003 (P060): the survivor's side of a zombie bite grapple (struggle taps, immunity, ankle slow, camera punch). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Grapple", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMASurvivorGrappleComponent> Grapple;
 
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;

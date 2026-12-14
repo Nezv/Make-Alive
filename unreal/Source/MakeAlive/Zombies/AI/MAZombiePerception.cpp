@@ -86,6 +86,10 @@ UMAZombiePerceptionProcessor::UMAZombiePerceptionProcessor()
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::Standalone | EProcessorExecutionFlags::Server);
 	ProcessingPhase = EMassProcessingPhase::PostPhysics;
 	bRequiresGameThreadExecution = true; // traces, survivor actors, the lighting rig
+	// W003: explicit, the same auto-registration as P052/P054/P056 (also the UMassProcessor default in 5.8):
+	// UMassEntitySettings puts every auto-register processor of this phase into the global list the game
+	// world's MassSimulationSubsystem ticks, so perception runs in game worlds with no level setup file.
+	bAutoRegisterWithProcessingPhases = true;
 	// After P052 has synced the entities from their actors, before P056 reads the sight (and the spike).
 	ExecutionOrder.ExecuteAfter.Add(UMAZombieRepresentationProcessor::StaticClass()->GetFName());
 	ExecutionOrder.ExecuteBefore.Add(UMAZombieAngerProcessor::StaticClass()->GetFName());

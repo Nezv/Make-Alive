@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "ClimbRoute.h"
 #include "Combat/MAMeleeCombatComponent.h"
+#include "Survivors/MASurvivorGrappleComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -156,6 +157,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Inventory = CreateDefaultSubobject<UMAInventoryComponent>(TEXT("Inventory"));
 	Ragdoll = CreateDefaultSubobject<UMARagdollComponent>(TEXT("Ragdoll"));
 	Melee = CreateDefaultSubobject<UMAMeleeCombatComponent>(TEXT("Melee"));
+	Grapple = CreateDefaultSubobject<UMASurvivorGrappleComponent>(TEXT("Grapple"));
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -638,7 +640,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
 	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ASurvivorCharacter::Move);
 	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &ASurvivorCharacter::LookInput);
-	Input->BindAction(JumpAction, ETriggerEvent::Started, static_cast<ACharacter*>(this), &ACharacter::Jump);
+	Input->BindAction(JumpAction, ETriggerEvent::Started, this, &ASurvivorCharacter::JumpOrStruggle);
 	Input->BindAction(JumpAction, ETriggerEvent::Completed, static_cast<ACharacter*>(this), &ACharacter::StopJumping);
 	Input->BindAction(SprintAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartSprint);
 	Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopSprint);
@@ -879,10 +881,27 @@ void ASurvivorCharacter::OpenOptions()
 	MAOptions::Open(GetWorld(), true);
 }
 
+void ASurvivorCharacter::JumpOrStruggle()
+{
+	// W003 (P060): Space is a struggle tap while a zombie holds this survivor; free, it jumps as before.
+	if (Grapple && Grapple->IsGrappled())
+	{
+		Grapple->RequestStruggleTap();
+		return;
+	}
+	Jump();
+}
+
 void ASurvivorCharacter::Search()
 {
 	if (!IsLocallyControlled())
 	{
+		return;
+	}
+	// W003 (P060): E is a struggle tap while grappled (no loot search then); free, it searches as before.
+	if (Grapple && Grapple->IsGrappled())
+	{
+		Grapple->RequestStruggleTap();
 		return;
 	}
 	const FVector Looking = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();

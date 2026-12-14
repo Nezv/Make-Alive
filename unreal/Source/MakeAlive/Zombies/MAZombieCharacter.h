@@ -34,6 +34,7 @@ class UMAFootstepComponent;
 class UMAPhysicalHitReactionComponent;
 class UMARagdollComponent;
 class UMAZombieAttributeSet;
+class UMAZombieCombatComponent;
 class UMAZombieDamageComponent;
 class UPhysicsAsset;
 class USkeletalMesh;
@@ -178,6 +179,7 @@ public:
 	void MarkHelmetHandledByDamage() { bHelmetHandledByDamage = true; }
 
 	UMAZombieDamageComponent* GetDamageComponent() const { return DamageComponent; }
+	UMAZombieCombatComponent* GetCombat() const { return Combat; }
 
 	/** Kills it: health 0, footsteps off, the death ragdoll with the killing impulse. Fires OnDied. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
@@ -408,6 +410,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Damage", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMAZombieDamageComponent> DamageComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Combat", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMAZombieCombatComponent> Combat;
 
 	// ---- Replicated: the spec of the zombie
 	UPROPERTY(ReplicatedUsing = OnRep_Identity)
