@@ -1,19 +1,19 @@
 {
  "P057": [
   "partial",
-  "Horde director compiled: heat grid, 160 district seeding, cap 20 + HordeDebug; Mass level wiring and in-game check left (see P057_oc_report.md)"
+  "W003: verified horde director already runs in game worlds as a non-client tickable world subsystem (like the acoustic bus) and seeds once the engine MassEntity/MassSimulation subsystems are present; no level Mass setup file exists. Left: in-game seeding/pull check on Street and pool size for ActiveCap above 20"
  ],
  "P058": [
   "partial",
-  "Committed 12-13 (OpenCode): sight processor compiled; still to add to the Mass setup, untested in game (see P058_oc_report.md)"
+  "W003: perception processor explicitly bAutoRegisterWithProcessingPhases=true like P052/P054/P056 (game-world MassSimulationSubsystem ticks the global list); P056 MA.Zombie.SightRange/SightFov CVars marked retired/fallback-only. Left: in-game sight check, bush caller, dedicated-server flashlight replication"
  ],
  "P059": [
   "partial",
-  "C++ StateTree brain compiled (controller+evaluator+8 tasks, ring slot, door bash, attack hook); ST_ZombieBrain asset authoring+in-game verify is P063"
+  "W003: zombie pawn C++ defaults now AIControllerClass=AMAZombieAIController with AutoPossessAI PlacedInWorldOrSpawned (was Blueprint-only). Left: author ST_ZombieBrain asset and in-game brain check (P063)"
  ],
  "P060": [
-  "partial",
-  "ZombieCombat+Grapple components compiled: claw 1.1s, ankle bite slow, 1.8s bite grapple; pawn hookups (add components, struggle key) left"
+  "done",
+  "W003: UMAZombieCombatComponent on zombie pawn (GetCombat, Combat->ResetForPool in ResetToClean, AIControllerClass=brain) and UMASurvivorGrappleComponent on survivor (E/Space struggle taps in Search/JumpOrStruggle); any hit/knockdown/death on grappler breaks hold via component binds. In-game check is P063"
  ],
  "P099": [
   "done",
@@ -26,6 +26,10 @@
  "P105": [
   "done",
   "HUD side done W001: stamina bar shows Fatigue-shrunk cap, Exhausted vignette pulses at screen edges; panting audio and State.Exhausted tag registration left to their owners"
+ ],
+ "P108": [
+  "partial",
+  "Skills component + Cards compiled; survivor/melee/gun/search/HUD hookups left"
  ],
  "P120": [
   "done",
