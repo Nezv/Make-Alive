@@ -92,6 +92,7 @@ namespace
 
 	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
 	TAutoConsoleVariable<int32> CVarWearClothes(TEXT("MA.WearClothes"), 0, TEXT("0: survivors wear no garments, only the body (its painted underwear), until Nez remodels the clothes and Astra refits them to wave 2's bodies (12-14); 1: the clothes MA.Clothes picks."), ECVF_Default);
+	TAutoConsoleVariable<int32> CVarW2BlackMap(TEXT("MA.W2BlackMap"), 0, TEXT("1: dark skin rolls wear wave 2's Black map (near black: its median is sRGB 0.14/0.07/0.05); 0: every roll wears the White map times the rolled tone, the same rule as the MetaHuman face, so face and body match (12-14)."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra) under the MetaHuman face and the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
@@ -1048,7 +1049,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
 	// HS01: the dark rolls on wave 2's body use its Black map, whose own colour is already dark; the multiplier is eased there (a root of the ratio
 	// to the map's tone) and the face's follows, so that face and body meet at the neck in the same brown instead of the face going black.
-	const bool bW2Black = bW2Body && Preset && Who.Skin >= Preset->Wave2BlackFromSkin && Kit.Wave2Skins.IsValidIndex(1) && Kit.Wave2Skins[1];
+	const bool bW2Black = bW2Body && CVarW2BlackMap.GetValueOnGameThread() != 0 && Preset && Who.Skin >= Preset->Wave2BlackFromSkin && Kit.Wave2Skins.IsValidIndex(1) && Kit.Wave2Skins[1];
 	auto Ease = [](const FLinearColor& C, float Power) { return FLinearColor(FMath::Pow(C.R, Power), FMath::Pow(C.G, Power), FMath::Pow(C.B, Power), 1.f); };
 	const FLinearColor FaceTone = bW2Black ? Ease(SkinTone, 0.5f) : SkinTone;
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
