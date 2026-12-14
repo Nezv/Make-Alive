@@ -334,6 +334,10 @@ void AMASurvivorPlayerController::Server_SwitchToSurvivor_Implementation(ASurviv
 	const FRotator CurrentFacing(0.f, GetControlRotation().Yaw, 0.f);
 	const FRotator TargetFacing(0.f, Target->GetActorRotation().Yaw, 0.f);
 
+	// P185: the hand-over lands mid-stride: possession itself stops the pawn (HandlePossessionLost in
+	// UnPossessed, and the AI's OnPossess), so its velocity is kept here and given back below.
+	const FVector PreservedVelocity = Current->GetCharacterMovement()->Velocity;
+
 	Current->GetCharacterMovement()->StopMovementImmediately();
 	Target->GetCharacterMovement()->StopMovementImmediately();
 	Current->SetActorRotation(CurrentFacing);
@@ -355,6 +359,8 @@ void AMASurvivorPlayerController::Server_SwitchToSurvivor_Implementation(ASurviv
 	{
 		RecycledAI->Possess(Current);
 		Current->SetActorRotation(CurrentFacing);
+		// P185: the previous survivor is already a companion of the new one, still in its stride.
+		RecycledAI->BeginFollowAfterHandover(Target, PreservedVelocity);
 	}
 
 	Possess(Target);
