@@ -48,6 +48,10 @@ def build_master():
         return n
 
     base = tex("Basecolor Baked", 0)
+    tone = node(unreal.MaterialExpressionVectorParameter, -1400, 220)
+    tone.set_editor_property("parameter_name", "Basecolor Global Multiply Post-Bake")
+    tone.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    tinted_base = mul(base, tone, -1100, 80)
     normal = tex("Normal Baked", 600, True)
     noise_tex = tex("Overlay Noise", 900)
     noise_tex.set_editor_property("texture", unreal.load_asset(NOISE))
@@ -76,7 +80,7 @@ def build_master():
     dmask = mask(nd, dirt, 1200); bmask = mask(nb, blood, 1350)
 
     dirt_col = vec((0.10, 0.075, 0.05), 1500); blood_col = vec((0.28, 0.015, 0.012), 1600)
-    d_rgb = lerp(base, dirt_col, mul(dmask, scalar("Dirt Strength", 0.85, 1450, -800), -200, 1200), -150, 0)
+    d_rgb = lerp(tinted_base, dirt_col, mul(dmask, scalar("Dirt Strength", 0.85, 1450, -800), -200, 1200), -150, 0)
     final = lerp(d_rgb, blood_col, bmask, 50, 0)
     MEL.connect_material_property(final, "", MP.MP_BASE_COLOR)
     # roughness: skin, rougher where dirty, wet where bloody

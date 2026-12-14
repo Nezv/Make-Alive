@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make Alive · Hair roster</title>
+<style>
+body{margin:0 auto;padding:3vw;max-width:1160px;background:#19191c;color:#f6f1e9;font:16px system-ui}
+header,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{position:sticky;top:0;background:#19191cf5;padding:16px 0}
+h1{font-size:24px;margin:0}button,a{background:#333238;color:inherit;border:0;border-radius:24px;padding:9px 15px;cursor:pointer;text-decoration:none;font:inherit}
+button[aria-pressed=true]{background:#f4a2ac;color:#231f21}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}figure{margin:0;background:#29292c;border-radius:14px;overflow:hidden}
+img{display:block;width:100%;cursor:zoom-in}figcaption{padding:14px}span{color:#efa5af}
+dialog{border:0;background:#29292c;padding:0;color:white;border-radius:12px;max-width:95vw}
+dialog img{cursor:zoom-out;max-height:85vh;object-fit:contain;width:min(620px,90vw)}
+dialog::backdrop{background:#080808d9}p{color:#c4bdc0}
+@media(max-width:670px){main{grid-template-columns:repeat(2,1fr)}button,a{font-size:13px}}
+</style>
+<header><h1>Make Alive · Female hair</h1><nav>
+<button aria-pressed="true">Front</button><button>Three-quarter</button><button>Back</button>
+<a href="../../../reference/ref_female_hair_styles.jpg" target="_blank">Reference ↗</a></nav></header>
+<p><label><input type="checkbox" id="before"> Show previous pass</label> · Blender LOD0 · Select a cut to enlarge it. Buzz is unchanged.</p>
+<main></main><dialog><img alt="Enlarged hairstyle"></dialog>
+<script>
+const grid=document.querySelector('main'), dialog=document.querySelector('dialog')
+const names=['Twin spirals','Loose layers','Side ponytail','Rounded bob','Wolf cut','Straight with bangs','Short layers','Twin braids','High twin tails','Buzz']
+const before=document.querySelector('#before')
+let current=0
+before.onchange=()=>show(current)
+function show(view){
+ current=view
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===view))
+ grid.replaceChildren()
+ names.forEach((name,i)=>{
+  const f=document.createElement('figure'), pic=new Image()
+  pic.src=(before.checked?'before/':'')+(i===9?'buzz':i+1)+'_'+[0,-40,145][view]+'.png'
+  pic.alt=name
+  pic.onclick=()=>{dialog.firstChild.src=pic.src;dialog.showModal()}
+  f.append(pic)
+  f.insertAdjacentHTML('beforeend','<figcaption>'+name+'<span>'+String(i+1).padStart(2,'0')+'</span></figcaption>')
+  grid.append(f)
+ })
+}
+dialog.onclick=()=>dialog.close()
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i))
+show(0)
+</script>

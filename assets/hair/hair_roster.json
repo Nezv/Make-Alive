@@ -1,0 +1,474 @@
+{
+  "master_material": "/Game/Authored/Characters/Hair/M_MAHair_Parametric",
+  "default_instance": "/Game/Authored/Characters/Hair/MI_MAHair_Parametric",
+  "zombie_instance": "/Game/Authored/Characters/Hair/MI_MAHair_Zombie",
+  "roster_root": "/Game/Authored/Characters/Hair/Roster",
+  "dice_roll_female": [
+    "SKM_Hair_spirals_F",
+    "SKM_Hair_loose_F",
+    "SKM_Hair_side_pony_F",
+    "SKM_Hair_round_bob_F",
+    "SKM_Hair_wolf_F",
+    "SKM_Hair_straight_F",
+    "SKM_Hair_short_F",
+    "SKM_Hair_braids_F",
+    "SKM_Hair_twin_tails_F",
+    "SKM_Hair_buzz_F"
+  ],
+  "dice_roll_male": [
+    "SKM_Hair_quiff_M",
+    "SKM_Hair_ember_M",
+    "SKM_Hair_side_sweep_M",
+    "SKM_Hair_curtains_M",
+    "SKM_Hair_razor_shag_M",
+    "SKM_Hair_mullet_M",
+    "SKM_Hair_topknot_M",
+    "SKM_Hair_half_tail_M",
+    "SKM_Hair_tide_M",
+    "SKM_Hair_locs_M"
+  ],
+  "styles": [
+    {
+      "sex": "F",
+      "style": "spirals",
+      "asset_name": "SKM_Hair_spirals_F",
+      "material_instance": "MI_MAHair_spirals_F",
+      "group": "reference",
+      "roll_slot": 0,
+      "is_buzz": false,
+      "fall_full": 0.4155,
+      "crown_trim": 0.95,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_spirals_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_spirals_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_spirals_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_spirals_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "loose",
+      "asset_name": "SKM_Hair_loose_F",
+      "material_instance": "MI_MAHair_loose_F",
+      "group": "reference",
+      "roll_slot": 1,
+      "is_buzz": false,
+      "fall_full": 0.6901,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_loose_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_loose_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_loose_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_loose_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "side_pony",
+      "asset_name": "SKM_Hair_side_pony_F",
+      "material_instance": "MI_MAHair_side_pony_F",
+      "group": "reference",
+      "roll_slot": 2,
+      "is_buzz": false,
+      "fall_full": 0.6507,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_side_pony_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_side_pony_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_side_pony_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_side_pony_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "round_bob",
+      "asset_name": "SKM_Hair_round_bob_F",
+      "material_instance": "MI_MAHair_round_bob_F",
+      "group": "reference",
+      "roll_slot": 3,
+      "is_buzz": false,
+      "fall_full": 0.3959,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_round_bob_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_round_bob_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_round_bob_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_round_bob_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "wolf",
+      "asset_name": "SKM_Hair_wolf_F",
+      "material_instance": "MI_MAHair_wolf_F",
+      "group": "reference",
+      "roll_slot": 4,
+      "is_buzz": false,
+      "fall_full": 0.3811,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_wolf_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_wolf_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_wolf_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_wolf_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "straight",
+      "asset_name": "SKM_Hair_straight_F",
+      "material_instance": "MI_MAHair_straight_F",
+      "group": "reference",
+      "roll_slot": 5,
+      "is_buzz": false,
+      "fall_full": 0.8233,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_straight_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_straight_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_straight_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_straight_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "short",
+      "asset_name": "SKM_Hair_short_F",
+      "material_instance": "MI_MAHair_short_F",
+      "group": "reference",
+      "roll_slot": 6,
+      "is_buzz": false,
+      "fall_full": 0.3264,
+      "crown_trim": 0.92,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_short_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_short_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_short_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_short_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "braids",
+      "asset_name": "SKM_Hair_braids_F",
+      "material_instance": "MI_MAHair_braids_F",
+      "group": "reference",
+      "roll_slot": 7,
+      "is_buzz": false,
+      "fall_full": 0.7021,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_braids_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_braids_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_braids_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_braids_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "twin_tails",
+      "asset_name": "SKM_Hair_twin_tails_F",
+      "material_instance": "MI_MAHair_twin_tails_F",
+      "group": "reference",
+      "roll_slot": 8,
+      "is_buzz": false,
+      "fall_full": 0.7803,
+      "crown_trim": 0.9,
+      "lods": [
+        "assets/hair/reference/F/SKM_Hair_twin_tails_F_LOD0.fbx",
+        "assets/hair/reference/F/SKM_Hair_twin_tails_F_LOD1.fbx",
+        "assets/hair/reference/F/SKM_Hair_twin_tails_F_LOD2.fbx",
+        "assets/hair/reference/F/SKM_Hair_twin_tails_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "buzz",
+      "asset_name": "SKM_Hair_buzz_F",
+      "material_instance": "MI_MAHair_buzz_F",
+      "group": "sculpt",
+      "roll_slot": 9,
+      "is_buzz": true,
+      "fall_full": 0.3171,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_buzz_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_buzz_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_buzz_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_buzz_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "bob",
+      "asset_name": "SKM_Hair_bob_F",
+      "material_instance": "MI_MAHair_bob_F",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": false,
+      "fall_full": 0.5021,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_bob_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_bob_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_bob_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_bob_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "blunt",
+      "asset_name": "SKM_Hair_blunt_F",
+      "material_instance": "MI_MAHair_blunt_F",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": false,
+      "fall_full": 0.4353,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_blunt_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_blunt_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_blunt_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_blunt_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "crop",
+      "asset_name": "SKM_Hair_crop_F",
+      "material_instance": "MI_MAHair_crop_F",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": false,
+      "fall_full": 0.3959,
+      "crown_trim": 0.92,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_crop_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_crop_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_crop_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_crop_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "pixie",
+      "asset_name": "SKM_Hair_pixie_F",
+      "material_instance": "MI_MAHair_pixie_F",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": false,
+      "fall_full": 0.3372,
+      "crown_trim": 0.95,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_pixie_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_pixie_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_pixie_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_pixie_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "F",
+      "style": "wave",
+      "asset_name": "SKM_Hair_wave_F",
+      "material_instance": "MI_MAHair_wave_F",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": false,
+      "fall_full": 0.6156,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/sculpt/F/SKM_Hair_wave_F_LOD0.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_wave_F_LOD1.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_wave_F_LOD2.fbx",
+        "assets/hair/sculpt/F/SKM_Hair_wave_F_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "quiff",
+      "asset_name": "SKM_Hair_quiff_M",
+      "material_instance": "MI_MAHair_quiff_M",
+      "group": "reference",
+      "roll_slot": 0,
+      "is_buzz": false,
+      "fall_full": 0.3525,
+      "crown_trim": 0.95,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_quiff_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_quiff_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_quiff_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_quiff_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "ember",
+      "asset_name": "SKM_Hair_ember_M",
+      "material_instance": "MI_MAHair_ember_M",
+      "group": "reference",
+      "roll_slot": 1,
+      "is_buzz": false,
+      "fall_full": 0.3525,
+      "crown_trim": 1.0,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_ember_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_ember_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_ember_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_ember_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "side_sweep",
+      "asset_name": "SKM_Hair_side_sweep_M",
+      "material_instance": "MI_MAHair_side_sweep_M",
+      "group": "reference",
+      "roll_slot": 2,
+      "is_buzz": false,
+      "fall_full": 0.3525,
+      "crown_trim": 0.92,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_side_sweep_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_side_sweep_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_side_sweep_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_side_sweep_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "curtains",
+      "asset_name": "SKM_Hair_curtains_M",
+      "material_instance": "MI_MAHair_curtains_M",
+      "group": "reference",
+      "roll_slot": 3,
+      "is_buzz": false,
+      "fall_full": 0.3525,
+      "crown_trim": 0.92,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_curtains_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_curtains_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_curtains_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_curtains_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "razor_shag",
+      "asset_name": "SKM_Hair_razor_shag_M",
+      "material_instance": "MI_MAHair_razor_shag_M",
+      "group": "reference",
+      "roll_slot": 4,
+      "is_buzz": false,
+      "fall_full": 0.4823,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_razor_shag_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_razor_shag_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_razor_shag_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_razor_shag_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "mullet",
+      "asset_name": "SKM_Hair_mullet_M",
+      "material_instance": "MI_MAHair_mullet_M",
+      "group": "reference",
+      "roll_slot": 5,
+      "is_buzz": false,
+      "fall_full": 0.5685,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_mullet_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_mullet_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_mullet_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_mullet_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "topknot",
+      "asset_name": "SKM_Hair_topknot_M",
+      "material_instance": "MI_MAHair_topknot_M",
+      "group": "reference",
+      "roll_slot": 6,
+      "is_buzz": false,
+      "fall_full": 0.3525,
+      "crown_trim": 1.0,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_topknot_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_topknot_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_topknot_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_topknot_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "half_tail",
+      "asset_name": "SKM_Hair_half_tail_M",
+      "material_instance": "MI_MAHair_half_tail_M",
+      "group": "reference",
+      "roll_slot": 7,
+      "is_buzz": false,
+      "fall_full": 0.608,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_half_tail_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_half_tail_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_half_tail_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_half_tail_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "tide",
+      "asset_name": "SKM_Hair_tide_M",
+      "material_instance": "MI_MAHair_tide_M",
+      "group": "reference",
+      "roll_slot": 8,
+      "is_buzz": false,
+      "fall_full": 0.718,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_tide_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_tide_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_tide_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_tide_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "locs",
+      "asset_name": "SKM_Hair_locs_M",
+      "material_instance": "MI_MAHair_locs_M",
+      "group": "reference",
+      "roll_slot": 9,
+      "is_buzz": false,
+      "fall_full": 0.5917,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/reference/M/SKM_Hair_locs_M_LOD0.fbx",
+        "assets/hair/reference/M/SKM_Hair_locs_M_LOD1.fbx",
+        "assets/hair/reference/M/SKM_Hair_locs_M_LOD2.fbx",
+        "assets/hair/reference/M/SKM_Hair_locs_M_LOD3.fbx"
+      ]
+    },
+    {
+      "sex": "M",
+      "style": "buzz",
+      "asset_name": "SKM_Hair_buzz_M",
+      "material_instance": "MI_MAHair_buzz_M",
+      "group": "sculpt",
+      "roll_slot": -1,
+      "is_buzz": true,
+      "fall_full": 0.364,
+      "crown_trim": 0.82,
+      "lods": [
+        "assets/hair/sculpt/M/SKM_Hair_buzz_M_LOD0.fbx",
+        "assets/hair/sculpt/M/SKM_Hair_buzz_M_LOD1.fbx",
+        "assets/hair/sculpt/M/SKM_Hair_buzz_M_LOD2.fbx",
+        "assets/hair/sculpt/M/SKM_Hair_buzz_M_LOD3.fbx"
+      ]
+    }
+  ]
+}

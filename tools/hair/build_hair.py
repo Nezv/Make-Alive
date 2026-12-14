@@ -867,48 +867,105 @@ def make_armature(c, bone_defs):
 
 
 def hair_material(style, name="M_HairA_Pilot"):
+    """Parametric Blender preview material matching UE M_MAHair_Parametric controls:
+    Value nodes on the node tree: hairMelanin, hairRedness, WhiteAmount, HairLength, TipFeather, FallFull, CrownTrim, ZombieRagged."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
+
+    def val(nm, v):
+        n = nt.nodes.new("ShaderNodeValue")
+        n.name = nm
+        n.label = nm
+        n.outputs[0].default_value = float(v)
+        return n.outputs[0]
+
+    mel = val("hairMelanin", style.get("melanin", 0.55))
+    red = val("hairRedness", style.get("redness", 0.22))
+    white = val("WhiteAmount", style.get("white", 0.0))
+    hlen = val("HairLength", style.get("hair_length", 1.0))
+    tfeath = val("TipFeather", style.get("tip_feather", 0.12))
+    ffull = val("FallFull", style.get("fall_full", 0.60))
+    ctrim = val("CrownTrim", style.get("crown_trim", 0.85))
+    zrag = val("ZombieRagged", style.get("zombie_ragged", 0.0))
+
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
     cattr = nt.nodes.new("ShaderNodeAttribute")
     cattr.attribute_name = "Col"
     sep = nt.nodes.new("ShaderNodeSeparateColor")
     nt.links.new(cattr.outputs["Color"], sep.inputs["Color"])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.inputs[6].default_value = tuple(style["color_root"]) + (1,)
-    mix.inputs[7].default_value = tuple(style["color_tip"]) + (1,)
-    ramp = nt.nodes.new("ShaderNodeMath")
-    ramp.operation = "POWER"
-    ramp.inputs[1].default_value = 0.8
-    shellk = nt.nodes.new("ShaderNodeMath")  # preview only: the shell (A = 0) reads mid-tone instead of root-black
-    shellk.operation = "MAXIMUM"
-    shellk.inputs[1].default_value = 0.0
-    sub = nt.nodes.new("ShaderNodeMath")
-    sub.operation = "LESS_THAN"
-    sub.inputs[1].default_value = 0.05
-    asep = nt.nodes.new("ShaderNodeSeparateColor")
-    nt.links.new(cattr.outputs["Color"], asep.inputs["Color"])
-    nt.links.new(cattr.outputs["Alpha"], sub.inputs[0])
-    mulk = nt.nodes.new("ShaderNodeMath")
-    mulk.operation = "MULTIPLY"
-    mulk.inputs[1].default_value = 0.42
-    nt.links.new(sub.outputs[0], mulk.inputs[0])
-    nt.links.new(sep.outputs["Red"], shellk.inputs[0])
-    nt.links.new(mulk.outputs[0], shellk.inputs[1])
-    nt.links.new(shellk.outputs[0], ramp.inputs[0])
-    nt.links.new(ramp.outputs[0], mix.inputs[0])
-    nt.links.new(mix.outputs[2], bs.inputs["Base Color"])
-    bs.inputs["Roughness"].default_value = 0.5
+
+    def math_op(op, a=None, b=None, clamp=False):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = clamp
+        if a is not None:
+            if isinstance(a, (int, float)):
+                n.inputs[0].default_value = float(a)
+            else:
+                nt.links.new(a, n.inputs[0])
+        if b is not None:
+            if isinstance(b, (int, float)):
+                n.inputs[1].default_value = float(b)
+            else:
+                nt.links.new(b, n.inputs[1])
+        return n.outputs[0]
+
+    def mix_rgb(fac, c1, c2):
+        n = nt.nodes.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        if isinstance(fac, (int, float)):
+            n.inputs[0].default_value = float(fac)
+        else:
+            nt.links.new(fac, n.inputs[0])
+        if isinstance(c1, tuple):
+            n.inputs[6].default_value = c1 if len(c1) == 4 else c1 + (1.0,)
+        else:
+            nt.links.new(c1, n.inputs[6])
+        if isinstance(c2, tuple):
+            n.inputs[7].default_value = c2 if len(c2) == 4 else c2 + (1.0,)
+        else:
+            nt.links.new(c2, n.inputs[7])
+        return n.outputs[2]
+
+    # Lock switch: Col.A > 0.02 (0 on scalp shell, >0.1 on locks)
+    is_lock = math_op("GREATER_THAN", cattr.outputs["Alpha"], 0.02)
+
+    # Melanin + redness + WhiteAmount colour roll (or explicit style root/tip tint modulation)
+    mel_curve = math_op("POWER", mel, 0.45, clamp=True)
+    blond_to_dark = mix_rgb(mel_curve, (0.54, 0.37, 0.17, 1.0), (0.016, 0.011, 0.008, 1.0))
+    red_tint = mix_rgb(mel_curve, (0.62, 0.19, 0.07, 1.0), (0.09, 0.022, 0.010, 1.0))
+    red_fac = math_op("MULTIPLY", red, math_op("SUBTRACT", 1.0, math_op("MULTIPLY", mel, 0.55)), clamp=True)
+    natural_col = mix_rgb(red_fac, blond_to_dark, red_tint)
+    if "color_tip" in style and style.get("use_style_tint", False):
+        natural_col = mix_rgb(math_op("POWER", sep.outputs["Red"], 0.8), style["color_root"], style["color_tip"])
+    grey_col = mix_rgb(white, natural_col, (0.58, 0.56, 0.53, 1.0))
+
+    # Root-to-tip darkening & shell mid-tone
+    root_grad = math_op("ADD", 0.62, math_op("MULTIPLY", 0.38, math_op("MINIMUM", 1.0, math_op("DIVIDE", sep.outputs["Red"], 0.35))))
+    shade_k = math_op("ADD", math_op("MULTIPLY", math_op("SUBTRACT", 1.0, is_lock), 0.84), math_op("MULTIPLY", is_lock, root_grad))
+    shaded_col = mix_rgb(shade_k, (0.0, 0.0, 0.0, 1.0), grey_col)
+    nt.links.new(shaded_col, bs.inputs["Base Color"])
+
+    # Continuous length trim: max(Col.G / FallFull, Col.R * CrownTrim) vs HairLength
+    norm_fall = math_op("DIVIDE", sep.outputs["Green"], math_op("MAXIMUM", ffull, 0.08), clamp=True)
+    arc_trim = math_op("MULTIPLY", sep.outputs["Red"], ctrim)
+    trim_coord = math_op("MAXIMUM", norm_fall, arc_trim)
+    rag_shift = math_op("MULTIPLY", zrag, math_op("MULTIPLY", 0.28, cattr.outputs["Alpha"]))
+    cut_edge = math_op("SUBTRACT", math_op("MULTIPLY", hlen, math_op("ADD", 1.0, tfeath)), rag_shift)
+    len_keep = math_op("DIVIDE", math_op("SUBTRACT", cut_edge, trim_coord), math_op("MAXIMUM", tfeath, 0.01), clamp=True)
+    lock_alpha = math_op("ADD", math_op("SUBTRACT", 1.0, is_lock), math_op("MULTIPLY", is_lock, len_keep), clamp=True)
+    final_alpha = math_op("MULTIPLY", sep.outputs["Blue"], lock_alpha, clamp=True)
+
+    bs.inputs["Roughness"].default_value = 0.46
     for k in ("Specular IOR Level",):
         if k in bs.inputs:
-            bs.inputs[k].default_value = 0.35
+            bs.inputs[k].default_value = 0.25
     if "Anisotropic" in bs.inputs:
         bs.inputs["Anisotropic"].default_value = 0.55
-    nt.links.new(sep.outputs["Blue"], bs.inputs["Alpha"])
+    nt.links.new(final_alpha, bs.inputs["Alpha"])
     nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
     try:
         m.surface_render_method = "DITHERED"
