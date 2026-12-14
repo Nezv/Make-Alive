@@ -18,6 +18,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "../Physics/MAPhysicsTypes.h"
+#include "../Zombies/AI/MAAcousticSubsystem.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
@@ -288,6 +289,14 @@ bool AMABreakableWindowActor::Break(FVector Point, FVector Dir, EMAGlassBreakCau
 
 	const FVector Heard = GetActorLocation();
 	UAISense_Hearing::ReportNoiseEvent(GetWorld(), Heard, 1.f, Culprit, NoiseRangeCm, TEXT("GlassBreak"));
+	// P062: the same break onto the acoustic bus (P055), once, on the authority (Break is server-only): the
+	// BreakingGlass calibration (55 m) at this pane's NoiseRangeCm, peak 1. Whatever broke it (bullet, melee,
+	// thrown, explosion, vault) makes the same crash; an explosion breaking many panes at once emits one per
+	// pane, which the bus's per-frame cap and the director's heat cap already bound.
+	if (const UMAAcousticSubsystem* Bus = GetWorld()->GetSubsystem<UMAAcousticSubsystem>())
+	{
+		UMAAcousticSubsystem::Emit(this, EMAAcousticKind::BreakingGlass, Heard, Culprit, Bus->IsIndoor(Heard), 1.f, NoiseRangeCm * 0.01f);
+	}
 	if (UMAGlassSubsystem* Glassy = GetWorld()->GetSubsystem<UMAGlassSubsystem>())
 	{
 		Glassy->OnGlassNoise.Broadcast(Heard, NoiseRangeCm, Culprit);

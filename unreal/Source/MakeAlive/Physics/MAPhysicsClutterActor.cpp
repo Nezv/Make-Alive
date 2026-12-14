@@ -11,6 +11,7 @@
 #include "Net/UnrealNetwork.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Sound/SoundBase.h"
+#include "../Zombies/AI/MAAcousticSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAClutter, Log, All);
 
@@ -416,5 +417,16 @@ void AMAPhysicsClutterActor::OnMeshHit(UPrimitiveComponent* HitComponent, AActor
 	{
 		OnMakeClutterNoise.Broadcast(Location, LoudnessDb);
 		OnAnyClutterNoise.Broadcast(this, Location, LoudnessDb);
+
+		// P062: onto the acoustic bus (P055), at this same debounced impact (a kick itself is silent until the
+		// prop lands and clatters; the kick's impulse is already in ImpactSpeed, hence in LoudnessDb). The kind's
+		// dB at 1 m (52 cardboard .. 74 paint bucket at ReferenceImpactSpeedCmS, 6 dB per doubling of speed, half
+		// the surface's offset) becomes an audible radius at a 40 dB hearing floor by spherical spreading
+		// (R = 10^((dB-40)/20) m, clamped 3..60 m) and a peak energy against a 70 dB reference (clamped 0.1..2).
+		// No clutter kind exists on the bus, so this is Custom with an explicit radius.
+		const float RadiusMeters = FMath::Clamp(FMath::Pow(10.f, (LoudnessDb - 40.f) / 20.f), 3.f, 60.f);
+		const float PeakEnergy = FMath::Clamp(FMath::Pow(10.f, (LoudnessDb - 70.f) / 20.f), 0.1f, 2.f);
+		const UMAAcousticSubsystem* Bus = World->GetSubsystem<UMAAcousticSubsystem>();
+		UMAAcousticSubsystem::Emit(this, EMAAcousticKind::Custom, Location, this, Bus && Bus->IsIndoor(Location), PeakEnergy, RadiusMeters);
 	}
 }

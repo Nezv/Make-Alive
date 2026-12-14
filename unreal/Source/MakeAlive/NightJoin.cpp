@@ -11,8 +11,21 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "NightGunsDataBridge.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
+#include "Combat/MAExplosionHelper.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogNightJoin, Log, All);
+
+// P062: the acoustic kind of one NightGuns shot, by the gun's id (assets/guns: p19 p90 type95 ak47 asval usas12
+// spas12 t5000 dragunov). A suppressed shot is quiet whatever the gun (20 m, against 90..145 m unsuppressed).
+static EMAAcousticKind AcousticKindForGun(FName GunId, bool bSuppressed)
+{
+	if (bSuppressed) return EMAAcousticKind::GunSuppressed;
+	if (GunId == TEXT("t5000") || GunId == TEXT("dragunov")) return EMAAcousticKind::GunSniper;
+	if (GunId == TEXT("usas12") || GunId == TEXT("spas12")) return EMAAcousticKind::GunShotgun;
+	if (GunId == TEXT("p19")) return EMAAcousticKind::GunPistol;
+	return EMAAcousticKind::GunAssaultRifle; // p90, type95, ak47 and anything else
+}
 
 bool UNightJoin::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -76,6 +89,21 @@ void UNightJoin::OnWorldBeginPlay(UWorld& World)
 	{
 		Sounds->OnGunSound.AddLambda([this](UAudioComponent*, FName, const FVector&) { if (++Played <= 6) { UE_LOG(LogNightJoin, Display, TEXT("NIGHT sound %d started"), Played); } });
 	}
+	// P062: an explosion reaches zombie hearing (180 m) from the helper's cue alone. The helper file is not this
+	// worker's to edit; its OnCue fires once per detonation on every machine, so the authority-side guard here
+	// (never a pure client, where no zombie hearing runs) keeps it to one event.
+	if (UMAExplosionHelper* Explosions = World.GetSubsystem<UMAExplosionHelper>())
+	{
+		Explosions->OnCue.AddLambda([this](const FVector& Origin, float /*Radius*/)
+		{
+			UWorld* CueWorld = GetWorld();
+			if (CueWorld && CueWorld->GetNetMode() != NM_Client)
+			{
+				const UMAAcousticSubsystem* Bus = CueWorld->GetSubsystem<UMAAcousticSubsystem>();
+				UMAAcousticSubsystem::Emit(this, EMAAcousticKind::Explosion, Origin, nullptr, Bus && Bus->IsIndoor(Origin), 1.f);
+			}
+		});
+	}
 	// Night, at once, unless the command line names a time (-MATime=noon|sunrise|night).
 	FString Wanted;
 	for (TActorIterator<AMALightingRig> Rig(&World); Rig; ++Rig)
@@ -100,6 +128,19 @@ void UNightJoin::Heard(const FNightGunEvent& Event)
 		if (UMABallisticsSubsystem* Ballistics = UMABallisticsSubsystem::Get(GetWorld()))
 		{
 			Ballistics->HandleGunImpact(Event);
+		}
+	}
+	// P062: one acoustic event per trigger round (Shot is already per round, not per pellet; Impact never emits),
+	// on the authority side only, so a shot is heard by zombies exactly once. No other live code emits gunshots
+	// (the only other Emit of a gun kind is the anger processor's scripted test burst), so this cannot double-emit.
+	if (Event.Type == ENightGunEvent::Shot)
+	{
+		if (UWorld* GunWorld = GetWorld(); GunWorld && GunWorld->GetNetMode() != NM_Client)
+		{
+			const FVector Muzzle = Event.Transform.GetLocation();
+			const UMAAcousticSubsystem* Bus = GunWorld->GetSubsystem<UMAAcousticSubsystem>();
+			UMAAcousticSubsystem::Emit(this, AcousticKindForGun(Event.GunId, Event.bSuppressed), Muzzle,
+				Event.Shooter.Get(), Bus && Bus->IsIndoor(Muzzle), 1.f);
 		}
 	}
 	UGunSoundSubsystem* Sounds = GetWorld()->GetSubsystem<UGunSoundSubsystem>();

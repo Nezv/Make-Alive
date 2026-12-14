@@ -57,10 +57,12 @@ namespace
 	constexpr float HeatCellCap = 100.f;            // one cell never accumulates past this (a spam guard, not a tuning knob)
 	constexpr int32 PoolVariantsFallback = 24;      // UMAZombiePoolSubsystem's default PoolSize, when no pool subsystem is there
 
-	// Seeding plan: city_layout.py's districts in Unreal cm (its (x, z) metres x 100; Y is the ground plane here,
-	// Z up). Counts sum to SeedPopulationCount. Dense: Main Street / downtown / hospital / military. Sparse:
-	// farm belt and forest.
-	enum class EDistrictKind : uint8 { MainStreet, Downtown, Hospital, Military, Town, Rural, Wild };
+	// Seeding plan: city_layout.py's districts and provision zones in Unreal cm (its (x, z) metres x 100; Y is the
+	// ground plane here, Z up). Counts sum to SeedPopulationCount. Dense: Main Street / downtown / hospital /
+	// military / police. Sparse: farm belt and forest. The Kind of a row picks its row of the population mix
+	// table below (P062): hospital medical, police and military security, downtown office plus Screamers, harbour
+	// and industrial work plus HeavyBloated, streets and farms civilians with some FreshRunners.
+	enum class EDistrictKind : uint8 { MainStreet, Downtown, Hospital, Police, Military, Harbour, Industrial, Town, Rural, Wild };
 
 	struct FDistrictPlan
 	{
@@ -74,19 +76,22 @@ namespace
 	const FDistrictPlan DistrictPlans[] = {
 		{ TEXT("main_street"),      EDistrictKind::MainStreet, FVector(0.0, -6000.0, 0.0),     5500.f,  10 }, // Central Spine by the spawn (0, -2 m)
 		{ TEXT("centre_downtown"),  EDistrictKind::Downtown,   FVector(0.0, -12500.0, 0.0),    8500.f,  18 }, // CORE_CENTRE (0, -125 m)
-		{ TEXT("hospital"),         EDistrictKind::Hospital,   FVector(12500.0, -17500.0, 0.0), 4500.f, 16 }, // prov_hospital (125, -175 m)
-		{ TEXT("military_outpost"), EDistrictKind::Military,   FVector(34500.0, -37000.0, 0.0), 5000.f, 16 }, // MILITARY centre (345, -370 m)
-		{ TEXT("old_town"),         EDistrictKind::Town,       FVector(-18000.0, -8000.0, 0.0), 9000.f, 18 },
-		{ TEXT("glassfield"),       EDistrictKind::Town,       FVector(-19000.0, -24000.0, 0.0), 8000.f, 12 },
-		{ TEXT("northway"),         EDistrictKind::Town,       FVector(14000.0, -21000.0, 0.0), 8000.f, 12 },
-		{ TEXT("charforge"),        EDistrictKind::Town,       FVector(21000.0, -9500.0, 0.0),  7500.f, 10 },
-		{ TEXT("pear_harbour"),     EDistrictKind::Town,       FVector(9000.0, 0.0, 0.0),      7000.f, 10 },
-		{ TEXT("west_district"),    EDistrictKind::Rural,      FVector(-31000.0, -1000.0, 0.0), 8500.f,  8 },
-		{ TEXT("the_star"),         EDistrictKind::Town,       FVector(0.0, -29500.0, 0.0),   6500.f,  8 },
-		{ TEXT("se_peninsula"),     EDistrictKind::Rural,      FVector(30000.0, 11000.0, 0.0), 7000.f,  6 },
-		{ TEXT("privlands"),        EDistrictKind::Rural,      FVector(32000.0, -6000.0, 0.0), 8000.f,  6 },
-		{ TEXT("farm_belt"),        EDistrictKind::Rural,      FVector(-30000.0, -43000.0, 0.0), 15000.f, 6 },
-		{ TEXT("forest"),           EDistrictKind::Wild,       FVector(43000.0, 9000.0, 0.0),  12000.f,  4 },
+		{ TEXT("hospital"),         EDistrictKind::Hospital,   FVector(12500.0, -17500.0, 0.0), 4500.f,  18 }, // prov_hospital (125, -175 m)
+		{ TEXT("military_outpost"), EDistrictKind::Military,   FVector(34500.0, -37000.0, 0.0), 5000.f,  16 }, // MILITARY centre (345, -370 m)
+		{ TEXT("police_central"),   EDistrictKind::Police,     FVector(2600.0, -2800.0, 0.0),   4000.f,   6 }, // prov_police_central (26, -28 m)
+		{ TEXT("police_west"),      EDistrictKind::Police,     FVector(-23500.0, 1500.0, 0.0),  4000.f,   4 }, // prov_police_west (-235, 15 m)
+		{ TEXT("police_east"),      EDistrictKind::Police,     FVector(26500.0, -15500.0, 0.0), 4000.f,   4 }, // prov_police_east (265, -155 m)
+		{ TEXT("old_town"),         EDistrictKind::Town,       FVector(-18000.0, -8000.0, 0.0), 9000.f,  12 },
+		{ TEXT("glassfield"),       EDistrictKind::Town,       FVector(-19000.0, -24000.0, 0.0), 8000.f,   9 },
+		{ TEXT("northway"),         EDistrictKind::Town,       FVector(14000.0, -21000.0, 0.0), 8000.f,   9 },
+		{ TEXT("charforge"),        EDistrictKind::Industrial, FVector(21000.0, -9500.0, 0.0),  7500.f,  10 }, // city_layout: charforge is the industrial sector
+		{ TEXT("pear_harbour"),     EDistrictKind::Harbour,    FVector(9000.0, 0.0, 0.0),      7000.f,  10 }, // prov_harbour_warehouse_1/2 (70..135, 36..40 m)
+		{ TEXT("west_district"),    EDistrictKind::Rural,      FVector(-31000.0, -1000.0, 0.0), 8500.f,   6 },
+		{ TEXT("the_star"),         EDistrictKind::Downtown,   FVector(0.0, -29500.0, 0.0),   6500.f,   6 }, // city_layout: z < -260 m, sector centre
+		{ TEXT("se_peninsula"),     EDistrictKind::Rural,      FVector(30000.0, 11000.0, 0.0), 7000.f,   6 },
+		{ TEXT("privlands"),        EDistrictKind::Rural,      FVector(32000.0, -6000.0, 0.0), 8000.f,   6 },
+		{ TEXT("farm_belt"),        EDistrictKind::Rural,      FVector(-30000.0, -43000.0, 0.0), 15000.f,  6 },
+		{ TEXT("forest"),           EDistrictKind::Wild,       FVector(43000.0, 9000.0, 0.0),  12000.f,   4 },
 	};
 
 	const FVector PlayerSpawnCm(0.0, -200.0, 0.0); // city_layout SPAWN (0, ROAD_Y, -2 m) in Unreal cm
@@ -101,32 +106,85 @@ namespace
 		return FVector((Cell.X + 0.5f) * UMAHordeDirectorSubsystem::CellSizeCm, (Cell.Y + 0.5f) * UMAHordeDirectorSubsystem::CellSizeCm, 0.0);
 	}
 
+	// P062: the population mix of a district kind, in one table. Weights are against each other (0 is never
+	// rolled, each row is normalised), in enum order: archetypes (Shambler, FreshRunner, Crawler, HeavyBloated,
+	// ArmoredSecurity, Screamer), occupations (Civilian, Office, Work, Security, Medical). Rows follow
+	// EDistrictKind's order exactly.
+	struct FDistrictMix
+	{
+		float Archetype[6];
+		float Occupation[5];
+	};
+
+	const FDistrictMix DistrictMixes[] = {
+		{ { 70.f, 18.f, 6.f, 3.f, 0.f, 3.f }, { 80.f, 10.f, 10.f, 0.f, 0.f } },   // MainStreet: street civilians, some runners
+		{ { 62.f, 8.f, 5.f, 2.f, 0.f, 15.f }, { 15.f, 70.f, 10.f, 0.f, 5.f } },   // Downtown: office workers + Screamers
+		{ { 78.f, 6.f, 8.f, 4.f, 0.f, 4.f }, { 20.f, 5.f, 5.f, 0.f, 70.f } },     // Hospital: medical staff
+		{ { 55.f, 10.f, 5.f, 2.f, 28.f, 0.f }, { 10.f, 0.f, 10.f, 80.f, 0.f } },  // Police: security + ArmoredSecurity
+		{ { 50.f, 10.f, 4.f, 4.f, 32.f, 0.f }, { 5.f, 0.f, 20.f, 75.f, 0.f } },   // Military: security + ArmoredSecurity
+		{ { 66.f, 8.f, 6.f, 18.f, 0.f, 2.f }, { 15.f, 5.f, 75.f, 0.f, 5.f } },    // Harbour: work crews + HeavyBloated
+		{ { 70.f, 8.f, 7.f, 15.f, 0.f, 0.f }, { 15.f, 10.f, 70.f, 0.f, 5.f } },   // Industrial: work crews + HeavyBloated
+		{ { 72.f, 15.f, 6.f, 3.f, 1.f, 3.f }, { 80.f, 12.f, 8.f, 0.f, 0.f } },    // Town: residential civilians, some runners
+		{ { 74.f, 14.f, 5.f, 4.f, 0.f, 3.f }, { 55.f, 0.f, 45.f, 0.f, 0.f } },    // Rural: farm civilians + farm work, some runners
+		{ { 80.f, 8.f, 6.f, 4.f, 0.f, 2.f }, { 70.f, 0.f, 30.f, 0.f, 0.f } },     // Wild: sparse stragglers
+	};
+	static_assert(UE_ARRAY_COUNT(DistrictMixes) == 10, "DistrictMixes must have one row per EDistrictKind, in enum order");
+
+	int32 RollWeighted(FRandomStream& Dice, const float* Weights, int32 Num)
+	{
+		float Total = 0.f;
+		for (int32 i = 0; i < Num; ++i)
+		{
+			Total += FMath::Max(Weights[i], 0.f);
+		}
+		if (Total <= 0.f)
+		{
+			return 0;
+		}
+		float R = Dice.FRand() * Total;
+		for (int32 i = 0; i < Num; ++i)
+		{
+			R -= FMath::Max(Weights[i], 0.f);
+			if (R < 0.f)
+			{
+				return i;
+			}
+		}
+		return Num - 1;
+	}
+
+	const FDistrictMix& MixForKind(EDistrictKind Kind)
+	{
+		const int32 Index = FMath::Clamp(static_cast<int32>(Kind), 0, UE_ARRAY_COUNT(DistrictMixes) - 1);
+		return DistrictMixes[Index];
+	}
+
 	EMAZombieClass RollArchetype(FRandomStream& Dice, EDistrictKind Kind)
 	{
-		const float R = Dice.FRand();
-		if (Kind == EDistrictKind::Military && R < 0.25f)
-		{
-			return EMAZombieClass::ArmoredSecurity;
-		}
-		if (R < 0.70f) return EMAZombieClass::Shambler;
-		if (R < 0.80f) return EMAZombieClass::FreshRunner;
-		if (R < 0.88f) return EMAZombieClass::Crawler;
-		if (R < 0.93f) return EMAZombieClass::HeavyBloated;
-		if (R < 0.97f) return EMAZombieClass::ArmoredSecurity;
-		return EMAZombieClass::Screamer;
+		return static_cast<EMAZombieClass>(RollWeighted(Dice, MixForKind(Kind).Archetype, 6));
 	}
 
 	EMAZombieOccupation RollOccupation(FRandomStream& Dice, EDistrictKind Kind)
 	{
-		const float R = Dice.FRand();
-		switch (Kind)
+		return static_cast<EMAZombieOccupation>(RollWeighted(Dice, MixForKind(Kind).Occupation, 5));
+	}
+
+	/** The district kind of a point: the seeding row whose anchor is nearest (flat). For a fresh reinforcement
+	 *  spawned in the ring outside the camera view, which belongs to no seeding row of its own (P062). */
+	EDistrictKind DistrictKindAt(const FVector& PointCm)
+	{
+		EDistrictKind Best = EDistrictKind::Town;
+		double BestDistSq = TNumericLimits<double>::Max();
+		for (const FDistrictPlan& Plan : DistrictPlans)
 		{
-		case EDistrictKind::Hospital: return R < 0.65f ? EMAZombieOccupation::Medical : EMAZombieOccupation::Civilian;
-		case EDistrictKind::Military: return R < 0.55f ? EMAZombieOccupation::Security : (R < 0.85f ? EMAZombieOccupation::Work : EMAZombieOccupation::Civilian);
-		case EDistrictKind::Rural:
-		case EDistrictKind::Wild:     return R < 0.5f ? EMAZombieOccupation::Work : EMAZombieOccupation::Civilian;
-		default:                      return R < 0.55f ? EMAZombieOccupation::Civilian : (R < 0.8f ? EMAZombieOccupation::Office : EMAZombieOccupation::Work);
+			const double DistSq = FMath::Square(PointCm.X - Plan.AnchorCm.X) + FMath::Square(PointCm.Y - Plan.AnchorCm.Y);
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				Best = Plan.Kind;
+			}
 		}
+		return Best;
 	}
 }
 
@@ -866,7 +924,8 @@ bool UMAHordeDirectorSubsystem::TrickleReinforcement(UWorld* World, FMassEntityM
 			continue;
 		}
 		const int32 ZombieIndex = NextZombieIndex++;
-		const FMassEntityHandle Entity = SpawnZombieEntity(Manager, Point, RollArchetype(Dice, EDistrictKind::Town), RollOccupation(Dice, EDistrictKind::Town), ZombieIndex, true, HeatOriginCm);
+		const EDistrictKind SpawnKind = DistrictKindAt(Point); // P062: a fresh reinforcement takes its district's mix
+		const FMassEntityHandle Entity = SpawnZombieEntity(Manager, Point, RollArchetype(Dice, SpawnKind), RollOccupation(Dice, SpawnKind), ZombieIndex, true, HeatOriginCm);
 		if (!Manager.IsEntityValid(Entity))
 		{
 			continue;

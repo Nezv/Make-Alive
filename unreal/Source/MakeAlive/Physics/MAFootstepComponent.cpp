@@ -12,6 +12,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundConcurrency.h"
+#include "../Zombies/AI/MAAcousticSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAFootstep, Log, All);
 
@@ -625,6 +626,33 @@ bool UMAFootstepComponent::FireStep(bool bRightFoot, EMAFootstepGait Gait, bool 
 	{
 		OnFootstepNoise.Broadcast(Ground, Step.RadiusCm, Gait);
 		OnAnyFootstepNoise.Broadcast(Owner, Step);
+
+		// P062: onto the acoustic bus (P055), once, with this component's own radius (the gait's, x1.6 on a loud
+		// surface) instead of the kind's calibrated one, so crouch/walk/sprint tuning here stays the one knob.
+		// Kind: crouch 2.5 m, walk 6 m, sprint 14 m, sprint on glass/metal or a hard landing 22 m (FootstepSprintHard).
+		EMAAcousticKind Kind = EMAAcousticKind::FootstepWalk;
+		float PeakEnergy = 0.65f;
+		switch (Gait)
+		{
+		case EMAFootstepGait::Crouch: Kind = EMAAcousticKind::FootstepCrouch; PeakEnergy = 0.3f; break;
+		case EMAFootstepGait::Sprint: Kind = EMAAcousticKind::FootstepSprint; PeakEnergy = 1.f; break;
+		default: break;
+		}
+		if (Gait == EMAFootstepGait::Sprint && (Step.bBrokenGlass || Step.bMetalEscape))
+		{
+			Kind = EMAAcousticKind::FootstepSprintHard;
+			PeakEnergy = 1.25f;
+		}
+		if (bLanding)
+		{
+			PeakEnergy *= 1.2f; // a landing thud (HandleLanded already forces Walk/Sprint by fall speed)
+			if (Gait == EMAFootstepGait::Sprint)
+			{
+				Kind = EMAAcousticKind::FootstepSprintHard; // a hard landing (fall >= LandHardSpeedCmS)
+			}
+		}
+		const UMAAcousticSubsystem* Bus = World->GetSubsystem<UMAAcousticSubsystem>();
+		UMAAcousticSubsystem::Emit(this, Kind, Ground, Owner, Bus && Bus->IsIndoor(Ground), PeakEnergy, Step.RadiusCm * 0.01f);
 	}
 	return true;
 }

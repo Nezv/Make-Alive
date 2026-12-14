@@ -23,6 +23,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Perception/AISense_Hearing.h"
 #include "../Physics/MAPhysicsTypes.h"
+#include "../Zombies/AI/MAAcousticSubsystem.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -267,6 +268,23 @@ void AMADoorActor::Noise(float Range, AActor* Who) const
 	if (HasAuthority() && Range > 0.f)
 	{
 		UAISense_Hearing::ReportNoiseEvent(GetWorld(), LeafCentre(), 1.f, Who, Range, TEXT("MADoor"));
+
+		// P062: the same report onto the acoustic bus (P055), so every caller here is heard by Mass zombies too:
+		// a quiet creak (CreakNoiseRange, 800 cm = 8 m) is Custom at its own range, a barge (BargeNoiseRange,
+		// 3500 cm = 35 m, the bus's DoorBarge calibration) is DoorBarge. BashDoor passes BashNoiseRange, which is
+		// 0 (silent) by default, so bashing stays as quiet as P024 left it until a door is tuned otherwise.
+		const FVector Origin = LeafCentre();
+		const UWorld* World = GetWorld();
+		const UMAAcousticSubsystem* Bus = World ? World->GetSubsystem<UMAAcousticSubsystem>() : nullptr;
+		if (Range >= 3000.f)
+		{
+			UMAAcousticSubsystem::Emit(this, EMAAcousticKind::DoorBarge, Origin, Who, Bus && Bus->IsIndoor(Origin), 1.f, Range * 0.01f);
+		}
+		else
+		{
+			UMAAcousticSubsystem::Emit(this, EMAAcousticKind::Custom, Origin, Who, Bus && Bus->IsIndoor(Origin),
+				FMath::Clamp(Range / 3500.f, 0.15f, 1.f), Range * 0.01f);
+		}
 	}
 }
 
