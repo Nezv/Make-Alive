@@ -1,11 +1,11 @@
 {
  "P058": [
-  "running",
-  "OpenCode (Muse Ember 1.1) worker, started 12-13 22:20"
+  "partial",
+  "Committed 12-13 (OpenCode): sight processor compiled; still to add to the Mass setup, untested in game (see P058_oc_report.md)"
  ],
  "P120": [
-  "running",
-  "OpenCode (Muse Ember 1.1) worker, started 12-13 22:20"
+  "partial",
+  "Committed 12-13 (OpenCode): tabs and all options saved; camera, audio and time-of-day hooks not wired (see P120_oc_report.md)"
  ],
  "P197": [
   "partial",
