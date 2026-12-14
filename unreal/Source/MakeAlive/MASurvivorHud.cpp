@@ -78,6 +78,14 @@ public:
 					SNew(SBox).WidthOverride(MASurvivorHudParts::PanelWidth)
 					[
 						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+						[
+							// P270: whose panel this is (their rolled name, MANames; the card words when no name was rolled).
+							SNew(STextBlock)
+							.Text_Lambda([this]() { return FText::FromString(SurvivorLabel()); })
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+							.ColorAndOpacity(FLinearColor(1.f, 0.62f, 0.08f))
+						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 						[
 							SAssignNew(PackStrip, SWrapBox)
@@ -255,6 +263,18 @@ private:
 			// W001: the bars' ceilings are the effective ones (P104): Trauma shrinks Health's, Fatigue stamina's.
 			Most = bHealth ? Vitals->GetEffectiveMaxHealth() : Vitals->GetEffectiveMaxStamina();
 		}
+	}
+
+	/** P270: the shown survivor's label: their rolled name (MANames), else their card words (Describe). */
+	FString SurvivorLabel() const
+	{
+		const ASurvivorCharacter* Who = Survivor.Get();
+		if (!Who)
+		{
+			return FString();
+		}
+		const FString FullName = Who->GetProfile().FullName();
+		return FullName.IsEmpty() ? UDiceWardrobe::Describe(Who->GetProfile()) : FullName;
 	}
 
 	FOptionalSize FilledWidth(bool bHealth) const
@@ -730,8 +750,8 @@ void FMASurvivorHud::SkillImproved(EMASurvivorSkill Skill, int32 NewStars)
 		*UMASurvivorSkillsComponent::GetSkillDisplayName(Skill), *SurvivorCards::StarsText(NewStars)));
 }
 
-// P110: the wipe and lost lines. Survivors are called by their card's words (Describe), never by a
-// personal name (SPECS 2.10), exactly as on the TAB wheel.
+// P110: the wipe and lost lines call survivors by their card's words (Describe). The HUD label and
+// the TAB card show their rolled name instead (MANames, P270, SPECS 2.17).
 FString FMASurvivorHud::BuildWipeSummary(const AMAGameState* GS) const
 {
 	FString Lines;

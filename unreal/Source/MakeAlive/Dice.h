@@ -30,6 +30,19 @@ struct MAKEALIVE_API FRolledSurvivor
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	bool bMale = false;
 
+	/** P270 (SPECS 2.17): this survivor's rolled name (MANames, from names.json): given name, family name and culture ("french", ...), rolled right after sex on the survivor's own seeded stream. Empty on a profile nobody rolled a name for. */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FString GivenName;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FString FamilyName;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	FName Culture;
+
+	/** P270: the full name in the culture's order (family first for Japanese and Chinese); empty when no name was rolled. */
+	FString FullName() const;
+
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/unreal/characters/dice/setup.py
 
@@ -107,7 +120,7 @@ struct MAKEALIVE_API FRolledSurvivor
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	int32 Shooting = 1; // stars, 0 to 5 from the preset, then the traits' modifiers (clamped 0 to 7, P109)
 
-	/** P109: the two trait ids this survivor rolled (from the preset's trait table; words, never a person's name, SPECS 2.10). */
+	/** P109: the two trait ids this survivor rolled (from the preset's trait table; trait words, not the survivor's own name: that is MANames', P270). */
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	TArray<FName> Traits;
 
@@ -238,7 +251,7 @@ public:
 	static bool WearsMutable(const AActor* Person);
 	/** A fabric as a dyed material, for its picture (S118); null when its content is not in this build. */
 	UMaterialInstanceDynamic* Swatched(UObject* Outer, const Fabric::FRolled& Look) const;
-	/** "Ginger hair, olive hoodie": how to tell them apart, as they have no names (SPECS 2.10). */
+	/** "Ginger hair, olive hoodie": how to tell them apart by their look; a survivor's own name is MANames' (P270, SPECS 2.17). */
 	static FString Describe(const FRolledSurvivor& Who);
 
 private:

@@ -8,8 +8,9 @@
  * P215 (SPECS 2.15): who a survivor was before, and the mind they carry now. One persona per authored voice
  * catalogue in tools/voices (f1..f10, m1..m10), seeded into /Game/Authored/Data/Personas by
  * tools/unreal/survivors/seed_personas.py, so lines and game read the same source.
- * Identified by role/label only, never a personal name (SPECS 2.10): the label is the voice catalogue's
- * ("F1 ER nurse, early 30s"). Looked up through MAData::FindSurvivorPersona; P216 rolls new ones from these.
+ * Identified by role/label only: a survivor's own name comes from MANames (P270, SPECS 2.17), never
+ * from this label, which is the voice catalogue's ("F1 ER nurse, early 30s"). Looked up through
+ * MAData::FindSurvivorPersona; P216 rolls new ones from these.
  */
 UENUM(BlueprintType)
 enum class EMASurvivorSex : uint8
@@ -73,7 +74,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Persona")
 	FName PersonaId;
 
-	/** Role label from the voice catalogue, e.g. "F1 ER nurse, early 30s". A role, never a personal name (SPECS 2.10). */
+	/** Role label from the voice catalogue, e.g. "F1 ER nurse, early 30s". A role label, never the person's name (that is MANames', P270). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Persona")
 	FText Label;
 

@@ -29,15 +29,22 @@ namespace SurvivorCards
 	 * P108: one survivor's card from explicit star counts (Cardio, Wits, Fighting, Shooting): the age and the
 	 * four skills, each with seven squares (skills run 1 to 7 in play; a rolled count of 0 to 5 fills that many).
 	 * P109: under the skills, the rolled traits (text and kind), coloured by kind: green a strength, pale a quirk,
-	 * red a flaw. No names (SPECS 2.10).
+	 * red a flaw.
 	 * P216: under the age, the persona's background in one line and its archetype as one word, when rolled.
+	 * P270 (SPECS 2.17): the title line is the survivor's rolled name (MANames), when one was rolled.
 	 */
 	inline TSharedRef<SWidget> CardWithStars(int32 Age, float HeightCm, const int32 Stars[4],
 		const TArray<TTuple<FText, EMASurvivorTraitKind>>& Traits = {},
-		const FString& PersonaBackground = FString(), const FString& PersonaArchetype = FString())
+		const FString& PersonaBackground = FString(), const FString& PersonaArchetype = FString(),
+		const FString& FullName = FString())
 	{
 		const FLinearColor Pale(0.75f, 0.75f, 0.75f);
 		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+		if (!FullName.IsEmpty())
+		{
+			Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 4)
+				[Words(FullName, 16, FLinearColor::White, "Bold")];
+		}
 		Rows->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)
 			[Words(FString::Printf(TEXT("Age %d  -  %.2f m"), Age, HeightCm / 100.f), 14, FLinearColor::White, "Bold")];
 		if (!PersonaBackground.IsEmpty())
@@ -79,7 +86,8 @@ namespace SurvivorCards
 		const int32 Stars[] = { Who.Cardio, Who.Wits, Who.Fighting, Who.Shooting };
 		return CardWithStars(Who.Age, Who.Height, Stars, Dice::TraitLinesFor(Who),
 			Who.Persona.bHasPersona ? Who.Persona.BackgroundLine.ToString() : FString(),
-			Who.Persona.bHasPersona ? MAPersonaRoller::ArchetypeWord(Who.Persona.Archetype) : FString());
+			Who.Persona.bHasPersona ? MAPersonaRoller::ArchetypeWord(Who.Persona.Archetype) : FString(),
+			Who.FullName()); // P270: the title line (the dice screen and the TAB wheel both build this card)
 	}
 
 	/** Seven star glyphs for a star count (0 to 7, clamped): the HUD skill-improved toast's "(star string)". */

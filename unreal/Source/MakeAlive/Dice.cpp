@@ -18,6 +18,7 @@
 #include "GroomComponent.h"
 #include "Data/MADataRegistry.h"
 #include "Data/MAFabricData.h"
+#include "Data/MANames.h"
 #include "Data/MASurvivorData.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MASurvivorCharacter.h"
@@ -95,6 +96,22 @@ namespace
 	TAutoConsoleVariable<int32> CVarW2BlackMap(TEXT("MA.W2BlackMap"), 0, TEXT("1: dark skin rolls wear wave 2's Black map (near black: its median is sRGB 0.14/0.07/0.05); 0: every roll wears the White map times the rolled tone, the same rule as the MetaHuman face, so face and body match (12-14)."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra) under the MetaHuman face and the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
+
+	/** P270: MA.Names.Sample [count]: logs the first survivor's rolled name for seeds 1..count (default 10). */
+	void NamesSample(const TArray<FString>& Args, UWorld* /*World*/)
+	{
+		const int32 Count = Args.Num() > 0 ? FMath::Max(0, FCString::Atoi(*Args[0])) : 10;
+		for (int32 Seed = 1; Seed <= Count; ++Seed)
+		{
+			const TArray<FRolledSurvivor> Group = Dice::RollGroup(Seed);
+			if (Group.Num() > 0)
+			{
+				UE_LOG(LogDice, Display, TEXT("NAMES sample seed %d: %s (%s, %s %s)"), Seed, *Group[0].FullName(), *Group[0].Culture.ToString(), *Group[0].GivenName, *Group[0].FamilyName);
+			}
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs NamesSampleCommand(TEXT("MA.Names.Sample"), TEXT("MA.Names.Sample [count]: logs the first survivor's name rolled from seeds 1..count (default 10, P270)."), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&NamesSample));
 
 	// Tops, then bottoms, then the boots: the names of /Game/Dice/Clothes/SK_<name>, the sewn garments. What a survivor can be (the
 	// models, hair, skin and hair tones, stats and the first clothes' colours) is in the survivor preset assets (S123).
@@ -189,6 +206,12 @@ float UDiceWardrobe::BuiltHeightOf(const FRolledSurvivor& Who)
 	return Preset ? Preset->BuiltHeightCm : (Who.bMale ? BuiltHeightMan : BuiltHeight);
 }
 
+/** P270: the rolled name in its culture's order; empty when nobody rolled one (MANames::Compose owns the order). */
+FString FRolledSurvivor::FullName() const
+{
+	return MANames::Compose(Culture, GivenName, FamilyName);
+}
+
 TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 {
 	FRandomStream Random(Seed);
@@ -200,6 +223,36 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 	{
 		FRolledSurvivor One;
 		One.bMale = Random.RandRange(0, 1) == 1 && HasMen(); // women and men alike (S117)
+		// P270 (SPECS 2.17): the name right after sex is decided, from this survivor's own stream (Seed + index,
+		// salted apart from the persona's), so a seed's looks, base stars and traits stay as they were. No two of
+		// the three share a family name: a clash re-rolls from the same stream (relatives are not rolled, not now).
+		{
+			// The persona roller's pattern (MAPersonaRoller HashName): hash the letters, not a name-table hash, so
+			// the same seed rolls the same name on every machine, apart from the persona stream (Seed + index + traits).
+			uint32 NameHash = HashCombineFast(static_cast<uint32>(Seed), GetTypeHash(I));
+			for (const TCHAR* Ch = TEXT("Names"); *Ch; ++Ch)
+			{
+				NameHash = HashCombineFast(NameHash, static_cast<uint32>(*Ch));
+			}
+			FRandomStream NameStream(static_cast<int32>(NameHash));
+			MANames::FRolled Name = MANames::Roll(NameStream, !One.bMale);
+			for (int32 Attempt = 0; Attempt < 16; ++Attempt)
+			{
+				bool bClash = false;
+				for (const FRolledSurvivor& Already : Group)
+				{
+					bClash |= !Already.FamilyName.IsEmpty() && Already.FamilyName.Equals(Name.FamilyName, ESearchCase::IgnoreCase);
+				}
+				if (!bClash)
+				{
+					break;
+				}
+				Name = MANames::Roll(NameStream, !One.bMale);
+			}
+			One.GivenName = Name.GivenName;
+			One.FamilyName = Name.FamilyName;
+			One.Culture = Name.Culture;
+		}
 		const UMASurvivorPresetData* Preset = One.bMale && MalePreset ? MalePreset : FemalePreset;
 		One.Height = Preset ? Random.FRandRange(Preset->MinHeightCm, Preset->MaxHeightCm)
 			: (One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest));

@@ -1,7 +1,7 @@
 #include "MADialogueRadial.h" // same folder (the module root is not an include path: subfolder files prefix ../, root files do not)
 
 #include "../Cards.h"                              // SurvivorCards::Words (the HUD/Options text style)
-#include "../Dice.h"                               // UDiceWardrobe::Describe + Dice::TraitLinesFor (card words, never names: SPECS 2.10)
+#include "../Dice.h"                               // UDiceWardrobe::Describe + Dice::TraitLinesFor (card words; header names are MANames', P270)
 #include "../MAInventoryComponent.h"               // the trade columns' packs (replicated reads, both sides)
 #include "../MASurvivorAttributes.h"               // bleeding / infection / fatigue shares for the state barks
 #include "../MASurvivorCharacter.h"                // the speaker: profile, persona, stress, exhaustion
@@ -315,7 +315,13 @@ public:
 				+ SHorizontalBox::Slot().FillWidth(1.f)
 					[SurvivorCards::Words(TEXT("Your pack: click to give 1"), 12, FLinearColor(0.75f, 0.75f, 0.75f), "Bold")]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(14, 0, 0, 0)
-					[SurvivorCards::Words(FString::Printf(TEXT("%s: click to take 1"), *Title), 12, FLinearColor(0.75f, 0.75f, 0.75f), "Bold")]
+					[
+						// P270: the header is dynamic (Stranger until Continue talking), so this column head is too.
+						SNew(STextBlock)
+						.Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("%s: click to take 1"), *Title)); })
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 12))
+						.ColorAndOpacity(FLinearColor(0.75f, 0.75f, 0.75f))
+					]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 			[
@@ -343,7 +349,13 @@ public:
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-							[SurvivorCards::Words(Title, 14, FLinearColor(1.f, 0.62f, 0.08f), "Bold")]
+							[
+								// P270: bound, not baked: a stranger's header becomes their name at Continue talking (TalkMore).
+								SNew(STextBlock)
+								.Text_Lambda([this]() { return FText::FromString(Title); })
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+								.ColorAndOpacity(FLinearColor(1.f, 0.62f, 0.08f))
+							]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 							[
 								SNew(STextBlock)
@@ -461,6 +473,12 @@ private:
 		if (ASurvivorCharacter* Who = Speaker.Get())
 		{
 			Line = MADialogueLines::ContinueFor(Who, bCompanion);
+			// P270 (SPECS 2.17): they introduce themselves here: a stranger's header leaves "Stranger" for their rolled name.
+			const FString FullName = Who->GetProfile().FullName();
+			if (!FullName.IsEmpty())
+			{
+				Title = FullName;
+			}
 		}
 	}
 
@@ -632,13 +650,19 @@ void FMADialogueRadial::Attach(const AMASurvivorPlayerController& Owner)
 	{
 		return;
 	}
+	// P270 (SPECS 2.17): companions are headed by their rolled name (MANames) from the first line;
+	// a stranger is headed "Stranger" until Continue talking, when they give their name (TalkMore).
+	const FString FullName = Speaker->GetProfile().FullName();
+	const FString SpeakerTitle = bCompanion
+		? (FullName.IsEmpty() ? UDiceWardrobe::Describe(Speaker->GetProfile()) : FullName)
+		: FString(TEXT("Stranger"));
 	Widget = SNew(SMADialogueRadial)
 		.OwnerPc(TWeakObjectPtr<AMASurvivorPlayerController>(const_cast<AMASurvivorPlayerController*>(&Owner)))
 		.Speaker(Speaker)
 		.bCompanion(bCompanion)
 		.bTradeAllowed(bTradeAllowed)
 		.Greeting(Greeting)
-		.SpeakerTitle(UDiceWardrobe::Describe(Speaker->GetProfile()));
+		.SpeakerTitle(SpeakerTitle);
 	Viewport->AddViewportWidgetContent(StaticCastSharedPtr<SWidget>(Widget).ToSharedRef(), MADialogueRadialParts::ZOrder);
 	WidgetViewport = Viewport;
 }
