@@ -72,8 +72,8 @@
   "Muse (OpenCode) 12-13: 20 survivors' line catalogues with backgrounds and psychological profiles in tools/voices; audio (Qwen3-TTS) next, Nez."
  ],
  "P202": [
-  "partial",
-  "P202a + P202b committed: sedan, taxi, police, van, ambulance, 4x4, pickup (3 states each). P202c (fire engine, bus, military truck) next."
+  "done",
+  "P202a/b/c: 10 vehicle types x intact/crashed/burned, 3 LODs, 4 material slots; placing them on the street is P205/P208"
  ],
  "P206": [
   "todo",

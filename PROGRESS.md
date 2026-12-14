@@ -224,6 +224,10 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 ### [~] 1.3.19 · Street vehicles: vans, ambulance, 4x4, pickup (P202b, on P202a's kit)
 - [x] 1.3.19.1 · Vans family: cargo van, ambulance, 4x4, pickup x intact/crashed/burned, LOD0-2 + UCX hulls + anchors in `assets/vehicles/` (`vans.json`); liveries in the trim atlas; imported to `/Game/Vehicles`, checks pass, ratios within 3% of refs 5 and 7
 - [ ] 1.3.19.2 · Rear double doors are one island on the body mesh with a `rear_doors` hinge empty, not a separate node; split them out when doors open in game
+### [x] 1.3.20 · Heavy vehicles: fire engine, city bus, 6x6 army truck + the fleet check (P202c, on P202a's kit)
+- [x] 1.3.20.1 · `family_heavy.py` + `atlas_heavy.py`: 3 models x intact/crashed/burned, LOD0-2 + UCX hulls + anchors (`heavy.json`), imported to `/Game/Vehicles`, check 0 faults, ratios within 2.1% (fire engine read off ref 6)
+- [x] 1.3.20.2 · Fleet row 10 types x 3 states from a 1.7 m eye: ~0.1 ms (noise level), 47 draw calls; `P202c_street_3x2.png`, `fleet_4x2.png`
+- [ ] 1.3.20.3 · Nez decides whether `sedan_burned`/`sedan_crashed` and `pickup_burned` replace the old `sedan_wreck`/`pickup_wreck` cover props
 
 # 2 Â· Track B: R&D Lab
 
