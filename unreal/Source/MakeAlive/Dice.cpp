@@ -91,6 +91,7 @@ namespace
 	}
 
 	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
+	TAutoConsoleVariable<int32> CVarWearClothes(TEXT("MA.WearClothes"), 0, TEXT("0: survivors wear no garments, only the body (its painted underwear), until Nez remodels the clothes and Astra refits them to wave 2's bodies (12-14); 1: the clothes MA.Clothes picks."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra) under the MetaHuman face and the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
@@ -777,6 +778,10 @@ void UDiceWardrobe::Wear(AActor* Person, const TCHAR* Slot, USkeletalMesh* Mesh,
 		Cloth->SetupAttachment(Body);
 		Cloth->RegisterComponent();
 		Cloth->bUseAttachParentBound = true;
+	}
+	if (CVarWearClothes.GetValueOnGameThread() == 0)
+	{
+		Mesh = nullptr; // MA.WearClothes 0: the slot stays, empty
 	}
 	Cloth->EmptyOverrideMaterials(); // from the mesh's own material, whichever wave this survivor wore before
 	if (Cloth->GetSkeletalMeshAsset() != Mesh)
