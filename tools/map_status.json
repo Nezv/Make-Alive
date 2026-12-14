@@ -1,11 +1,11 @@
 {
  "P057": [
   "partial",
-  "W005: zombie pool configured+warmed in AStreetMode BeginPlay (authority, MA.Zombie.PoolSize 56, SKM_W2_Zombie placeholders) before the director seeds; persona scan line added. Left: first in-game run on Street (HordeDebug) to confirm seeding/promotion"
+  "P226: zombie pool configured+warmed in AStreetMode BeginPlay (authority, MA.Zombie.PoolSize 56, SKM_W2_Zombie placeholders) before the director seeds; persona scan line added. Left: first in-game run on Street (HordeDebug) to confirm seeding/promotion"
  ],
  "P058": [
   "partial",
-  "W003: perception processor explicitly bAutoRegisterWithProcessingPhases=true like P052/P054/P056 (game-world MassSimulationSubsystem ticks the global list); P056 MA.Zombie.SightRange/SightFov CVars marked retired/fallback-only. Left: in-game sight check, bush caller, dedicated-server flashlight replication"
+  "P224: perception processor explicitly bAutoRegisterWithProcessingPhases=true like P052/P054/P056 (game-world MassSimulationSubsystem ticks the global list); P056 MA.Zombie.SightRange/SightFov CVars marked retired/fallback-only. Left: in-game sight check, bush caller, dedicated-server flashlight replication"
  ],
  "P059": [
   "partial",
@@ -13,11 +13,11 @@
  ],
  "P060": [
   "done",
-  "W003: UMAZombieCombatComponent on zombie pawn (GetCombat, Combat->ResetForPool in ResetToClean, AIControllerClass=brain) and UMASurvivorGrappleComponent on survivor (E/Space struggle taps in Search/JumpOrStruggle); any hit/knockdown/death on grappler breaks hold via component binds. In-game check is P063"
+  "P224: UMAZombieCombatComponent on zombie pawn (GetCombat, Combat->ResetForPool in ResetToClean, AIControllerClass=brain) and UMASurvivorGrappleComponent on survivor (E/Space struggle taps in Search/JumpOrStruggle); any hit/knockdown/death on grappler breaks hold via component binds. In-game check is P063"
  ],
  "P061": [
   "partial",
-  "W004: SpecialAbilities component created on zombie pawn beside Combat + ResetForPool in ResetToClean; left: BP inhale/shriek anim+sound binds, cloud Niagara, P054 Mass ring, HeavyBloated poise data"
+  "P225: SpecialAbilities component created on zombie pawn beside Combat + ResetForPool in ResetToClean; left: BP inhale/shriek anim+sound binds, cloud Niagara, P054 Mass ring, HeavyBloated poise data"
  ],
  "P062": [
   "partial",
@@ -25,27 +25,27 @@
  ],
  "P099": [
   "done",
-  "input hooks wired W001: LMB/Q light attack, MMB/Alt shove, V cycles the 8 melee weapons through SetEquippedWeapon/SetWeaponMeshComponent (procedural arc, no held mesh yet)"
+  "input hooks wired P222: LMB/Q light attack, MMB/Alt shove, V cycles the 8 melee weapons through SetEquippedWeapon/SetWeaponMeshComponent (procedural arc, no held mesh yet)"
  ],
  "P104": [
   "done",
-  "W002: survivor ticks AdvanceVitals (server, 0.25s, exertion by sprint/fight/climb), falls via ApplyWound(Fall), own Trauma float retired, bleed/infection death hooks bound; one held weapon (NightGuns holster); State.Exhausted registered. Link blocked by grapple/zombie-combat header-only WIP (see W002 report)"
+  "P223: survivor ticks AdvanceVitals (server, 0.25s, exertion by sprint/fight/climb), falls via ApplyWound(Fall), own Trauma float retired, bleed/infection death hooks bound; one held weapon (NightGuns holster); State.Exhausted registered. Link blocked by grapple/zombie-combat header-only WIP (see P223 report)"
  ],
  "P105": [
   "done",
-  "HUD side done W001: stamina bar shows Fatigue-shrunk cap, Exhausted vignette pulses at screen edges; panting audio and State.Exhausted tag registration left to their owners"
+  "HUD side done P222: stamina bar shows Fatigue-shrunk cap, Exhausted vignette pulses at screen edges; panting audio and State.Exhausted tag registration left to their owners"
  ],
  "P107": [
   "partial",
-  "W006 hookups 1-5 landed: pawn starts fever at Infection 100 (death fallback), registers at spawn, DieFromVitals notifies inferred death cause, TryUsePlagueCureVial pack entry calls subsystem cure, HUD Fever m:ss chip polls seconds (listen-host). Left: zombie appearance/loot-map hookups, vial spending (P111 remove API), remote-client badge mirror; in-game untested, link blocked by P217 stress WIP at compile"
+  "P227 hookups 1-5 landed: pawn starts fever at Infection 100 (death fallback), registers at spawn, DieFromVitals notifies inferred death cause, TryUsePlagueCureVial pack entry calls subsystem cure, HUD Fever m:ss chip polls seconds (listen-host). Left: zombie appearance/loot-map hookups, vial spending (P111 remove API), remote-client badge mirror; in-game untested, link blocked by P217 stress WIP at compile"
  ],
  "P108": [
   "partial",
-  "W004: skills component on pawn, typed init order, Cardio XP+costs in TickStamina, Fighting in melee, Shooting via NightGuns multipliers+X, Wits search XP, HUD toast; left: TAB live-stars card, timed/fast search (none exists), stealth-kill XP (no detector)"
+  "P225: skills component on pawn, typed init order, Cardio XP+costs in TickStamina, Fighting in melee, Shooting via NightGuns multipliers+X, Wits search XP, HUD toast; left: TAB live-stars card, timed/fast search (none exists), stealth-kill XP (no detector)"
  ],
  "P109": [
   "partial",
-  "W004: trait caps applied at spawn in SetSurvivorProfile, multipliers cached on pawn and composed at stamina/melee/gun/crouch sites; left: timed-search speed (no timed search exists), editor seed rerun (built-in table stands in)"
+  "P225: trait caps applied at spawn in SetSurvivorProfile, multipliers cached on pawn and composed at stamina/melee/gun/crouch sites; left: timed-search speed (no timed search exists), editor seed rerun (built-in table stands in)"
  ],
  "P110": [
   "partial",
@@ -53,7 +53,7 @@
  ],
  "P120": [
   "done",
-  "camera hooks wired W001: ThirdPersonFov walking view, aim-shoulder flip, MouseSensitivity+InvertY in LookInput, polled live; audio/time hooks belong to their own tasks"
+  "camera hooks wired P222: ThirdPersonFov walking view, aim-shoulder flip, MouseSensitivity+InvertY in LookInput, polled live; audio/time hooks belong to their own tasks"
  ],
  "P168": [
   "todo",
@@ -81,14 +81,202 @@
  ],
  "P215": [
   "partial",
-  "20 personas seeded and reloaded OK (E001). Left: MASurvivorPersona scan line in DefaultGame.ini for cooking; no consumer until P216"
+  "20 personas seeded and reloaded OK (P229). Left: MASurvivorPersona scan line in DefaultGame.ini for cooking; no consumer until P216"
  ],
  "P216": [
   "partial",
-  "W006 verified spawn path: RollGroup stores Persona + clamped nudges on profile stars, street spawns pass it via SetSurvivorProfile; pawn adds GetPersona()/GetPersonaId() on replicated profile for P217/voices. Left: stray spawner P118 (ApplyPersonaRoll before spawn), in-game MA.PersonaTest run, no-wardrobe fallback profile has no persona"
+  "P227 verified spawn path: RollGroup stores Persona + clamped nudges on profile stars, street spawns pass it via SetSurvivorProfile; pawn adds GetPersona()/GetPersonaId() on replicated profile for P217/voices. Left: stray spawner P118 (ApplyPersonaRoll before spawn), in-game MA.PersonaTest run, no-wardrobe fallback profile has no persona"
  ],
  "P217": [
   "partial",
-  "W007 hookups landed: stress component on pawn with persona, bite/near-miss/darkness/exhaustion feeds, sway+regen multipliers, HUD bar/heartbeat, peak+mantra logged; left: hunger attribute, safehouse safety, mass-zombie distance, P185 flag reads, P218 voices"
+  "P228 hookups landed: stress component on pawn with persona, bite/near-miss/darkness/exhaustion feeds, sway+regen multipliers, HUD bar/heartbeat, peak+mantra logged; left: hunger attribute, safehouse safety, mass-zombie distance, P185 flag reads, P218 voices"
+ ],
+ "P221": [
+  "done",
+  "Every work item is a P: id_aliases.json (86 old ids), 44 new Ps P222-P265 in the plan, PROGRESS ids, map resolves old ids"
+ ],
+ "P222": [
+  "partial",
+  "Camera options, melee input and HUD vitals wired. Left: held weapon mesh, panting audio, State.Exhausted tag"
+ ],
+ "P223": [
+  "done",
+  "Survivor ticks AdvanceVitals, falls via ApplyWound(Fall), one held weapon; done"
+ ],
+ "P224": [
+  "done",
+  "Combat component, brain controller, grapple and perception on the pawns; in-game check is P063"
+ ],
+ "P225": [
+  "partial",
+  "Skills, trait caps and special-ability components on the pawns. Left: BP anim/sound binds, cloud Niagara, Mass ring, poise data"
+ ],
+ "P226": [
+  "partial",
+  "Zombie pool configured and warmed in AStreetMode BeginPlay. Left: first in-game run on the street"
+ ],
+ "P227": [
+  "partial",
+  "Plague fever, HUD badge, persona applied to spawned survivor. Left: items outside the claim"
+ ],
+ "P228": [
+  "partial",
+  "Stress component fed and read by aim sway and stamina regen. Left: companion deaths (needs P185/P219)"
+ ],
+ "P229": [
+  "partial",
+  "Self-tests PASS, 9/9 StateTree structs; ST_ZombieBrain must be built by hand (Python cannot in UE 5.8)"
+ ],
+ "P230": [
+  "partial",
+  "Astra hair, W2 bodies with MetaHuman face and rolled skin tone on the dice. Left: garment clipping, tone mismatch, hair sway"
+ ],
+ "P231": [
+  "done",
+  "Window glow vs room lights; accepted as a step, continued in P232"
+ ],
+ "P232": [
+  "done",
+  "Glass-wall light committed 98274a3"
+ ],
+ "P233": [
+  "done",
+  "Ember map view of this plan done (thread #102); Ember install left for Nez"
+ ],
+ "P234": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P235": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P236": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P237": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P238": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P239": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P240": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P241": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P242": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P243": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P244": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P245": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P246": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P247": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P248": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P250": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P251": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P252": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P253": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P254": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P255": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P256": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P257": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P258": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P259": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P260": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P261": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P262": [
+  "skipped",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P263": [
+  "done",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P264": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P265": [
+  "partial",
+  "Delivered before the weekly plan; renumbered by P221, see its plan entry."
+ ],
+ "P266": [
+  "partial",
+  "OpenCode Muse running since 12-14 12:15 (its files still say P240)"
+ ],
+ "P267": [
+  "partial",
+  "OpenCode Muse running since 12-14 12:15 (its files still say P241)"
+ ],
+ "P268": [
+  "partial",
+  "OpenCode Muse running since 12-14 12:15 (its files still say P242)"
  ]
 }

@@ -5,65 +5,65 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 
 - Update this file on every task. Item: `### [ ] N.M.K Â· name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D Â· text`. No notes, quotes or history. Every item has a wave tag.
-- A new id is the highest one plus one. Ids never change.
+- A new item takes the next free `P###` of the plan (`library/prompts/WEEKLY_200_MASTER_PLAN.md`); the old `S###` ids stay as `(was S###)` and in `tools/id_aliases.json`. Ids never change.
 
-**Now:** Gate 1 committed (P031 placements, B001 window light, Wave 3 tee/henley/cargo/leggings/skirt/sneakers, zombie data + pool subsystem + gaunt body, wounds, stumps; first compile of P035/P043 passes). Next: P036 zombie skin, P039-P041 outfits, P160-P162 jackets/flannel/hoodie rework, then Milestone 1 of characters (`S127`). Barkhead Wave 2 city stays for Nez's playtest. 
+**Now:** Gate 1 committed (P031 placements, B001 window light, Wave 3 tee/henley/cargo/leggings/skirt/sneakers, zombie data + pool subsystem + gaunt body, wounds, stumps; first compile of P035/P043 passes). Next: P036 zombie skin, P039-P041 outfits, P160-P162 jackets/flannel/hoodie rework, then Milestone 1 of characters (`P006`, was S127). Barkhead Wave 2 city stays for Nez's playtest. 
 
 # 1 Â· Track A: Core Game
 
 ## 1.1 Â· Structural recovery
 ### [x] 1.1.1 Â· Clean PROGRESS.md and drop legacy Godot leftovers
-> id: S120 | needs: none | size: S | tags: #tooling #wave1
+> id: P234 (was S120) | needs: none | size: S | tags: #tooling #wave1
 ### [x] 1.1.2 Â· `/Game/Authored/` and Git LFS content split
-> id: S121 | needs: none | size: S | tags: #ue5 #tooling #wave1
+> id: P235 (was S121) | needs: none | size: S | tags: #ue5 #tooling #wave1
 ### [x] 1.1.3 Â· `UMAOptionsSubsystem` and replicated `ALootContainer`
-> id: S122 | needs: none | size: M | tags: #ue5 #multiplayer #wave1
+> id: P236 (was S122) | needs: none | size: M | tags: #ue5 #multiplayer #wave1
 ### [x] 1.1.4 Â· Hybrid `UPrimaryDataAsset` schemas
-> id: S123 | needs: none | size: S | tags: #ue5 #data #wave1
+> id: P237 (was S123) | needs: none | size: S | tags: #ue5 #data #wave1
 - [x] 1.1.4.1 Â· 26 authored `UPrimaryDataAsset`s in `/Game/Authored/Data/` (2 survivor presets, 9 weapons, 10 fabrics, 5 loot tables) wired into `Dice`, `Fabric`, `MASurvivorAttributes`, `NightJoin`/`NightGuns`, `Loot`, `MASurvivorCharacter`, and `rooms.py` (`#wave1`)
 ### [x] 1.1.5 Â· `MakeAliveAutomation` plugin decoupling
-> id: S124 | needs: none | size: M | tags: #ue5 #tooling #wave1
+> id: P238 (was S124) | needs: none | size: M | tags: #ue5 #tooling #wave1
 ### [x] 1.1.6 Â· One multiplayer-first `ASurvivorCharacter`: GAS, `Possess()` switching, `AIController`
-> id: S125 | needs: S122, S123 | size: L | tags: #ue5 #player #multiplayer #wave1
+> id: P239 (was S125) | needs: P236, P237 | size: L | tags: #ue5 #player #multiplayer #wave1
 ### [x] 1.1.7 Â· Minimal replicated inventory and survival HUD
-> id: S126 | needs: S122, S123, S125 | size: M | tags: #ue5 #ui #multiplayer #wave1
+> id: P240 (was S126) | needs: P236, P237, P239 | size: M | tags: #ue5 #ui #multiplayer #wave1
 
 ## 1.2 Â· Active UE 5.8 gameplay and polish
 ### [~] 1.2.1 Â· Unreal, Blender MCP and voices set up
-> id: S037 | needs: none | size: M | tags: #ue5 #setup #wave1
+> id: P241 (was S037) | needs: none | size: M | tags: #ue5 #setup #wave1
 ### [~] 1.2.2 Â· City generator and buildings in Unreal, grey, no VFX
-> id: S039 | needs: none | size: L | tags: #ue5 #buildings #wave1
+> id: P242 (was S039) | needs: none | size: L | tags: #ue5 #buildings #wave1
 ### [x] 1.2.3 Â· Stairs and fire escapes walk to the roof
-> id: S101 | needs: none | size: M | tags: #ue5 #player #buildings #wave1
+> id: P243 (was S101) | needs: none | size: M | tags: #ue5 #player #buildings #wave1
 ### [ ] 1.2.4 Â· Upper floors, rendered and walkable
-> id: S102 | needs: S101 | size: M | tags: #ue5 #buildings #wave1
+> id: P175 (was S102) | needs: P243 | size: M | tags: #ue5 #buildings #wave1
 ### [x] 1.2.5 Â· Corridors and doors 10 to 15% different in width, at the next city render (SPECS 6.15)
-> id: S106 | needs: S039 | size: S | tags: #buildings #render #wave1
+> id: P013 (was S106) | needs: P242 | size: S | tags: #buildings #render #wave1
 ### [~] 1.2.6 Â· New Game and Load Game
-> id: S028 | needs: none | size: S | tags: #menu #survivors #wave1
+> id: P119 (was S028) | needs: none | size: S | tags: #menu #survivors #wave1
 - [ ] 1.2.6.1 Â· Load Game lists the saved games and starts the street with the one picked (SPECS 2.3)
 ### [~] 1.2.7 Â· Switching survivors with TAB; the camera move between them comes later
-> id: S031 | needs: none | size: M | tags: #survivors #player #wave1
+> id: P085 (was S031) | needs: none | size: M | tags: #survivors #player #wave1
 ### [x] 1.2.8 Â· Third person, State of Decay 2's way
-> id: S112 | needs: none | size: M | tags: #ue5 #player #wave2
+> id: P255 (was S112) | needs: none | size: M | tags: #ue5 #player #wave2
 ### [x] 1.2.9 Â· Standard survivors, one mesh, three detail levels (retired per SPECS 5.34: MetaHumans are the single base)
-> id: S098 | needs: none | size: L | tags: #survivors #models #wave3
+> id: P256 (was S098) | needs: none | size: L | tags: #survivors #models #wave3
 ### [~] 1.2.10 Â· MetaHuman hero at the reference's level
-> id: S099 | needs: none | size: L | tags: #survivors #ue5 #wave4
+> id: P257 (was S099) | needs: none | size: L | tags: #survivors #ue5 #wave4
 - [ ] 1.2.10.1 Â· Game LODs and card hair, sheet beside the reference, GPU frame time, report of what is missing
 ### [~] 1.2.11 Â· Clothes and apocalypse wear, sewn; `wear` on clothes, skin and hair still to do in Unreal
-> id: S100 | needs: S099 | size: L | tags: #survivors #ue5 #wave4
+> id: P258 (was S100) | needs: P257 | size: L | tags: #survivors #ue5 #wave4
 ### [x] 1.2.12 Â· Rolling a survivor at runtime (the New Game dice)
-> id: S104 | needs: S099 | size: M | tags: #survivors #ue5 #wave1
+> id: P259 (was S104) | needs: P257 | size: M | tags: #survivors #ue5 #wave1
 ### [x] 1.2.13 Â· The male character, and men in the New Game roll
-> id: S117 | needs: S104 | size: M | tags: #survivors #ue5 #wave1
+> id: P260 (was S117) | needs: P259 | size: M | tags: #survivors #ue5 #wave1
 ### [ ] 1.2.14 Â· Shape controls for rolled survivors: weight, jaw, nose, eye spacing
-> id: S108 | needs: S104 | size: L | tags: #survivors #ue5 #wave2
+> id: P166 (was S108) | needs: P259 | size: L | tags: #survivors #ue5 #wave2
 ### [~] 1.2.15 Â· Hair made fast: a mesh whose length is a value
-> id: S109 | needs: S104 | size: M | tags: #survivors #hair #wave2
+> id: P155 (was S109) | needs: P259 | size: M | tags: #survivors #hair #wave2
 - [x] 1.2.15.1 Â· Research hair solutions beyond plain cards/strands in UE 5.8 (`SPECS 5.21, 5.34`) -> `library/gated/characters/hair_research/report.md`
 ### [~] 1.2.16 Â· Survivor clothes, wave 2: fabrics, construction, wear
-> id: S118 | needs: S100, S104, S117 | size: L | tags: #survivors #ue5 #wave2
+> id: P261 (was S118) | needs: P258, P259, P260 | size: L | tags: #survivors #ue5 #wave2
 - [x] 1.2.16.1 Â· Fabrics and neutral palettes
 - [~] 1.2.16.2 Â· Jeans done, work trousers to do; tee, henley, flannel and polo wait for Nez's pass
 - [~] 1.2.16.3 Â· Outer layers: long white wool overcoat (SPECS 5.26, 5.33), jackets, hoodie, walk-and-jog GIF
@@ -71,61 +71,61 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [ ] 1.2.16.5 Â· Torn and cut cloth: lost limbs take their cloth, zombies spawn torn and bloody (SPECS 5.22)
 - [ ] 1.2.16.6 Â· Cloth test, coat as-is against Chaos Cloth, when Nez is home (SPECS 5.27, 5.28)
 ### [~] 1.2.17 Â· Survivor poses for the New Game screen
-> id: S119 | needs: S104 | size: M | tags: #survivors #ue5 #wave1
+> id: P010 (was S119) | needs: P259 | size: M | tags: #survivors #ue5 #wave1
 - [ ] 1.2.17.1 Â· Melee poses 11 to 20: Nez picks, then into the game; gun and bare-handed poses are #wave2 (SPECS 2.14)
 ### [~] 1.2.18 Â· Room furniture, grey, with lootable pairs
-> id: S107 | needs: none | size: L | tags: #props #blender #wave1
+> id: P168 (was S107) | needs: none | size: L | tags: #props #blender #wave1
 - [x] 1.2.18.1 Â· Batches 1 to 19 and 22; searching storage with E (S115); a room filled in Unreal
 - [ ] 1.2.18.2 Â· Batches 20, 21 and 23 to 30, until every prop of `ref_furniture_1..13` is in (SPECS 6.25)
 ### [ ] 1.2.19 Â· Guns, wave two: compact, assault rifles, shotguns, sniper rifles
-> id: S076 | needs: none | size: L | tags: #guns #models #wave2
+> id: P102 (was S076) | needs: none | size: L | tags: #guns #models #wave2
 ### [~] 1.2.20 Â· Melee weapons
-> id: S080 | needs: none | size: M | tags: #guns #models #wave1
+> id: P097 (was S080) | needs: none | size: M | tags: #guns #models #wave1
 - [x] 1.2.20.1 · The survivor carries the melee component and the keys reach it (W001): left mouse/Q light attack with a weapon in hand, middle mouse/Alt shove, V cycles the eight melee weapons and back to bare hands
 - [ ] 1.2.20.2 · A held weapon mesh to swing (the procedural arc swings until then) and one held-weapon state shared with the guns
 ### [ ] 1.2.21 Â· Silencers and ammo
-> id: S081 | needs: none | size: M | tags: #guns #models #wave1
+> id: P098 (was S081) | needs: none | size: M | tags: #guns #models #wave1
 ### [~] 1.2.22 Â· Night lighting (`MALighting`)
-> id: S089 | needs: none | size: M | tags: #ue5 #wave1
+> id: P245 (was S089) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.23 Â· Sound reverberation (`StreetAcoustics`, not joined to the game)
-> id: S090 | needs: none | size: M | tags: #ue5 #wave1
+> id: P009 (was S090) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.24 Â· Scopes (`MakeAliveScope`)
-> id: S091 | needs: none | size: M | tags: #ue5 #wave1
+> id: P252 (was S091) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.25 Â· Reflections and glass (`NightGlass`)
-> id: S092 | needs: none | size: M | tags: #ue5 #wave1
+> id: P246 (was S092) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.26 Â· Ground water (`GroundWater`)
-> id: S093 | needs: none | size: M | tags: #ue5 #wave1
+> id: P247 (was S093) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.27 Â· Rain (`NightRain`)
-> id: S094 | needs: none | size: M | tags: #ue5 #wave1
+> id: P248 (was S094) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.28 Â· Working guns (`NightGuns`)
-> id: S095 | needs: none | size: M | tags: #ue5 #wave1
+> id: P253 (was S095) | needs: none | size: M | tags: #ue5 #wave1
 ### [~] 1.2.29 Â· Gun sounds (`GunSounds`)
-> id: S096 | needs: none | size: M | tags: #ue5 #wave1
+> id: P254 (was S096) | needs: none | size: M | tags: #ue5 #wave1
 ### [ ] 1.2.30 Â· Night game packed: lamps on, guns firing
-> id: S097 | needs: none | size: L | tags: #ue5 #wave1
+> id: P249 (was S097) | needs: none | size: L | tags: #ue5 #wave1
 ### [~] 1.2.31 Â· Flashlight and night interiors (lighting wave 1 passed, SPECS 6.18)
-> id: S105 | needs: none | size: M | tags: #render #ue5 #wave1
+> id: P250 (was S105) | needs: none | size: M | tags: #render #ue5 #wave1
 - [ ] 1.2.31.1 Â· Flashlight as a pick-up item; grimy rooms; a few fixtures, some `failing` (SPECS 6.17)
 ### [~] 1.2.32 Â· Virtual shadows and Lumen, SM6 on the options page; not yet in Nez's game (SPECS 6.28)
-> id: S111 | needs: S105 | size: S | tags: #render #ue5 #wave2
+> id: P251 (was S111) | needs: P250 | size: S | tags: #render #ue5 #wave2
 ### [x] 1.2.33 Â· Where the frame time goes, in the packaged game
-> id: S113 | needs: S112 | size: S | tags: #render #ue5 #wave1
+> id: P263 (was S113) | needs: P255 | size: S | tags: #render #ue5 #wave1
 ### [~] 1.2.34 Â· 60 FPS in the street
-> id: S114 | needs: S113 | size: M | tags: #render #ue5 #wave2
+> id: P264 (was S114) | needs: P263 | size: M | tags: #render #ue5 #wave2
 - [ ] 1.2.34.1 Â· Nez passes the look; measured with a crowd, indoors, firing and hot
 ### [~] 1.2.35 Â· Settings page on Esc; time of day still to do
-> id: S005 | needs: none | size: M | tags: #player #ui #wave1
+> id: P120 (was S005) | needs: none | size: M | tags: #player #ui #wave1
 - [x] 1.2.35.1 · Reset defaults and the extra tabs (P120); the camera reads the choices (W001): Third-Person FOV for the walking view, aim shoulder flips the offset, mouse sensitivity and invert Y, live from the page
 - [ ] 1.2.35.2 · Time of day wired to the street (P178 weather); the audio volumes need a sound mix
 ### [~] 1.2.36 Â· NVIDIA DLSS; Nez still to try each mode on the laptop
-> id: S116 | needs: S005 | size: S | tags: #render #ui #wave1
+> id: P265 (was S116) | needs: P120 | size: S | tags: #render #ui #wave1
 ### [ ] 1.2.37 Â· Furniture textures, wave 2 (beside S107's grey wave 1; `MA.PropTex 0` puts it back)
-> id: S133 | needs: S107 | size: M | tags: #props #textures #wave2
+> id: P007 (was S133) | needs: P168 | size: M | tags: #props #textures #wave2
 - [ ] 1.2.37.1 Â· Why the furniture looks worse in the game than in the Blender pictures (`library/gated/props_textures/report.md`)
 - [ ] 1.2.37.2 Â· Six tiling surfaces (wood, fabric, paper, metal, plastic, enamel) and `/Game/Props/Materials/MP2_*`
 - [ ] 1.2.37.3 Â· On all 107 props, closed and open pairs; in-game before/after sheet and close-ups for Nez
 ### [~] 1.2.38 Â· Stamina exertion economy and the Exhausted state
-> id: S135 | needs: S053 | size: S | tags: #ue5 #survivors #wave1
+> id: P105 (was S135) | needs: P115 | size: S | tags: #ue5 #survivors #wave1
 - [x] 1.2.38.1 Â· All exertion spends GAS Stamina: sprint 11/s, swings 12-20 by weapon weight, shove 14, climb 8/s, vault cost 10 ready; regen pauses 1.1 s then 22/s to the current cap
 - [x] 1.2.38.2 Â· 0 Stamina gives State.Exhausted 2.8 s: no sprint, melee swing speed x0.6, OnExhaustedChanged delegate (panting / vignette hooks), IsExhausted flag for the P060 grapple
 - [~] 1.2.38.3 Â· Callers for the hooks: scoped breath (SetSteadyScopeBreathing), deep swimming tiers (P134), the vault move itself (SpendStamina(VaultStaminaCost)); register the State.Exhausted gameplay tag (W002: registered in DefaultGameplayTags.ini)
@@ -153,20 +153,20 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 
 ## 1.3 Â· Next wave: clothing (Mutable) and zombies (Mass Entity)
 ### [~] 1.3.1 Â· Survivor clothing on Mutable: merged, swappable, tearable
-> id: S127 | needs: S118 | size: L | tags: #survivors #ue5 #wave3
+> id: P006 (was S127) | needs: P261 | size: L | tags: #survivors #ue5 #wave3
 - [ ] 1.3.1.1 Â· M1: Enable UE 5.8 `Mutable` plugin, `CO_Survivor_Pilot` on 1F+1M MetaHuman, skin hiding, tear/wear masks, smoother skin shader (`8B`), 1â€“2 draw calls
 - [ ] 1.3.1.2 Â· M1: Pattern-draped hero pilot outfit in `/Game/Authored/` (Knit Polo, White Wool Overcoat, Straight Jeans + belt, Laced Combat Boots, LOD0â€“3, dismemberment tear zones)
 - [ ] 1.3.1.3 Â· M1: In-game MetaHuman verification sheets in `library/gated/characters/M1_pilot/`, triangle (60â€“80k LOD0), draw-call & GPU/CPU frame-time gate
 - [ ] 1.3.1.4 Â· M2: Full Wave 3 survivor roster (Crew Tee, Henley, Flannel, Work Jacket, Leather Jacket, Hoodie, Work Trousers, Leggings, Skirt, High-Top Sneakers, Knit Beanie)
 - [ ] 1.3.1.5 Â· M3: Hybrid faces (3â€“4 DNA presets/sex) + body/face morphs (`S108`) + Tier 1 ML Deformer (NNE) & Tier 2 Chaos Cloth LOD0 coat
 ### [ ] 1.3.2 Â· Zombie models on the survivors' bodies (SPECS 4.5)
-> id: S045 | needs: S118 | size: L | tags: #zombies #models #wave1
+> id: P042 (was S045) | needs: P261 | size: L | tags: #zombies #models #wave1
 ### [ ] 1.3.3 Â· Zombie variants: male, female, skeleton, wounds, cuts, outfits (SPECS 4.6)
-> id: S047 | needs: S045 | size: L | tags: #zombies #models #wave1
+> id: P037 (was S047) | needs: P042 | size: L | tags: #zombies #models #wave1
 ### [ ] 1.3.4 Â· Zombie crowds on Mass Entity: 20 at 60 FPS (SPECS 4.1)
-> id: S128 | needs: S045 | size: L | tags: #zombies #ue5 #performance #wave1
+> id: P051 (was S128) | needs: P042 | size: L | tags: #zombies #ue5 #performance #wave1
 ### [ ] 1.3.5 Â· Zombie AI: hearing, anger and cool-down (SPECS 4.1, 4.2, 4.9)
-> id: S052 | needs: S128 | size: L | tags: #zombies #ai #wave1
+> id: P056 (was S052) | needs: P051 | size: L | tags: #zombies #ai #wave1
 - [x] 1.3.5.1 Â· P057 acoustic horde director (`MAHordeDirectorSubsystem`): 50 m heat grid fed by the acoustic bus (half-life 20 s), 160 dormant zombies seeded by district density (10 near Main Street), dormant pulled to the shooting via their stimulus goal, angry trickle from >=35 m outside the camera view, `MA.Zombie.ActiveCap` 20 (also set as the representation MaxHigh), `MA.Zombie.HordeDebug` â€” compiled, untested in game (`library/gated/weekly/P057_oc_report.md`)
 - [x] 1.3.5.3 · P059 zombie C++ StateTree brain (`AMAZombieAIController` + `FMAZombieAngerEvaluator` + 8 tasks: dormant twitch/feed/wander, suspicious stimulus/look-around, hunting pursuit on the P054 ring slot, door bash, attack hook for P060) + `build_zombie_statetree.py` - compiled, untested in game; the `ST_ZombieBrain` asset itself must be built by hand in the StateTree editor, Python cannot create or author it in 5.8 (E001, `library/gated/weekly/E001_report.md`; `P059_oc_report.md`)
 - [x] 1.3.5.4 · P060 zombie attacks (`UMAZombieCombatComponent` + `UMASurvivorGrappleComponent`): claw swipe (1.1 s, intact arm, swept capsule, P104 Claw wound + bleed roll + camera-punch hook), crawler ankle bite (damage + 3 s at 0.55x), bite grapple (Frenzied or close front lunge, 1.8 s lock, mash to break free with a shove, failing or Exhausted lands the neck bite via ApplyBite, any hit on the grappler breaks it, 12 s immunity) - compiled, untested in game; pawn hookups landed (W003), the in-game check is P063
@@ -184,32 +184,32 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [x] 1.3.6.1 · Vitals on the HUD (W001): Health and Stamina bars use the effective caps (Trauma/Fatigue shrink them), small Trauma/Fatigue/Infection/Bleeding chips under the bars
 - [x] 1.3.6.2 · P104 into the survivor (W002): AdvanceVitals every 0.25 s on the server, fall damage through ApplyWound (Fall) instead of the survivor's own Trauma float, OnBleedDrip/OnInfectionLethal bound
 - [ ] 1.3.6.2 (rest) Â· one held weapon landed with it (W002: melee holsters the gun, drawing the gun clears melee) and State.Exhausted is registered; the blood-trail decals for OnBleedDrip still have no system (the binding is the hook)
-> id: S053 | needs: S126 | size: L | tags: #ue5 #ui #wave1
+> id: P115 (was S053) | needs: P240 | size: L | tags: #ue5 #ui #wave1
 ### [ ] 1.3.7 Â· Zombie animations
-> id: S054 | needs: S045 | size: L | tags: #zombies #ue5 #wave1
+> id: P086 (was S054) | needs: P042 | size: L | tags: #zombies #ue5 #wave1
 ### [ ] 1.3.8 Â· Dismemberment, blood and gore; hit staggers and ragdolls (SPECS 4.7)
-> id: S055 | needs: S047, S054 | size: L | tags: #zombies #ue5 #wave1
+> id: P047 (was S055) | needs: P037, P086 | size: L | tags: #zombies #ue5 #wave1
 ### [ ] 1.3.9 Â· Survivor dialogues and groups
-> id: S056 | needs: S125 | size: L | tags: #survivors #ai #wave1
+> id: P187 (was S056) | needs: P239 | size: L | tags: #survivors #ai #wave1
 - [ ] 1.3.9.1 Â· The others live on their own and help fight; right-click to talk or say follow me (SPECS 2.7, 2.8)
 ### [ ] 1.3.10 Â· Materials, textures and colours
-> id: S048 | needs: none | size: L | tags: #render #materials #wave1
+> id: P179 (was S048) | needs: none | size: L | tags: #render #materials #wave1
 ### [ ] 1.3.11 Â· Weather, fog, particles and water (SPECS 6.3)
-> id: S050 | needs: none | size: L | tags: #world #render #wave1
+> id: P178 (was S050) | needs: none | size: L | tags: #world #render #wave1
 ### [ ] 1.3.12 Â· Vegetation and ground, moving with the wind (SPECS 6.4)
-> id: S051 | needs: S050 | size: L | tags: #world #wave1
+> id: P142 (was S051) | needs: P178 | size: L | tags: #world #wave1
 ### [ ] 1.3.13 Â· City outskirts
-> id: S057 | needs: S051 | size: L | tags: #world #wave1
+> id: P146 (was S057) | needs: P142 | size: L | tags: #world #wave1
 ### [ ] 1.3.14 Â· Beaches and water bodies
-> id: S058 | needs: S057 | size: L | tags: #world #wave1
+> id: P129 (was S058) | needs: P146 | size: L | tags: #world #wave1
 ### [ ] 1.3.15 Â· Farms
-> id: S059 | needs: S057 | size: L | tags: #world #wave1
+> id: P145 (was S059) | needs: P146 | size: L | tags: #world #wave1
 ### [ ] 1.3.16 Â· Map creation
-> id: S060 | needs: S057 | size: L | tags: #world #wave1
+> id: P180 (was S060) | needs: P146 | size: L | tags: #world #wave1
 ### [x] 1.3.17 Â· Barkhead full-topology city draft, Wave 2 archetype city, S051 HISM forest & Wave 3 provisions
-> id: S132 | needs: S051, S057 | size: L | tags: #world #buildings #ue5 #wave2
+> id: P244 (was S132) | needs: P142, P146 | size: L | tags: #world #buildings #ue5 #wave2
 ### [~] 1.3.18 Â· Survivor minds: psychological archetypes and backgrounds (SPECS 2.15)
-> id: S134 | needs: S056, S131 | size: L | tags: #survivors #ai #audio #wave2
+> id: P215 (was S134) | needs: P187, P197 | size: L | tags: #survivors #ai #audio #wave2
 - [x] 1.3.18.1 Â· Backgrounds and profiles (archetype, neuroticism, defence, id/ego/superego, mantra, shadow wound) for the 20 voice personas
 - [~] 1.3.18.2 Â· Persona data asset fed from the voice catalogues (P215): `UMASurvivorPersonaData` + `MAData::FindSurvivorPersona` compile; `seed_personas.py` joins every catalogue verbatim and derives band/neuroticism/primary archetype+defence, seed-authored job/district/skills/loss/Freud weights/suggested P109 traits (`library/gated/weekly/P215_oc_report.md`)
 - [x] 1.3.18.2.1a · E001 ran `seed_personas.py`: 20 `/Game/Authored/Data/Personas` assets created and reloaded OK (uncommitted)
@@ -233,11 +233,11 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 
 ## 2.1 Â· Research sandbox, kept apart from the game
 ### [ ] 2.1.1 Â· Cloth: NeDO against the UE 5.8 ML Deformer via NNE (NeDO paused, SPECS 5.32)
-> id: S129 | needs: none | size: M | tags: #research #wave1
+> id: P195 (was S129) | needs: none | size: M | tags: #research #wave1
 ### [ ] 2.1.2 Â· MegaLights with NRC and NTC: look and cost on the laptop
-> id: S130 | needs: none | size: M | tags: #research #render #wave1
+> id: P196 (was S130) | needs: none | size: M | tags: #research #render #wave1
 ### [~] 2.1.3 Â· Offline TTS voice banks for survivor lines
-> id: S131 | needs: S037 | size: M | tags: #research #audio #wave1
+> id: P197 (was S131) | needs: P241 | size: M | tags: #research #audio #wave1
 - [x] 2.1.3.1 Â· 20 survivor line catalogues (m1-m10, f1-f10) with backgrounds and psychological profiles (`tools/voices/`)
 - [ ] 2.1.3.2 Â· Render the voice banks with the Qwen3-TTS pipeline
 - [ ] 2.1.3.3 Â· Import the lines and play them as barks in game

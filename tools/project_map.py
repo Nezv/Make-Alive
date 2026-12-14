@@ -18,8 +18,33 @@ PLAN = ROOT / "library/prompts/WEEKLY_200_MASTER_PLAN.md"
 OUT = ROOT / "tools/project_map.html"
 CACHE = ROOT / "library/gated/weekly/project_map_status.json"
 SET = ROOT / "tools/map_status.json"
+ALIASES_FILE = ROOT / "tools/id_aliases.json"
 STATES = ("done", "partial", "running", "todo", "skipped")
 EMBER = pathlib.Path(r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py")
+
+# Old ids (S###, W###, E###, HS##, B###, MAP_unify) -> P###, one scheme since P221.
+ALIASES = json.loads(ALIASES_FILE.read_text("utf-8")) if ALIASES_FILE.exists() else {}
+_OLD = re.compile(r"\b(" + "|".join(sorted((re.escape(k) for k in ALIASES), key=len, reverse=True)) + r")\b") if ALIASES else None
+
+
+def resolve(ident):
+    """An old or new id -> its P### (None if unknown)."""
+    if re.fullmatch(r"P\d{3}", ident):
+        return ident
+    return ALIASES.get(ident)
+
+
+def only_p(text):
+    """Text with every old id replaced by its P, so the map never shows S/W/E/HS ids."""
+    return _OLD.sub(lambda m: ALIASES[m.group(1)], text) if _OLD else text
+
+
+def clean_tag(tag):
+    """Plan tag without its 'was ...' / old-id parts: 'ZOM-01 / S045' -> 'ZOM-01'."""
+    parts = [x.strip() for x in tag.split("/")]
+    keep = [x for x in parts if not x.startswith("was ") and not re.match(r"S\d{3}(?:[.-]\w+)?$", x)]
+    return " / ".join(keep) if keep else ""
+
 
 # Short names for the area nodes, in plan order (Phase 0-11).
 AREAS = [
@@ -60,11 +85,11 @@ def plan():
             continue
         m = re.match(r"### (P\d{3}) · \[([^\]]*)\] (.*)", line)
         if m:
-            title = re.sub(r"\s*\([^)]*`[^)]*\)", "", m.group(3)).replace("`", "").strip()
+            title = only_p(re.sub(r"\s*\([^)]*`[^)]*\)", "", m.group(3)).replace("`", "").strip())
             short = re.split(r" — | \(|: ", title)[0].strip()
             while len(short) > 50 and re.search(r"(, | & | \+ )", short):
                 short = re.sub(r"(, | & | \+ )(?!.*(, | & | \+ )).*$", "", short)
-            tasks.append({"id": m.group(1), "area": area, "tag": m.group(2),
+            tasks.append({"id": m.group(1), "area": area, "tag": clean_tag(m.group(2)),
                           "title": title, "short": short, "gate": m.group(2).startswith("GATE"),
                           "astra": False, "owner": "", "status": "todo", "note": ""})
         elif line.startswith("> **Owner:** `Astra`") and tasks:
@@ -85,11 +110,17 @@ def ember():
         return {}
     found = {}
     for line in out.splitlines():
-        m = re.search(r"#(\d+)\s+\[\w+\s*\]\s+(\w+)\s+\S+\s+/\S+\s+(?:S\d+\s+)?(P\d{3})(\S*)\s(.*?)(?:\| report=(\w+))?$", line)
-        part = m and re.fullmatch(r"[a-z]", m.group(4))   # P202a, P202b: parts of one task
-        if not m or (m.group(4) and not part):           # skip follow-ups such as P046H, P155W2
+        m = re.search(r"#(\d+)\s+\[\w+\s*\]\s+(\w+)\s+\S+\s+/\S+\s+(?:S\d+\s+(?=P\d{3}))?(\S+)\s(.*?)(?:\| report=(\w+))?$", line)
+        if not m:
             continue
-        state, pid, report = m.group(2), m.group(3), m.group(6)
+        tok, part = m.group(3), None
+        pid = resolve(tok)                               # P###, or an old id (a thread title may still say S/W/E/HS)
+        if pid is None:
+            pp = re.fullmatch(r"(P\d{3})([a-z])", tok)    # P202a, P202b: parts of one task
+            if not pp:
+                continue                                 # follow-ups such as P046H, P155W2, or no id at all
+            pid, part = pp.group(1), pp.group(2)
+        state, report = m.group(2), m.group(5)
         if state in ("working", "idle", "starting"):
             st = "running"
         elif state == "done" and report == "done":
@@ -100,16 +131,18 @@ def ember():
             continue                      # ended/stopped threads say nothing
         if part and st == "done":
             st = "partial"                # one part delivered; the task is done when an agent sets it
-        found[pid] = (st, f"Thread #{m.group(1)}" + (f" (part {m.group(4)})" if part else ""))
+        found[pid] = (st, f"Thread #{m.group(1)}" + (f" (part {part})" if part else ""))
     return found
 
 
 def main():
     tasks = plan()
     assert len(tasks) >= 200, len(tasks)
+    for bad in [t["id"] for t in tasks if not re.fullmatch(r"P\d{3}", t["id"])]:
+        raise SystemExit(f"{bad} is not a P id")
     ids = [t['id'] for t in tasks]
     assert len(ids) == len(set(ids)), 'a P number is used twice in the plan'
-    agent_set = json.loads(SET.read_text("utf-8")) if SET.exists() else {}
+    agent_set = {resolve(k) or k: v for k, v in (json.loads(SET.read_text("utf-8")) if SET.exists() else {}).items()}
     live = ember()
     if live:
         CACHE.write_text(json.dumps(live), "utf-8")
@@ -123,6 +156,7 @@ def main():
             t["status"], t["note"] = STATUS[t["id"]]
         if t["id"] in agent_set:
             t["status"], t["note"] = agent_set[t["id"]]
+        t["note"] = only_p(t["note"])
     data = {"areas": [{"name": n, "color": c} for n, c in AREAS], "tasks": tasks}
     html = TEMPLATE.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
     OUT.write_text(html, "utf-8", newline="\n")
@@ -272,11 +306,12 @@ addEventListener('resize',fit);fit()
 
 def set_status(pid, state, note):
     """What an agent runs when it delivers: its task's state and a one-line note, kept in tools/map_status.json."""
-    assert re.fullmatch(r"P\d{3}", pid), f"{pid}: a plan number is P followed by three digits"
+    pid = resolve(pid) or pid                  # an old id (S###, W###, E###, HS##) is stored as its P
+    assert re.fullmatch(r"P\d{3}", pid), f"{pid}: a plan number is P followed by three digits (or an old id of tools/id_aliases.json)"
     assert state in STATES, f"{state}: one of {', '.join(STATES)}"
     assert any(t["id"] == pid for t in plan()), f"{pid} is not in the plan: add its ### {pid} entry under the right phase first"
     got = json.loads(SET.read_text("utf-8")) if SET.exists() else {}
-    got[pid] = [state, note]
+    got[pid] = [state, only_p(note)]
     SET.write_text(json.dumps(dict(sorted(got.items())), indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
     print(f"map: {pid} {state}")
 
