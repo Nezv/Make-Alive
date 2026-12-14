@@ -268,15 +268,15 @@
   "Delivered before the weekly plan; renumbered by P221, see its plan entry."
  ],
  "P266": [
-  "partial",
-  "OpenCode Muse running since 12-14 12:15 (its files still say P240)"
+  "done",
+  "Dev page in Options + MA.Dev.* commands; compiled, not seen in the game yet"
  ],
  "P267": [
   "partial",
-  "OpenCode Muse running since 12-14 12:15 (its files still say P241)"
+  "Loot spots on every vehicle, compiled; the four vehicle_* loot tables still to be made in the editor; driving is a later item"
  ],
  "P268": [
-  "partial",
-  "OpenCode Muse running since 12-14 12:15 (its files still say P242)"
+  "done",
+  "Startup log quiet, compiled; footstep sounds are not imported at all (assets/sounds only)"
  ]
 }
