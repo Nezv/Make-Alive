@@ -200,6 +200,9 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [ ] 1.3.18.4 Â· Stress, panic and morale driven by the profile (P217)
 - [ ] 1.3.18.5 Â· Companion behaviour shaped by archetype (P219)
 - [ ] 1.3.18.6 Â· Conversation and recruitment shaped by background and psychology (P220)
+### [~] 1.3.19 · Street vehicles: vans, ambulance, 4x4, pickup (P202b, on P202a's kit)
+- [x] 1.3.19.1 · Vans family: cargo van, ambulance, 4x4, pickup x intact/crashed/burned, LOD0-2 + UCX hulls + anchors in `assets/vehicles/` (`vans.json`); liveries in the trim atlas; imported to `/Game/Vehicles`, checks pass, ratios within 3% of refs 5 and 7
+- [ ] 1.3.19.2 · Rear double doors are one island on the body mesh with a `rear_doors` hinge empty, not a separate node; split them out when doors open in game
 
 # 2 Â· Track B: R&D Lab
 

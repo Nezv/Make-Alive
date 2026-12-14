@@ -49,6 +49,10 @@
  ],
  "P202": [
   "partial",
-  "P202a committed 12-13: kit + sedan, taxi, police (3 states). Next P202b (vans, 4x4, pickup) and P202c (heavy)."
+  "P202a + P202b committed: sedan, taxi, police, van, ambulance, 4x4, pickup (3 states each). P202c (fire engine, bus, military truck) next."
+ ],
+ "P215": [
+  "todo",
+  "OpenCode run failed 12-14 01:22: Muse endpoint 503; retry when it is back"
  ]
 }
