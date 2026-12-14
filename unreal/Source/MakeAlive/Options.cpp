@@ -1,5 +1,7 @@
 #include "Options.h"
 
+#include "DevSpace.h"
+
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -19,6 +21,7 @@
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SConstraintCanvas.h"
@@ -204,7 +207,8 @@ namespace
 			} };
 	}
 
-	/** The rows of one tab: 0 SCREEN, 1 CONTROLS, 2 AUDIO, 3 VIDEO, 4 GAMEPLAY. */
+	/** The rows of one tab: 0 SCREEN, 1 CONTROLS, 2 AUDIO, 3 VIDEO, 4 GAMEPLAY. Tab 5 (DEV, P240) has no rows:
+	 *  its sliders are built in SOptions::Build, where the time slider can live. */
 	TArray<FRow> Rows(TWeakObjectPtr<UMAOptionsSubsystem> Options, int32 Tab)
 	{
 		TArray<FRow> Out;
@@ -381,13 +385,21 @@ namespace
 			Bar(PageWide - 3, 30, 3, PageHigh - 30);
 			Bar(0, PageHigh - 3, PageWide, 3);
 			At(500, 30, Words(TEXT("OPTIONS"), 30, FLinearColor::White));
-			const TCHAR* Tabs[] = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("GAMEPLAY") };
-			const float Across[] = { 120, 295, 485, 665, 860 };
-			for (int32 I = 0; I < 5; ++I)
+			// The Dev page (P240) sits after the shipped pages, while MA.Dev.Show is on (default 1).
+			const bool bShowDev = MADevSpace::ShowPage();
+			const int32 ShownTab = Tab == 5 && !bShowDev ? 3 : Tab;
+			TArray<const TCHAR*> Tabs = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("GAMEPLAY") };
+			TArray<float> Across = { 120, 295, 485, 665, 860 };
+			if (bShowDev)
 			{
-				At(Across[I], 90, Bare(Words(Tabs[I], 18, I == Tab ? FLinearColor::White : Line), [this, I]() { ShowTab(I); }));
+				Tabs.Add(TEXT("DEV"));
+				Across = { 105, 260, 415, 570, 725, 885 };
 			}
-			const TArray<FRow> All = Rows(Options, Tab);
+			for (int32 I = 0; I < Tabs.Num(); ++I)
+			{
+				At(Across[I], 90, Bare(Words(Tabs[I], 18, I == ShownTab ? FLinearColor::White : Line), [this, I]() { ShowTab(I); }));
+			}
+			const TArray<FRow> All = ShownTab == 5 ? TArray<FRow>() : Rows(Options, ShownTab);
 			for (int32 I = 0; I < All.Num(); ++I)
 			{
 				const FRow Row = All[I];
@@ -414,6 +426,76 @@ namespace
 					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
 					.ColorAndOpacity(Line));
 				At(785, Down, Right);
+			}
+			if (ShownTab == 5)
+			{
+				// P240: the Dev page. Each slider changes the running world as it moves (DevSpace, not yet
+				// written to the file); letting go writes the choices beside the other pages' (SaveNow).
+				auto Label = [&Canvas](float Y, const TCHAR* Text)
+				{
+					Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D(0.f, 0.5f)).Offset(FMargin(235, Y, 0, 0)).AutoSize(true)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(Text))
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
+						.ColorAndOpacity(Grey)
+					];
+				};
+				auto Slider = [&At](float Y, float Min, float Max, TFunction<float()> Get, TFunction<void(float)> Set, TFunction<FString()> Show, TFunction<void()> Release)
+				{
+					At(600, Y, SNew(SBox).WidthOverride(340).HeightOverride(24)
+					[
+						SNew(SSlider)
+						.MinValue(Min)
+						.MaxValue(Max)
+						.Value_Lambda([Get]() { return Get(); })
+						.OnValueChanged_Lambda([Set](float V) { Set(V); })
+						.OnMouseCaptureEnd_Lambda([Release]() { Release(); })
+					]);
+					At(845, Y, SNew(STextBlock)
+						.Text_Lambda([Show]() { return FText::FromString(Show()); })
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+						.ColorAndOpacity(Line));
+				};
+				const auto PageWorld = [Options]() { return Options.IsValid() ? Options->GetPageWorld() : nullptr; };
+				const auto Release = [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { Own->SaveNow(); } };
+				Label(170, TEXT("Time of Day"));
+				Slider(170, 0.f, 24.f,
+					[Options, PageWorld]() { return MADevSpace::TimeHourForDisplay(Options.Get(), PageWorld()); },
+					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, V, PageWorld(), false); } },
+					[Options, PageWorld]() { return FString::Printf(TEXT("%.1f h"), MADevSpace::TimeHourForDisplay(Options.Get(), PageWorld())); },
+					Release);
+				At(480, 208, Bare(Words(TEXT("Noon"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 12.f, PageWorld(), true); } }));
+				At(590, 208, Bare(Words(TEXT("Dusk"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 17.5f, PageWorld(), true); } }));
+				At(700, 208, Bare(Words(TEXT("Night"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 0.f, PageWorld(), true); } }));
+				At(810, 208, Bare(Words(TEXT("Off"), 16, Line), [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::ClearTimeHour(Own); } }));
+				Label(258, TEXT("Rain"));
+				Slider(258, 0.f, 1.f,
+					[Options, PageWorld]() { return MADevSpace::RainForDisplay(Options.Get(), PageWorld()); },
+					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetRain(Own, V, PageWorld(), false); } },
+					[Options, PageWorld]() { return FString::Printf(TEXT("%.0f%%"), MADevSpace::RainForDisplay(Options.Get(), PageWorld()) * 100.f); },
+					Release);
+				Label(308, TEXT("Fog Density"));
+				Slider(308, 0.f, 3.f,
+					[Options]() { return Options.IsValid() ? Options->DevFogMultiplier() : 1.f; },
+					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetFogMultiplier(Own, V, PageWorld(), false); } },
+					[Options]() { return FString::Printf(TEXT("x%.1f"), Options.IsValid() ? Options->DevFogMultiplier() : 1.f); },
+					Release);
+				Label(358, TEXT("Sun Intensity"));
+				Slider(358, 0.f, 4.f,
+					[Options]() { return Options.IsValid() ? Options->DevSunMultiplier() : 1.f; },
+					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetSunMultiplier(Own, V, PageWorld(), false); } },
+					[Options]() { return FString::Printf(TEXT("x%.1f"), Options.IsValid() ? Options->DevSunMultiplier() : 1.f); },
+					Release);
+				Label(420, TEXT("Neutral Light"));
+				const auto ToggleNeutral = [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetNeutralLight(Own, !Own->DevNeutralLight(), PageWorld(), true); } };
+				At(565, 420, Bare(Words(TEXT("«"), 24, Line), ToggleNeutral));
+				At(675, 420, SNew(STextBlock)
+					.Text_Lambda([Options]() { return FText::FromString(Options.IsValid() && Options->DevNeutralLight() ? TEXT("On") : TEXT("Off")); })
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+					.ColorAndOpacity(Line));
+				At(785, 420, Bare(Words(TEXT("»"), 24, Line), ToggleNeutral));
+				At(500, 478, Words(TEXT("Neutral Light: white daylight on the new-game screen, for skin and hair. MA.Dev.Show 0 hides this page."), 13, Grey));
 			}
 			At(135, PageHigh - 45, Bare(Words(bInStreet ? TEXT("BACK TO GAME") : TEXT("BACK"), 18, Line), [Options]()
 			{
@@ -597,6 +679,22 @@ void UMAOptionsSubsystem::Keep(const TCHAR* Name, int32 Value)
 	SaveFile();
 }
 
+void UMAOptionsSubsystem::Stage(const TCHAR* Name, int32 Value)
+{
+	Saved.Add(Name, Value);
+}
+
+void UMAOptionsSubsystem::SaveNow() const
+{
+	SaveFile();
+}
+
+void UMAOptionsSubsystem::Forget(const TCHAR* Name)
+{
+	Saved.Remove(Name);
+	SaveFile();
+}
+
 void UMAOptionsSubsystem::SaveFile() const
 {
 	if (!UsesFile())
@@ -680,6 +778,36 @@ float UMAOptionsSubsystem::VoicesVolume() const
 {
 	const int32* Chosen = Saved.Find(TEXT("VoicesVolume"));
 	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : 1.f;
+}
+
+float UMAOptionsSubsystem::DevTimeHour() const
+{
+	const int32* Chosen = Saved.Find(TEXT("DevHour"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 240.f) / 10.f : -1.f;
+}
+
+float UMAOptionsSubsystem::DevRain() const
+{
+	const int32* Chosen = Saved.Find(TEXT("DevRain"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : -1.f;
+}
+
+float UMAOptionsSubsystem::DevFogMultiplier() const
+{
+	const int32* Chosen = Saved.Find(TEXT("DevFog"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 30.f) / 10.f : 1.f;
+}
+
+float UMAOptionsSubsystem::DevSunMultiplier() const
+{
+	const int32* Chosen = Saved.Find(TEXT("DevSun"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 40.f) / 10.f : 1.f;
+}
+
+bool UMAOptionsSubsystem::DevNeutralLight() const
+{
+	const int32* Chosen = Saved.Find(TEXT("DevNeutral"));
+	return Chosen && *Chosen != 0;
 }
 
 void UMAOptionsSubsystem::ResetDefaults(UWorld* World)
@@ -778,6 +906,7 @@ void UMAOptionsSubsystem::Apply(UWorld* World)
 		GEngine->Exec(World, *FString::Printf(TEXT("r.SetRes %dx%d%s"), Wide ? *Wide : static_cast<int32>(GSystemResolution.ResX),
 			High ? *High : static_cast<int32>(GSystemResolution.ResY), How == 0 ? TEXT("f") : How == 1 ? TEXT("wf") : TEXT("w")));
 	}
+	MADevSpace::ApplyWorld(this, World); // P240: the saved dev time and rain, and the helper that holds them
 }
 
 APlayerController* UMAOptionsSubsystem::LocalController(UWorld* World) const

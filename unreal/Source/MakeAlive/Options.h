@@ -52,6 +52,12 @@ public:
 	const int32* SavedValue(const TCHAR* Name) const { return Saved.Find(Name); }
 	/** Remembers a choice, and writes it to the file. */
 	void Keep(const TCHAR* Name, int32 Value);
+	/** Remembers a choice without writing it yet (the Dev page's slider drags; SaveNow when the drag ends). */
+	void Stage(const TCHAR* Name, int32 Value);
+	/** Writes what was kept and staged to the file. */
+	void SaveNow() const;
+	/** Forgets a choice, and writes that to the file (the Dev page's hour going off). */
+	void Forget(const TCHAR* Name);
 	/** Sets the game to what is saved. */
 	void Apply(UWorld* World);
 	bool ShowFps() const;
@@ -77,6 +83,18 @@ public:
 	float AmbientVolume() const;
 	/** Voices volume, 0 to 1, default 1. See MasterVolume. */
 	float VoicesVolume() const;
+	// The Dev page (P240, DevSpace): hour and rain read -1 while never chosen, so the shipped street
+	// (night, the rain actor's own amount) is untouched until Nez sets them.
+	/** Dev time of day in hours, 0 to 24 (saved in tenths); -1 while never chosen. */
+	float DevTimeHour() const;
+	/** Dev rain, 0 to 1 (saved %); -1 while never chosen. */
+	float DevRain() const;
+	/** Dev fog density multiplier, 0 to 3 (saved in tenths), default 1. */
+	float DevFogMultiplier() const;
+	/** Dev sun/key-light intensity multiplier, 0 to 4 (saved in tenths), default 1. */
+	float DevSunMultiplier() const;
+	/** Dev neutral white daylight on the new-game screen, default off. */
+	bool DevNeutralLight() const;
 	/** Back to the shipped values: forgets every saved choice, saves that, and sets the game to the shipped
 	 *  video values captured before the first Apply. */
 	void ResetDefaults(UWorld* World);
