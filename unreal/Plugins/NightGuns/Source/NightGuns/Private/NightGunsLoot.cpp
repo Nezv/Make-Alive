@@ -160,6 +160,7 @@ void UNightGunsComponent::GiveSilencer(int32 Gun)
 
 void UNightGunsComponent::ToggleSilencer()
 {
+	if (bHolstered) { return; } // W002: put away for a melee weapon in hand
 	const int32 Id = State->Current;
 	if (!bOwnSilencer[Id] || State->IsReloading() || State->DrawLeft > 0.f) { return; }
 	bFitted[Id] = !bFitted[Id];
@@ -173,7 +174,7 @@ void UNightGunsComponent::ShowSilencer()
 	const bool bOn = bFitted[Shown < 0 ? State->Current : Shown] && SilencerMeshes.IsValidIndex(Shown) && SilencerMeshes[Shown];
 	if (!SilenceMesh) { return; }
 	SilenceMesh->SetStaticMesh(bOn ? SilencerMeshes[Shown].Get() : nullptr);
-	SilenceMesh->SetVisibility(bOn);
+	SilenceMesh->SetVisibility(bOn && !bHolstered); // W002: nothing of the gun shows while holstered
 	if (bOn)
 	{
 		SilenceMesh->SetRelativeLocation(GunAnchors[Shown].Muzzle);

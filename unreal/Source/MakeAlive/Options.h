@@ -57,15 +57,14 @@ public:
 	bool ShowFps() const;
 	/** DLSS is chosen and this card has it. */
 	bool DlssOn() const;
-	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: the Walking view in
-	 *  MASurvivorCharacter (SPECS 2.13). The camera does not read options yet; PlaceCamera must take this
-	 *  in place of Walking.Fov (the first-person EyesFov and the aim zoom are not this). */
+	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: MASurvivorCharacter::PlaceCamera reads
+	 *  this live for the walking view in place of Walking.Fov (the first-person EyesFov and the aim zoom are not this). */
 	float ThirdPersonFov() const;
-	/** The shoulder the aim camera starts on, default Right. PlaceCamera must flip its Right offset for Left. */
+	/** The shoulder the aim camera starts on, default Right. PlaceCamera flips its Right offset for Left. */
 	EMAAimShoulder DefaultAimShoulder() const;
-	/** Mouse look speed as a multiplier of the shipped DegreesPerPixel, 0.5 to 2, default 1 (saved %). LookInput must multiply by this. */
+	/** Mouse look speed as a multiplier of the shipped DegreesPerPixel, 0.5 to 2, default 1 (saved %). LookInput multiplies by this. */
 	float MouseSensitivity() const;
-	/** Mouse Y is flipped, default off. LookInput must negate its pitch step when this is on. */
+	/** Mouse Y is flipped, default off. LookInput negates its pitch step when this is on. */
 	bool InvertY() const;
 	/** The time-of-day mode, default Night. The weather task (P178) must read this; Apply does nothing for it. */
 	EMATimeOfDayMode TimeOfDayMode() const;

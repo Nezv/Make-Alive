@@ -178,7 +178,6 @@ void ASurvivorCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ASurvivorCharacter, Profile);
 	DOREPLIFETIME(ASurvivorCharacter, bHasProfile);
-	DOREPLIFETIME(ASurvivorCharacter, Trauma);
 	DOREPLIFETIME(ASurvivorCharacter, bStaggered);
 	DOREPLIFETIME(ASurvivorCharacter, bExhausted);
 	DOREPLIFETIME(ASurvivorCharacter, bSteadyScopeBreathing);
@@ -192,6 +191,13 @@ void ASurvivorCharacter::BeginPlay()
 	if (AbilitySystem)
 	{
 		AbilitySystem->InitAbilityActorInfo(this, this);
+	}
+
+	if (Attributes)
+	{
+		// W002 (P104): blood drips (the trail hook, and bleeding out) and the lethal infection (the death path).
+		Attributes->OnBleedDrip.AddUObject(this, &ASurvivorCharacter::HandleBleedDrip);
+		Attributes->OnInfectionLethal.AddUObject(this, &ASurvivorCharacter::HandleInfectionLethal);
 	}
 
 	if (bHasProfile)
@@ -439,6 +445,9 @@ void ASurvivorCharacter::HandlePossessionLost()
 		Movement->StopMovementImmediately();
 	}
 	Tags.Remove(TEXT("WheelTaken"));
+	bGunWasHolstered = false; // W002: the gun's holster is forgotten with possession; TickHeldWeapon re-reads it
+	bSuppressHolster = false;
+	bMeleeHeld = Melee && Melee->GetEquippedWeapon() != nullptr;
 	Pushing = FVector::ZeroVector;
 	PushForward = 0.f;
 	bHeld = false;
@@ -912,6 +921,18 @@ void ASurvivorCharacter::CycleMeleeWeapon()
 		return;
 	}
 	MeleeCycleIndex = (MeleeCycleIndex + 1 >= MeleeWeaponCount) ? -1 : MeleeCycleIndex + 1;
+	// W002: one held weapon. Heading for a melee weapon keeps the gun holstered (TickHeldWeapon once it replicates
+	// in); heading for bare hands draws the gun back at once, and the suppress stops the poll re-holstering it
+	// while the clear is still on its way to the server.
+	bMeleeHeld = MeleeCycleIndex >= 0;
+	bSuppressHolster = MeleeCycleIndex < 0;
+	if (MeleeCycleIndex < 0)
+	{
+		if (UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>())
+		{
+			Guns->SetHolstered(false);
+		}
+	}
 	if (HasAuthority())
 	{
 		EquipMeleeByIndex(MeleeCycleIndex);
@@ -930,6 +951,16 @@ void ASurvivorCharacter::EquipMeleeWeapon(const UMAWeaponData* Weapon, UMeshComp
 	}
 	Melee->SetEquippedWeapon(Weapon);
 	Melee->SetWeaponMeshComponent(WeaponMesh);
+	// W002: one held weapon, right away where this pawn is locally controlled and on the authority (listen host):
+	// readied melee holsters the gun, putting it away draws the gun. A remote client's TickHeldWeapon does the
+	// same once the equip replicates in. GetEquippedWeapon, not Weapon: the component ignores non-melee data.
+	if (IsLocallyControlled())
+	{
+		if (UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>())
+		{
+			Guns->SetHolstered(Melee->GetEquippedWeapon() != nullptr);
+		}
+	}
 }
 
 void ASurvivorCharacter::EquipMeleeByIndex(int32 Index)
@@ -953,6 +984,55 @@ void ASurvivorCharacter::EquipMeleeByIndex(int32 Index)
 void ASurvivorCharacter::Server_EquipMeleeByIndex_Implementation(int32 Index)
 {
 	EquipMeleeByIndex(Index);
+}
+
+// W002: one held weapon on the local pawn, the poll behind EquipMeleeWeapon's listen-host shortcut. A melee
+// weapon out holsters the gun (LMB then swings, and NightGuns cannot fire while holstered). The gun coming back
+// out (a slot or wheel draw un-holsters it inside NightGuns) puts the melee weapon away instead. The edge matters:
+// right after equipping melee the gun is still out for a tick, and that state must holster, not clear.
+void ASurvivorCharacter::TickHeldWeapon()
+{
+	if (!IsLocallyControlled() || !Melee)
+	{
+		return;
+	}
+	UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	if (!Guns)
+	{
+		return;
+	}
+	const bool bMeleeOut = Melee->GetEquippedWeapon() != nullptr;
+	if (!bMeleeOut)
+	{
+		bSuppressHolster = false;
+	}
+	if (bMeleeOut && Guns->IsLocallyActive() && !Guns->IsHolstered())
+	{
+		if (bGunWasHolstered)
+		{
+			// Just drawn with a melee weapon out: the gun wins.
+			bMeleeHeld = false;
+			bSuppressHolster = true; // until the clear replicates in, do not holster the gun back again
+			MeleeCycleIndex = -1;
+			if (HasAuthority())
+			{
+				EquipMeleeByIndex(-1);
+			}
+			else
+			{
+				Server_EquipMeleeByIndex(-1);
+			}
+		}
+		else if (!bSuppressHolster)
+		{
+			Guns->SetHolstered(true);
+		}
+	}
+	else if (!bMeleeOut && !bMeleeHeld && Guns->IsHolstered())
+	{
+		Guns->SetHolstered(false); // bare hands again: the gun comes back out
+	}
+	bGunWasHolstered = Guns->IsHolstered();
 }
 
 void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* Container)
@@ -1027,6 +1107,11 @@ float ASurvivorCharacter::FallDamageForSpeed(float ImpactSpeedCmS, float MaxHeal
 	return MATraversalPhysics::FallDamage(ImpactSpeedCmS, MaxHealth, SafeLandingSpeed, LethalLandingSpeed);
 }
 
+float ASurvivorCharacter::GetTrauma() const
+{
+	return Attributes ? Attributes->GetTrauma() : 0.f;
+}
+
 bool ASurvivorCharacter::ProbeTraversal(FMATraversalResult& Out, const FVector& Direction) const
 {
 	return FMATraversalProbe::FindVaultOrMantleLedge(this, Direction, FMATraversalParams(), Out);
@@ -1059,21 +1144,10 @@ void ASurvivorCharacter::ApplyFallDamage(float ImpactSpeedCmS)
 	const float Severity = MATraversalPhysics::FallSeverity(ImpactSpeedCmS, SafeLandingSpeed, LethalLandingSpeed);
 	const float Wanted = bLethal ? MaxHealth : FallDamageForSpeed(ImpactSpeedCmS, MaxHealth);
 
-	// GE_FallDamage: an instant additive -Wanted on Health, made for this one fall (the attribute set clamps at 0).
-	float Taken = 0.f;
-	if (Wanted > 0.f)
-	{
-		UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UGameplayEffect::StaticClass(), TEXT("GE_FallDamage")));
-		Effect->DurationPolicy = EGameplayEffectDurationType::Instant;
-		FGameplayModifierInfo& Mod = Effect->Modifiers.AddDefaulted_GetRef();
-		Mod.Attribute = UMASurvivorAttributeSet::GetHealthAttribute();
-		Mod.ModifierOp = EGameplayModOp::Additive;
-		Mod.ModifierMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(-Wanted));
-		const float Before = Attributes->GetHealth();
-		AbilitySystem->ApplyGameplayEffectToSelf(Effect, 1.f, AbilitySystem->MakeEffectContext());
-		Taken = Before - Attributes->GetHealth();
-	}
-	Trauma = FMath::Clamp(Trauma + Taken * TraumaFraction, 0.f, 100.f);
+	// W002 (P104): the fall goes through the attribute set's ApplyWound(Fall): Health down, and the tuning's share
+	// of it (FallTraumaShare, P028's 0.5) becomes Trauma, which shrinks the Health ceiling from here. Returns the
+	// Health actually taken (the set clamps at 0 and at the shrinking ceiling).
+	const float Taken = Attributes->ApplyWound(Wanted, EMAWoundKind::Fall);
 
 	// The stagger: slow for a while, longer the harder the landing.
 	if (!bLethal)
@@ -1088,11 +1162,11 @@ void ASurvivorCharacter::ApplyFallDamage(float ImpactSpeedCmS)
 	Multicast_HardLanding(ImpactSpeedCmS, Taken, bLethal);
 
 	// Death: a lethal speed, or the fall took the last Health. The ragdoll is the permadeath.
-	if (Body && (bLethal || Attributes->GetHealth() <= 0.f))
+	if (bLethal || Attributes->GetHealth() <= 0.f)
 	{
 		GetWorldTimerManager().ClearTimer(StaggerTimer);
-		Body->StartRagdoll(NAME_None, FVector::ZeroVector);
 		UE_LOG(LogMASurvivor, Log, TEXT("%s died in a fall at %.0f cm/s."), *GetName(), ImpactSpeedCmS);
+		DieFromVitals(nullptr); // nullptr: the fall's own line above is the log
 	}
 }
 
@@ -1227,8 +1301,8 @@ void ASurvivorCharacter::RefreshExhaustedTag()
 	{
 		return;
 	}
-	// The loose gameplay tag joins in as soon as State.Exhausted is registered in DefaultGameplayTags.ini
-	// (out of this task's claim); until then IsExhausted() and the actor tag above are the readable flags.
+	// The loose gameplay tag of the same name (registered in DefaultGameplayTags.ini since W002); IsExhausted()
+	// and the actor tag above are the other readable flags.
 	const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(TEXT("State.Exhausted"), /*ErrorIfNotFound=*/false);
 	if (!Tag.IsValid())
 	{
@@ -1341,6 +1415,94 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 	}
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// W002: P104 vitals in the survivor. The attribute set owns the numbers (bleeding drains Health, Infection grows to
+// lethal, effort and sickness add Fatigue, which shrinks the Stamina ceiling TickStamina regens to); the survivor
+// owns the clock, the exertion and the death. Falls already go through ApplyWound(Fall) above, in ApplyFallDamage.
+
+void ASurvivorCharacter::TickVitals(float DeltaSeconds)
+{
+	if (!HasAuthority() || !Attributes || DeltaSeconds <= 0.f || VitalsTickSeconds <= 0.f)
+	{
+		return;
+	}
+	if (Ragdoll && Ragdoll->IsRagdolling())
+	{
+		return; // permadeath already happened
+	}
+	VitalsAccum += DeltaSeconds;
+	if (VitalsAccum < VitalsTickSeconds)
+	{
+		return;
+	}
+	const float Step = VitalsAccum;
+	VitalsAccum = 0.f;
+	Attributes->AdvanceVitals(Step, VitalExertion());
+	// OnInfectionLethal fired inside AdvanceVitals if Infection reached 100 (its handler died then); bleeding
+	// out to 0 ends here.
+	if (Attributes->GetHealth() <= 0.f)
+	{
+		DieFromVitals(Attributes->IsBleeding() ? TEXT("bled out") : TEXT("their wounds"));
+	}
+}
+
+float ASurvivorCharacter::VitalExertion() const
+{
+	// About 1 while sprinting or fighting flat out, 0 at rest (AdvanceVitals clamps it to 0..1).
+	float Exertion = 0.f;
+	const float Speed = GetCharacterMovement()->Velocity.Size2D();
+	if (Speed > WalkSpeed * 0.9f)
+	{
+		Exertion = FMath::Max(Exertion, 1.f); // at running speed, whatever set it (the sprint flag does not replicate)
+	}
+	else if (Speed > 10.f)
+	{
+		Exertion = FMath::Max(Exertion, 0.1f); // walking
+	}
+	if (IsClimbing())
+	{
+		Exertion = FMath::Max(Exertion, 0.8f); // on a route: hanging on and climbing is most of flat out
+	}
+	if (Melee && Melee->IsBusy())
+	{
+		Exertion = FMath::Max(Exertion, 1.f); // fighting: a swing or the shove is running (server state)
+	}
+	if (bDeepSwimming || bSteadyScopeBreathing)
+	{
+		Exertion = FMath::Max(Exertion, 0.5f);
+	}
+	return Exertion;
+}
+
+void ASurvivorCharacter::HandleBleedDrip(float /*HealthLost*/)
+{
+	// A drip of blood every tuning BleedDripInterval while bleeding (P104): the blood-trail system's hook is this
+	// binding (there is no trail on the survivor yet). The drain is AdvanceVitals'; reaching 0 here is bleeding out.
+	if (Attributes && Attributes->GetHealth() <= 0.f)
+	{
+		DieFromVitals(TEXT("bled out"));
+	}
+}
+
+void ASurvivorCharacter::HandleInfectionLethal()
+{
+	DieFromVitals(TEXT("the infection turned them"));
+}
+
+void ASurvivorCharacter::DieFromVitals(const TCHAR* Cause)
+{
+	if (!HasAuthority() || !Ragdoll || Ragdoll->IsRagdolling())
+	{
+		return;
+	}
+	GetWorldTimerManager().ClearTimer(StaggerTimer);
+	Ragdoll->StartRagdoll(NAME_None, FVector::ZeroVector); // the ragdoll is the permadeath, as for a lethal fall
+	if (Cause)
+	{
+		UE_LOG(LogMASurvivor, Log, TEXT("%s died: %s."), *GetName(), Cause);
+	}
+}
+
 void ASurvivorCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1379,6 +1541,8 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	}
 
 	TickStamina(DeltaSeconds); // P105: authority drains and regen (after TickClimb, so a climb step this tick counts)
+	TickVitals(DeltaSeconds); // W002: P104 bleeding, infection and fatigue on the server, about every 0.25 s
+	TickHeldWeapon(); // W002: one held weapon on the local pawn (gun holstered while a melee weapon is out)
 
 	if (HasAuthority() && GetActorLocation().Z < -2000.f)
 	{

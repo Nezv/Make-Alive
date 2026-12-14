@@ -72,6 +72,12 @@ public:
 	void SetLocallyActive(bool bActive);
 	bool IsLocallyActive() const { return bLocallyActive; }
 
+	/** W002: one held weapon. While holstered the gun is put away (hidden, cannot fire, aim, reload or cycle) but the
+	 *  slot and wheel keys stay bound: drawing a gun (SelectGun/NextGun) un-holsters. The survivor holsters when a
+	 *  melee weapon is readied, so LMB swings or fires, never both. */
+	void SetHolstered(bool bNewHolstered);
+	bool IsHolstered() const { return bHolstered; }
+
 	// What others may read (scopes, HUD, sounds).
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 GunIndex() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") FName GunId() const;
@@ -174,6 +180,7 @@ private:
 	float HandLength[2] = { 9.f, 9.f };  // wrist to the middle of the palm, in the body's own units
 	bool bViewThird = false;
 	bool bLocallyActive = false;
+	bool bHolstered = false; // W002: put away for a melee weapon in hand (see SetHolstered)
 	bool bHudInViewport = false;
 	TWeakObjectPtr<UInputComponent> BoundInputComponent;
 	TWeakObjectPtr<ULocalPlayer> BoundLocalPlayer;

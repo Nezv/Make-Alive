@@ -101,9 +101,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "MakeAlive|Fall")
 	FMAHardLandingSignature OnHardLanding;
 
-	/** Fall injury that stays after the Health is gone (0 to 100, replicated). The attribute set has no Trauma yet, so it lives here. */
+	/** W002: the injury that stays after the Health is gone: the attribute set's Trauma (P104), the one source. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Fall")
-	float GetTrauma() const { return Trauma; }
+	float GetTrauma() const;
 	/** Slowed by the last hard landing (replicated). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Fall")
 	bool IsStaggered() const { return bStaggered; }
@@ -115,9 +115,6 @@ public:
 	/** Landing faster than this (cm/s) is a lethal fall: Health to 0 and the ragdoll. Damage between the two is quadratic: MaxHealth * t^2. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Fall", meta = (ClampMin = "1", Units = "cm/s"))
 	float LethalLandingSpeed = 1650.f;
-	/** Share of the Health damage that also becomes Trauma. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Fall", meta = (ClampMin = "0"))
-	float TraumaFraction = 0.5f;
 	/** The thud's hearing range (cm): 18 m. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Fall", meta = (ClampMin = "0", Units = "cm"))
 	float LandingNoiseRange = 1800.f;
@@ -139,6 +136,12 @@ public:
 	 * vault, a solid ledge to mantle. Result is ready for Phase 3 MotionWarping. Pure query, safe on any machine.
 	 */
 	bool ProbeTraversal(FMATraversalResult& Out, const FVector& Direction = FVector::ZeroVector) const;
+
+	// ---- W002: P104 vitals in the survivor -----------------------------------------------------------------------------------
+
+	/** Seconds between the server's AdvanceVitals ticks (bleeding, infection, fatigue): about every 0.25 s. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Vitals", meta = (ClampMin = "0.05", Units = "s"))
+	float VitalsTickSeconds = 0.25f;
 
 	// ---- P105: stamina exertion and the Exhausted state ------------------------------------------------------------
 
@@ -236,6 +239,8 @@ private:
 	void LightAttack();
 	void Shove();
 	void CycleMeleeWeapon();
+	/** W002 (local pawn): one held weapon. A melee weapon out holsters the gun; a just-drawn gun (slot/wheel) puts the melee weapon away. */
+	void TickHeldWeapon();
 	/** Authority: equips MeleeWeaponIds[Index] (Index below 0: bare hands). A missing weapon asset equips bare hands. */
 	void EquipMeleeByIndex(int32 Index);
 	void ApplyGroundSpeed();
@@ -254,11 +259,24 @@ private:
 
 	/** Authority per tick: the continuous drains (sprint, climb, breath, swim) and the delayed regen. */
 	void TickStamina(float DeltaSeconds);
+
+	// ---- W002 internals (P104 into the survivor) ----------------------------------------------------------------------------
+
+	/** Authority: AdvanceVitals about every VitalsTickSeconds, with the exertion of what the body is doing. */
+	void TickVitals(float DeltaSeconds);
+	/** 0 at rest to about 1 sprinting or fighting flat out, fed to AdvanceVitals. */
+	float VitalExertion() const;
+	/** P104's drip: the blood-trail hook (none on the survivor yet) and bleeding out. */
+	void HandleBleedDrip(float HealthLost);
+	/** P104: Infection reached 100: the death path (the ragdoll permadeath). */
+	void HandleInfectionLethal();
+	/** Authority death by fall, bleeding or infection. Cause is logged when given (the fall logs its speed itself). */
+	void DieFromVitals(const TCHAR* Cause);
 	/** Any spend ends here: the regen pause restarts, and 0 Stamina starts (or restarts) Exhausted. */
 	void NoteStaminaSpent();
 	void EnterExhausted();
 	void EndExhausted();
-	/** The State.Exhausted actor tag, and the loose gameplay tag once one is registered for it. */
+	/** The State.Exhausted actor tag, and the loose gameplay tag of the same name. */
 	void RefreshExhaustedTag();
 
 	UFUNCTION() void OnRep_Exhausted();
@@ -317,7 +335,6 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Fall", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMARagdollComponent> Ragdoll;
 
-	UPROPERTY(Replicated) float Trauma = 0.f;
 	UPROPERTY(ReplicatedUsing = OnRep_Staggered) bool bStaggered = false;
 	FTimerHandle StaggerTimer;
 	float FallPeakSpeed = 0.f;
@@ -336,6 +353,15 @@ private:
 	/** Last tick's position while climbing, so the authority can tell a climbing pawn is actually moving. */
 	FVector LastClimbLocation = FVector::ZeroVector;
 	bool bHasLastClimbLocation = false;
+
+	/** W002: seconds accumulated toward the next server AdvanceVitals tick (authority only). */
+	float VitalsAccum = 0.f;
+	/** W002 (local): V is heading for a melee weapon, so the gun stays holstered once it replicates in. */
+	bool bMeleeHeld = false;
+	/** W002 (local): the gun was holstered last tick, so "just drawn" is an edge to act on, not equipping melee. */
+	bool bGunWasHolstered = false;
+	/** W002 (local): melee is on its way out (cleared, or V to bare hands): do not re-holster the just-drawn gun until the clear replicates. */
+	bool bSuppressHolster = false;
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Look;
 	UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> Sleeve;

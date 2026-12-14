@@ -199,6 +199,7 @@ void UNightGunsComponent::SetLocallyActive(bool bActive)
 
 	if (!bActive)
 	{
+		bHolstered = false; // W002: possession loss forgets the holster; the survivor's poll reapplies it if a melee weapon is still out
 		bFireHeld = false;
 		bAimHeld = false;
 		bClicked = false;
@@ -270,6 +271,81 @@ void UNightGunsComponent::SetLocallyActive(bool bActive)
 		PC->ConsoleCommand(TEXT("r.SetNearClipPlane 3"));
 		LastView = PC->GetControlRotation();
 	}
+	if (!bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
+	{
+		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
+		bHudInViewport = true;
+	}
+}
+
+// W002: put the gun away for a melee weapon in hand (one held weapon: LMB swings or fires, never both). Unlike
+// SetLocallyActive(false) the input mapping stays: slot and wheel keys draw the gun again (SelectGun un-holsters),
+// and Tick skips firing/posing while holstered. Only the local player's gun is ever holstered in practice; on a
+// pawn that is not locally active this just records the flag.
+void UNightGunsComponent::SetHolstered(bool bNewHolstered)
+{
+	if (bHolstered == bNewHolstered)
+	{
+		return;
+	}
+	bHolstered = bNewHolstered;
+	if (!bLocallyActive)
+	{
+		return;
+	}
+
+	if (bHolstered)
+	{
+		bFireHeld = false;
+		bAimHeld = false;
+		bClicked = false;
+		FlashLeft = 0.f;
+		Aim = 0.f;
+		Sprint = 0.f;
+		ReloadWeight = 0.f;
+		Raise = 0.f;
+		UpHold = 0.f;
+		bViewThird = false;
+
+		if (OwnerMesh)
+		{
+			OwnerMesh->SetVisibility(true);
+			OwnerMesh->SetCastShadow(true);
+			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
+			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
+		}
+		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get() })
+		{
+			if (Mesh) { Mesh->SetVisibility(false); }
+		}
+		for (UStaticMeshComponent* Sheet : FlashPlanes)
+		{
+			if (Sheet) { Sheet->SetVisibility(false); }
+		}
+		if (ArmsFP) { ArmsFP->SetVisibility(false); }
+		if (BodyTP) { BodyTP->SetVisibility(false); }
+		if (FlashLight) { FlashLight->SetIntensity(0.f); FlashLight->SetVisibility(false); }
+		if (GunFill) { GunFill->SetIntensity(0.f); GunFill->SetVisibility(false); }
+		if (ArmFill) { ArmFill->SetIntensity(0.f); ArmFill->SetVisibility(false); }
+		if (bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
+		{
+			GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Hud.ToSharedRef());
+			bHudInViewport = false;
+		}
+		return;
+	}
+
+	// Drawn again: Tick poses and shows everything next frame; bones and the HUD come back now.
+	if (OwnerMesh && ArmsFP)
+	{
+		OwnerMesh->HideBoneByName(TEXT("upperarm_l"), PBO_None);
+		OwnerMesh->HideBoneByName(TEXT("upperarm_r"), PBO_None);
+	}
+	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
+	{
+		if (Mesh) { Mesh->SetVisibility(true); }
+	}
+	ShowSilencer();
 	if (!bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
 	{
 		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
@@ -466,6 +542,12 @@ void UNightGunsComponent::BindInput()
 
 void UNightGunsComponent::SetTrigger(bool bDown)
 {
+	if (bHolstered)
+	{
+		bFireHeld = false; // W002: LMB swings the melee weapon instead; a release still clears the trigger
+		bClicked = false;
+		return;
+	}
 	if (bDown && !bFireHeld)
 	{
 		bClicked = true;
@@ -476,6 +558,7 @@ void UNightGunsComponent::SetTrigger(bool bDown)
 
 void UNightGunsComponent::Reload()
 {
+	if (bHolstered) { return; } // W002: put away for a melee weapon in hand
 	if (State->StartReload())
 	{
 		ReloadDone = 0;
@@ -485,6 +568,7 @@ void UNightGunsComponent::Reload()
 
 void UNightGunsComponent::SelectGun(int32 Id)
 {
+	SetHolstered(false); // W002: drawing a gun (slot, wheel, code) puts the melee weapon away: one held weapon
 	if (State->SwitchTo(Id))
 	{
 		Pending = Id;
@@ -497,6 +581,7 @@ void UNightGunsComponent::NextGun(int32 Step) { SelectGun((State->Current + Step
 
 void UNightGunsComponent::CycleMode()
 {
+	if (bHolstered) { return; } // W002: put away for a melee weapon in hand
 	if (State->CycleMode())
 	{
 		Selector = 1.f;
@@ -1014,6 +1099,11 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 	BindInput();
 	const float Dt = FMath::Min(DeltaTime, 0.05f);
+	if (bHolstered)
+	{
+		TickLoot(Dt); // W002: put away (a melee weapon is in hand): keys stay bound so a draw works, but nothing poses or fires
+		return;
+	}
 
 	// The flash lasts a frame or two: it goes out before this frame's shot may light it again.
 	if (FlashLeft > 0.f)
