@@ -83,6 +83,41 @@ namespace MADevSpace
 	/** Neutral white daylight on the new-game screen instead of its warm/cool studio lights, so skin and hair read true. */
 	void SetNeutralLight(UMAOptionsSubsystem* Options, bool bOn, UWorld* World, bool bSave);
 
+	// P274: the Dev page's gameplay cheats. Session only (the Options subsystem holds the switches in memory,
+	// never in the save file, so they are off at every launch) and each one also has an MA.Dev.* command.
+	// ADevSpaceActor enforces them every tick, so they survive possession switches and spawns.
+	/** No damage to the local survivor: held at full health, bleeding stopped, trauma cleared. */
+	void SetGodMode(UMAOptionsSubsystem* Options, bool bOn, UWorld* World);
+	/** Zombies off: MA.Zombie.PoolSize 0 and the active cap 0 from now on (the pool is read at the next start),
+	 *  and the activated pooled zombie actors are returned to the pool now. Off restores the cap and pool size. */
+	void SetZombiesOff(UMAOptionsSubsystem* Options, bool bOn, UWorld* World);
+	/** Freeze zombies: the spawned zombie actors stop (tick off, time dilation 0, movement stopped). The Mass
+	 *  entities behind them are not paused - no processor hook exists outside their own files (P274 report). */
+	void SetFreezeZombies(UMAOptionsSubsystem* Options, bool bOn, UWorld* World);
+	/** Fly: the local pawn flies (MOVE_Flying, capsule collision off: no-clip through walls). */
+	void SetFly(UMAOptionsSubsystem* Options, bool bOn, UWorld* World);
+	/** Infinite ammo: the local pawn's NightGuns component is refilled while this is on. */
+	void SetInfiniteAmmo(UMAOptionsSubsystem* Options, bool bOn, UWorld* World);
+	/** Global time dilation, 0.25 to 2 (1: as shipped). */
+	void SetTimeScale(UMAOptionsSubsystem* Options, float Scale, UWorld* World);
+	/** A debug overlay CVar by its real name (MA.Companion.Debug and friends), set directly. */
+	void SetDebugOverlay(const TCHAR* CVarName, bool bOn);
+	bool DebugOverlayOn(const TCHAR* CVarName);
+
+	/** One teleport destination for the Dev page list and MA.Dev.Teleport. Id is spawn, a district name
+	 *  (centre_downtown and friends), or stair:<n> (n-th AClimbRoute by position). */
+	struct FDevTeleportSpot
+	{
+		FString Label;
+		FString Id;
+		FVector Location;
+	};
+	/** Spawn, each district centre (mirrored from the horde director's seeding table), and each building
+	 *  with a stair or fire escape in this world (its AClimbRoutes, sorted by place). */
+	TArray<FDevTeleportSpot> TeleportSpots(UWorld* World);
+	/** Puts the local pawn at the spot (150 cm up, velocity cleared). False when there is no pawn or no spot. */
+	bool TeleportToSpot(UWorld* World, const FString& Id);
+
 	/** Puts the world's helper up and applies the saved rain and time of day once. Called from the options' Apply,
 	 *  so a fresh start opens on the dev settings; -MARain= and -MATime= on the command line still win at a start. */
 	void ApplyWorld(UMAOptionsSubsystem* Options, UWorld* World);

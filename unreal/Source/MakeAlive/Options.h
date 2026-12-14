@@ -95,6 +95,22 @@ public:
 	float DevSunMultiplier() const;
 	/** Dev neutral white daylight on the new-game screen, default off. */
 	bool DevNeutralLight() const;
+	// P274: the Dev page's gameplay cheats. Session only: held here in memory, never in Saved, so they are
+	// always off at launch; DevSpace applies them to the running world. The HUD's DEV tag reads these.
+	bool DevGodMode() const { return bDevGodMode; }
+	bool DevZombiesOff() const { return bDevZombiesOff; }
+	bool DevFreezeZombies() const { return bDevFreezeZombies; }
+	bool DevFly() const { return bDevFly; }
+	bool DevInfiniteAmmo() const { return bDevInfiniteAmmo; }
+	/** Dev global time dilation, 0.25 to 2, default 1. */
+	float DevTimeScale() const { return DevTimeScaleValue; }
+	bool AnyDevCheatOn() const { return bDevGodMode || bDevZombiesOff || bDevFreezeZombies || bDevFly || bDevInfiniteAmmo || !FMath::IsNearlyEqual(DevTimeScaleValue, 1.f, 0.01f); }
+	void SetDevGodMode(bool bOn) { bDevGodMode = bOn; }
+	void SetDevZombiesOff(bool bOn) { bDevZombiesOff = bOn; }
+	void SetDevFreezeZombies(bool bOn) { bDevFreezeZombies = bOn; }
+	void SetDevFly(bool bOn) { bDevFly = bOn; }
+	void SetDevInfiniteAmmo(bool bOn) { bDevInfiniteAmmo = bOn; }
+	void SetDevTimeScale(float Scale) { DevTimeScaleValue = FMath::Clamp(Scale, 0.25f, 2.f); }
 	/** Back to the shipped values: forgets every saved choice, saves that, and sets the game to the shipped
 	 *  video values captured before the first Apply. */
 	void ResetDefaults(UWorld* World);
@@ -115,7 +131,7 @@ private:
 
 	TMap<FString, int32> Saved; // only what the player changed
 	bool bRead = false;
-	TSharedPtr<SWidget> Page, Counter;
+	TSharedPtr<SWidget> Page, Counter, DevTag;
 	TWeakObjectPtr<UGameViewportClient> Viewport; // where Page and Counter are up
 	TWeakObjectPtr<UWorld> PageWorld;
 	bool bPageInStreet = false;
@@ -125,6 +141,9 @@ private:
 	int32 DefaultWidth = 0, DefaultHeight = 0, DefaultWindowMode = 0;
 	float DefaultVSync = 0.f, DefaultAntiAliasing = 0.f, DefaultMaxFps = 0.f;
 	int32 DefaultLighting = 5, DefaultDlss = 0, DefaultFrameGen = 0, DefaultReflex = 0;
+	// P274 dev cheats (session only, above): never written to the file, off at every launch.
+	bool bDevGodMode = false, bDevZombiesOff = false, bDevFreezeZombies = false, bDevFly = false, bDevInfiniteAmmo = false;
+	float DevTimeScaleValue = 1.f;
 };
 
 /** The same, for whoever has a world at hand. */

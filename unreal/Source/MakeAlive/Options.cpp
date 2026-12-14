@@ -1,6 +1,7 @@
 #include "Options.h"
 
 #include "DevSpace.h"
+#include "VfxSettings.h"
 
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -25,7 +26,10 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/SBoxPanel.h" // P272: SHorizontalBox lives here (was Widgets/Layout/SHorizontalBox.h, which does not exist)
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SScaleBox.h"
+// P272: SVerticalBox is in Widgets/SBoxPanel.h above (Widgets/Layout/SVerticalBox.h does not exist)
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 #if MA_WITH_DLSS
@@ -169,6 +173,44 @@ namespace
 		int32 Frames = 0;
 	};
 
+	/** P274: the small DEV tag over the game while a Dev cheat is on (session only, puts the FPS counter's
+	 *  place under it). Names what is on, so a picture never quietly comes from a cheat. */
+	class SDevTag : public SCompoundWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SDevTag) {}
+			SLATE_ARGUMENT(TWeakObjectPtr<UMAOptionsSubsystem>, Options)
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments& Args)
+		{
+			const TWeakObjectPtr<UMAOptionsSubsystem> Options = Args._Options;
+			SetVisibility(TAttribute<EVisibility>::CreateLambda([Options]() { return Options.IsValid() && Options->AnyDevCheatOn() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }));
+			ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14.f, 44.f)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([Options]()
+				{
+					FString Text;
+					if (UMAOptionsSubsystem* Own = Options.Get())
+					{
+						if (Own->DevGodMode()) { Text += TEXT("DEV GOD  "); }
+						if (Own->DevInfiniteAmmo()) { Text += TEXT("DEV AMMO  "); }
+						if (Own->DevZombiesOff()) { Text += TEXT("DEV NO ZOMBIES  "); }
+						if (Own->DevFreezeZombies()) { Text += TEXT("DEV FROZEN  "); }
+						if (Own->DevFly()) { Text += TEXT("DEV FLY  "); }
+						if (!FMath::IsNearlyEqual(Own->DevTimeScale(), 1.f, 0.01f)) { Text += FString::Printf(TEXT("DEV TIME x%.2f  "), Own->DevTimeScale()); }
+					}
+					return FText::FromString(Text);
+				})
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+				.ColorAndOpacity(FLinearColor(1.f, 0.75f, 0.25f))
+				.ShadowOffset(FVector2D(2.f, 2.f))
+				.ShadowColorAndOpacity(FLinearColor::Black)
+			];
+		}
+	};
+
 	/** One line of the page: what it is called, what it can be, and which of those it is. */
 	struct FRow
 	{
@@ -207,8 +249,8 @@ namespace
 			} };
 	}
 
-	/** The rows of one tab: 0 SCREEN, 1 CONTROLS, 2 AUDIO, 3 VIDEO, 4 GAMEPLAY. Tab 5 (DEV, P240) has no rows:
-	 *  its sliders are built in SOptions::Build, where the time slider can live. */
+	/** The rows of one tab: 0 SCREEN, 1 CONTROLS, 2 AUDIO, 3 VIDEO, 5 GAMEPLAY. Tabs 4 (VFX, P274) and
+	 *  6 (DEV, P240) have no rows here: their sliders are built in SOptions::Build, where scrolling lives. */
 	TArray<FRow> Rows(TWeakObjectPtr<UMAOptionsSubsystem> Options, int32 Tab)
 	{
 		TArray<FRow> Out;
@@ -269,11 +311,11 @@ namespace
 			Out.Add(Volume(TEXT("Ambient / Rain"), TEXT("AmbientVolume")));
 			Out.Add(Volume(TEXT("Voices"), TEXT("VoicesVolume")));
 		}
-		else if (Tab == 4)
+		else if (Tab == 5)
 		{
 			Out.Add(Numbers(Options, TEXT("Time of Day"), TEXT("TimeOfDay"), { TEXT("Night"), TEXT("Dynamic 45m"), TEXT("Sunrise"), TEXT("Day"), TEXT("Dusk") }, { 0, 1, 2, 3, 4 }, []() { return 0.f; }));
 		}
-		else
+		else if (Tab == 3)
 		{
 			Out.Add(Numbers(Options, TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
 			Out.Last().bByDlss = true;
@@ -385,21 +427,22 @@ namespace
 			Bar(PageWide - 3, 30, 3, PageHigh - 30);
 			Bar(0, PageHigh - 3, PageWide, 3);
 			At(500, 30, Words(TEXT("OPTIONS"), 30, FLinearColor::White));
-			// The Dev page (P240) sits after the shipped pages, while MA.Dev.Show is on (default 1).
+			// Tab order: SCREEN, CONTROLS, AUDIO, VIDEO, VFX (P274, after VIDEO), GAMEPLAY, then the Dev
+			// page (P240/P274) after the shipped pages, while MA.Dev.Show is on (default 1).
 			const bool bShowDev = MADevSpace::ShowPage();
-			const int32 ShownTab = Tab == 5 && !bShowDev ? 3 : Tab;
-			TArray<const TCHAR*> Tabs = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("GAMEPLAY") };
-			TArray<float> Across = { 120, 295, 485, 665, 860 };
+			const int32 ShownTab = Tab == 6 && !bShowDev ? 3 : Tab;
+			TArray<const TCHAR*> Tabs = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("VFX"), TEXT("GAMEPLAY") };
+			TArray<float> Across = { 95, 255, 415, 565, 675, 865 };
 			if (bShowDev)
 			{
 				Tabs.Add(TEXT("DEV"));
-				Across = { 105, 260, 415, 570, 725, 885 };
+				Across = { 80, 215, 350, 475, 570, 710, 895 };
 			}
 			for (int32 I = 0; I < Tabs.Num(); ++I)
 			{
 				At(Across[I], 90, Bare(Words(Tabs[I], 18, I == ShownTab ? FLinearColor::White : Line), [this, I]() { ShowTab(I); }));
 			}
-			const TArray<FRow> All = ShownTab == 5 ? TArray<FRow>() : Rows(Options, ShownTab);
+			const TArray<FRow> All = ShownTab == 4 || ShownTab == 6 ? TArray<FRow>() : Rows(Options, ShownTab);
 			for (int32 I = 0; I < All.Num(); ++I)
 			{
 				const FRow Row = All[I];
@@ -427,75 +470,339 @@ namespace
 					.ColorAndOpacity(Line));
 				At(785, Down, Right);
 			}
-			if (ShownTab == 5)
+			if (ShownTab == 4)
+			{
+				// P274: the VFX page. A Preset row sets every row (VfxSettings); each row below it is one real
+				// variable (its name in small grey under its label), a slider (or on/off) set straight on the
+				// CVar, Reset per row. Touching a row turns the preset Custom (MAVfxSettings::SetValue).
+				TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+				const auto PageWorld = [Options]() { return Options.IsValid() ? Options->GetPageWorld() : nullptr; };
+				const auto Release = [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { Own->SaveNow(); } };
+				List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						Words(TEXT("Preset sets every row; touching a row makes it Custom. Medium is the game's today (Speed.cpp's shadow values included)."), 13, Grey)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						Bare(Words(TEXT("Reset page"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::ResetPage(Own, PageWorld()); } })
+					]
+				];
+				// The Preset row: Low / Medium / High buttons and the preset the page is currently on.
+				List->AddSlot().AutoHeight().Padding(0, 2, 0, 6)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+					[
+						SNew(SBox).WidthOverride(280)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("Preset")))
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+							.ColorAndOpacity(Grey)
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
+					[
+						Bare(Words(TEXT("Low"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::ApplyPreset(Own, 0, PageWorld()); } })
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
+					[
+						Bare(Words(TEXT("Medium"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::ApplyPreset(Own, 1, PageWorld()); } })
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
+					[
+						Bare(Words(TEXT("High"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::ApplyPreset(Own, 2, PageWorld()); } })
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text_Lambda([Options]()
+						{
+							static const TCHAR* Names[4] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Custom") };
+							return FText::FromString(Names[FMath::Clamp(MAVfxSettings::PresetIndex(Options.Get()), 0, 3)]);
+						})
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+						.ColorAndOpacity(Line)
+					]
+				];
+				FString LastGroup;
+				for (const FVfxVar& Var0 : MAVfxSettings::Vars())
+				{
+					const FVfxVar Var = Var0;
+					if (LastGroup != Var.Group)
+					{
+						LastGroup = Var.Group;
+						List->AddSlot().AutoHeight().Padding(0, 12, 0, 2)[Words(Var.Group, 16, FLinearColor::White)];
+					}
+					const FString VarName = Var.bStoredOnly ? FString::Printf(TEXT("%s · stored only (no CVar)"), Var.Name) : FString(Var.Name);
+					TSharedRef<SHorizontalBox> RowBox = SNew(SHorizontalBox);
+					RowBox->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+					[
+						SNew(SBox).WidthOverride(280)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(Var.Label))
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+								.ColorAndOpacity(Grey)
+							]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(VarName))
+								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
+								.ColorAndOpacity(FLinearColor(0.55f, 0.55f, 0.55f))
+							]
+						]
+					];
+					if (Var.bBool)
+					{
+						const auto ToggleVar = [Var, Options, PageWorld]()
+						{
+							if (UMAOptionsSubsystem* Own = Options.Get())
+							{
+								MAVfxSettings::SetValue(Own, Var, MAVfxSettings::EffectiveValue(Own, Var) > 0.5f ? 0.f : 1.f, true, PageWorld());
+							}
+						};
+						RowBox->AddSlot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()[Bare(Words(TEXT("«"), 20, Line), ToggleVar)]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0)
+							[
+								SNew(SBox).WidthOverride(44)
+								[
+									SNew(STextBlock)
+									.Text_Lambda([Var, Options]() { return FText::FromString(MAVfxSettings::EffectiveValue(Options.Get(), Var) > 0.5f ? TEXT("On") : TEXT("Off")); })
+									.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+									.ColorAndOpacity(Line)
+								]
+							]
+							+ SHorizontalBox::Slot().AutoWidth()[Bare(Words(TEXT("»"), 20, Line), ToggleVar)]
+						];
+					}
+					else
+					{
+						RowBox->AddSlot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(SBox).WidthOverride(340).HeightOverride(24)
+							[
+								SNew(SSlider)
+								.MinValue(Var.Min)
+								.MaxValue(Var.Max)
+								.Value_Lambda([Var, Options]() { return MAVfxSettings::EffectiveValue(Options.Get(), Var); })
+								.OnValueChanged_Lambda([Var, Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::SetValue(Own, Var, V, false, PageWorld()); } })
+								.OnMouseCaptureEnd_Lambda([Release]() { Release(); })
+							]
+						];
+						RowBox->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
+						[
+							SNew(SBox).WidthOverride(70)
+							[
+								SNew(STextBlock)
+								.Text_Lambda([Var, Options]()
+								{
+									const float V = MAVfxSettings::EffectiveValue(Options.Get(), Var);
+									if (MAVfxSettings::IsChoiceRow(Var))
+									{
+										return FText::FromString(MAVfxSettings::ChoiceText(Var, V));
+									}
+									return FText::FromString(Var.Decimals == 0 ? FString::Printf(TEXT("%.0f"), V) : Var.Decimals == 1 ? FString::Printf(TEXT("%.1f"), V) : FString::Printf(TEXT("%.2f"), V));
+								})
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+								.ColorAndOpacity(Line)
+							]
+						];
+					}
+					RowBox->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)
+					[
+						Bare(Words(TEXT("Reset"), 13, Line), [Var, Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MAVfxSettings::ResetRow(Own, Var, PageWorld()); } })
+					];
+					List->AddSlot().AutoHeight().Padding(0, 2)[RowBox];
+				}
+				Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D::ZeroVector).Offset(FMargin(60, 135, 880, 400))
+				[
+					SNew(SBox).WidthOverride(880).HeightOverride(400)
+					[
+						SNew(SScrollBox) + SScrollBox::Slot()[List] // P272: a scroll box takes slots, not a [child]
+					]
+				];
+			}
+			if (ShownTab == 6)
 			{
 				// P240: the Dev page. Each slider changes the running world as it moves (DevSpace, not yet
 				// written to the file); letting go writes the choices beside the other pages' (SaveNow).
-				auto Label = [&Canvas](float Y, const TCHAR* Text)
+				// P274: the page is a scrolling list now - P240's rows first (same order, same setters),
+				// then the cheats, teleports and debug overlays below them.
+				TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+				auto Heading = [&List](const TCHAR* Text)
 				{
-					Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D(0.f, 0.5f)).Offset(FMargin(235, Y, 0, 0)).AutoSize(true)
+					List->AddSlot().AutoHeight().Padding(0, 12, 0, 2)[Words(Text, 16, FLinearColor::White)];
+				};
+				auto Note = [&List](const TCHAR* Text)
+				{
+					List->AddSlot().AutoHeight().Padding(0, 2, 0, 2)[Words(Text, 12, Grey)];
+				};
+				auto SliderRow = [&List](const TCHAR* Label, float Min, float Max, TFunction<float()> Get, TFunction<void(float)> Set, TFunction<FString()> Show, TFunction<void()> Release)
+				{
+					List->AddSlot().AutoHeight().Padding(0, 2)
 					[
-						SNew(STextBlock)
-						.Text(FText::FromString(Text))
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
-						.ColorAndOpacity(Grey)
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+						[
+							SNew(SBox).WidthOverride(260)
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(Label))
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
+								.ColorAndOpacity(Grey)
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(SBox).WidthOverride(340).HeightOverride(24)
+							[
+								SNew(SSlider)
+								.MinValue(Min)
+								.MaxValue(Max)
+								.Value_Lambda([Get]() { return Get(); })
+								.OnValueChanged_Lambda([Set](float V) { Set(V); })
+								.OnMouseCaptureEnd_Lambda([Release]() { Release(); })
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
+						[
+							SNew(STextBlock)
+							.Text_Lambda([Show]() { return FText::FromString(Show()); })
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+							.ColorAndOpacity(Line)
+						]
 					];
 				};
-				auto Slider = [&At](float Y, float Min, float Max, TFunction<float()> Get, TFunction<void(float)> Set, TFunction<FString()> Show, TFunction<void()> Release)
+				auto ToggleRow = [&List](const TCHAR* Label, TFunction<FText()> Show, TFunction<void()> Toggle)
 				{
-					At(600, Y, SNew(SBox).WidthOverride(340).HeightOverride(24)
+					List->AddSlot().AutoHeight().Padding(0, 2)
 					[
-						SNew(SSlider)
-						.MinValue(Min)
-						.MaxValue(Max)
-						.Value_Lambda([Get]() { return Get(); })
-						.OnValueChanged_Lambda([Set](float V) { Set(V); })
-						.OnMouseCaptureEnd_Lambda([Release]() { Release(); })
-					]);
-					At(845, Y, SNew(STextBlock)
-						.Text_Lambda([Show]() { return FText::FromString(Show()); })
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-						.ColorAndOpacity(Line));
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+						[
+							SNew(SBox).WidthOverride(260)
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(Label))
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
+								.ColorAndOpacity(Grey)
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Bare(Words(TEXT("«"), 20, Line), Toggle)]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4, 0)
+						[
+							SNew(SBox).WidthOverride(52)
+							[
+								SNew(STextBlock)
+								.Text_Lambda([Show]() { return Show(); })
+								.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+								.ColorAndOpacity(Line)
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Bare(Words(TEXT("»"), 20, Line), Toggle)]
+					];
+				};
+				auto ButtonRow = [&List](const FString& Text, TFunction<void()> Press)
+				{
+					List->AddSlot().AutoHeight().Padding(0, 1)
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth()[Bare(Words(Text, 15, Line), Press)]
+					];
 				};
 				const auto PageWorld = [Options]() { return Options.IsValid() ? Options->GetPageWorld() : nullptr; };
 				const auto Release = [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { Own->SaveNow(); } };
-				Label(170, TEXT("Time of Day"));
-				Slider(170, 0.f, 24.f,
+				Heading(TEXT("Weather and light"));
+				SliderRow(TEXT("Time of Day"), 0.f, 24.f,
 					[Options, PageWorld]() { return MADevSpace::TimeHourForDisplay(Options.Get(), PageWorld()); },
 					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, V, PageWorld(), false); } },
 					[Options, PageWorld]() { return FString::Printf(TEXT("%.1f h"), MADevSpace::TimeHourForDisplay(Options.Get(), PageWorld())); },
 					Release);
-				At(480, 208, Bare(Words(TEXT("Noon"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 12.f, PageWorld(), true); } }));
-				At(590, 208, Bare(Words(TEXT("Dusk"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 17.5f, PageWorld(), true); } }));
-				At(700, 208, Bare(Words(TEXT("Night"), 16, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 0.f, PageWorld(), true); } }));
-				At(810, 208, Bare(Words(TEXT("Off"), 16, Line), [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::ClearTimeHour(Own); } }));
-				Label(258, TEXT("Rain"));
-				Slider(258, 0.f, 1.f,
+				List->AddSlot().AutoHeight().Padding(268, 0, 0, 2)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[Bare(Words(TEXT("Noon"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 12.f, PageWorld(), true); } })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[Bare(Words(TEXT("Dusk"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 17.5f, PageWorld(), true); } })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[Bare(Words(TEXT("Night"), 15, Line), [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeHour(Own, 0.f, PageWorld(), true); } })]
+					+ SHorizontalBox::Slot().AutoWidth()[Bare(Words(TEXT("Off"), 15, Line), [Options]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::ClearTimeHour(Own); } })]
+				];
+				SliderRow(TEXT("Rain"), 0.f, 1.f,
 					[Options, PageWorld]() { return MADevSpace::RainForDisplay(Options.Get(), PageWorld()); },
 					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetRain(Own, V, PageWorld(), false); } },
 					[Options, PageWorld]() { return FString::Printf(TEXT("%.0f%%"), MADevSpace::RainForDisplay(Options.Get(), PageWorld()) * 100.f); },
 					Release);
-				Label(308, TEXT("Fog Density"));
-				Slider(308, 0.f, 3.f,
+				SliderRow(TEXT("Fog Density"), 0.f, 3.f,
 					[Options]() { return Options.IsValid() ? Options->DevFogMultiplier() : 1.f; },
 					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetFogMultiplier(Own, V, PageWorld(), false); } },
 					[Options]() { return FString::Printf(TEXT("x%.1f"), Options.IsValid() ? Options->DevFogMultiplier() : 1.f); },
 					Release);
-				Label(358, TEXT("Sun Intensity"));
-				Slider(358, 0.f, 4.f,
+				SliderRow(TEXT("Sun Intensity"), 0.f, 4.f,
 					[Options]() { return Options.IsValid() ? Options->DevSunMultiplier() : 1.f; },
 					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetSunMultiplier(Own, V, PageWorld(), false); } },
 					[Options]() { return FString::Printf(TEXT("x%.1f"), Options.IsValid() ? Options->DevSunMultiplier() : 1.f); },
 					Release);
-				Label(420, TEXT("Neutral Light"));
-				const auto ToggleNeutral = [Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetNeutralLight(Own, !Own->DevNeutralLight(), PageWorld(), true); } };
-				At(565, 420, Bare(Words(TEXT("«"), 24, Line), ToggleNeutral));
-				At(675, 420, SNew(STextBlock)
-					.Text_Lambda([Options]() { return FText::FromString(Options.IsValid() && Options->DevNeutralLight() ? TEXT("On") : TEXT("Off")); })
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-					.ColorAndOpacity(Line));
-				At(785, 420, Bare(Words(TEXT("»"), 24, Line), ToggleNeutral));
-				At(500, 478, Words(TEXT("Neutral Light: white daylight on the new-game screen, for skin and hair. MA.Dev.Show 0 hides this page."), 13, Grey));
+				ToggleRow(TEXT("Neutral Light"),
+					[Options]() { return FText::FromString(Options.IsValid() && Options->DevNeutralLight() ? TEXT("On") : TEXT("Off")); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetNeutralLight(Own, !Own->DevNeutralLight(), PageWorld(), true); } });
+				Note(TEXT("Neutral Light: white daylight on the new-game screen, for skin and hair. MA.Dev.Show 0 hides this page."));
+
+				// P274: the cheats. Session only (never saved, off at launch); a DEV tag shows on the HUD while one is on.
+				Heading(TEXT("Cheats - this session only, off at launch"));
+				const auto OnOff = [](bool bOn) { return FText::FromString(bOn ? TEXT("On") : TEXT("Off")); };
+				ToggleRow(TEXT("God Mode"),
+					[Options, OnOff]() { return OnOff(Options.IsValid() && Options->DevGodMode()); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetGodMode(Own, !Own->DevGodMode(), PageWorld()); } });
+				ToggleRow(TEXT("Zombies Off"),
+					[Options, OnOff]() { return OnOff(Options.IsValid() && Options->DevZombiesOff()); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetZombiesOff(Own, !Own->DevZombiesOff(), PageWorld()); } });
+				ToggleRow(TEXT("Freeze Zombies"),
+					[Options, OnOff]() { return OnOff(Options.IsValid() && Options->DevFreezeZombies()); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetFreezeZombies(Own, !Own->DevFreezeZombies(), PageWorld()); } });
+				ToggleRow(TEXT("Fly"),
+					[Options, OnOff]() { return OnOff(Options.IsValid() && Options->DevFly()); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetFly(Own, !Own->DevFly(), PageWorld()); } });
+				ToggleRow(TEXT("Infinite Ammo"),
+					[Options, OnOff]() { return OnOff(Options.IsValid() && Options->DevInfiniteAmmo()); },
+					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetInfiniteAmmo(Own, !Own->DevInfiniteAmmo(), PageWorld()); } });
+				SliderRow(TEXT("Time Scale"), 0.25f, 2.f,
+					[Options]() { return Options.IsValid() ? Options->DevTimeScale() : 1.f; },
+					[Options, PageWorld](float V) { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetTimeScale(Own, V, PageWorld()); } },
+					[Options]() { return FString::Printf(TEXT("x%.2f"), Options.IsValid() ? Options->DevTimeScale() : 1.f); },
+					Release);
+				Note(TEXT("Zombies Off sets MA.Zombie.PoolSize and the active cap to 0 and despawns the activated zombies now. Freeze stops the spawned zombie actors."));
+
+				Heading(TEXT("Teleport - the local pawn goes there"));
+				for (const MADevSpace::FDevTeleportSpot& Spot : MADevSpace::TeleportSpots(PageWorld()))
+				{
+					const FString SpotId = Spot.Id;
+					ButtonRow(Spot.Label, [SpotId, PageWorld]() { MADevSpace::TeleportToSpot(PageWorld(), SpotId); });
+				}
+
+				Heading(TEXT("Debug overlays"));
+				for (const TCHAR* DebugName : { TEXT("MA.Companion.Debug"), TEXT("MA.NPC.Debug"), TEXT("MA.Zombie.HordeDebug"), TEXT("MA.Zombie.SightDebug"), TEXT("MA.Zombie.AngerDebug"), TEXT("MA.Acoustic.Debug") })
+				{
+					ToggleRow(DebugName,
+						[DebugName, OnOff]() { return OnOff(MADevSpace::DebugOverlayOn(DebugName)); },
+						[DebugName]() { MADevSpace::SetDebugOverlay(DebugName, !MADevSpace::DebugOverlayOn(DebugName)); });
+				}
+				Canvas->AddSlot().Anchors(FAnchors(0.f, 0.f)).Alignment(FVector2D::ZeroVector).Offset(FMargin(60, 135, 880, 400))
+				[
+					SNew(SBox).WidthOverride(880).HeightOverride(400)
+					[
+						SNew(SScrollBox) + SScrollBox::Slot()[List] // P272: a scroll box takes slots, not a [child]
+					]
+				];
 			}
 			At(135, PageHigh - 45, Bare(Words(bInStreet ? TEXT("BACK TO GAME") : TEXT("BACK"), 18, Line), [Options]()
 			{
@@ -610,9 +917,14 @@ void UMAOptionsSubsystem::Deinitialize()
 		{
 			View->RemoveViewportWidgetContent(Counter.ToSharedRef());
 		}
+		if (DevTag)
+		{
+			View->RemoveViewportWidgetContent(DevTag.ToSharedRef());
+		}
 	}
 	Page.Reset();
 	Counter.Reset();
+	DevTag.Reset();
 	Viewport.Reset();
 	PageWorld.Reset();
 	bPageInStreet = false;
@@ -671,6 +983,7 @@ void UMAOptionsSubsystem::CaptureDefaults()
 		DefaultReflex = static_cast<int32>(UStreamlineLibraryReflex::GetReflexMode());
 	}
 #endif
+	MAVfxSettings::CaptureDefaults(); // P274: the VFX defaults, taken with the rest (Speed.cpp already ran)
 }
 
 void UMAOptionsSubsystem::Keep(const TCHAR* Name, int32 Value)
@@ -836,6 +1149,7 @@ void UMAOptionsSubsystem::ResetDefaults(UWorld* World)
 	Shipped.Add(TEXT("FrameGen"), DefaultFrameGen);
 	Shipped.Add(TEXT("Reflex"), DefaultReflex);
 #endif
+	MAVfxSettings::AddCapturedDefaults(Shipped); // P274: the VFX page resets with the rest, in this session too
 	Saved = Shipped;
 	Apply(World);
 	Saved.Empty();
@@ -906,6 +1220,8 @@ void UMAOptionsSubsystem::Apply(UWorld* World)
 		GEngine->Exec(World, *FString::Printf(TEXT("r.SetRes %dx%d%s"), Wide ? *Wide : static_cast<int32>(GSystemResolution.ResX),
 			High ? *High : static_cast<int32>(GSystemResolution.ResY), How == 0 ? TEXT("f") : How == 1 ? TEXT("wf") : TEXT("w")));
 	}
+	MAVfxSettings::ApplySaved(this, World); // P274: saved VFX rows, after the Lighting block above (a saved
+	                                      // r.Shadow.DistanceScale wins over it; unsaved rows stay untouched)
 	MADevSpace::ApplyWorld(this, World); // P240: the saved dev time and rain, and the helper that holds them
 }
 
@@ -931,6 +1247,12 @@ void UMAOptionsSubsystem::Begin(UWorld* World)
 	}
 	Counter = SNew(SFpsCounter).Options(this);
 	View->AddViewportWidgetContent(Counter.ToSharedRef(), 60);
+	if (DevTag)
+	{
+		View->RemoveViewportWidgetContent(DevTag.ToSharedRef());
+	}
+	DevTag = SNew(SDevTag).Options(this); // P274: on only while a Dev cheat is on
+	View->AddViewportWidgetContent(DevTag.ToSharedRef(), 61);
 	Viewport = View;
 }
 

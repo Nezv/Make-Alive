@@ -1,5 +1,10 @@
 #include "DevSpace.h"
 
+#include "AbilitySystemComponent.h"
+#include "ClimbRoute.h"
+#include "Algo/Sort.h" // P272
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h" // P272: was Components/..., which does not exist
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LightComponent.h"
@@ -8,12 +13,22 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "MALightingRig.h"
+#include "MASurvivorAttributes.h"
+#include "MASurvivorCharacter.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "NightGunsComponent.h"
 #include "NightRain.h"
 #include "Options.h"
+#include "Zombies/MAZombieCharacter.h"
+#include "Zombies/MAZombiePoolSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDevSpace, Log, All);
 
@@ -155,6 +170,163 @@ namespace
 		return Last.Get();
 	}
 
+	// ---- P274: the gameplay cheats and their enforcement (ADevSpaceActor::Apply drives these every tick) ----
+
+	void SetCVarIntValue(const TCHAR* Name, int32 Value)
+	{
+		if (IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			Found->Set(*FString::FromInt(Value), ECVF_SetByCode);
+		}
+	}
+
+	int32 GetCVarIntValue(const TCHAR* Name, int32 Fallback)
+	{
+		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name);
+		return Found ? static_cast<int32>(Found->GetFloat()) : Fallback;
+	}
+
+	APawn* LocalPawn(const UWorld* World)
+	{
+		APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+		return Player ? Player->GetPawn() : nullptr;
+	}
+
+	ASurvivorCharacter* LocalSurvivor(const UWorld* World)
+	{
+		return Cast<ASurvivorCharacter>(LocalPawn(World));
+	}
+
+	/** God mode (P274): the damage hooks (ApplyWound and friends) live in the attribute set and the zombie
+	 *  combat code, outside this task's files, so god mode holds the survivor at full health instead: trauma
+	 *  cleared, bleeding stopped, Health back to the effective ceiling the moment a hit lands. */
+	void ApplyGodMode(UWorld* World)
+	{
+		ASurvivorCharacter* Survivor = LocalSurvivor(World);
+		UMASurvivorAttributeSet* Attr = Survivor ? Survivor->GetAttributes() : nullptr;
+		UAbilitySystemComponent* Asc = Survivor ? Survivor->GetAbilitySystemComponent() : nullptr;
+		if (!Attr || !Asc)
+		{
+			return;
+		}
+		if (Attr->GetTrauma() > 0.01f)
+		{
+			Asc->SetNumericAttributeBase(UMASurvivorAttributeSet::GetTraumaAttribute(), 0.f);
+		}
+		if (Attr->GetInfection() > 0.01f)
+		{
+			Asc->SetNumericAttributeBase(UMASurvivorAttributeSet::GetInfectionAttribute(), 0.f); // no fever while god is on
+		}
+		if (Attr->IsBleeding())
+		{
+			Attr->SetBleeding(false);
+		}
+		const float Max = Attr->GetEffectiveMaxHealth();
+		if (Attr->GetHealth() < Max - 0.01f)
+		{
+			Asc->SetNumericAttributeBase(UMASurvivorAttributeSet::GetHealthAttribute(), Max);
+		}
+	}
+
+	/** Fly now (P274): the local character flies, or walks again. No-clip while flying (capsule collision
+	 *  off, so walls do not stop the dev camera); walking again puts it back. The tick re-applies the flying
+	 *  half, so a possession switch or the climbing code putting the pawn back to Falling does not lose it. */
+	void ApplyFlyMode(UWorld* World, bool bOn)
+	{
+		ACharacter* Char = Cast<ACharacter>(LocalPawn(World));
+		UCharacterMovementComponent* Movement = Char ? Char->GetCharacterMovement() : nullptr;
+		if (Movement && Movement->MovementMode != (bOn ? MOVE_Flying : MOVE_Walking))
+		{
+			Movement->SetMovementMode(bOn ? MOVE_Flying : MOVE_Walking);
+		}
+		if (UCapsuleComponent* Capsule = Char ? Char->GetCapsuleComponent() : nullptr)
+		{
+			const ECollisionEnabled::Type Want = bOn ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics;
+			if (Capsule->GetCollisionEnabled() != Want)
+			{
+				Capsule->SetCollisionEnabled(Want);
+			}
+		}
+	}
+
+	/** Infinite ammo (P274): NightGuns has no infinite-ammo switch, but Refill() is public - while the cheat
+	 *  is on the helper refills the local pawn's guns (every mag full, every reserve back to its start). */
+	void ApplyInfiniteAmmo(UWorld* World)
+	{
+		ASurvivorCharacter* Survivor = LocalSurvivor(World);
+		if (UNightGunsComponent* Guns = Survivor ? Survivor->FindComponentByClass<UNightGunsComponent>() : nullptr)
+		{
+			Guns->Refill();
+		}
+	}
+
+	/** Freeze (P274): every spawned zombie actor stops - no tick, no time, movement stopped. Actors spawned
+	 *  while frozen are caught on the next sweep. The Mass entities still move underneath (their processors
+	 *  are outside this task's files), so a frozen Medium zombie can still be carried by its entity. */
+	void ApplyFreeze(UWorld* World)
+	{
+		for (TActorIterator<AMAZombieCharacter> Zombie(World); Zombie; ++Zombie)
+		{
+			if (Zombie->CustomTimeDilation != 0.f)
+			{
+				Zombie->CustomTimeDilation = 0.f;
+			}
+			if (Zombie->IsActorTickEnabled())
+			{
+				Zombie->SetActorTickEnabled(false);
+			}
+			if (UCharacterMovementComponent* Movement = Zombie->GetCharacterMovement())
+			{
+				Movement->StopMovementImmediately();
+			}
+		}
+	}
+
+	void ApplyUnfreeze(UWorld* World)
+	{
+		for (TActorIterator<AMAZombieCharacter> Zombie(World); Zombie; ++Zombie)
+		{
+			Zombie->CustomTimeDilation = 1.f;
+			Zombie->SetActorTickEnabled(true);
+		}
+	}
+
+	/** Despawn now (P274, zombies off): activated pooled zombie actors go back to the pool, the way the
+	 *  representation processor releases them (ReturnToPool, then the pool parks the actor hidden). */
+	int32 DespawnZombiesNow(UWorld* World)
+	{
+		TArray<AMAZombieCharacter*> Live;
+		for (TActorIterator<AMAZombieCharacter> Zombie(World); Zombie; ++Zombie)
+		{
+			if (Zombie->IsActivated())
+			{
+				Live.Add(*Zombie); // collected first: releasing parks the actor while we walk
+			}
+		}
+		UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(World);
+		int32 Count = 0;
+		for (AMAZombieCharacter* Zombie : Live)
+		{
+			Zombie->ReturnToPool();
+			if (Pool && Pool->ReleaseZombie(Zombie))
+			{
+				++Count;
+			}
+		}
+		return Count;
+	}
+
+	// The cap and pool size zombies-off found, so turning it off puts them back (defaults: Modes.cpp's pool 56,
+	// the horde director's cap 20).
+	int32 GPrevZombieCap = 20;
+	int32 GPrevZombiePool = 56;
+	bool bHasPrevZombieValues = false;
+
+	bool ToggleArg(const TArray<FString>& Args, int32 Index, bool bCurrent)
+	{
+		return Args.Num() > Index ? FCString::Atoi(*Args[Index]) != 0 : !bCurrent;
+	}
+
 	FAutoConsoleCommandWithWorldAndArgs DevTimeCommand(TEXT("MA.Dev.Time"), TEXT("MA.Dev.Time <0..24|noon|dusk|night|off>: Dev page time of day (P240)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
@@ -250,6 +422,122 @@ namespace
 			const bool bOn = Args.Num() > 0 ? FCString::Atoi(*Args[0]) != 0 : !Options->DevNeutralLight();
 			MADevSpace::SetNeutralLight(Options, bOn, World, true);
 			UE_LOG(LogDevSpace, Display, TEXT("DEV neutral light on the new-game screen: %s"), bOn ? TEXT("on") : TEXT("off"));
+		}));
+
+	// P274: one MA.Dev.* command per Dev page cheat. No argument toggles the on/off ones. All of them are
+	// session only: the switches live in the options subsystem's memory, never in options.txt.
+
+	FAutoConsoleCommandWithWorldAndArgs DevGodCommand(TEXT("MA.Dev.GodMode"), TEXT("MA.Dev.GodMode <0|1>: local survivor takes no damage (P274); no argument toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const bool bOn = ToggleArg(Args, 0, Options->DevGodMode());
+				MADevSpace::SetGodMode(Options, bOn, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV god mode: %s"), bOn ? TEXT("on") : TEXT("off"));
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevZombiesOffCommand(TEXT("MA.Dev.ZombiesOff"), TEXT("MA.Dev.ZombiesOff <0|1>: no zombies (pool and active cap 0, despawned now; P274); no argument toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const bool bOn = ToggleArg(Args, 0, Options->DevZombiesOff());
+				MADevSpace::SetZombiesOff(Options, bOn, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV zombies off: %s"), bOn ? TEXT("on") : TEXT("off"));
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevFreezeCommand(TEXT("MA.Dev.FreezeZombies"), TEXT("MA.Dev.FreezeZombies <0|1>: spawned zombie actors stop (P274); no argument toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const bool bOn = ToggleArg(Args, 0, Options->DevFreezeZombies());
+				MADevSpace::SetFreezeZombies(Options, bOn, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV freeze zombies: %s"), bOn ? TEXT("on") : TEXT("off"));
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevFlyCommand(TEXT("MA.Dev.Fly"), TEXT("MA.Dev.Fly <0|1>: the local pawn flies (P274); no argument toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const bool bOn = ToggleArg(Args, 0, Options->DevFly());
+				MADevSpace::SetFly(Options, bOn, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV fly: %s"), bOn ? TEXT("on") : TEXT("off"));
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevAmmoCommand(TEXT("MA.Dev.InfiniteAmmo"), TEXT("MA.Dev.InfiniteAmmo <0|1>: the local pawn's guns never run dry (P274); no argument toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const bool bOn = ToggleArg(Args, 0, Options->DevInfiniteAmmo());
+				MADevSpace::SetInfiniteAmmo(Options, bOn, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV infinite ammo: %s"), bOn ? TEXT("on") : TEXT("off"));
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevTimeScaleCommand(TEXT("MA.Dev.TimeScale"), TEXT("MA.Dev.TimeScale <0.25..2>: global time dilation (P274); 1 is as shipped"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				if (Args.Num() < 1 || !IsNumberWord(Args[0]))
+				{
+					UE_LOG(LogDevSpace, Warning, TEXT("MA.Dev.TimeScale needs a number 0.25..2"));
+					return;
+				}
+				const float Scale = FMath::Clamp(FCString::Atof(*Args[0]), 0.25f, 2.f);
+				MADevSpace::SetTimeScale(Options, Scale, World);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV time scale x%.2f"), Scale);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevTeleportCommand(TEXT("MA.Dev.Teleport"), TEXT("MA.Dev.Teleport <spawn|district_name|stair N>: move the local pawn there (P274); MA.Dev.TeleportList lists the spots"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (Args.Num() < 1)
+			{
+				UE_LOG(LogDevSpace, Warning, TEXT("MA.Dev.Teleport needs a spot: spawn, a district name, or stair N (MA.Dev.TeleportList)"));
+				return;
+			}
+			FString Id = Args[0];
+			if (Id.Equals(TEXT("stair"), ESearchCase::IgnoreCase) && Args.Num() > 1)
+			{
+				Id = FString::Printf(TEXT("stair:%d"), FCString::Atoi(*Args[1]) - 1); // stairs are numbered from 1 on the page
+			}
+			if (!MADevSpace::TeleportToSpot(World, Id))
+			{
+				UE_LOG(LogDevSpace, Warning, TEXT("MA.Dev.Teleport: no spot %s (MA.Dev.TeleportList) or no local pawn"), *Id);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorld DevTeleportListCommand(TEXT("MA.Dev.TeleportList"), TEXT("Lists the teleport spots (spawn, districts, stairs) for MA.Dev.Teleport (P274)"),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			for (const MADevSpace::FDevTeleportSpot& Spot : MADevSpace::TeleportSpots(World))
+			{
+				UE_LOG(LogDevSpace, Display, TEXT("  %-28s %s"), *Spot.Id, *Spot.Label);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevDebugCommand(TEXT("MA.Dev.Debug"), TEXT("MA.Dev.Debug <CVarName> <0|1>: a debug overlay by its real name, e.g. MA.Dev.Debug MA.Zombie.HordeDebug 1 (P274); no value toggles"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (Args.Num() < 1)
+			{
+				UE_LOG(LogDevSpace, Warning, TEXT("MA.Dev.Debug needs a CVar name (MA.Companion.Debug, MA.NPC.Debug, MA.Zombie.HordeDebug, MA.Zombie.SightDebug, MA.Zombie.AngerDebug, MA.Acoustic.Debug)"));
+				return;
+			}
+			const FString& Name = Args[0];
+			const bool bOn = ToggleArg(Args, 1, MADevSpace::DebugOverlayOn(*Name));
+			MADevSpace::SetDebugOverlay(*Name, bOn);
+			UE_LOG(LogDevSpace, Display, TEXT("DEV %s: %s"), *Name, bOn ? TEXT("on") : TEXT("off"));
 		}));
 }
 
@@ -372,6 +660,219 @@ void MADevSpace::SetNeutralLight(UMAOptionsSubsystem* Options, bool bOn, UWorld*
 	}
 }
 
+void MADevSpace::SetGodMode(UMAOptionsSubsystem* Options, bool bOn, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevGodMode(bOn);
+	}
+	if (bOn && World)
+	{
+		ApplyGodMode(World);
+	}
+}
+
+void MADevSpace::SetZombiesOff(UMAOptionsSubsystem* Options, bool bOn, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevZombiesOff(bOn);
+	}
+	if (bOn)
+	{
+		// MA.Zombie.PoolSize is read once at the street's warm-up (Modes.cpp), so 0 lands at the next start;
+		// the active cap and the despawn land now.
+		const int32 Cap = GetCVarIntValue(TEXT("MA.Zombie.ActiveCap"), 20);
+		if (Cap != 0)
+		{
+			GPrevZombieCap = Cap;
+		}
+		const int32 Pool = GetCVarIntValue(TEXT("MA.Zombie.PoolSize"), 56);
+		if (Pool != 0)
+		{
+			GPrevZombiePool = Pool;
+		}
+		bHasPrevZombieValues = true;
+		SetCVarIntValue(TEXT("MA.Zombie.PoolSize"), 0);
+		SetCVarIntValue(TEXT("MA.Zombie.ActiveCap"), 0);
+		if (World)
+		{
+			const int32 Count = DespawnZombiesNow(World);
+			UE_LOG(LogDevSpace, Display, TEXT("DEV zombies off: pool and active cap 0, %d zombie actor(s) returned to the pool"), Count);
+		}
+	}
+	else
+	{
+		SetCVarIntValue(TEXT("MA.Zombie.ActiveCap"), bHasPrevZombieValues ? GPrevZombieCap : 20);
+		SetCVarIntValue(TEXT("MA.Zombie.PoolSize"), bHasPrevZombieValues ? GPrevZombiePool : 56);
+		bHasPrevZombieValues = false;
+	}
+}
+
+void MADevSpace::SetFreezeZombies(UMAOptionsSubsystem* Options, bool bOn, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevFreezeZombies(bOn);
+	}
+	if (!World)
+	{
+		return;
+	}
+	if (bOn)
+	{
+		ApplyFreeze(World);
+	}
+	else
+	{
+		ApplyUnfreeze(World);
+	}
+}
+
+void MADevSpace::SetFly(UMAOptionsSubsystem* Options, bool bOn, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevFly(bOn);
+	}
+	if (World)
+	{
+		ApplyFlyMode(World, bOn);
+	}
+}
+
+void MADevSpace::SetInfiniteAmmo(UMAOptionsSubsystem* Options, bool bOn, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevInfiniteAmmo(bOn);
+	}
+	if (bOn && World)
+	{
+		ApplyInfiniteAmmo(World); // topped up now; the tick keeps it topped
+	}
+}
+
+void MADevSpace::SetTimeScale(UMAOptionsSubsystem* Options, float Scale, UWorld* World)
+{
+	if (Options)
+	{
+		Options->SetDevTimeScale(Scale);
+	}
+	if (World)
+	{
+		UGameplayStatics::SetGlobalTimeDilation(World, FMath::Clamp(Scale, 0.25f, 2.f));
+	}
+}
+
+void MADevSpace::SetDebugOverlay(const TCHAR* CVarName, bool bOn)
+{
+	SetCVarIntValue(CVarName, bOn ? 1 : 0);
+}
+
+bool MADevSpace::DebugOverlayOn(const TCHAR* CVarName)
+{
+	return GetCVarIntValue(CVarName, 0) != 0;
+}
+
+TArray<MADevSpace::FDevTeleportSpot> MADevSpace::TeleportSpots(UWorld* World)
+{
+	TArray<FDevTeleportSpot> Spots;
+	if (!World)
+	{
+		return Spots;
+	}
+	// The spawn: the map's PlayerStart when there is one, else city_layout's SPAWN (the horde
+	// director's PlayerSpawnCm, in Unreal cm).
+	FVector SpawnLocation(0.0, -200.0, 0.0);
+	for (TActorIterator<APlayerStart> Start(World); Start; ++Start)
+	{
+		SpawnLocation = Start->GetActorLocation();
+		break;
+	}
+	Spots.Add({ TEXT("Spawn"), TEXT("spawn"), SpawnLocation });
+	// Each district centre: mirrored from MAHordeDirectorSubsystem.cpp's DistrictPlans (name and anchor only).
+	struct FDistrictSpot
+	{
+		const TCHAR* Name;
+		FVector AnchorCm;
+	};
+	static const FDistrictSpot DistrictSpots[] = {
+		{ TEXT("main_street"),      FVector(0.0, -6000.0, 0.0) },
+		{ TEXT("centre_downtown"),  FVector(0.0, -12500.0, 0.0) },
+		{ TEXT("hospital"),         FVector(12500.0, -17500.0, 0.0) },
+		{ TEXT("military_outpost"), FVector(34500.0, -37000.0, 0.0) },
+		{ TEXT("police_central"),   FVector(2600.0, -2800.0, 0.0) },
+		{ TEXT("police_west"),      FVector(-23500.0, 1500.0, 0.0) },
+		{ TEXT("police_east"),      FVector(26500.0, -15500.0, 0.0) },
+		{ TEXT("old_town"),         FVector(-18000.0, -8000.0, 0.0) },
+		{ TEXT("glassfield"),       FVector(-19000.0, -24000.0, 0.0) },
+		{ TEXT("northway"),         FVector(14000.0, -21000.0, 0.0) },
+		{ TEXT("charforge"),        FVector(21000.0, -9500.0, 0.0) },
+		{ TEXT("pear_harbour"),     FVector(9000.0, 0.0, 0.0) },
+		{ TEXT("west_district"),    FVector(-31000.0, -1000.0, 0.0) },
+		{ TEXT("the_star"),         FVector(0.0, -29500.0, 0.0) },
+		{ TEXT("se_peninsula"),     FVector(30000.0, 11000.0, 0.0) },
+		{ TEXT("privlands"),        FVector(32000.0, -6000.0, 0.0) },
+		{ TEXT("farm_belt"),        FVector(-30000.0, -43000.0, 0.0) },
+		{ TEXT("forest"),           FVector(43000.0, 9000.0, 0.0) },
+	};
+	for (const FDistrictSpot& District : DistrictSpots)
+	{
+		FString Label = District.Name;
+		for (int32 I = 0; I < Label.Len(); ++I)
+		{
+			if (Label[I] == TEXT('_'))
+			{
+				Label[I] = TEXT(' ');
+			}
+		}
+		Spots.Add({ FString::Printf(TEXT("District · %s"), *Label), District.Name, District.AnchorCm });
+	}
+	// Each building with a stair: its fire-escape route's ground point (AClimbRoute), sorted by place so the
+	// list (and stair:<n>) reads the same way every time the page is built.
+	TArray<AClimbRoute*> Routes;
+	for (TActorIterator<AClimbRoute> Route(World); Route; ++Route)
+	{
+		Routes.Add(*Route);
+	}
+	Algo::Sort(Routes, [](const AClimbRoute* A, const AClimbRoute* B) // P272: TArray<T*>::Sort hands the predicate references
+	{
+		const FVector& PA = A->GetActorLocation();
+		const FVector& PB = B->GetActorLocation();
+		return PA.X != PB.X ? PA.X < PB.X : PA.Y < PB.Y;
+	});
+	for (int32 I = 0; I < Routes.Num(); ++I)
+	{
+		const AClimbRoute* Route = Routes[I];
+		const FVector At = Route->Points.Num() > 0 ? Route->Points[0] : Route->GetActorLocation();
+		Spots.Add({ FString::Printf(TEXT("Stair %d · %s"), I + 1, *Route->GetName()), FString::Printf(TEXT("stair:%d"), I), At });
+	}
+	return Spots;
+}
+
+bool MADevSpace::TeleportToSpot(UWorld* World, const FString& Id)
+{
+	const TArray<FDevTeleportSpot> Spots = TeleportSpots(World);
+	const FDevTeleportSpot* Spot = Spots.FindByPredicate([&Id](const FDevTeleportSpot& One) { return One.Id.Equals(Id, ESearchCase::IgnoreCase); });
+	APawn* Pawn = LocalPawn(World);
+	if (!Spot || !Pawn)
+	{
+		return false;
+	}
+	// 150 cm up, so the pawn spawns clear of the ground and falls the short way (on a roof stair alike).
+	Pawn->SetActorLocationAndRotation(Spot->Location + FVector(0.0, 0.0, 150.0), Pawn->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+	if (ACharacter* Char = Cast<ACharacter>(Pawn))
+	{
+		if (UCharacterMovementComponent* Movement = Char->GetCharacterMovement())
+		{
+			Movement->Velocity = FVector::ZeroVector;
+		}
+	}
+	UE_LOG(LogDevSpace, Display, TEXT("DEV teleport to %s"), *Spot->Label);
+	return true;
+}
+
 void MADevSpace::ApplyWorld(UMAOptionsSubsystem* Options, UWorld* World)
 {
 	if (!World || !World->IsGameWorld())
@@ -394,6 +895,10 @@ void MADevSpace::ApplyWorld(UMAOptionsSubsystem* Options, UWorld* World)
 	if (Hour >= 0.f && !LaunchTimeGiven())
 	{
 		ApplyTimeSegment(World, Hour, 0.f);
+	}
+	if (!FMath::IsNearlyEqual(Options->DevTimeScale(), 1.f, 0.01f))
+	{
+		UGameplayStatics::SetGlobalTimeDilation(World, Options->DevTimeScale()); // P274: a travelled-to world starts at 1
 	}
 }
 
@@ -592,6 +1097,37 @@ void ADevSpaceActor::Apply(UMAOptionsSubsystem* Options, UWorld& World)
 					break;
 				}
 			}
+		}
+	}
+
+	// P274 cheats: held on every tick, so they survive possession switches, spawns and travel. God mode and
+	// fly are per-frame (cheap checks); the sweeps that walk every zombie actor run with Refresh's 30 ticks.
+	if (Options->DevGodMode())
+	{
+		ApplyGodMode(&World);
+	}
+	if (Options->DevFly())
+	{
+		ApplyFlyMode(&World, true);
+	}
+	const float TimeScale = Options->DevTimeScale();
+	if (!FMath::IsNearlyEqual(TimeScale, 1.f, 0.01f) && !FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(&World), TimeScale, 0.01f))
+	{
+		UGameplayStatics::SetGlobalTimeDilation(&World, TimeScale);
+	}
+	if (Ticks != 0 && Ticks % 30 == 0)
+	{
+		if (Options->DevInfiniteAmmo())
+		{
+			ApplyInfiniteAmmo(&World);
+		}
+		if (Options->DevFreezeZombies())
+		{
+			ApplyFreeze(&World);
+		}
+		if (Options->DevZombiesOff())
+		{
+			DespawnZombiesNow(&World);
 		}
 	}
 }
