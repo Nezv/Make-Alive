@@ -296,7 +296,47 @@
   "Stray groups placed and roaming on the companion brain; compiled, not seen in the game"
  ],
  "P270": [
+  "done",
+  "MANames loads staged names.json (fallback list); RollGroup rolls a name per survivor after sex (culture by weight, no family clash in a group); dice/TAB card title, HUD label and dialogue header show it (strangers after Continue talking); MA.Names.Sample logs seed names; compiled, in-game check left"
+ ],
+ "P271": [
+  "done",
+  "World roll builder + preview, two passes; Nez tunes world_rules.json"
+ ],
+ "P272": [
   "partial",
-  "Dictionary done (assets/names/names.json); Muse hooking it into the roll since 12-14 15:45"
+  "Opus worker #108 started 12-14 15:48"
+ ],
+ "P273": [
+  "partial",
+  "Opus worker #109 started 12-14 15:48"
+ ],
+ "P274": [
+  "partial",
+  "VFX page (preset + 15 rows, Speed Medium defaults) and fuller DEV page (cheats/teleports/debug) in code; compile blocked by P273 Vehicles header at UHT; in-game check left"
+ ],
+ "P275": [
+  "partial",
+  "Barricade generator + checks done; not placed in Unreal yet (place_barricades.py)"
+ ],
+ "P276": [
+  "todo",
+  "Queued after P271b (same files)"
+ ],
+ "P277": [
+  "partial",
+  "Muse started 12-14 17:05"
+ ],
+ "P278": [
+  "partial",
+  "Muse started 12-14 17:05"
+ ],
+ "P279": [
+  "partial",
+  "Muse started 12-14 17:05"
+ ],
+ "P280": [
+  "partial",
+  "Muse started 12-14 17:05"
  ]
 }
