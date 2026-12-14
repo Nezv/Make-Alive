@@ -18,9 +18,10 @@ class UMACompanionCombatEvaluator;
 UENUM(BlueprintType)
 enum class EMACompanionOrder : uint8
 {
-	FollowLeader,       // stay in staggered flank formation on the player-held survivor
+	FollowLeader,       // stay in staggered flank formation on the leader (the player-held survivor, or an explicit AI group leader, P269)
 	HoldAndGuardSpot,   // go to the guard spot and watch it
 	RestAtSafehouse,    // go to the rest spot and rest there (recovery ticks while arrived)
+	Roam,               // P269: walk to the roam goal (set by the NPC group subsystem) and idle there; pause faces a point
 };
 
 /** P185: what the brain is doing this tick, for MA.Companion.Debug and future animation/StateTree hooks. */
@@ -35,6 +36,8 @@ enum class EMACompanionBrainState : uint8
 	Fighting,         // P186: melee/shove (or, when the noise rules allow, the gun) on the combat target
 	Rescuing,         // P186: the leader is bite-grappled: sprinting to the grappler to get it off
 	Bandaging,        // P186: hurt or bleeding, out of swing range: stopping to bandage
+	Roaming,          // P269: moving to (or arrived at) the roam goal
+	RoamPaused,       // P269: roam held by the group subsystem (the player or another group came close): standing, facing the pause point
 };
 
 /**
@@ -53,6 +56,10 @@ enum class EMACompanionBrainState : uint8
  * when the companion can't or shouldn't fight (hurt, unarmed, persona). A companion grappled itself
  * does struggle taps. MA.Companion.Debug 1 draws state, combat decision and combat target;
  * MA.Companion.Enabled 0 parks every companion (the safety switch while this is tuned).
+ * P269: FollowLeader can follow an explicit AI group leader (SetFollowTarget: a stray NPC group's leader,
+ * never player-held and never in the community) instead of the player-held survivor, and a group leader takes
+ * the Roam order (SetRoamGoal / SetRoamPaused); while its group stays far from the player the NPC group
+ * subsystem suspends the brain entirely (SetBrainSuspended) and moves the group on its own 1 Hz timer.
  */
 UCLASS()
 class MAKEALIVE_API AMASurvivorAIController : public AAIController
@@ -113,6 +120,51 @@ public:
 	 */
 	void BeginFollowAfterHandover(ASurvivorCharacter* NewLeader, const FVector& PreservedVelocityCmS);
 
+	/**
+	 * P269: FollowLeader follows this survivor instead of the player-held one (a stray NPC group's AI leader:
+	 * any survivor pawn, player-held or not). FormationRankHint is this pawn's stable slot rank among that
+	 * leader's followers (1-based; 0 = fall back to the community rank). Null clears the explicit target.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void SetFollowTarget(ASurvivorCharacter* NewLeader, int32 FormationRankHint = 0);
+
+	/** P269: drops the explicit follow target (the player-held survivor leads again). */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void ClearFollowTarget();
+
+	/** P269: the explicit AI leader being followed, null when following the player-held survivor instead. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	ASurvivorCharacter* GetExplicitLeader() const { return ExplicitLeader.Get(); }
+
+	/** P269: the leader's roam goal, cm (where Roam walks to; the NPC group subsystem names POIs here). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	FVector GetRoamGoal() const { return RoamGoalCm; }
+
+	/**
+	 * P269: the leader roams to GoalCm (order Roam, any roam pause cleared). The group subsystem advances the
+	 * goal (next POI, rest, search) from IsAtTarget and the pawn's place; combat states still interrupt Roam
+	 * exactly as they interrupt the other orders and resume it after (P186).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void SetRoamGoal(const FVector& GoalCm);
+
+	/**
+	 * P269: holds (true) or releases (false) a roaming leader where it stands, facing FacePointCm while held
+	 * (the player group or another stray group came within 20 m; P187 talks later). No effect off the Roam order.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void SetRoamPaused(bool bPaused, const FVector& FacePointCm = FVector::ZeroVector);
+
+	/**
+	 * P269 far-group suspension: while suspended, Tick does nothing (no threat scan, no MoveTo) and the NPC
+	 * group subsystem moves the pawn on its 1 Hz timer instead. Resuming re-issues movement and the threat scan.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void SetBrainSuspended(bool bSuspended);
+
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	bool IsBrainSuspended() const { return bBrainSuspended; }
+
 	/** The order as one word, for logs and the debug draw. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
 	static FString OrderWord(EMACompanionOrder Order);
@@ -128,7 +180,7 @@ protected:
 private:
 	/** The possessed survivor pawn, null when unpossessed or not a survivor. */
 	ASurvivorCharacter* GetSurvivorPawn() const;
-	/** The player-held survivor to follow (cached leader first, then the community, then any survivor in the world). */
+	/** The leader to follow: the explicit AI leader when one is set (dead explicit leader: nobody, never the player), else the player-held survivor (cached, then the community, then any). */
 	ASurvivorCharacter* FindLeader() const;
 	/** True when the survivor is dead for good (the game state's fallen list when there is one, else its health). */
 	bool IsPawnDead(const ASurvivorCharacter* Companion) const;
@@ -140,6 +192,7 @@ private:
 	void UpdateResting(float DeltaSeconds);
 	void UpdateAvoidingZombie(float DeltaSeconds);
 	void UpdateWaitingForLeader(float DeltaSeconds);
+	void UpdateRoaming(float DeltaSeconds);      // P269: roam goal / roam pause (the group leader)
 	void UpdateFighting(float DeltaSeconds);   // P186: melee/shove (or the gun, when allowed) on CombatTarget
 	void UpdateRescuing(float DeltaSeconds);   // P186: sprint to the grappler, shove/swing it off the leader
 	void UpdateBandaging(float DeltaSeconds);  // P186: stand out of swing range and bandage
@@ -207,6 +260,16 @@ private:
 
 	TWeakObjectPtr<ASurvivorCharacter> SurvivorPawn;
 	TWeakObjectPtr<ASurvivorCharacter> Leader;
+
+	// P269: an explicit AI group leader for FollowLeader (SetFollowTarget), the roam goal/pause (SetRoamGoal/
+	// SetRoamPaused) and far-group suspension (SetBrainSuspended; the group subsystem moves the pawn instead).
+	TWeakObjectPtr<ASurvivorCharacter> ExplicitLeader;
+	bool bHasExplicitLeader = false;
+	int32 ExplicitFormationRank = 0;
+	FVector RoamGoalCm = FVector::ZeroVector;
+	bool bRoamPaused = false;
+	FVector RoamFacePointCm = FVector::ZeroVector;
+	bool bBrainSuspended = false;
 
 	FVector HoldSpotCm = FVector::ZeroVector;   // the guard spot (HoldAndGuardSpot) / rest spot (RestAtSafehouse)
 	FVector TargetSpotCm = FVector::ZeroVector; // this tick's goal, for the debug draw

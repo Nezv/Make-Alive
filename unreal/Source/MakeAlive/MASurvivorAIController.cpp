@@ -95,6 +95,13 @@ void AMASurvivorAIController::OnPossess(APawn* InPawn)
 
 	SurvivorPawn = Cast<ASurvivorCharacter>(InPawn);
 	Leader.Reset();
+	// P269: a fresh possession (the player taking this pawn, or this controller recycled for a companion)
+	// never inherits a stray group's explicit leader, roam pause or far suspension.
+	ExplicitLeader.Reset();
+	bHasExplicitLeader = false;
+	ExplicitFormationRank = 0;
+	bRoamPaused = false;
+	bBrainSuspended = false;
 	TargetSpotCm = InPawn ? InPawn->GetActorLocation() : FVector::ZeroVector;
 	if (InPawn)
 	{
@@ -155,6 +162,9 @@ void AMASurvivorAIController::OnUnPossess()
 	}
 	SurvivorPawn.Reset();
 	Leader.Reset();
+	ClearFollowTarget(); // P269: never carry a stray group's explicit leader into the next possession
+	bRoamPaused = false;
+	bBrainSuspended = false;
 	bMoveIssued = false;
 	bCrouchApplied = false;
 	bAtTarget = false;
@@ -168,6 +178,7 @@ void AMASurvivorAIController::BeginFollowAfterHandover(ASurvivorCharacter* NewLe
 	{
 		return;
 	}
+	ClearFollowTarget(); // P269: a TAB hand-over follows the new held survivor, never a stale stray leader
 	Order = EMACompanionOrder::FollowLeader;
 	Leader = NewLeader;
 	State = EMACompanionBrainState::Following;
@@ -188,6 +199,92 @@ void AMASurvivorAIController::BeginFollowAfterHandover(ASurvivorCharacter* NewLe
 	UE_LOG(LogMACompanion, Display, TEXT("%s: TAB hand-over, following %s mid-stride"), *GetName(), *NewLeader->GetName());
 }
 
+void AMASurvivorAIController::SetFollowTarget(ASurvivorCharacter* NewLeader, int32 FormationRankHint)
+{
+	ExplicitLeader = NewLeader;
+	bHasExplicitLeader = NewLeader != nullptr;
+	ExplicitFormationRank = NewLeader ? FMath::Max(FormationRankHint, 0) : 0;
+	if (!NewLeader)
+	{
+		return;
+	}
+	// P269: follow this AI leader (a stray group's leader, never player-held) in FollowLeader. The combat
+	// overlay reads the same leader (FindLeader), so a follower also rescues/bandages around its own leader.
+	Leader = NewLeader;
+	Order = EMACompanionOrder::FollowLeader;
+	bRoamPaused = false;
+	bMoveIssued = false;
+	bAtTarget = false;
+	bFidgetReady = false;
+	if (State == EMACompanionBrainState::WaitingForLeader)
+	{
+		State = EMACompanionBrainState::Following;
+	}
+}
+
+void AMASurvivorAIController::ClearFollowTarget()
+{
+	ExplicitLeader.Reset();
+	bHasExplicitLeader = false;
+	ExplicitFormationRank = 0;
+}
+
+void AMASurvivorAIController::SetRoamGoal(const FVector& GoalCm)
+{
+	// P269: the group leader's roam: walk to GoalCm (RoamGoalCm, mirrored into HoldSpotCm so the avoid
+	// overlay's home spot is the goal too), pause cleared. The group subsystem advances the goal.
+	Order = EMACompanionOrder::Roam;
+	RoamGoalCm = GoalCm;
+	HoldSpotCm = GoalCm;
+	bRoamPaused = false;
+	bMoveIssued = false;
+	bAtTarget = false;
+	bFidgetReady = false;
+	if (State == EMACompanionBrainState::AvoidingZombie
+		|| State == EMACompanionBrainState::Fighting
+		|| State == EMACompanionBrainState::Rescuing
+		|| State == EMACompanionBrainState::Bandaging)
+	{
+		State = EMACompanionBrainState::WaitingForLeader; // re-decided next tick, as in SetOrderAtSpot
+		BandageStartSeconds = -1.0;
+		ReleaseGunTrigger();
+	}
+}
+
+void AMASurvivorAIController::SetRoamPaused(bool bPaused, const FVector& FacePointCm)
+{
+	bRoamPaused = bPaused;
+	RoamFacePointCm = FacePointCm;
+	if (!bPaused)
+	{
+		bMoveIssued = false; // resume walking to the roam goal at once
+	}
+}
+
+void AMASurvivorAIController::SetBrainSuspended(bool bSuspended)
+{
+	if (bBrainSuspended == bSuspended)
+	{
+		return;
+	}
+	bBrainSuspended = bSuspended;
+	if (bSuspended)
+	{
+		// P269 far groups: brake and park the gun; the group subsystem owns movement until resumed.
+		if (GetPawn())
+		{
+			StopMovement();
+		}
+		ReleaseGunTrigger();
+	}
+	else
+	{
+		bMoveIssued = false;          // re-issue the drive to the (possibly teleported) goal
+		NextThreatScanSeconds = 0.0;  // rescan zombies from the new place at once
+		bFidgetReady = false;
+	}
+}
+
 void AMASurvivorAIController::SetOrder(EMACompanionOrder NewOrder)
 {
 	SetOrderAtSpot(NewOrder, GetSurvivorPawn() ? GetSurvivorPawn()->GetActorLocation() : FVector::ZeroVector);
@@ -196,6 +293,7 @@ void AMASurvivorAIController::SetOrder(EMACompanionOrder NewOrder)
 void AMASurvivorAIController::SetOrderAtSpot(EMACompanionOrder NewOrder, const FVector& SpotCm)
 {
 	Order = NewOrder;
+	bRoamPaused = false; // P269: a fresh order never stays roam-paused
 	bMoveIssued = false;
 	bAtTarget = false;
 	bFidgetReady = false;
@@ -219,6 +317,7 @@ FString AMASurvivorAIController::OrderWord(EMACompanionOrder OrderValue)
 {
 	switch (OrderValue)
 	{
+	case EMACompanionOrder::Roam: return TEXT("Roam");
 	case EMACompanionOrder::HoldAndGuardSpot: return TEXT("HoldAndGuardSpot");
 	case EMACompanionOrder::RestAtSafehouse: return TEXT("RestAtSafehouse");
 	case EMACompanionOrder::FollowLeader:
@@ -237,6 +336,8 @@ FString AMASurvivorAIController::StateWord(EMACompanionBrainState StateValue)
 	case EMACompanionBrainState::Fighting: return TEXT("Fighting");
 	case EMACompanionBrainState::Rescuing: return TEXT("Rescuing");
 	case EMACompanionBrainState::Bandaging: return TEXT("Bandaging");
+	case EMACompanionBrainState::Roaming: return TEXT("Roaming");
+	case EMACompanionBrainState::RoamPaused: return TEXT("RoamPaused");
 	case EMACompanionBrainState::WaitingForLeader:
 	default: return TEXT("WaitingForLeader");
 	}
@@ -276,6 +377,13 @@ ASurvivorCharacter* AMASurvivorAIController::FindLeader() const
 	if (!Me)
 	{
 		return nullptr;
+	}
+	// P269: an explicit AI group leader wins over the player-held survivor, and a dead explicit leader
+	// means nobody (a stray follower must never fall through to following the player's survivor unnamed).
+	if (bHasExplicitLeader)
+	{
+		ASurvivorCharacter* Explicit = ExplicitLeader.Get();
+		return (Explicit && Explicit != Me && !IsPawnDead(Explicit)) ? Explicit : nullptr;
 	}
 	auto Usable = [this, Me](ASurvivorCharacter* Candidate) -> bool
 	{
@@ -317,6 +425,12 @@ ASurvivorCharacter* AMASurvivorAIController::FindLeader() const
 
 int32 AMASurvivorAIController::FormationRank(const ASurvivorCharacter* LeaderChar) const
 {
+	// P269: a stray follower's rank is the hint its group gave it (strays are never in the community, so the
+	// community walk below would give every follower rank 1 and one shared slot).
+	if (bHasExplicitLeader && ExplicitFormationRank > 0)
+	{
+		return ExplicitFormationRank;
+	}
 	ASurvivorCharacter* Me = GetSurvivorPawn();
 	UWorld* World = GetWorld();
 	const AMAGameState* GS = World ? World->GetGameState<AMAGameState>() : nullptr;
@@ -419,6 +533,10 @@ void AMASurvivorAIController::Tick(float DeltaSeconds)
 	if (!HasAuthority() || DeltaSeconds <= 0.f)
 	{
 		return; // the brain runs on the server/standalone, like the zombie brain; clients get replicated movement
+	}
+	if (bBrainSuspended)
+	{
+		return; // P269: a far stray group: the NPC group subsystem moves this pawn on its 1 Hz timer
 	}
 	if (GCompanionEnabled == 0)
 	{
@@ -589,6 +707,9 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 		State = EMACompanionBrainState::Resting;
 		UpdateResting(DeltaSeconds);
 		break;
+	case EMACompanionOrder::Roam:
+		UpdateRoaming(DeltaSeconds); // P269: sets Roaming/RoamPaused itself
+		break;
 	case EMACompanionOrder::FollowLeader:
 	default:
 		UpdateFollowing(DeltaSeconds);
@@ -701,6 +822,51 @@ void AMASurvivorAIController::UpdateResting(float DeltaSeconds)
 	}
 }
 
+void AMASurvivorAIController::UpdateRoaming(float DeltaSeconds)
+{
+	// P269: the stray group leader's own travel. The NPC group subsystem owns the goal (POI to POI, search,
+	// rest, pauses); this state only walks there (doors, speeds and the combat overlays are the shared ones)
+	// or stands facing the pause point while the subsystem holds the group for the player/another group.
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	if (!Companion)
+	{
+		return;
+	}
+	if (bRoamPaused)
+	{
+		State = EMACompanionBrainState::RoamPaused;
+		TargetSpotCm = Companion->GetActorLocation();
+		bAtTarget = true;
+		SetCrouchDesired(Companion, false);
+		ApplyDesiredSpeed(Companion, WalkSpeedCmS, false);
+		if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+		{
+			StopMovement();
+		}
+		FacePoint(Companion, RoamFacePointCm, DeltaSeconds); // eyes on whoever the group is holding for
+		return;
+	}
+	State = EMACompanionBrainState::Roaming;
+	TargetSpotCm = RoamGoalCm;
+	SetCrouchDesired(Companion, false);
+
+	const float DistCm = static_cast<float>(FVector::Dist2D(Companion->GetActorLocation(), RoamGoalCm));
+	bAtTarget = DistCm <= ArrivalRadiusCm;
+	ApplyDesiredSpeed(Companion, DistCm > 700.f ? SprintSpeedCmS : WalkSpeedCmS, false);
+	if (bAtTarget)
+	{
+		IdleAtSpot(DeltaSeconds, false); // arrived: the subsystem searches/rests from here, then names the next goal
+		return;
+	}
+	FVector GoalCm = RoamGoalCm;
+	FVector ProjectedCm;
+	if (ProjectToNavigation(RoamGoalCm, ProjectedCm))
+	{
+		GoalCm = ProjectedCm;
+	}
+	DriveTo(GoalCm, ArrivalRadiusCm);
+}
+
 void AMASurvivorAIController::UpdateAvoidingZombie(float DeltaSeconds)
 {
 	ASurvivorCharacter* Companion = GetSurvivorPawn();
@@ -724,7 +890,8 @@ void AMASurvivorAIController::UpdateAvoidingZombie(float DeltaSeconds)
 	AwayCm = AwayCm.GetSafeNormal();
 
 	FVector AwaySpotCm = PawnLocation + AwayCm * FMath::Min(BufferCm - FMath::Max(ThreatDistCm, 0.f) + 180.f, 400.f);
-	FVector HomeSpotCm = HoldSpotCm;
+	// P269: a roaming leader backs toward its roam goal, not a stale guard spot (SetRoamGoal mirrors both).
+	FVector HomeSpotCm = Order == EMACompanionOrder::Roam ? RoamGoalCm : HoldSpotCm;
 	if (Order == EMACompanionOrder::FollowLeader)
 	{
 		if (ASurvivorCharacter* LeaderChar = FindLeader())
