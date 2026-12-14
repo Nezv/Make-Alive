@@ -29,6 +29,8 @@ TRIM_ROWS = [["chrome", "rubber", "black_plastic", "grille", "headlamp", "tailla
 # the side region of a livery spans this much of the vehicle (metres along y, up z); a family may set its own span
 SIDE_SPAN = {"y": (-2.75, 2.75), "z": (0.0, 1.50)}
 TOP_SPAN = {"x": (-1.05, 1.05), "y": (-2.75, 2.75)}
+# per livery (P202b on): its own span; "shared": both sides use one region, unflipped (shut lines only, no text)
+LIVERY_SPAN = {}
 
 
 def _px_cells():
@@ -131,12 +133,14 @@ class Atlas:
 def side_px(name, side, y, z):
     """Metres on the vehicle's side to pixels inside the livery region (both sides read front to back as seen)."""
     x0, y0, x1, y1 = PX[f"livery_{name}_{side}"]
-    ya, yb = SIDE_SPAN["y"]
-    za, zb = SIDE_SPAN["z"]
-    u = (y - ya) / (yb - ya)
-    if side == "L":
+    span = LIVERY_SPAN.get(name, SIDE_SPAN)
+    ya, yb = span["y"]
+    za, zb = span["z"]
+    u = min(max((y - ya) / (yb - ya), 0.0), 1.0)
+    v = min(max((z - za) / (zb - za), 0.0), 1.0)
+    if side == "L" and not span.get("shared"):
         u = 1 - u          # the left side, seen from outside: the front is to the viewer's left
-    return x0 + u * (x1 - x0), y1 - (z - za) / (zb - za) * (y1 - y0)
+    return x0 + u * (x1 - x0), y1 - v * (y1 - y0)
 
 
 def top_px(name, x, y):
@@ -456,15 +460,38 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     a = Atlas()
     build_trim(a)
+    for plug in PLUGINS:
+        plug.draw(a, sys.modules[__name__])
     a.d_img.save(out / "T_VehicleTrim_D.png")
     a.orm_img.save(out / "T_VehicleTrim_ORM.png")
-    build_interior().save(out / "T_VehicleInterior_D.png")
+    cabin = build_interior()
+    for plug in PLUGINS:
+        if hasattr(plug, "draw_interior"):
+            plug.draw_interior(cabin, sys.modules[__name__])
+    cabin.save(out / "T_VehicleInterior_D.png")
     build_grunge().save(out / "T_VehicleGrunge.png")
     build_crack().save(out / "T_VehicleGlassCrack.png")
     (out / "atlas.json").write_text(json.dumps({"size": SIZE, "interior_size": ISIZE, "cells_px": PX, "interior_cells_px": IPX,
                                                  "side_span": SIDE_SPAN, "top_span": TOP_SPAN}, indent=1) + "\n",
                                     encoding="utf-8", newline="\n")
     print(f"atlas written: {out}")
+
+
+def _load_plugins():
+    """Family add-ons (P202b on): tools/vehicles/atlas_<family>.py, each with register(atlas) (new regions inside the spare
+    rows: PX / CELLS, IPX / INTERIOR_CELLS, LIVERY_SPAN) and draw(a, atlas) (optionally draw_interior(img, atlas))."""
+    import importlib.util
+    out = []
+    for path in sorted(Path(__file__).resolve().parent.glob("atlas_*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.register(sys.modules[__name__])
+        out.append(mod)
+    return out
+
+
+PLUGINS = _load_plugins()
 
 
 if __name__ == "__main__":

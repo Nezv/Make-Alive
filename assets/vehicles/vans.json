@@ -1,0 +1,1577 @@
+{
+ "family": "vans",
+ "models": [
+  "van",
+  "ambulance",
+  "suv4x4",
+  "pickup"
+ ],
+ "states": [
+  "intact",
+  "crashed",
+  "burned"
+ ],
+ "budget": {
+  "lod0": 3000,
+  "lod1": 1100,
+  "lod2": 300,
+  "states_extra": 0.1
+ },
+ "slots_contract": {
+  "0": [
+   "paint",
+   "trim",
+   "glass",
+   "interior"
+  ],
+  "1": [
+   "paint",
+   "glass_far"
+  ],
+  "2": [
+   "paint"
+  ]
+ },
+ "lod_screen_sizes": [
+  1.0,
+  0.25,
+  0.08
+ ],
+ "reference_ratios": {},
+ "model_ratios": {},
+ "ratios_by_model": {
+  "van": {
+   "reference": {
+    "length_over_width": 2.55,
+    "length_over_height": 2.43,
+    "wheelbase_over_length": 0.64,
+    "front_overhang_over_length": 0.13,
+    "rear_overhang_over_length": 0.23,
+    "wheel_dia_over_length": 0.145,
+    "glass_height_over_height": 0.37,
+    "body_bottom_over_height": 0.15,
+    "hood_over_length": 0.2,
+    "roof_over_length": 0.68
+   },
+   "model": {
+    "length_over_width": 2.55,
+    "length_over_height": 2.4286,
+    "wheelbase_over_length": 0.6392,
+    "front_overhang_over_length": 0.1294,
+    "rear_overhang_over_length": 0.2314,
+    "wheel_dia_over_length": 0.1412,
+    "glass_height_over_height": 0.3714,
+    "body_bottom_over_height": 0.1476,
+    "hood_over_length": 0.2,
+    "roof_over_length": 0.6765
+   }
+  },
+  "ambulance": {
+   "reference": {
+    "length_over_width": 2.73,
+    "length_over_height": 2.22,
+    "wheelbase_over_length": 0.62,
+    "front_overhang_over_length": 0.125,
+    "rear_overhang_over_length": 0.255,
+    "wheel_dia_over_length": 0.123,
+    "glass_height_over_height": 0.29,
+    "body_bottom_over_height": 0.12,
+    "hood_over_length": 0.17,
+    "box_over_length": 0.62
+   },
+   "model": {
+    "length_over_width": 2.7273,
+    "length_over_height": 2.2059,
+    "wheelbase_over_length": 0.62,
+    "front_overhang_over_length": 0.125,
+    "rear_overhang_over_length": 0.255,
+    "wheel_dia_over_length": 0.1233,
+    "glass_height_over_height": 0.2868,
+    "body_bottom_over_height": 0.1213,
+    "hood_over_length": 0.17,
+    "box_over_length": 0.6333
+   }
+  },
+  "suv4x4": {
+   "reference": {
+    "length_over_width": 2.47,
+    "length_over_height": 2.54,
+    "wheelbase_over_length": 0.6,
+    "front_overhang_over_length": 0.17,
+    "rear_overhang_over_length": 0.23,
+    "wheel_dia_over_length": 0.165,
+    "glass_height_over_height": 0.27,
+    "body_bottom_over_height": 0.23,
+    "hood_over_length": 0.27,
+    "roof_over_length": 0.6
+   },
+   "model": {
+    "length_over_width": 2.4737,
+    "length_over_height": 2.5269,
+    "wheelbase_over_length": 0.6,
+    "front_overhang_over_length": 0.1702,
+    "rear_overhang_over_length": 0.2298,
+    "wheel_dia_over_length": 0.166,
+    "glass_height_over_height": 0.2688,
+    "body_bottom_over_height": 0.2312,
+    "hood_over_length": 0.2702,
+    "roof_over_length": 0.617
+   }
+  },
+  "pickup": {
+   "reference": {
+    "length_over_width": 2.65,
+    "length_over_height": 2.94,
+    "wheelbase_over_length": 0.62,
+    "front_overhang_over_length": 0.17,
+    "rear_overhang_over_length": 0.21,
+    "wheel_dia_over_length": 0.14,
+    "glass_height_over_height": 0.33,
+    "body_bottom_over_height": 0.2,
+    "hood_over_length": 0.3,
+    "roof_over_length": 0.13,
+    "bed_over_length": 0.4
+   },
+   "model": {
+    "length_over_width": 2.65,
+    "length_over_height": 2.9444,
+    "wheelbase_over_length": 0.6208,
+    "front_overhang_over_length": 0.1698,
+    "rear_overhang_over_length": 0.2094,
+    "wheel_dia_over_length": 0.1396,
+    "glass_height_over_height": 0.3278,
+    "body_bottom_over_height": 0.2,
+    "hood_over_length": 0.3,
+    "roof_over_length": 0.1302,
+    "bed_over_length": 0.4038
+   }
+  }
+ },
+ "body_by_model": {
+  "van": {
+   "length": 5.1,
+   "width": 2.0,
+   "height": 2.1
+  },
+  "ambulance": {
+   "length": 6.0,
+   "width": 2.2,
+   "height": 2.72
+  },
+  "suv4x4": {
+   "length": 4.7,
+   "width": 1.9,
+   "height": 1.86
+  },
+  "pickup": {
+   "length": 5.3,
+   "width": 2.0,
+   "height": 1.8
+  }
+ },
+ "paint_by_model": {
+  "van": "White",
+  "ambulance": "OffWhite",
+  "suv4x4": "Khaki",
+  "pickup": "FadedBrown"
+ },
+ "atlas": "textures/atlas.json",
+ "entries": [
+  {
+   "id": "van_intact",
+   "model": "van",
+   "state": "intact",
+   "family": "vans",
+   "livery": "van",
+   "files": {
+    "lod0": "van_intact.glb",
+    "lod1": "van_intact_lod1.glb",
+    "lod2": "van_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1574,
+    "lod1": 626,
+    "lod2": 172
+   },
+   "triangles_no_interior": {
+    "lod0": 1384,
+    "lod1": 626,
+    "lod2": 172
+   },
+   "interior_triangles": 190,
+   "size_m": [
+    2.425,
+    5.15,
+    2.082
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.265,
+     -2.57,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.58,
+     2.082
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_van_intact_00",
+     "verts": 10,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_van_intact_01",
+     "verts": 12,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -0.97,
+     -2.5,
+     0.572
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.49,
+     0.483
+    ],
+    "trunk": [
+     0.0,
+     -2.55,
+     0.932
+    ],
+    "walk_hood": [
+     0.0,
+     1.96,
+     1.111
+    ],
+    "walk_roof": [
+     0.0,
+     0.35,
+     1.956
+    ],
+    "door_driver": [
+     -1.0,
+     1.36,
+     0.722
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "van_crashed",
+   "model": "van",
+   "state": "crashed",
+   "family": "vans",
+   "livery": "van",
+   "files": {
+    "lod0": "van_crashed.glb",
+    "lod1": "van_crashed_lod1.glb",
+    "lod2": "van_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1558,
+    "lod1": 626,
+    "lod2": 172
+   },
+   "triangles_no_interior": {
+    "lod0": 1338,
+    "lod1": 626,
+    "lod2": 172
+   },
+   "interior_triangles": 220,
+   "size_m": [
+    2.307,
+    4.883,
+    2.08
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.151,
+     -2.57,
+     0.0
+    ],
+    "max": [
+     1.156,
+     2.314,
+     2.08
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_van_crashed_00",
+     "verts": 10,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_van_crashed_01",
+     "verts": 12,
+     "faces": 18,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -0.97,
+     -2.5,
+     0.56
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.49,
+     0.55
+    ],
+    "trunk": [
+     0.0,
+     -2.55,
+     1.0
+    ],
+    "walk_hood": [
+     0.018,
+     1.813,
+     1.241
+    ],
+    "walk_roof": [
+     0.0,
+     0.35,
+     1.98
+    ],
+    "door_driver": [
+     -0.999,
+     1.34,
+     0.75
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "van_burned",
+   "model": "van",
+   "state": "burned",
+   "family": "vans",
+   "livery": "van",
+   "files": {
+    "lod0": "van_burned.glb",
+    "lod1": "van_burned_lod1.glb",
+    "lod2": "van_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1500,
+    "lod1": 616,
+    "lod2": 162
+   },
+   "triangles_no_interior": {
+    "lod0": 1328,
+    "lod1": 616,
+    "lod2": 162
+   },
+   "interior_triangles": 172,
+   "size_m": [
+    2.32,
+    5.15,
+    1.94
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.16,
+     -2.57,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.58,
+     1.94
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_van_burned_00",
+     "verts": 10,
+     "faces": 13,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_van_burned_01",
+     "verts": 12,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -0.97,
+     -2.5,
+     0.44
+    ],
+    "walk_trunk": [
+     0.0,
+     -2.49,
+     0.43
+    ],
+    "trunk": [
+     0.0,
+     -2.55,
+     0.88
+    ],
+    "walk_hood": [
+     0.0,
+     1.96,
+     0.99
+    ],
+    "walk_roof": [
+     0.0,
+     0.35,
+     1.787
+    ],
+    "door_driver": [
+     -1.0,
+     1.36,
+     0.6
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "ambulance_intact",
+   "model": "ambulance",
+   "state": "intact",
+   "family": "vans",
+   "livery": "ambulance",
+   "files": {
+    "lod0": "ambulance_intact.glb",
+    "lod1": "ambulance_intact_lod1.glb",
+    "lod2": "ambulance_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1568,
+    "lod1": 660,
+    "lod2": 176
+   },
+   "triangles_no_interior": {
+    "lod0": 1392,
+    "lod1": 660,
+    "lod2": 176
+   },
+   "interior_triangles": 176,
+   "size_m": [
+    2.375,
+    6.05,
+    2.692
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.215,
+     -3.17,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.88,
+     2.692
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_ambulance_intact_00",
+     "verts": 10,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_intact_01",
+     "verts": 12,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_intact_02",
+     "verts": 10,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -1.067,
+     -3.08,
+     0.461
+    ],
+    "walk_trunk": [
+     0.0,
+     -3.1,
+     0.41
+    ],
+    "trunk": [
+     0.0,
+     -3.13,
+     1.059
+    ],
+    "walk_hood": [
+     0.0,
+     2.26,
+     1.134
+    ],
+    "walk_roof": [
+     0.0,
+     -1.2,
+     2.531
+    ],
+    "door_driver": [
+     -1.0,
+     1.56,
+     0.725
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "ambulance_crashed",
+   "model": "ambulance",
+   "state": "crashed",
+   "family": "vans",
+   "livery": "ambulance",
+   "files": {
+    "lod0": "ambulance_crashed.glb",
+    "lod1": "ambulance_crashed_lod1.glb",
+    "lod2": "ambulance_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1552,
+    "lod1": 660,
+    "lod2": 176
+   },
+   "triangles_no_interior": {
+    "lod0": 1346,
+    "lod1": 660,
+    "lod2": 176
+   },
+   "interior_triangles": 206,
+   "size_m": [
+    2.3,
+    5.772,
+    2.72
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.145,
+     -3.17,
+     0.0
+    ],
+    "max": [
+     1.155,
+     2.602,
+     2.72
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_ambulance_crashed_00",
+     "verts": 10,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_crashed_01",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_crashed_02",
+     "verts": 10,
+     "faces": 8,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -1.067,
+     -3.08,
+     0.6
+    ],
+    "walk_trunk": [
+     0.0,
+     -3.1,
+     0.55
+    ],
+    "trunk": [
+     0.0,
+     -3.13,
+     1.2
+    ],
+    "walk_hood": [
+     -0.014,
+     2.107,
+     1.26
+    ],
+    "walk_roof": [
+     0.0,
+     -1.2,
+     2.62
+    ],
+    "door_driver": [
+     -0.997,
+     1.543,
+     0.767
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "ambulance_burned",
+   "model": "ambulance",
+   "state": "burned",
+   "family": "vans",
+   "livery": "ambulance",
+   "files": {
+    "lod0": "ambulance_burned.glb",
+    "lod1": "ambulance_burned_lod1.glb",
+    "lod2": "ambulance_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1494,
+    "lod1": 650,
+    "lod2": 166
+   },
+   "triangles_no_interior": {
+    "lod0": 1336,
+    "lod1": 650,
+    "lod2": 166
+   },
+   "interior_triangles": 158,
+   "size_m": [
+    2.32,
+    6.05,
+    2.59
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.16,
+     -3.17,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.88,
+     2.59
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_ambulance_burned_00",
+     "verts": 10,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_burned_01",
+     "verts": 12,
+     "faces": 11,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_ambulance_burned_02",
+     "verts": 10,
+     "faces": 8,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "rear_doors": [
+     -1.067,
+     -3.08,
+     0.47
+    ],
+    "walk_trunk": [
+     0.0,
+     -3.1,
+     0.42
+    ],
+    "trunk": [
+     0.0,
+     -3.13,
+     1.07
+    ],
+    "walk_hood": [
+     0.0,
+     2.26,
+     1.0
+    ],
+    "walk_roof": [
+     0.0,
+     -1.2,
+     2.371
+    ],
+    "door_driver": [
+     -1.0,
+     1.56,
+     0.61
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "suv4x4_intact",
+   "model": "suv4x4",
+   "state": "intact",
+   "family": "vans",
+   "livery": "suv4x4",
+   "files": {
+    "lod0": "suv4x4_intact.glb",
+    "lod1": "suv4x4_intact_lod1.glb",
+    "lod2": "suv4x4_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 2068,
+    "lod1": 894,
+    "lod2": 152
+   },
+   "triangles_no_interior": {
+    "lod0": 1798,
+    "lod1": 894,
+    "lod2": 152
+   },
+   "interior_triangles": 270,
+   "size_m": [
+    2.264,
+    4.738,
+    1.85
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.222,
+     -2.36,
+     0.0
+    ],
+    "max": [
+     1.042,
+     2.378,
+     1.85
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_suv4x4_intact_00",
+     "verts": 10,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_suv4x4_intact_01",
+     "verts": 12,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -2.15,
+     0.645
+    ],
+    "trunk": [
+     0.0,
+     -2.17,
+     1.015
+    ],
+    "walk_hood": [
+     0.0,
+     1.605,
+     1.114
+    ],
+    "walk_roof": [
+     0.0,
+     0.2,
+     1.674
+    ],
+    "door_driver": [
+     -0.9,
+     0.97,
+     0.846
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "suv4x4_crashed",
+   "model": "suv4x4",
+   "state": "crashed",
+   "family": "vans",
+   "livery": "suv4x4",
+   "files": {
+    "lod0": "suv4x4_crashed.glb",
+    "lod1": "suv4x4_crashed_lod1.glb",
+    "lod2": "suv4x4_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 2030,
+    "lod1": 894,
+    "lod2": 152
+   },
+   "triangles_no_interior": {
+    "lod0": 1732,
+    "lod1": 894,
+    "lod2": 152
+   },
+   "interior_triangles": 298,
+   "size_m": [
+    2.082,
+    4.447,
+    1.86
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.041,
+     -2.36,
+     0.0
+    ],
+    "max": [
+     1.041,
+     2.087,
+     1.86
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_suv4x4_crashed_00",
+     "verts": 10,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_suv4x4_crashed_01",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -2.15,
+     0.63
+    ],
+    "trunk": [
+     0.0,
+     -2.17,
+     1.0
+    ],
+    "walk_hood": [
+     -0.014,
+     1.505,
+     1.313
+    ],
+    "walk_roof": [
+     0.0,
+     0.2,
+     1.7
+    ],
+    "door_driver": [
+     -0.893,
+     0.963,
+     0.869
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "suv4x4_burned",
+   "model": "suv4x4",
+   "state": "burned",
+   "family": "vans",
+   "livery": "suv4x4",
+   "files": {
+    "lod0": "suv4x4_burned.glb",
+    "lod1": "suv4x4_burned_lod1.glb",
+    "lod2": "suv4x4_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1962,
+    "lod1": 874,
+    "lod2": 142
+   },
+   "triangles_no_interior": {
+    "lod0": 1712,
+    "lod1": 874,
+    "lod2": 142
+   },
+   "interior_triangles": 250,
+   "size_m": [
+    2.084,
+    4.738,
+    1.658
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.042,
+     -2.36,
+     0.0
+    ],
+    "max": [
+     1.042,
+     2.378,
+     1.658
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_suv4x4_burned_00",
+     "verts": 10,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_suv4x4_burned_01",
+     "verts": 12,
+     "faces": 11,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -2.15,
+     0.48
+    ],
+    "trunk": [
+     0.0,
+     -2.17,
+     0.85
+    ],
+    "walk_hood": [
+     0.0,
+     1.605,
+     1.015
+    ],
+    "walk_roof": [
+     0.0,
+     0.2,
+     1.457
+    ],
+    "door_driver": [
+     -0.9,
+     0.97,
+     0.69
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "pickup_intact",
+   "model": "pickup",
+   "state": "intact",
+   "family": "vans",
+   "livery": "pickup",
+   "files": {
+    "lod0": "pickup_intact.glb",
+    "lod1": "pickup_intact_lod1.glb",
+    "lod2": "pickup_intact_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1628,
+    "lod1": 698,
+    "lod2": 202
+   },
+   "triangles_no_interior": {
+    "lod0": 1390,
+    "lod1": 698,
+    "lod2": 202
+   },
+   "interior_triangles": 238,
+   "size_m": [
+    2.524,
+    5.356,
+    1.801
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.364,
+     -2.678,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.678,
+     1.801
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_pickup_intact_00",
+     "verts": 10,
+     "faces": 14,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_intact_01",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_intact_02",
+     "verts": 8,
+     "faces": 8,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -1.55,
+     0.68
+    ],
+    "trunk": [
+     0.0,
+     -2.63,
+     0.965
+    ],
+    "walk_hood": [
+     0.0,
+     1.765,
+     1.11
+    ],
+    "walk_roof": [
+     0.0,
+     0.105,
+     1.775
+    ],
+    "door_driver": [
+     -1.0,
+     1.2,
+     0.668
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "pickup_crashed",
+   "model": "pickup",
+   "state": "crashed",
+   "family": "vans",
+   "livery": "pickup",
+   "files": {
+    "lod0": "pickup_crashed.glb",
+    "lod1": "pickup_crashed_lod1.glb",
+    "lod2": "pickup_crashed_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "glass",
+     "interior"
+    ],
+    "lod1": [
+     "paint",
+     "glass_far"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1590,
+    "lod1": 698,
+    "lod2": 202
+   },
+   "triangles_no_interior": {
+    "lod0": 1324,
+    "lod1": 698,
+    "lod2": 202
+   },
+   "interior_triangles": 266,
+   "size_m": [
+    2.32,
+    5.081,
+    1.8
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.16,
+     -2.678,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.403,
+     1.8
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_pickup_crashed_00",
+     "verts": 10,
+     "faces": 16,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_crashed_01",
+     "verts": 12,
+     "faces": 17,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_crashed_02",
+     "verts": 8,
+     "faces": 6,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -1.55,
+     0.68
+    ],
+    "trunk": [
+     0.0,
+     -2.63,
+     0.95
+    ],
+    "walk_hood": [
+     -0.011,
+     1.665,
+     1.295
+    ],
+    "walk_roof": [
+     0.0,
+     0.105,
+     1.8
+    ],
+    "door_driver": [
+     -0.993,
+     1.183,
+     0.782
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  },
+  {
+   "id": "pickup_burned",
+   "model": "pickup",
+   "state": "burned",
+   "family": "vans",
+   "livery": "pickup",
+   "files": {
+    "lod0": "pickup_burned.glb",
+    "lod1": "pickup_burned_lod1.glb",
+    "lod2": "pickup_burned_lod2.glb"
+   },
+   "slots": {
+    "lod0": [
+     "paint",
+     "trim",
+     "interior"
+    ],
+    "lod1": [
+     "paint"
+    ],
+    "lod2": [
+     "paint"
+    ]
+   },
+   "triangles": {
+    "lod0": 1482,
+    "lod1": 686,
+    "lod2": 190
+   },
+   "triangles_no_interior": {
+    "lod0": 1312,
+    "lod1": 686,
+    "lod2": 190
+   },
+   "interior_triangles": 170,
+   "size_m": [
+    2.32,
+    5.356,
+    1.611
+   ],
+   "min_z_m": 0.0,
+   "bounds_m": {
+    "min": [
+     -1.16,
+     -2.678,
+     0.0
+    ],
+    "max": [
+     1.16,
+     2.678,
+     1.611
+    ]
+   },
+   "hulls": [
+    {
+     "name": "UCX_pickup_burned_00",
+     "verts": 10,
+     "faces": 12,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_burned_01",
+     "verts": 12,
+     "faces": 15,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    },
+    {
+     "name": "UCX_pickup_burned_02",
+     "verts": 8,
+     "faces": 6,
+     "worst_excess_m": 0.0,
+     "inward_faces": 0,
+     "open_edges": 0,
+     "ok": true
+    }
+   ],
+   "anchors": {
+    "walk_trunk": [
+     0.0,
+     -1.55,
+     0.55
+    ],
+    "trunk": [
+     0.0,
+     -2.63,
+     0.82
+    ],
+    "walk_hood": [
+     0.0,
+     1.765,
+     1.03
+    ],
+    "walk_roof": [
+     0.0,
+     0.105,
+     1.55
+    ],
+    "door_driver": [
+     -1.0,
+     1.2,
+     0.63
+    ]
+   },
+   "uv_layers": [
+    "UVMap",
+    "UV1"
+   ],
+   "colour_layers": [
+    "Col"
+   ]
+  }
+ ]
+}

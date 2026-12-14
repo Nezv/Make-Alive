@@ -37,7 +37,8 @@ def build_lod(fam, model, state, lod, mats):
     if state == "intact" and lod == 0:
         door = fam.door_faces(b)
         if door:
-            kit.door_ajar(b, door, (-0.97, fam.WS_BASE), -16.0)
+            hinge = fam.door_hinge(model) if hasattr(fam, "door_hinge") else (-0.97, fam.WS_BASE)
+            kit.door_ajar(b, door, hinge, -16.0)
     fn = fam.deform_for(b, state)
     if fn:
         kit.apply_deform(b, fn)
@@ -90,16 +91,30 @@ def build_one(fam, family, model, state):
 
 
 def summary(fam, family, entries):
-    out = {"family": family, "models": list(fam.MODELS), "states": list(kit.STATES), "budget": BUDGET[family],
-           "slots_contract": kit.LOD_SLOTS, "lod_screen_sizes": [1.0, 0.25, 0.08],
-           "reference_ratios": fam.REFERENCE, "model_ratios": {k: round(v, 4) for k, v in fam.measure(None).items()},
-           "atlas": "textures/atlas.json", "entries": entries}
+    out = {"family": family, "models": list(fam.MODELS), "states": list(kit.STATES), "budget": budget_of(fam, family),
+           "slots_contract": kit.LOD_SLOTS, "lod_screen_sizes": [1.0, 0.25, 0.08]}
+    if hasattr(fam, "measure_model"):
+        # a family of different vehicles (P202b on): reference ratios, model ratios and body size per model
+        out.update({"reference_ratios": {}, "model_ratios": {},
+                    "ratios_by_model": {m: {"reference": fam.REFERENCE[m],
+                                            "model": {k: round(v, 4) for k, v in fam.measure_model(m).items()}}
+                                        for m in fam.MODELS},
+                    "body_by_model": fam.BODY_SIZE, "paint_by_model": getattr(fam, "PAINT", {})})
+    else:
+        out.update({"reference_ratios": fam.REFERENCE,
+                    "model_ratios": {k: round(v, 4) for k, v in fam.measure(None).items()}})
+    out.update({"atlas": "textures/atlas.json", "entries": entries})
     return out
+
+
+def budget_of(fam, family):
+    return getattr(fam, "BUDGET", None) or BUDGET[family]
 
 
 # ------------------------------------------------------------------ preview (EEVEE, the atlases on)
 
-PAINT = {"sedan": (0.30, 0.33, 0.20), "taxi": (0.80, 0.52, 0.04), "police": (0.02, 0.02, 0.022)}
+PAINT = {"sedan": (0.30, 0.33, 0.20), "taxi": (0.80, 0.52, 0.04), "police": (0.02, 0.02, 0.022), "van": (0.80, 0.80, 0.77), "ambulance": (0.85, 0.83, 0.76),
+         "suv4x4": (0.30, 0.26, 0.15), "pickup": (0.22, 0.13, 0.07)}
 
 
 def preview_material(name, kind, colour=None):
@@ -226,7 +241,7 @@ def args():
 def main():
     a = args()
     family = a["family"]
-    fam = importlib.import_module(FAMILIES[family])
+    fam = importlib.import_module(FAMILIES.get(family, f"family_{family}"))
     models = [m for m in fam.MODELS if not a["only"] or m in a["only"]]
     info_path = OUT / f"{family}.json"
     old = {}

@@ -91,9 +91,9 @@ def main():
                 row.append(f"{counted}+{tris.get('interior', 0)}i")
             else:
                 row.append(str(counted))
-            if lod == "lod1" and e["state"] == "intact" and fam in BODY:
+            body = info.get("body_by_model", {}).get(e["model"]) or BODY.get(fam)
+            if lod == "lod1" and e["state"] == "intact" and body:
                 L, W, H = hi[2] - lo[2], hi[0] - lo[0], hi[1] - lo[1]
-                body = BODY[fam]
                 need(abs(W - body["width"]) / body["width"] < 0.02, f"{vid}: body width {W:.3f} m, family {body['width']}")
                 if e["model"] != "police":       # the push bar adds to the police car's length
                     need(abs(L - body["length"]) / body["length"] < 0.02, f"{vid}: length {L:.3f} m, family {body['length']}")
@@ -103,13 +103,18 @@ def main():
     for r in rows:
         print(f"{r[0]:<18}{r[1] if len(r) > 1 else '':>18}{r[2] if len(r) > 2 else '':>7}{r[3] if len(r) > 3 else '':>7}   "
               f"{r[4] if len(r) > 4 else ''}")
-    ref, mod = info["reference_ratios"], info["model_ratios"]
-    print(f"\n{'ratio':<30}{'reference':>10}{'model':>10}{'off':>8}")
-    for k, v in ref.items():
-        m = mod[k]
-        off = (m - v) / v
-        need(abs(off) <= 0.05, f"ratio {k}: model {m:.3f}, reference {v:.3f} ({off * 100:+.1f} %)")
-        print(f"{k:<30}{v:>10.3f}{m:>10.3f}{off * 100:>+7.1f}%")
+    tables = [("", info["reference_ratios"], info["model_ratios"])]
+    tables += [(m + " ", r["reference"], r["model"]) for m, r in info.get("ratios_by_model", {}).items()
+               if not only or m in only]
+    for tag, ref, mod in tables:
+        if not ref:
+            continue
+        print(f"\n{tag + 'ratio':<34}{'reference':>10}{'model':>10}{'off':>8}")
+        for k, v in ref.items():
+            m = mod[k]
+            off = (m - v) / v
+            need(abs(off) <= 0.05, f"{tag}ratio {k}: model {m:.3f}, reference {v:.3f} ({off * 100:+.1f} %)")
+            print(f"{k:<34}{v:>10.3f}{m:>10.3f}{off * 100:>+7.1f}%")
     for line in bad:
         print("FAIL", line)
     print(f"vehicles check ({fam}): {len(rows)} models, {len(bad)} faults")
