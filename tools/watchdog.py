@@ -52,6 +52,10 @@ CALIBRATE_USD = 3.0       # dollars of logged cost needed before trusting the me
 TASK_WINDOW = 20          # finished threads averaged per effort level
 TASK_USD_GUESS = {"high": 3.0, "medium": 1.0, "low": 0.5}
 RUNNING_OWES = 0.5        # a running thread is assumed half done
+# Nez 12-13: the master (Opus chat on main) keeps 20 points of main's window; a task costs at least what threads
+# really took (Sonnet high 15-18 pts of a 5h window; an Opus worker ~40, P202a burned ~30 in its first 17 min).
+MASTER_RESERVE = {"main": 20.0}
+TASK_PCT_FLOOR = {"high": 18.0, "medium": 12.0, "low": 6.0, "opus": 40.0}
 
 
 def run(args):
@@ -140,13 +144,13 @@ def worker_ppu(log, accts=("main", "sub")):
     return (min(measured), True) if measured else (PCT_PER_USD_GUESS, False)
 
 
-def room(row, effort, cache, log, acct):
-    """New threads of this effort the account's 5h window can still pay for."""
+def room(row, effort, cache, log, acct, model="sonnet"):
+    """New threads of this effort (and model) the account's 5h window can still pay for, after the master's reserve."""
     ppu, measured = worker_ppu(log)
     usd, n = task_usd(cache, effort)
-    tp = usd * ppu
-    owed = row["threads"] * RUNNING_OWES * task_usd(cache, "high")[0] * ppu
-    free = min(row["ceiling_used"], STOP_5H) - row["h5"] - owed
+    tp = max(usd * ppu, TASK_PCT_FLOOR["opus" if model == "opus" else effort])
+    owed = row["threads"] * RUNNING_OWES * max(task_usd(cache, "high")[0] * ppu, TASK_PCT_FLOOR["high"])
+    free = min(row["ceiling_used"], STOP_5H) - row["h5"] - owed - MASTER_RESERVE.get(acct, 0.0)
     return dict(pct_per_usd=ppu, ppu_measured=measured, task_usd=usd, task_n=n, task_pct=tp,
                 owed=owed, room=max(int(free // tp), 0) if tp > 0 else 0)
 
@@ -276,14 +280,15 @@ def main():
     ap.add_argument("--until", help="HH:MM today/tomorrow: sleep quietly to then (ignores thread/state events)")
     ap.add_argument("--can-spawn", nargs="+", metavar=("ACCT", "N"), help="exit 0 if N new threads fit on ACCT's window")
     ap.add_argument("--effort", default="high", choices=["high", "medium", "low"])
+    ap.add_argument("--model", default="sonnet", choices=["sonnet", "opus", "haiku"])
     a = ap.parse_args()
     if a.can_spawn:
         acct, n = a.can_spawn[0], int(a.can_spawn[1]) if len(a.can_spawn) > 1 else 1
         s, rows = take(f"can-spawn {acct} {n} {a.effort}")
         r = rows[acct]
-        fit = room(r, a.effort, task_costs(), load_log(), acct)
+        fit = room(r, a.effort, task_costs(), load_log(), acct, a.model)
         ok = r["state"] == "GO" and fit["room"] >= n
-        print(f"CAN-SPAWN {acct} {n} x {a.effort}: {'YES' if ok else 'NO'} (fits {fit['room']}, "
+        print(f"CAN-SPAWN {acct} {n} x {a.model} {a.effort}: {'YES' if ok else 'NO'} (fits {fit['room']}, "
               f"~{fit['task_pct']:.0f} pts each, 5h {r['h5']:.0f}%, running owe {fit['owed']:.0f})")
         sys.exit(0 if ok else 1)
     if not a.wait:
