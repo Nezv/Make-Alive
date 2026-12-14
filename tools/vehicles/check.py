@@ -78,7 +78,8 @@ def main():
             need({"TEXCOORD_0", "TEXCOORD_1"} <= attrs, f"{vid} {lod}: UV0/UV1 missing ({sorted(attrs)})")
             if lod == "lod0":
                 need("COLOR_0" in attrs, f"{vid}: no COLOR_0 on LOD0")
-                need(tris.get("interior", 0) <= 300, f"{vid}: interior {tris.get('interior', 0)} triangles over 300")
+                ilim = budget.get("interior", 300)
+                need(tris.get("interior", 0) <= ilim, f"{vid}: interior {tris.get('interior', 0)} triangles over {ilim}")
                 names = {n.get("name", "") for n in doc["nodes"]}
                 hulls = sorted(n for n in names if n.startswith(f"UCX_{vid}_"))
                 need(1 <= len(hulls) <= 4, f"{vid}: {len(hulls)} hulls")

@@ -33,12 +33,14 @@ COLOURS = {
     "Black": (24, 24, 26), "OffWhite": (214, 210, 196), "Beige": (190, 168, 128), "FadedBrown": (112, 78, 52),
     "Grey": (122, 124, 124), "DullOlive": (98, 100, 66), "Taxi": (226, 170, 26), "Police": (16, 17, 20),
     "White": (226, 226, 220), "Khaki": (150, 136, 96),   # P202b: the cargo van, the 4x4
+    "FireRed": (172, 24, 20), "BusCream": (222, 210, 170), "OliveDrab": (78, 82, 48),   # P202c: fire engine, bus, army truck
 }
 # per colour: dust, mud, rust, fade (an abandoned town: none of them is clean)
 WEAR = {"Black": (0.35, 0.40, 0.25, 0.40), "OffWhite": (0.30, 0.45, 0.30, 0.25), "Beige": (0.30, 0.40, 0.30, 0.30),
         "FadedBrown": (0.30, 0.40, 0.40, 0.55), "Grey": (0.30, 0.45, 0.30, 0.35), "DullOlive": (0.30, 0.45, 0.35, 0.45),
         "Taxi": (0.28, 0.40, 0.25, 0.35), "Police": (0.28, 0.40, 0.22, 0.30),
-        "White": (0.32, 0.45, 0.30, 0.25), "Khaki": (0.32, 0.55, 0.35, 0.40)}
+        "White": (0.32, 0.45, 0.30, 0.25), "Khaki": (0.32, 0.55, 0.35, 0.40),
+        "FireRed": (0.30, 0.40, 0.30, 0.35), "BusCream": (0.32, 0.45, 0.30, 0.30), "OliveDrab": (0.40, 0.60, 0.30, 0.45)}
 
 PAINT_CODE = r"""
 float4 trim = Texture2DSample(Trim, TrimSampler, Uv1);

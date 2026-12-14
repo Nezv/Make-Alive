@@ -114,7 +114,8 @@ def budget_of(fam, family):
 # ------------------------------------------------------------------ preview (EEVEE, the atlases on)
 
 PAINT = {"sedan": (0.30, 0.33, 0.20), "taxi": (0.80, 0.52, 0.04), "police": (0.02, 0.02, 0.022), "van": (0.80, 0.80, 0.77), "ambulance": (0.85, 0.83, 0.76),
-         "suv4x4": (0.30, 0.26, 0.15), "pickup": (0.22, 0.13, 0.07)}
+         "suv4x4": (0.30, 0.26, 0.15), "pickup": (0.22, 0.13, 0.07),
+         "firetruck": (0.42, 0.010, 0.007), "bus": (0.73, 0.64, 0.40), "military_truck": (0.077, 0.084, 0.030), "military": (0.077, 0.084, 0.030)}  # P202c (previews key on the id's first word)
 
 
 def preview_material(name, kind, colour=None):

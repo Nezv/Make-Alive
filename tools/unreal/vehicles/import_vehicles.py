@@ -25,6 +25,7 @@ PHYSICS = "/Game/Authored/Physics"
 SCREEN = [1.0, 0.25, 0.08]
 DEFAULT_COLOUR = {"sedan": "Beige", "taxi": "Taxi", "police": "Police"}
 DEFAULT_COLOUR.update({"van": "White", "ambulance": "OffWhite", "suv4x4": "Khaki", "pickup": "FadedBrown"})  # P202b
+DEFAULT_COLOUR.update({"firetruck": "FireRed", "bus": "BusCream", "military_truck": "OliveDrab"})  # P202c
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
