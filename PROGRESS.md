@@ -79,8 +79,10 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [ ] 1.2.18.2 Â· Batches 20, 21 and 23 to 30, until every prop of `ref_furniture_1..13` is in (SPECS 6.25)
 ### [ ] 1.2.19 Â· Guns, wave two: compact, assault rifles, shotguns, sniper rifles
 > id: S076 | needs: none | size: L | tags: #guns #models #wave2
-### [ ] 1.2.20 Â· Melee weapons
+### [~] 1.2.20 Â· Melee weapons
 > id: S080 | needs: none | size: M | tags: #guns #models #wave1
+- [x] 1.2.20.1 · The survivor carries the melee component and the keys reach it (W001): left mouse/Q light attack with a weapon in hand, middle mouse/Alt shove, V cycles the eight melee weapons and back to bare hands
+- [ ] 1.2.20.2 · A held weapon mesh to swing (the procedural arc swings until then) and one held-weapon state shared with the guns
 ### [ ] 1.2.21 Â· Silencers and ammo
 > id: S081 | needs: none | size: M | tags: #guns #models #wave1
 ### [~] 1.2.22 Â· Night lighting (`MALighting`)
@@ -111,8 +113,10 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 ### [~] 1.2.34 Â· 60 FPS in the street
 > id: S114 | needs: S113 | size: M | tags: #render #ue5 #wave2
 - [ ] 1.2.34.1 Â· Nez passes the look; measured with a crowd, indoors, firing and hot
-### [~] 1.2.35 Â· Settings page on Esc; camera, time of day and reset still to do
+### [~] 1.2.35 Â· Settings page on Esc; time of day still to do
 > id: S005 | needs: none | size: M | tags: #player #ui #wave1
+- [x] 1.2.35.1 · Reset defaults and the extra tabs (P120); the camera reads the choices (W001): Third-Person FOV for the walking view, aim shoulder flips the offset, mouse sensitivity and invert Y, live from the page
+- [ ] 1.2.35.2 · Time of day wired to the street (P178 weather); the audio volumes need a sound mix
 ### [~] 1.2.36 Â· NVIDIA DLSS; Nez still to try each mode on the laptop
 > id: S116 | needs: S005 | size: S | tags: #render #ui #wave1
 ### [ ] 1.2.37 Â· Furniture textures, wave 2 (beside S107's grey wave 1; `MA.PropTex 0` puts it back)
@@ -125,6 +129,7 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [x] 1.2.38.1 Â· All exertion spends GAS Stamina: sprint 11/s, swings 12-20 by weapon weight, shove 14, climb 8/s, vault cost 10 ready; regen pauses 1.1 s then 22/s to the current cap
 - [x] 1.2.38.2 Â· 0 Stamina gives State.Exhausted 2.8 s: no sprint, melee swing speed x0.6, OnExhaustedChanged delegate (panting / vignette hooks), IsExhausted flag for the P060 grapple
 - [ ] 1.2.38.3 Â· Callers for the hooks: scoped breath (SetSteadyScopeBreathing), deep swimming tiers (P134), the vault move itself (SpendStamina(VaultStaminaCost)); register the State.Exhausted gameplay tag
+- [x] 1.2.38.4 · The HUD pulse (W001): sprint to empty and dark red edges breathe while Exhausted holds; the stamina bar shows the Fatigue-shrunk cap
 
 ## 1.3 Â· Next wave: clothing (Mutable) and zombies (Mass Entity)
 ### [~] 1.3.1 Â· Survivor clothing on Mutable: merged, swappable, tearable
@@ -143,8 +148,11 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 ### [ ] 1.3.5 Â· Zombie AI: hearing, anger and cool-down (SPECS 4.1, 4.2, 4.9)
 > id: S052 | needs: S128 | size: L | tags: #zombies #ai #wave1
 - [x] 1.3.5.1 Â· P057 acoustic horde director (`MAHordeDirectorSubsystem`): 50 m heat grid fed by the acoustic bus (half-life 20 s), 160 dormant zombies seeded by district density (10 near Main Street), dormant pulled to the shooting via their stimulus goal, angry trickle from >=35 m outside the camera view, `MA.Zombie.ActiveCap` 20 (also set as the representation MaxHigh), `MA.Zombie.HordeDebug` â€” compiled, untested in game (`library/gated/weekly/P057_oc_report.md`)
+- [x] 1.3.5.3 · P059 zombie C++ StateTree brain (`AMAZombieAIController` + `FMAZombieAngerEvaluator` + 8 tasks: dormant twitch/feed/wander, suspicious stimulus/look-around, hunting pursuit on the P054 ring slot, door bash, attack hook for P060) + `build_zombie_statetree.py` - compiled, untested in game; the `ST_ZombieBrain` asset itself is P063 (`library/gated/weekly/P059_oc_report.md`)
 - [ ] 1.3.5.2 Â· Master: add the Mass setup to the level (world entity manager + movement/representation/anger(+perception) processors) so the director's seeding and pulls have entities to run on, check the heat numbers in play, and raise the actor pool size before using `MA.Zombie.ActiveCap` above 20
 ### [ ] 1.3.6 Â· Player HUD and inventory, Minecraft-style item swap (SPECS 4.8)
+- [x] 1.3.6.1 · Vitals on the HUD (W001): Health and Stamina bars use the effective caps (Trauma/Fatigue shrink them), small Trauma/Fatigue/Infection/Bleeding chips under the bars
+- [ ] 1.3.6.2 · P104 into the survivor: AdvanceVitals every 0.25 s on the server, fall damage through ApplyWound (Fall) instead of the survivor's own Trauma float, OnBleedDrip/OnInfectionLethal bound; until then the chips stay dark
 > id: S053 | needs: S126 | size: L | tags: #ue5 #ui #wave1
 ### [ ] 1.3.7 Â· Zombie animations
 > id: S054 | needs: S045 | size: L | tags: #zombies #ue5 #wave1
