@@ -70,6 +70,13 @@ public:
 	void ReapplyAppearance() { if (bHasProfile && HasActorBegunPlay()) ApplyAppearance(); }
 	const FRolledSurvivor& GetProfile() const { return Profile; }
 	bool HasProfile() const { return bHasProfile; }
+	/**
+	 * W006 (P216): this survivor's rolled persona, stored on the replicated profile at roll time (the skill
+	 * stars already carry its nudges, clamped with the traits'). For P217's stress and the voices (P218).
+	 */
+	const FMAPersonaRoll& GetPersona() const { return Profile.Persona; }
+	/** W006 (P216): the base persona id ("f1" .. "m10"), NAME_None when nobody rolled one for this survivor. */
+	FName GetPersonaId() const { return Profile.Persona.BasePersonaId; }
 	UMAInventoryComponent* GetInventory() const { return Inventory; }
 	UMASurvivorAttributeSet* GetAttributes() const { return Attributes; }
 	UMAMeleeCombatComponent* GetMelee() const { return Melee; }
@@ -156,6 +163,15 @@ public:
 	/** Seconds between the server's AdvanceVitals ticks (bleeding, infection, fatigue): about every 0.25 s. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Vitals", meta = (ClampMin = "0.05", Units = "s"))
 	float VitalsTickSeconds = 0.25f;
+
+	/**
+	 * W006 (P107 hookup 4): use a PlagueCureVial from this survivor's pack (there is no item-use function yet;
+	 * this is the entry the consumable work, P106/P111, calls). Authority only, and the vial must be in the
+	 * inventory. True when the plague subsystem cured (fever ended, cap restored, Infection 0): the caller
+	 * spends the item only then. Spending needs an inventory remove API, which does not exist until P111.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Vitals")
+	bool TryUsePlagueCureVial(FName ItemId);
 
 	// ---- P105: stamina exertion and the Exhausted state ------------------------------------------------------------
 
@@ -298,7 +314,7 @@ private:
 	float VitalExertion() const;
 	/** P104's drip: the blood-trail hook (none on the survivor yet) and bleeding out. */
 	void HandleBleedDrip(float HealthLost);
-	/** P104: Infection reached 100: the death path (the ragdoll permadeath). */
+	/** P104/W006: Infection reached 100: starts the plague fever (P107); the death path only if no fever starts. */
 	void HandleInfectionLethal();
 	/** Authority death by fall, bleeding or infection. Cause is logged when given (the fall logs its speed itself). */
 	void DieFromVitals(const TCHAR* Cause);

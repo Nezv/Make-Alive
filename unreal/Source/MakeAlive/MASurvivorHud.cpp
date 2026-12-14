@@ -11,6 +11,7 @@
 #include "MASurvivorAttributes.h"
 #include "MASurvivorCharacter.h"
 #include "MASurvivorPlayerController.h"
+#include "Survival/MAPlagueReanimationSubsystem.h" // W006: the fever badge polls its seconds here
 #include "Survival/MASurvivorSkillsComponent.h" // W004: the improvement toast binds OnSkillImproved
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -105,6 +106,8 @@ public:
 	/** Null hides the whole HUD, and so does the survivor being destroyed. */
 	void SetSurvivor(const ASurvivorCharacter* Who) { Survivor = Who; }
 	void SetSearchable(bool bThere) { bSearchable = bThere; }
+	/** W006: plague fever seconds left for the shown survivor (0 = no fever), polled by the owner each frame. */
+	void SetFeverSeconds(float Seconds) { FeverSeconds = Seconds; }
 
 	/** W004: a skill gained a star: show the toast (a new one replaces the old and restarts its timer). */
 	void ShowToast(const FString& Text) { Toast = Text; ToastLeft = MASurvivorHudParts::ToastSeconds; }
@@ -218,9 +221,14 @@ private:
 			];
 	}
 
-	/** W001: 0 Trauma, 1 Fatigue, 2 Infection, 3 Bleeding (0 or 1): what the status chips show. All zero without a survivor. */
+	/** W001/W006: 0 Trauma, 1 Fatigue, 2 Infection, 3 Bleeding (0 or 1), 4 Fever (seconds left): what the status
+	 *  chips show. All zero without a survivor (the fever seconds are the owner's poll, see SetFeverSeconds). */
 	float StatusValue(int32 Kind) const
 	{
+		if (Kind == 4)
+		{
+			return FeverSeconds;
+		}
 		const ASurvivorCharacter* Who = Survivor.Get();
 		const UMASurvivorAttributeSet* Vitals = Who ? Who->GetAttributes() : nullptr;
 		if (!Vitals)
@@ -238,7 +246,15 @@ private:
 
 	EVisibility StatusVisibility(int32 Kind) const
 	{
-		return StatusValue(Kind) > 0.5f ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+		const float Value = StatusValue(Kind);
+		return (Kind == 4 ? Value > 0.f : Value > 0.5f) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	}
+
+	/** W006: the fever badge's countdown, m:ss (ceil, so it opens on 3:00 and reaches 0:00 only at the end). */
+	FText FeverText() const
+	{
+		const int32 Total = FMath::CeilToInt(FMath::Max(FeverSeconds, 0.f));
+		return FText::FromString(FString::Printf(TEXT("Fever %d:%02d"), Total / 60, Total % 60));
 	}
 
 	FText StatusText(int32 Kind) const
@@ -249,6 +265,7 @@ private:
 		case 1: return FText::FromString(FString::Printf(TEXT("Fatigue %d"), FMath::RoundToInt(StatusValue(1))));
 		case 2: return FText::FromString(FString::Printf(TEXT("Infection %d%%"), FMath::RoundToInt(StatusValue(2))));
 		case 3: return FText::FromString(TEXT("Bleeding"));
+		case 4: return FeverText(); // W006
 		default: return FText::GetEmpty();
 		}
 	}
@@ -257,9 +274,9 @@ private:
 	 *  survivor's panel looks as it did. Colours stay in the bars' family. */
 	TSharedRef<SWidget> StatusLine()
 	{
-		const FLinearColor Colours[] = { FLinearColor(1.f, 0.45f, 0.2f), FLinearColor(1.f, 0.62f, 0.08f), FLinearColor(0.55f, 0.9f, 0.35f), FLinearColor(1.f, 0.15f, 0.1f) };
+		const FLinearColor Colours[] = { FLinearColor(1.f, 0.45f, 0.2f), FLinearColor(1.f, 0.62f, 0.08f), FLinearColor(0.55f, 0.9f, 0.35f), FLinearColor(1.f, 0.15f, 0.1f), FLinearColor(0.95f, 0.9f, 0.35f) }; // W006: Fever last
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-		for (int32 Kind = 0; Kind < 4; ++Kind)
+		for (int32 Kind = 0; Kind < 5; ++Kind)
 		{
 			Row->AddSlot().AutoWidth().Padding(0, 0, 10, 0)
 			[
@@ -335,6 +352,7 @@ private:
 	TWeakObjectPtr<const ASurvivorCharacter> Survivor;
 	TSharedPtr<SWrapBox> PackStrip;
 	bool bSearchable = false;
+	float FeverSeconds = 0.f; // W006: owner-polled plague fever seconds (0 = no fever)
 	FString Toast; // W004
 	float ToastLeft = 0.f; // W004
 };
@@ -422,6 +440,19 @@ void FMASurvivorHud::Update(const AMASurvivorPlayerController& Owner, float Delt
 	}
 	Widget->TickToast(DeltaSeconds); // W004: before the look throttle's early return, so the toast always expires
 	Show(Owner.GetPawn());
+
+	// W006 (P107 hookup 5): the fever badge polls the subsystem each frame, like the Exhausted flag below. The
+	// fever state is server-side only, so this is exact on the listen host; a remote client's world holds no
+	// fever records and reads 0 (no badge) until a replicated mirror lands.
+	float FeverSeconds = 0.f;
+	if (const ASurvivorCharacter* Who = Shown.Get())
+	{
+		if (UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(Who->GetWorld()))
+		{
+			FeverSeconds = Plague->GetPlagueFeverSecondsRemaining(Who);
+		}
+	}
+	Widget->SetFeverSeconds(FeverSeconds);
 
 	UntilLook -= DeltaSeconds;
 	if (UntilLook > 0.f)

@@ -6,6 +6,7 @@
 #include "ClimbRoute.h"
 #include "Combat/MAMeleeCombatComponent.h"
 #include "Survivors/MASurvivorGrappleComponent.h"
+#include "Survival/MAPlagueReanimationSubsystem.h" // W006 (P107): fever start, death cause, the vial cure
 #include "Survival/MASurvivorSkillsComponent.h"
 #include "Zombies/MAZombieDamageComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -204,6 +205,12 @@ void ASurvivorCharacter::BeginPlay()
 		// W002 (P104): blood drips (the trail hook, and bleeding out) and the lethal infection (the death path).
 		Attributes->OnBleedDrip.AddUObject(this, &ASurvivorCharacter::HandleBleedDrip);
 		Attributes->OnInfectionLethal.AddUObject(this, &ASurvivorCharacter::HandleInfectionLethal);
+	}
+
+	// W006 (P107 hookup 3): the plague subsystem watches this survivor from spawn (its 0.5 s scan would too).
+	if (UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(GetWorld()))
+	{
+		Plague->RegisterSurvivor(this);
 	}
 
 	// W004: Shooting XP rides the world's gun events (the NightJoin pattern): every survivor pawn listens and
@@ -1594,8 +1601,8 @@ void ASurvivorCharacter::TickVitals(float DeltaSeconds)
 	const float Step = VitalsAccum;
 	VitalsAccum = 0.f;
 	Attributes->AdvanceVitals(Step, VitalExertion());
-	// OnInfectionLethal fired inside AdvanceVitals if Infection reached 100 (its handler died then); bleeding
-	// out to 0 ends here.
+	// OnInfectionLethal fired inside AdvanceVitals if Infection reached 100 (its handler starts the plague
+	// fever now, W006); bleeding out to 0 ends here.
 	if (Attributes->GetHealth() <= 0.f)
 	{
 		DieFromVitals(Attributes->IsBleeding() ? TEXT("bled out") : TEXT("their wounds"));
@@ -1642,7 +1649,42 @@ void ASurvivorCharacter::HandleBleedDrip(float /*HealthLost*/)
 
 void ASurvivorCharacter::HandleInfectionLethal()
 {
+	// W006 (P107 hookup 1): Infection 100 starts the 180 s plague fever instead of dying here; the fever's own
+	// countdown (or a cure vial) decides from here. HasPlagueFever covers the subsystem's own lethal binding
+	// having started it already (StartPlagueFever then returns false, already fevered). Death stays the fallback.
+	if (UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(GetWorld()))
+	{
+		if (Plague->StartPlagueFever(this) || Plague->HasPlagueFever(this))
+		{
+			return;
+		}
+	}
 	DieFromVitals(TEXT("the infection turned them"));
+}
+
+bool ASurvivorCharacter::TryUsePlagueCureVial(FName ItemId)
+{
+	// W006 (P107 hookup 4): the pawn-side item use. The vial must be in the pack, and the subsystem decides
+	// whether anything was cured; spending the vial itself waits for an inventory remove API (P111).
+	if (!HasAuthority() || !Inventory || ItemId != UMAPlagueReanimationSubsystem::GetPlagueCureItemId())
+	{
+		return false;
+	}
+	bool bHasVial = false;
+	for (const FMAInventoryItem& Item : Inventory->GetItems())
+	{
+		if (Item.ItemId == ItemId && Item.Quantity > 0)
+		{
+			bHasVial = true;
+			break;
+		}
+	}
+	if (!bHasVial)
+	{
+		return false;
+	}
+	UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(GetWorld());
+	return Plague && Plague->TryUsePlagueCureVial(this, ItemId);
 }
 
 void ASurvivorCharacter::DieFromVitals(const TCHAR* Cause)
@@ -1652,6 +1694,12 @@ void ASurvivorCharacter::DieFromVitals(const TCHAR* Cause)
 		return;
 	}
 	GetWorldTimerManager().ClearTimer(StaggerTimer);
+	// W006 (P107 hookup 2): name the observed death cause to the plague subsystem before the collapse, so it
+	// snapshots profile and gear now (fever and bite deaths rise 12 s later; other deaths do nothing there).
+	if (UMAPlagueReanimationSubsystem* Plague = UMAPlagueReanimationSubsystem::Get(GetWorld()))
+	{
+		Plague->NotifySurvivorDiedInferred(this);
+	}
 	Ragdoll->StartRagdoll(NAME_None, FVector::ZeroVector); // the ragdoll is the permadeath, as for a lethal fall
 	if (Cause)
 	{
