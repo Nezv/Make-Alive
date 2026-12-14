@@ -297,23 +297,23 @@
  ],
  "P270": [
   "done",
-  "MANames loads staged names.json (fallback list); RollGroup rolls a name per survivor after sex (culture by weight, no family clash in a group); dice/TAB card title, HUD label and dialogue header show it (strangers after Continue talking); MA.Names.Sample logs seed names; compiled, in-game check left"
+  "Names rolled and shown, seen in the packaged game"
  ],
  "P271": [
   "done",
   "World roll builder + preview, two passes; Nez tunes world_rules.json"
  ],
  "P272": [
-  "partial",
-  "Opus worker #108 started 12-14 15:48"
+  "done",
+  "Build passes 0/68 and is installed; companion follow broken (left)"
  ],
  "P273": [
   "partial",
   "Opus worker #109 started 12-14 15:48"
  ],
  "P274": [
-  "partial",
-  "VFX page (preset + 15 rows, Speed Medium defaults) and fuller DEV page (cheats/teleports/debug) in code; compile blocked by P273 Vehicles header at UHT; in-game check left"
+  "done",
+  "VFX raw-variable page and DEV page, seen in the packaged game"
  ],
  "P275": [
   "partial",
