@@ -1538,6 +1538,7 @@ def make_city(seed: int) -> dict:
         },
         "buildings": buildings,
         "world_physics": world_physics,
+        "barricades": __import__("barricades").build_barricades(c, buildings, existing=world_physics),
         "wave3_lots": c.wave3,
         "forest": c.forest,
         "lamps": c.lamps,
