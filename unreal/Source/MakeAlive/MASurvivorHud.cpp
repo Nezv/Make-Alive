@@ -7,6 +7,7 @@
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Loot.h"
+#include "MAGameState.h"
 #include "MAInventoryComponent.h"
 #include "MASurvivorAttributes.h"
 #include "MASurvivorCharacter.h"
@@ -20,6 +21,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -39,6 +41,17 @@ namespace MASurvivorHudParts
 	constexpr float VignetteStrip = 70.f;
 	/** W004: how long the skill-improved toast stays up. */
 	constexpr float ToastSeconds = 2.5f;
+
+	/** P110: seconds as m:ss under an hour, h:mm:ss over it (the wipe summary's time survived). */
+	inline FString SurvivedText(float Seconds)
+	{
+		const int32 Total = FMath::Max(0, FMath::FloorToInt(Seconds));
+		if (Total >= 3600)
+		{
+			return FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60);
+		}
+		return FString::Printf(TEXT("%d:%02d"), Total / 60, Total % 60);
+	}
 }
 
 class SMASurvivorHud : public SCompoundWidget
@@ -102,6 +115,59 @@ public:
 					.ColorAndOpacity(FLinearColor(1.f, 0.62f, 0.08f))
 				]
 			]
+			// P110: the death cinematic's banner, over the pull-back (the controller owns its 2.5 s).
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 110, 0, 0)
+			[
+				SNew(SVerticalBox)
+				.Visibility(this, &SMASurvivorHud::LostVisibility)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[SurvivorCards::Words(TEXT("SURVIVOR LOST"), 34, FLinearColor(0.72f, 0.1f, 0.06f), "Bold")]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
+					[
+						SNew(STextBlock)
+						.Text_Lambda([this]() { return FText::FromString(LostLine); })
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 15))
+						.ColorAndOpacity(FLinearColor(0.75f, 0.75f, 0.75f))
+					]
+			]
+			// P110: the community wiped (SPECS 2.2): dark and desaturated, with the way back to the
+			// menu. Visible (not HitTestInvisible) while up, so its button takes the click; the
+			// root follows in WholeVisibility.
+			+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)
+			[
+				SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.015f, 0.015f, 0.02f, 0.95f)).Padding(24)
+				.Visibility(this, &SMASurvivorHud::WipeVisibility)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 50, 0, 0)
+						[SurvivorCards::Words(TEXT("COMMUNITY WIPED"), 44, FLinearColor(0.62f, 0.62f, 0.62f), "Bold")]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 2, 0, 0)
+						[SurvivorCards::Words(TEXT("GAME LOST"), 20, FLinearColor(0.5f, 0.08f, 0.05f), "Bold")]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 22, 0, 0)
+						[
+							SNew(STextBlock)
+							.Text_Lambda([this]() { return FText::FromString(WipeText); })
+							.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+							.ColorAndOpacity(FLinearColor(0.78f, 0.78f, 0.78f))
+							.Justification(ETextJustify::Center)
+						]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 30, 0, 0)
+						[
+							SNew(SButton)
+							.OnClicked_Lambda([this]()
+							{
+								if (AMASurvivorPlayerController* Own = OwnerPc.Get())
+								{
+									Own->ReturnToMainMenuAfterWipe();
+								}
+								return FReply::Handled();
+							})
+							[
+								SurvivorCards::Words(TEXT("Return to Main Menu"), 16, FLinearColor::White, "Bold")
+							]
+						]
+				]
+			]
 		];
 		SetItems(TArray<FMAInventoryItem>());
 	}
@@ -111,6 +177,13 @@ public:
 	void SetSearchable(bool bThere) { bSearchable = bThere; }
 	/** W006: plague fever seconds left for the shown survivor (0 = no fever), polled by the owner each frame. */
 	void SetFeverSeconds(float Seconds) { FeverSeconds = Seconds; }
+
+	/** P110: the controller behind the wipe button (set per frame by the owner; read on the click). */
+	void SetOwnerPc(AMASurvivorPlayerController* Owner) { OwnerPc = Owner; }
+	/** P110: the death cinematic's banner (the controller's pull-back owns its timing). */
+	void SetLost(bool bShow, const FString& Line) { bLostShown = bShow; LostLine = Line; }
+	/** P110: the community wipe summary (built once by the owner at the wipe). */
+	void SetWipe(bool bShow, const FString& Summary) { bWipeShown = bShow; WipeText = Summary; }
 
 	/** W004: a skill gained a star: show the toast (a new one replaces the old and restarts its timer). */
 	void ShowToast(const FString& Text) { Toast = Text; ToastLeft = MASurvivorHudParts::ToastSeconds; }
@@ -153,9 +226,22 @@ public:
 	}
 
 private:
-	EVisibility WholeVisibility() const { return Survivor.IsValid() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	// P110: the lost banner keeps the root up through the cinematic, and the wipe needs the root
+	// hit-testable for its button (the comment above this group is the pre-P110 rule).
+	EVisibility WholeVisibility() const
+	{
+		if (bWipeShown)
+		{
+			return EVisibility::Visible;
+		}
+		return (Survivor.IsValid() || bLostShown) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	}
 	EVisibility PromptVisibility() const { return bSearchable ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
 	EVisibility ToastVisibility() const { return ToastLeft > 0.f && !Toast.IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	/** P110: the lost banner, under the wipe (which covers it). */
+	EVisibility LostVisibility() const { return bLostShown && !bWipeShown ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	/** P110: the wipe summary, the only hit-testable part of this HUD. */
+	EVisibility WipeVisibility() const { return bWipeShown ? EVisibility::Visible : EVisibility::Collapsed; }
 
 	/** Health or stamina of the survivor, and the most of it: both 0 without one. */
 	void ReadVital(bool bHealth, float& Now, float& Most) const
@@ -453,6 +539,11 @@ private:
 	float FeverSeconds = 0.f; // W006: owner-polled plague fever seconds (0 = no fever)
 	FString Toast; // W004
 	float ToastLeft = 0.f; // W004
+	TWeakObjectPtr<AMASurvivorPlayerController> OwnerPc; // P110: the wipe button's way back
+	bool bLostShown = false; // P110
+	FString LostLine; // P110
+	bool bWipeShown = false; // P110
+	FString WipeText; // P110
 };
 
 bool FMASurvivorHud::ByItself()
@@ -499,6 +590,8 @@ void FMASurvivorHud::Attach(const AMASurvivorPlayerController& Owner)
 
 void FMASurvivorHud::Detach()
 {
+	WipeSummaryText.Reset(); // P110
+	bWipeTextBuilt = false; // P110
 	WatchInventory(nullptr);
 	WatchSkills(nullptr); // W004
 	if (Widget.IsValid())
@@ -551,6 +644,23 @@ void FMASurvivorHud::Update(const AMASurvivorPlayerController& Owner, float Delt
 		}
 	}
 	Widget->SetFeverSeconds(FeverSeconds);
+
+	// P110: the death banner follows the controller's cinematic, and the wipe summary is built once,
+	// on the first wiped frame (its counters froze at the wipe in the game state). Both read the
+	// replicated game state, so they agree on the server and on a client.
+	const AMAGameState* GS = Owner.GetWorld() ? Owner.GetWorld()->GetGameState<AMAGameState>() : nullptr;
+	const bool bWiped = GS && GS->IsCommunityWiped();
+	if (bWiped && !bWipeTextBuilt)
+	{
+		WipeSummaryText = BuildWipeSummary(GS);
+		bWipeTextBuilt = true;
+	}
+	// On the last survivor's own death the pull-back plays first; the wipe overlay settles over it.
+	const bool bShowWipe = bWiped && !(Owner.IsDeathCinematicActive() && Owner.DeathCinematicRemaining() > 0.f);
+	Widget->SetWipe(bShowWipe, WipeSummaryText);
+	Widget->SetOwnerPc(const_cast<AMASurvivorPlayerController*>(&Owner));
+	const bool bLost = Owner.IsDeathCinematicActive() && !bShowWipe;
+	Widget->SetLost(bLost, bLost ? LostLineFor(Owner, GS) : FString());
 
 	UntilLook -= DeltaSeconds;
 	if (UntilLook > 0.f)
@@ -618,4 +728,41 @@ void FMASurvivorHud::SkillImproved(EMASurvivorSkill Skill, int32 NewStars)
 	}
 	Widget->ShowToast(FString::Printf(TEXT("%s Improved (%s)"),
 		*UMASurvivorSkillsComponent::GetSkillDisplayName(Skill), *SurvivorCards::StarsText(NewStars)));
+}
+
+// P110: the wipe and lost lines. Survivors are called by their card's words (Describe), never by a
+// personal name (SPECS 2.10), exactly as on the TAB wheel.
+FString FMASurvivorHud::BuildWipeSummary(const AMAGameState* GS) const
+{
+	FString Lines;
+	if (!GS)
+	{
+		return Lines;
+	}
+	Lines += FString::Printf(TEXT("Time survived: %s\n"), *MASurvivorHudParts::SurvivedText(GS->GetTimeSurvivedSeconds()));
+	Lines += FString::Printf(TEXT("Zombies killed: %d\n"), GS->GetZombiesKilled());
+	Lines += FString::Printf(TEXT("Containers searched: %d\n\n"), GS->GetContainersSearched());
+	for (const FMAFallenSurvivor& Record : GS->GetFallen())
+	{
+		const ASurvivorCharacter* Who = Record.Survivor.Get();
+		const FString Called = Who ? UDiceWardrobe::Describe(Who->GetProfile()) : TEXT("Survivor");
+		Lines += FString::Printf(TEXT("%s - %s\n"), *Called, *Record.CauseText);
+	}
+	return Lines;
+}
+
+FString FMASurvivorHud::LostLineFor(const AMASurvivorPlayerController& Owner, const AMAGameState* GS) const
+{
+	const ASurvivorCharacter* Who = Owner.GetDeathCinematicFallen();
+	if (!Who)
+	{
+		Who = Cast<ASurvivorCharacter>(Owner.GetPawn());
+	}
+	if (!Who)
+	{
+		return FString();
+	}
+	const FMAFallenSurvivor* Record = GS ? GS->FindFallen(Who) : nullptr;
+	const FString Cause = (Record && !Record->CauseText.IsEmpty()) ? Record->CauseText : TEXT("killed");
+	return FString::Printf(TEXT("%s - %s"), *UDiceWardrobe::Describe(Who->GetProfile()), *Cause);
 }

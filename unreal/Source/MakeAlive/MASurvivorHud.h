@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+class AMAGameState;
 class AMASurvivorPlayerController;
 class APawn;
 class ASurvivorCharacter;
@@ -43,6 +44,10 @@ private:
 	/** W004: binds the shown pawn's skills component for the improvement toast (dropped in Show/Detach). */
 	void WatchSkills(UMASurvivorSkillsComponent* Skills);
 	void SkillImproved(EMASurvivorSkill Skill, int32 NewStars);
+	/** P110: the wipe summary lines (time survived, counters, one cause per fallen), built once per wipe. */
+	FString BuildWipeSummary(const AMAGameState* GS) const;
+	/** P110: the death cinematic's line: who fell (by card, no names: SPECS 2.10) and of what. */
+	FString LostLineFor(const AMASurvivorPlayerController& Owner, const AMAGameState* GS) const;
 
 	TSharedPtr<SMASurvivorHud> Widget;
 	TWeakObjectPtr<UGameViewportClient> WidgetViewport;
@@ -53,4 +58,7 @@ private:
 	FDelegateHandle WatchedSkillHandle; // W004
 	float UntilLook = 0.f;
 	bool bNoPlayer = false;
+	/** P110: the wipe summary text, built on the first wiped frame and dropped with the widget. */
+	FString WipeSummaryText;
+	bool bWipeTextBuilt = false;
 };
