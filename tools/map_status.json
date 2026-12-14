@@ -71,6 +71,10 @@
   "done",
   "C++ companion brain (follow/hold/rest, avoid zombies, TAB hand-over); compiled, not seen in the game"
  ],
+ "P186": [
+  "done",
+  "Rescue, bandage, melee, gun discipline in the C++ brain; compiled, not seen in the game; bandages aren't spent (no inventory remove yet)"
+ ],
  "P197": [
   "partial",
   "Muse (OpenCode) 12-13: 20 survivors' line catalogues with backgrounds and psychological profiles in tools/voices; audio (Qwen3-TTS) next, Nez."
