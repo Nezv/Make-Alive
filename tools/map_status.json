@@ -9,7 +9,7 @@
  ],
  "P059": [
   "partial",
-  "W003: zombie pawn C++ defaults now AIControllerClass=AMAZombieAIController with AutoPossessAI PlacedInWorldOrSpawned (was Blueprint-only). Left: author ST_ZombieBrain asset and in-game brain check (P063)"
+  "Code-side checked in the editor (9/9 node structs, controller loads). ST_ZombieBrain cannot be created or authored from Python in 5.8: build it by hand (E001_report.md)"
  ],
  "P060": [
   "done",
@@ -53,6 +53,6 @@
  ],
  "P215": [
   "partial",
-  "Persona schema + registry compile; seed_personas.py offline-validated, 20 assets not yet seeded in editor"
+  "20 personas seeded and reloaded OK (E001). Left: MASurvivorPersona scan line in DefaultGame.ini for cooking; no consumer until P216"
  ]
 }
