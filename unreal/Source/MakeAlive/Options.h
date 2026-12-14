@@ -9,6 +9,24 @@ class SWidget;
 class UGameViewportClient;
 class UWorld;
 
+/** Which shoulder the aim camera sits on (saved "AimShoulder": Right 0, Left 1). Right is the shipped camera. */
+enum class EMAAimShoulder : uint8
+{
+	Right = 0,
+	Left = 1,
+};
+
+/** When the street's clock runs (saved "TimeOfDay"). Night is the shipped look; Dynamic is a full day in
+ *  45 minutes. Nothing reads this yet: the weather task (P178) owns making the modes move. */
+enum class EMATimeOfDayMode : uint8
+{
+	Night = 0,
+	Dynamic = 1,
+	Sunrise = 2,
+	Day = 3,
+	Dusk = 4,
+};
+
 /** The player's options, on a page like library/reference/ref_menu_in-game.jpg, and the FPS counter in the top left.
  *  What the player changed is kept in %LOCALAPPDATA%\MakeAlive\options.txt, so an update of the game keeps it; what
  *  was never changed stays as the game has it. The check, picture and measuring runs do not read that file.
@@ -39,6 +57,30 @@ public:
 	bool ShowFps() const;
 	/** DLSS is chosen and this card has it. */
 	bool DlssOn() const;
+	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: the Walking view in
+	 *  MASurvivorCharacter (SPECS 2.13). The camera does not read options yet; PlaceCamera must take this
+	 *  in place of Walking.Fov (the first-person EyesFov and the aim zoom are not this). */
+	float ThirdPersonFov() const;
+	/** The shoulder the aim camera starts on, default Right. PlaceCamera must flip its Right offset for Left. */
+	EMAAimShoulder DefaultAimShoulder() const;
+	/** Mouse look speed as a multiplier of the shipped DegreesPerPixel, 0.5 to 2, default 1 (saved %). LookInput must multiply by this. */
+	float MouseSensitivity() const;
+	/** Mouse Y is flipped, default off. LookInput must negate its pitch step when this is on. */
+	bool InvertY() const;
+	/** The time-of-day mode, default Night. The weather task (P178) must read this; Apply does nothing for it. */
+	EMATimeOfDayMode TimeOfDayMode() const;
+	/** Master volume, 0 to 1, default 1 (saved %). The project has no sound mix or sound classes yet, so
+	 *  nothing applies these until one exists and reads them. */
+	float MasterVolume() const;
+	/** Guns and effects volume, 0 to 1, default 1. See MasterVolume. */
+	float SfxVolume() const;
+	/** Ambient and rain volume, 0 to 1, default 1. See MasterVolume. */
+	float AmbientVolume() const;
+	/** Voices volume, 0 to 1, default 1. See MasterVolume. */
+	float VoicesVolume() const;
+	/** Back to the shipped values: forgets every saved choice, saves that, and sets the game to the shipped
+	 *  video values captured before the first Apply. */
+	void ResetDefaults(UWorld* World);
 	/** The world the page was opened over. */
 	UWorld* GetPageWorld() const { return PageWorld.Get(); }
 	bool IsPageInStreet() const { return bPageInStreet; }
@@ -46,6 +88,11 @@ public:
 private:
 	/** Reads the file, the first time. */
 	void Read();
+	/** Writes Saved to the file (nothing on a run without a player). */
+	void SaveFile() const;
+	/** The shipped values, taken before the first Apply: what ResetDefaults goes back to. */
+	void CaptureDefaults();
+
 	/** This game instance's own player in World. */
 	APlayerController* LocalController(UWorld* World) const;
 
@@ -56,6 +103,11 @@ private:
 	TWeakObjectPtr<UWorld> PageWorld;
 	bool bPageInStreet = false;
 	float ScaleAtStart = -1.f; // r.ScreenPercentage before the player chose one: what Auto goes back to
+	// The shipped values at the first Read (CaptureDefaults), for ResetDefaults.
+	bool bCapturedDefaults = false;
+	int32 DefaultWidth = 0, DefaultHeight = 0, DefaultWindowMode = 0;
+	float DefaultVSync = 0.f, DefaultAntiAliasing = 0.f, DefaultMaxFps = 0.f;
+	int32 DefaultLighting = 5, DefaultDlss = 0, DefaultFrameGen = 0, DefaultReflex = 0;
 };
 
 /** The same, for whoever has a world at hand. */

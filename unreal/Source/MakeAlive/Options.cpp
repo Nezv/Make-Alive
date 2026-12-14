@@ -204,82 +204,132 @@ namespace
 			} };
 	}
 
-	TArray<FRow> Rows(TWeakObjectPtr<UMAOptionsSubsystem> Options)
+	/** The rows of one tab: 0 SCREEN, 1 CONTROLS, 2 AUDIO, 3 VIDEO, 4 GAMEPLAY. */
+	TArray<FRow> Rows(TWeakObjectPtr<UMAOptionsSubsystem> Options, int32 Tab)
 	{
 		TArray<FRow> Out;
-		Out.Add({ TEXT("Resolution"), { TEXT("1280 x 720"), TEXT("1600 x 900"), TEXT("1920 x 1080") },
-			[Options]() { const int32* Chosen = Options.IsValid() ? Options->SavedValue(TEXT("Width")) : nullptr; return Near({ 1280, 1600, 1920 }, Chosen ? *Chosen : GSystemResolution.ResX); },
-			[Options](int32 I)
-			{
-				static const int32 Of[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 } };
-				if (UMAOptionsSubsystem* Own = Options.Get())
-				{
-					Own->Keep(TEXT("Width"), Of[I][0]);
-					Own->Keep(TEXT("Height"), Of[I][1]);
-					Own->Apply(Own->GetPageWorld());
-				}
-			} });
-		Out.Add(Numbers(Options, TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
-			[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
-		Out.Add(Numbers(Options, TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
-		Out.Add(Numbers(Options, TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
-		Out.Last().bByDlss = true;
-		Out.Add(Numbers(Options, TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
-		Out.Last().bByDlss = true;
-		Out.Add(Numbers(Options, TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
-			[]() { return Setting(TEXT("t.MaxFPS")); }));
-		Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") },
-			[Options]() { return Options.IsValid() && Options->ShowFps() ? 1 : 0; },
-			[Options](int32 I) { if (Options.IsValid()) { Options->Keep(TEXT("ShowFps"), I); } } });
-		if (HasSM6())
+		if (Tab == 0)
 		{
-			Out.Add(Numbers(Options, TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
-				[]() { return Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6.f : 5.f; }));
+			Out.Add({ TEXT("Resolution"), { TEXT("1280 x 720"), TEXT("1600 x 900"), TEXT("1920 x 1080") },
+				[Options]() { const int32* Chosen = Options.IsValid() ? Options->SavedValue(TEXT("Width")) : nullptr; return Near({ 1280, 1600, 1920 }, Chosen ? *Chosen : GSystemResolution.ResX); },
+				[Options](int32 I)
+				{
+					static const int32 Of[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 } };
+					if (UMAOptionsSubsystem* Own = Options.Get())
+					{
+						Own->Keep(TEXT("Width"), Of[I][0]);
+						Own->Keep(TEXT("Height"), Of[I][1]);
+						Own->Apply(Own->GetPageWorld());
+					}
+				} });
+			Out.Add(Numbers(Options, TEXT("Window Mode"), TEXT("WindowMode"), { TEXT("Fullscreen"), TEXT("Borderless"), TEXT("Windowed") }, { 0, 1, 2 },
+				[]() { return static_cast<float>(GSystemResolution.WindowMode); }));
+			Out.Add(Numbers(Options, TEXT("Vertical Sync"), TEXT("VSync"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return Setting(TEXT("r.VSync")); }));
 		}
-#if MA_WITH_DLSS
-		// Only what this PC's card can do (S116): an RTX card has DLSS and Reflex, an RTX 40 or later Frame Generation.
-		if (HasDlss())
+		else if (Tab == 1)
+		{
+			TArray<FString> FovNames;
+			TArray<int32> FovValues;
+			for (int32 Fov = 75; Fov <= 100; Fov += 5)
+			{
+				FovNames.Add(FString::Printf(TEXT("%d"), Fov));
+				FovValues.Add(Fov);
+			}
+			Out.Add(Numbers(Options, TEXT("Third-Person FOV"), TEXT("ThirdPersonFov"), FovNames, FovValues, []() { return 80.f; }));
+			Out.Add(Numbers(Options, TEXT("Aim Shoulder"), TEXT("AimShoulder"), { TEXT("Right"), TEXT("Left") }, { 0, 1 }, []() { return 0.f; }));
+			TArray<FString> SensitivityNames;
+			TArray<int32> SensitivityValues;
+			for (int32 Percent = 50; Percent <= 200; Percent += 25)
+			{
+				SensitivityNames.Add(FString::Printf(TEXT("%d%%"), Percent));
+				SensitivityValues.Add(Percent);
+			}
+			Out.Add(Numbers(Options, TEXT("Mouse Sensitivity"), TEXT("MouseSensitivity"), SensitivityNames, SensitivityValues, []() { return 100.f; }));
+			Out.Add(Numbers(Options, TEXT("Invert Y"), TEXT("InvertY"), { TEXT("Off"), TEXT("On") }, { 0, 1 }, []() { return 0.f; }));
+		}
+		else if (Tab == 2)
 		{
 			TArray<FString> Names;
 			TArray<int32> Values;
-			const TArray<UDLSSMode> Can = UDLSSLibrary::GetSupportedDLSSModes();
-			for (const UDLSSMode Mode : { UDLSSMode::Off, UDLSSMode::DLAA, UDLSSMode::Quality, UDLSSMode::Balanced, UDLSSMode::Performance, UDLSSMode::UltraPerformance })
+			for (int32 Percent = 0; Percent <= 100; Percent += 10)
 			{
-				if (Mode == UDLSSMode::Off || Can.Contains(Mode))
-				{
-					Names.Add(StaticEnum<UDLSSMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
-					Values.Add(static_cast<int32>(Mode));
-				}
+				Names.Add(FString::Printf(TEXT("%d%%"), Percent));
+				Values.Add(Percent);
 			}
-			Out.Add(Numbers(Options, TEXT("NVIDIA DLSS"), TEXT("Dlss"), Names, Values, []() { return static_cast<float>(UDLSSMode::Off); }));
-		}
-		if (HasFrameGen())
-		{
-			TArray<FString> Names = { TEXT("Off") };
-			TArray<int32> Values = { 0 };
-			const TArray<EStreamlineDLSSGMode> Can = UStreamlineLibraryDLSSG::GetSupportedDLSSGModes();
-			for (const EStreamlineDLSSGMode Mode : { EStreamlineDLSSGMode::On2X, EStreamlineDLSSGMode::On3X, EStreamlineDLSSGMode::On4X })
+			const auto Volume = [Options, Names, Values](const TCHAR* Label, const TCHAR* Key)
 			{
-				if (Can.Contains(Mode))
-				{
-					Names.Add(StaticEnum<EStreamlineDLSSGMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
-					Values.Add(static_cast<int32>(Mode));
-				}
-			}
-			Out.Add(Numbers(Options, TEXT("Frame Generation"), TEXT("FrameGen"), Names, Values, []() { return static_cast<float>(UStreamlineLibraryDLSSG::GetDLSSGMode()); }));
+				return Numbers(Options, Label, Key, Names, Values, []() { return 100.f; });
+			};
+			Out.Add(Volume(TEXT("Master Volume"), TEXT("MasterVolume")));
+			Out.Add(Volume(TEXT("SFX / Guns"), TEXT("SfxVolume")));
+			Out.Add(Volume(TEXT("Ambient / Rain"), TEXT("AmbientVolume")));
+			Out.Add(Volume(TEXT("Voices"), TEXT("VoicesVolume")));
 		}
-		if (HasReflex())
+		else if (Tab == 4)
 		{
-			Out.Add(Numbers(Options, TEXT("NVIDIA Reflex"), TEXT("Reflex"), { TEXT("Off"), TEXT("On"), TEXT("Boost") },
-				{ static_cast<int32>(EStreamlineReflexMode::Off), static_cast<int32>(EStreamlineReflexMode::Enabled), static_cast<int32>(EStreamlineReflexMode::Boost) },
-				[]() { return static_cast<float>(UStreamlineLibraryReflex::GetReflexMode()); }));
+			Out.Add(Numbers(Options, TEXT("Time of Day"), TEXT("TimeOfDay"), { TEXT("Night"), TEXT("Dynamic 45m"), TEXT("Sunrise"), TEXT("Day"), TEXT("Dusk") }, { 0, 1, 2, 3, 4 }, []() { return 0.f; }));
 		}
+		else
+		{
+			Out.Add(Numbers(Options, TEXT("Anti-Aliasing"), TEXT("AntiAliasing"), { TEXT("Off"), TEXT("FXAA"), TEXT("TAA"), TEXT("TSR") }, { 0, 1, 2, 4 }, []() { return Setting(TEXT("r.AntiAliasingMethod")); }));
+			Out.Last().bByDlss = true;
+			Out.Add(Numbers(Options, TEXT("Render Scale"), TEXT("RenderScale"), { TEXT("Auto"), TEXT("58%"), TEXT("73%"), TEXT("100%") }, { 0, 58, 73, 100 }, []() { return 0.f; }));
+			Out.Last().bByDlss = true;
+			Out.Add(Numbers(Options, TEXT("FPS Limit"), TEXT("FpsLimit"), { TEXT("30"), TEXT("60"), TEXT("120"), TEXT("Unlimited") }, { 30, 60, 120, 0 },
+				[]() { return Setting(TEXT("t.MaxFPS")); }));
+			Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") },
+				[Options]() { return Options.IsValid() && Options->ShowFps() ? 1 : 0; },
+				[Options](int32 I) { if (Options.IsValid()) { Options->Keep(TEXT("ShowFps"), I); } } });
+			if (HasSM6())
+			{
+				Out.Add(Numbers(Options, TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
+					[]() { return Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6.f : 5.f; }));
+			}
+#if MA_WITH_DLSS
+			// Only what this PC's card can do (S116): an RTX card has DLSS and Reflex, an RTX 40 or later Frame Generation.
+			if (HasDlss())
+			{
+				TArray<FString> Names;
+				TArray<int32> Values;
+				const TArray<UDLSSMode> Can = UDLSSLibrary::GetSupportedDLSSModes();
+				for (const UDLSSMode Mode : { UDLSSMode::Off, UDLSSMode::DLAA, UDLSSMode::Quality, UDLSSMode::Balanced, UDLSSMode::Performance, UDLSSMode::UltraPerformance })
+				{
+					if (Mode == UDLSSMode::Off || Can.Contains(Mode))
+					{
+						Names.Add(StaticEnum<UDLSSMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
+						Values.Add(static_cast<int32>(Mode));
+					}
+				}
+				Out.Add(Numbers(Options, TEXT("NVIDIA DLSS"), TEXT("Dlss"), Names, Values, []() { return static_cast<float>(UDLSSMode::Off); }));
+			}
+			if (HasFrameGen())
+			{
+				TArray<FString> Names = { TEXT("Off") };
+				TArray<int32> Values = { 0 };
+				const TArray<EStreamlineDLSSGMode> Can = UStreamlineLibraryDLSSG::GetSupportedDLSSGModes();
+				for (const EStreamlineDLSSGMode Mode : { EStreamlineDLSSGMode::On2X, EStreamlineDLSSGMode::On3X, EStreamlineDLSSGMode::On4X })
+				{
+					if (Can.Contains(Mode))
+					{
+						Names.Add(StaticEnum<EStreamlineDLSSGMode>()->GetDisplayNameTextByValue(static_cast<int64>(Mode)).ToString());
+						Values.Add(static_cast<int32>(Mode));
+					}
+				}
+				Out.Add(Numbers(Options, TEXT("Frame Generation"), TEXT("FrameGen"), Names, Values, []() { return static_cast<float>(UStreamlineLibraryDLSSG::GetDLSSGMode()); }));
+			}
+			if (HasReflex())
+			{
+				Out.Add(Numbers(Options, TEXT("NVIDIA Reflex"), TEXT("Reflex"), { TEXT("Off"), TEXT("On"), TEXT("Boost") },
+					{ static_cast<int32>(EStreamlineReflexMode::Off), static_cast<int32>(EStreamlineReflexMode::Enabled), static_cast<int32>(EStreamlineReflexMode::Boost) },
+					[]() { return static_cast<float>(UStreamlineLibraryReflex::GetReflexMode()); }));
+			}
 #endif
+		}
 		return Out;
 	}
 
 	const float PageWide = 1000.f, PageHigh = 600.f;
-	const FLinearColor Line(0.75f, 0.75f, 0.75f), Grey(0.2f, 0.2f, 0.2f), Faint(0.06f, 0.06f, 0.06f);
+	const FLinearColor Line(0.75f, 0.75f, 0.75f), Grey(0.2f, 0.2f, 0.2f);
 
 	TSharedRef<STextBlock> Words(const FString& Text, int32 Size, const FLinearColor& Colour)
 	{
@@ -305,6 +355,12 @@ namespace
 		void Construct(const FArguments& Args)
 		{
 			Subsystem = Args._Options;
+			Build();
+		}
+
+		/** (Re)builds the page for the tab in Tab. */
+		void Build()
+		{
 			const TWeakObjectPtr<UMAOptionsSubsystem> Options = Subsystem;
 			const bool bInStreet = Options.IsValid() && Options->IsPageInStreet();
 			TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
@@ -325,14 +381,13 @@ namespace
 			Bar(PageWide - 3, 30, 3, PageHigh - 30);
 			Bar(0, PageHigh - 3, PageWide, 3);
 			At(500, 30, Words(TEXT("OPTIONS"), 30, FLinearColor::White));
-			// Only VIDEO has anything in it yet.
 			const TCHAR* Tabs[] = { TEXT("SCREEN"), TEXT("CONTROLS"), TEXT("AUDIO"), TEXT("VIDEO"), TEXT("GAMEPLAY") };
 			const float Across[] = { 120, 295, 485, 665, 860 };
 			for (int32 I = 0; I < 5; ++I)
 			{
-				At(Across[I], 90, Words(Tabs[I], 18, I == 3 ? FLinearColor::White : Faint));
+				At(Across[I], 90, Bare(Words(Tabs[I], 18, I == Tab ? FLinearColor::White : Line), [this, I]() { ShowTab(I); }));
 			}
-			const TArray<FRow> All = Rows(Options);
+			const TArray<FRow> All = Rows(Options, Tab);
 			for (int32 I = 0; I < All.Num(); ++I)
 			{
 				const FRow Row = All[I];
@@ -382,6 +437,13 @@ namespace
 					}
 				}));
 			}
+			At(500, PageHigh - 45, Bare(Words(TEXT("RESET DEFAULTS"), 18, Line), [Options]()
+			{
+				if (UMAOptionsSubsystem* Own = Options.Get())
+				{
+					Own->ResetDefaults(Own->GetPageWorld());
+				}
+			}));
 			ChildSlot
 			[
 				SNew(SOverlay)
@@ -416,8 +478,29 @@ namespace
 
 		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
 
+		virtual void Tick(const FGeometry&, const double, const float) override
+		{
+			// Next frame, not in the tab button's own click: rebuilding there would take the button down under its click.
+			if (bPendingTab)
+			{
+				bPendingTab = false;
+				Build();
+			}
+		}
+
 	private:
+		void ShowTab(int32 I)
+		{
+			if (Tab != I)
+			{
+				Tab = I;
+				bPendingTab = true;
+			}
+		}
+
 		TWeakObjectPtr<UMAOptionsSubsystem> Subsystem;
+		int32 Tab = 3; // VIDEO, as the page opened before the other tabs had rows
+		bool bPendingTab = false;
 	};
 
 	FAutoConsoleCommandWithWorldAndArgs FpsCommand(TEXT("MA.ShowFps"), TEXT("MA.ShowFps 0|1: the FPS counter in the top left."),
@@ -473,11 +556,49 @@ void UMAOptionsSubsystem::Read()
 			}
 		}
 	}
+	CaptureDefaults();
+}
+
+void UMAOptionsSubsystem::CaptureDefaults()
+{
+	if (bCapturedDefaults)
+	{
+		return;
+	}
+	bCapturedDefaults = true;
+	// Before the first Apply: the game as it is now is the shipped look on this PC.
+	if (ScaleAtStart < 0.f)
+	{
+		ScaleAtStart = Setting(TEXT("r.ScreenPercentage"));
+	}
+	DefaultWidth = static_cast<int32>(GSystemResolution.ResX);
+	DefaultHeight = static_cast<int32>(GSystemResolution.ResY);
+	DefaultWindowMode = static_cast<int32>(GSystemResolution.WindowMode);
+	DefaultVSync = Setting(TEXT("r.VSync"));
+	DefaultAntiAliasing = Setting(TEXT("r.AntiAliasingMethod"));
+	DefaultMaxFps = Setting(TEXT("t.MaxFPS"));
+	DefaultLighting = Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6 : 5;
+#if MA_WITH_DLSS
+	DefaultDlss = static_cast<int32>(UDLSSMode::Off);
+	if (HasFrameGen())
+	{
+		DefaultFrameGen = static_cast<int32>(UStreamlineLibraryDLSSG::GetDLSSGMode());
+	}
+	if (HasReflex())
+	{
+		DefaultReflex = static_cast<int32>(UStreamlineLibraryReflex::GetReflexMode());
+	}
+#endif
 }
 
 void UMAOptionsSubsystem::Keep(const TCHAR* Name, int32 Value)
 {
 	Saved.Add(Name, Value);
+	SaveFile();
+}
+
+void UMAOptionsSubsystem::SaveFile() const
+{
 	if (!UsesFile())
 	{
 		return;
@@ -504,6 +625,93 @@ bool UMAOptionsSubsystem::DlssOn() const
 #else
 	return false;
 #endif
+}
+
+float UMAOptionsSubsystem::ThirdPersonFov() const
+{
+	const int32* Chosen = Saved.Find(TEXT("ThirdPersonFov"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 75.f, 100.f) : 80.f;
+}
+
+EMAAimShoulder UMAOptionsSubsystem::DefaultAimShoulder() const
+{
+	const int32* Chosen = Saved.Find(TEXT("AimShoulder"));
+	return Chosen && *Chosen != 0 ? EMAAimShoulder::Left : EMAAimShoulder::Right;
+}
+
+float UMAOptionsSubsystem::MouseSensitivity() const
+{
+	const int32* Chosen = Saved.Find(TEXT("MouseSensitivity"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 50.f, 200.f) / 100.f : 1.f;
+}
+
+bool UMAOptionsSubsystem::InvertY() const
+{
+	const int32* Chosen = Saved.Find(TEXT("InvertY"));
+	return Chosen && *Chosen != 0;
+}
+
+EMATimeOfDayMode UMAOptionsSubsystem::TimeOfDayMode() const
+{
+	const int32* Chosen = Saved.Find(TEXT("TimeOfDay"));
+	const int32 Mode = Chosen ? FMath::Clamp(*Chosen, 0, 4) : 0;
+	return static_cast<EMATimeOfDayMode>(Mode);
+}
+
+float UMAOptionsSubsystem::MasterVolume() const
+{
+	const int32* Chosen = Saved.Find(TEXT("MasterVolume"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : 1.f;
+}
+
+float UMAOptionsSubsystem::SfxVolume() const
+{
+	const int32* Chosen = Saved.Find(TEXT("SfxVolume"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : 1.f;
+}
+
+float UMAOptionsSubsystem::AmbientVolume() const
+{
+	const int32* Chosen = Saved.Find(TEXT("AmbientVolume"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : 1.f;
+}
+
+float UMAOptionsSubsystem::VoicesVolume() const
+{
+	const int32* Chosen = Saved.Find(TEXT("VoicesVolume"));
+	return Chosen ? FMath::Clamp(static_cast<float>(*Chosen), 0.f, 100.f) / 100.f : 1.f;
+}
+
+void UMAOptionsSubsystem::ResetDefaults(UWorld* World)
+{
+	Read();
+	CaptureDefaults();
+	// The shipped values, through the same Apply the saved ones go through; then nothing is saved,
+	// so the next start is the shipped game on this PC (the capture above) as well.
+	TMap<FString, int32> Shipped;
+	if (DefaultWidth > 0 && DefaultHeight > 0)
+	{
+		Shipped.Add(TEXT("Width"), DefaultWidth);
+		Shipped.Add(TEXT("Height"), DefaultHeight);
+	}
+	if (DefaultWindowMode >= 0 && DefaultWindowMode <= 2)
+	{
+		Shipped.Add(TEXT("WindowMode"), DefaultWindowMode);
+	}
+	Shipped.Add(TEXT("VSync"), FMath::RoundToInt(DefaultVSync));
+	Shipped.Add(TEXT("AntiAliasing"), FMath::RoundToInt(DefaultAntiAliasing));
+	Shipped.Add(TEXT("RenderScale"), 0);
+	Shipped.Add(TEXT("FpsLimit"), FMath::RoundToInt(DefaultMaxFps));
+	Shipped.Add(TEXT("Lighting"), DefaultLighting);
+#if MA_WITH_DLSS
+	Shipped.Add(TEXT("Dlss"), DefaultDlss);
+	Shipped.Add(TEXT("FrameGen"), DefaultFrameGen);
+	Shipped.Add(TEXT("Reflex"), DefaultReflex);
+#endif
+	Saved = Shipped;
+	Apply(World);
+	Saved.Empty();
+	SaveFile();
 }
 
 void UMAOptionsSubsystem::Apply(UWorld* World)
