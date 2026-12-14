@@ -64,6 +64,8 @@ public:
 	const TArray<TObjectPtr<AWalkingSurvivor>>& GetWalking() const { return Walking; }
 
 private:
+	/** W005: configure + warm the zombie actor pool once, on the authority, at the start of a game world (before the horde director seeds). */
+	void WarmZombiePool();
 	void SpawnCommunity();
 	void AssignSurvivorToPlayer(APlayerController* NewPlayer);
 	void TickGate(float DeltaSeconds);
@@ -76,6 +78,7 @@ private:
 	bool bGateOpen = false;
 	bool bAllowGateBypass = false;
 	bool bCommunitySpawned = false;
+	bool bZombiePoolWarmed = false;
 
 	UPROPERTY() TArray<TObjectPtr<AWalkingSurvivor>> Walking;
 };

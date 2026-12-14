@@ -3,8 +3,10 @@
 #include "Cards.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "MAGameState.h"
@@ -25,6 +27,8 @@
 #include "Widgets/Layout/SConstraintCanvas.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/SBoxPanel.h"
+#include "Zombies/MAZombieCharacter.h"
+#include "Zombies/MAZombiePoolSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
 
@@ -53,6 +57,10 @@ namespace
 		}
 		return Grid;
 	}
+
+	int32 GZombiePoolSize = 56;
+	FAutoConsoleVariableRef CVarZombiePoolSize(TEXT("MA.Zombie.PoolSize"), GZombiePoolSize,
+		TEXT("W005: parked AMAZombieCharacter actors warmed when a Street game starts (default 56: the director's ActiveCap 20 plus margin, per REPORTS' P052 note). Read once at BeginPlay, clamped 0..128; restart the level to apply."), ECVF_Cheat);
 }
 
 AMenuMode::AMenuMode()
@@ -237,6 +245,7 @@ AStreetMode::AStreetMode()
 void AStreetMode::BeginPlay()
 {
 	Super::BeginPlay();
+	WarmZombiePool(); // before the horde director's first tick seeds its entities
 	MAOptions::Begin(GetWorld());
 	SpawnCommunity();
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
@@ -258,6 +267,46 @@ void AStreetMode::BeginPlay()
 		GEngine->GameViewport->AddViewportWidgetContent(Gate.ToSharedRef(), 100);
 		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true); // nobody is playing yet: compile as fast as it can
 	}
+}
+
+/** W005 (closes the E001 gap): the one Configure + WarmUp call the game was missing. Authority only, once per game
+ *  world: clients get the pooled zombies replicated, and the pool subsystem is not even created outside game worlds. */
+void AStreetMode::WarmZombiePool()
+{
+	if (bZombiePoolWarmed)
+	{
+		return;
+	}
+	bZombiePoolWarmed = true;
+
+	UWorld* World = GetWorld();
+	if (!World || !HasAuthority() || World->GetNetMode() == NM_Client || !World->IsGameWorld())
+	{
+		return;
+	}
+	UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(World);
+	if (!Pool)
+	{
+		UE_LOG(LogMakeAlive, Warning, TEXT("Zombies: no zombie pool subsystem in this world; no zombie bodies will spawn"));
+		return;
+	}
+
+	int32 WorldSeed = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("MASeed="), WorldSeed); // the street's own seed, as SpawnCommunity has it
+
+	FMAZombiePoolConfig Config;
+	Config.WorldSeed = WorldSeed;
+	Config.ActorClass = AMAZombieCharacter::StaticClass();
+	Config.ActorPoolSize = FMath::Clamp(GZombiePoolSize, 0, 128);
+	// Placeholder until P042's CO_Zombie_F/M: the Wave 2 zombie body (MetaHuman skeleton, deceased material) for both
+	// sexes; on placeholders the pawn hides severed limbs' bones itself (the pool header's contract).
+	const TSoftObjectPtr<USkeletalMesh> Placeholder{ FSoftObjectPath(TEXT("/Game/Authored/Characters/BodyWave2/SKM_W2_Zombie.SKM_W2_Zombie")) };
+	Config.PlaceholderMeshesFemale.Add(Placeholder);
+	Config.PlaceholderMeshesMale.Add(Placeholder);
+
+	Pool->Configure(Config);
+	Pool->WarmUp();
+	UE_LOG(LogMakeAlive, Display, TEXT("Zombies: pool warming (seed %d, %d actors, placeholder mesh %s)"), WorldSeed, Config.ActorPoolSize, *Placeholder.GetAssetName());
 }
 
 void AStreetMode::PostLogin(APlayerController* NewPlayer)
