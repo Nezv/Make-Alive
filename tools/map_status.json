@@ -16,8 +16,8 @@
   "W003: UMAZombieCombatComponent on zombie pawn (GetCombat, Combat->ResetForPool in ResetToClean, AIControllerClass=brain) and UMASurvivorGrappleComponent on survivor (E/Space struggle taps in Search/JumpOrStruggle); any hit/knockdown/death on grappler breaks hold via component binds. In-game check is P063"
  ],
  "P061": [
-  "done",
-  "UMAZombieSpecialAbilities: Screamer 10-14m band, 1.6s inhale (headshot cancels), 150m shriek +50 anger + camera punch; HeavyBloated 2.2x mass, light-stagger resistance, body-kill bile rupture cloud. Compiled; pawn hookups, anim/sound/cloud assets and P054 Low spacing left for master."
+  "partial",
+  "W004: SpecialAbilities component created on zombie pawn beside Combat + ResetForPool in ResetToClean; left: BP inhale/shriek anim+sound binds, cloud Niagara, P054 Mass ring, HeavyBloated poise data"
  ],
  "P099": [
   "done",
@@ -33,11 +33,11 @@
  ],
  "P108": [
   "partial",
-  "Skills component + Cards compiled; survivor/melee/gun/search/HUD hookups left"
+  "W004: skills component on pawn, typed init order, Cardio XP+costs in TickStamina, Fighting in melee, Shooting via NightGuns multipliers+X, Wits search XP, HUD toast; left: TAB live-stars card, timed/fast search (none exists), stealth-kill XP (no detector)"
  ],
  "P109": [
   "partial",
-  "24 rolled traits (FMASurvivorTrait): dice rolls 2 non-conflicting per survivor, star mods applied at roll, New Game/TAB cards show them; compile blocked by other agent MAZombieSpecialAbilities.h; caps/multiplier spawn hookups left (see P109_oc_report)"
+  "W004: trait caps applied at spawn in SetSurvivorProfile, multipliers cached on pawn and composed at stamina/melee/gun/crouch sites; left: timed-search speed (no timed search exists), editor seed rerun (built-in table stands in)"
  ],
  "P120": [
   "done",
@@ -52,7 +52,7 @@
   "P202a + P202b committed: sedan, taxi, police, van, ambulance, 4x4, pickup (3 states each). P202c (fire engine, bus, military truck) next."
  ],
  "P215": [
-  "todo",
-  "OpenCode run failed 12-14 01:22: Muse endpoint 503; retry when it is back"
+  "partial",
+  "Persona schema + registry compile; seed_personas.py offline-validated, 20 assets not yet seeded in editor"
  ]
 }
