@@ -35,6 +35,8 @@ struct NIGHTGUNS_API FNightGunEvent
 	UPROPERTY(BlueprintReadOnly, Category = "Guns") TObjectPtr<AActor> Shooter = nullptr;
 	/** The physical material's surface type of an impact (EPhysicalSurface). */
 	UPROPERTY(BlueprintReadOnly, Category = "Guns") uint8 Surface = 0;
+	/** Impact only (W004): the bone the hit landed on, so listeners can tell a headshot from a body shot. */
+	UPROPERTY(BlueprintReadOnly, Category = "Guns") FName HitBone = NAME_None;
 	/** Shot: true for a suppressed gun (the AS Val). */
 	UPROPERTY(BlueprintReadOnly, Category = "Guns") bool bSuppressed = false;
 };

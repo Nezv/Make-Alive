@@ -78,6 +78,20 @@ public:
 	void SetHolstered(bool bNewHolstered);
 	bool IsHolstered() const { return bHolstered; }
 
+	// W004: the Shooting skill star and trait multipliers, composed by the owner pawn (the MakeAlive module;
+	// this plugin cannot depend on it) and pushed here each tick. 1 is no change. Recoil scales the kick in
+	// Fire() and the view-model strength in Pose(); reload time is handed to the weapon state in Reload();
+	// sway scales the view-lag sway in Pose().
+	float SkillRecoilMultiplier = 1.f;
+	float SkillReloadTimeMultiplier = 1.f;
+	float SkillScopeSwayMultiplier = 1.f;
+	void SetSkillMultipliers(float Recoil, float ReloadTime, float ScopeSway)
+	{
+		SkillRecoilMultiplier = FMath::Max(Recoil, 0.05f);
+		SkillReloadTimeMultiplier = FMath::Max(ReloadTime, 0.05f);
+		SkillScopeSwayMultiplier = FMath::Max(ScopeSway, 0.f);
+	}
+
 	// What others may read (scopes, HUD, sounds).
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 GunIndex() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") FName GunId() const;

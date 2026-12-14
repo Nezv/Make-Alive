@@ -4,6 +4,7 @@
 #include "AbilitySystemInterface.h"
 #include "Dice.h"
 #include "GameFramework/Character.h"
+#include "NightGunsEvents.h" // W004: HandleGunEvent's FNightGunEvent parameter
 #include "MASurvivorCharacter.generated.h"
 
 class AClimbRoute;
@@ -12,11 +13,13 @@ class UAbilitySystemComponent;
 class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
+class UMAFootstepComponent;
 class UMAInventoryComponent;
 class UMAMeleeCombatComponent;
 class UMARagdollComponent;
 class UMASurvivorAttributeSet;
 class UMASurvivorGrappleComponent;
+class UMASurvivorSkillsComponent;
 class UMAWeaponData;
 class UMeshComponent;
 class UPoseableMeshComponent;
@@ -71,6 +74,15 @@ public:
 	UMASurvivorAttributeSet* GetAttributes() const { return Attributes; }
 	UMAMeleeCombatComponent* GetMelee() const { return Melee; }
 	UMASurvivorGrappleComponent* GetGrapple() const { return Grapple; }
+	/** W004 (P108): the four core skills (Cardio/Wits/Fighting/Shooting, replicated stars and XP). */
+	UMASurvivorSkillsComponent* GetSkills() const { return Skills; }
+	/**
+	 * W004 (P109): the summed modifiers of this survivor's 2 rolled traits, cached from the profile at spawn
+	 * (and on replication). The systems compose these once with the P108 skill getters at their own sites:
+	 * stamina costs, melee power, recoil, reload, sway, crouch noise, search speed. Defaults are all 1
+	 * (no change) until a profile arrives.
+	 */
+	const FMASurvivorTraitModifiers& GetTraitModifiers() const { return TraitModifiers; }
 	/**
 	 * W001: puts a melee weapon in hand through the combat component (the mesh may be null: the procedural arc
 	 * swings). The component applies it on the authority only, so inventory calls this on the server.
@@ -264,6 +276,20 @@ private:
 	/** Authority per tick: the continuous drains (sprint, climb, breath, swim) and the delayed regen. */
 	void TickStamina(float DeltaSeconds);
 
+	// ---- W004 internals (P108 skills + P109 traits) ------------------------------------------------------------------
+
+	/** Re-reads the summed trait modifiers from Profile (spawn on the authority, OnRep_Profile on clients). */
+	void RefreshTraitModifiers();
+	/** Authority, at spawn between the attributes seed and the skills init: traits' MaxHealth/MaxStamina points on the GAS caps (and current values). */
+	void ApplyTraitCaps();
+	/** Local pawn per tick: pushes the composed Shooting multipliers (skills x traits) into the NightGuns component. */
+	void TickGunSkillMultipliers();
+	/** Per tick: scales this pawn's footstep component's crouch radius by Wits x traits, when it has one. */
+	void TickCrouchNoise();
+	/** W004: a NightGuns Impact by this survivor: Shooting XP, a headshot when the bone is the zombie's Head zone. */
+	UFUNCTION()
+	void HandleGunEvent(const FNightGunEvent& Event);
+
 	// ---- W002 internals (P104 into the survivor) ----------------------------------------------------------------------------
 
 	/** Authority: AdvanceVitals about every VitalsTickSeconds, with the exertion of what the body is doing. */
@@ -329,6 +355,18 @@ private:
 	/** W003 (P060): the survivor's side of a zombie bite grapple (struggle taps, immunity, ankle slow, camera punch). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Grapple", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMASurvivorGrappleComponent> Grapple;
+
+	/** W004 (P108): the four core skills. Created here, initialised from the profile in SetSurvivorProfile after the attributes seed. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Skills", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMASurvivorSkillsComponent> Skills;
+
+	/** W004 (P109): summed trait modifiers cached from Profile (see GetTraitModifiers); not replicated itself: it derives from the replicated profile. */
+	FMASurvivorTraitModifiers TraitModifiers;
+	/** W004: the world's gun events, bound in BeginPlay for Shooting XP (HandleGunEvent). */
+	TWeakObjectPtr<UNightGunEvents> GunEvents;
+	/** W004: this pawn's footstep component when one is on it (by a Blueprint), its crouch radius scaled in TickCrouchNoise. */
+	TWeakObjectPtr<UMAFootstepComponent> Footsteps;
+	float FootstepCrouchBaseCm = -1.f;
 
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;

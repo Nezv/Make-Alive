@@ -15,6 +15,7 @@
 #include "MAZombieDamageComponent.h"
 #include "AI/MAZombieAIController.h"
 #include "Combat/MAZombieCombatComponent.h"
+#include "Combat/MAZombieSpecialAbilities.h" // W004 (P061)
 #include "Net/UnrealNetwork.h"
 #include "../Physics/MAFootstepComponent.h"
 #include "../Physics/MAPhysicalHitReactionComponent.h"
@@ -113,6 +114,7 @@ AMAZombieCharacter::AMAZombieCharacter()
 	Footsteps = CreateDefaultSubobject<UMAFootstepComponent>(TEXT("Footsteps"));
 	DamageComponent = CreateDefaultSubobject<UMAZombieDamageComponent>(TEXT("DamageComponent"));
 	Combat = CreateDefaultSubobject<UMAZombieCombatComponent>(TEXT("Combat"));
+	SpecialAbilities = CreateDefaultSubobject<UMAZombieSpecialAbilities>(TEXT("SpecialAbilities")); // W004 (P061): arms itself only for Screamer/HeavyBloated
 
 	Helmet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Helmet"));
 	Helmet->SetupAttachment(Body);
@@ -274,6 +276,10 @@ void AMAZombieCharacter::ResetToClean()
 	if (Combat)
 	{
 		Combat->ResetForPool(); // releases any survivor this zombie was grappling before it is parked/reused
+	}
+	if (SpecialAbilities)
+	{
+		SpecialAbilities->ResetForPool(); // W004 (P061): inhale let go, bile clouds cleared, bloated mass restored
 	}
 
 	ClearKnockdownState();

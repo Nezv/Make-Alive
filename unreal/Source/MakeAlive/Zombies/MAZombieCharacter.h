@@ -36,6 +36,7 @@ class UMARagdollComponent;
 class UMAZombieAttributeSet;
 class UMAZombieCombatComponent;
 class UMAZombieDamageComponent;
+class UMAZombieSpecialAbilities;
 class UPhysicsAsset;
 class USkeletalMesh;
 class UStaticMesh;
@@ -180,6 +181,8 @@ public:
 
 	UMAZombieDamageComponent* GetDamageComponent() const { return DamageComponent; }
 	UMAZombieCombatComponent* GetCombat() const { return Combat; }
+	/** W004 (P061): the Screamer/Bloated special behaviours; inert on every other archetype (the component gates itself). */
+	UMAZombieSpecialAbilities* GetSpecialAbilities() const { return SpecialAbilities; }
 
 	/** Kills it: health 0, footsteps off, the death ragdoll with the killing impulse. Fires OnDied. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
@@ -413,6 +416,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Combat", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMAZombieCombatComponent> Combat;
+
+	/** W004 (P061): Screamer shriek (10-14 m band, inhale, acoustic + anger) and HeavyBloated rupture; self-gates on the archetype. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Special", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMAZombieSpecialAbilities> SpecialAbilities;
 
 	// ---- Replicated: the spec of the zombie
 	UPROPERTY(ReplicatedUsing = OnRep_Identity)

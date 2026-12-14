@@ -22,6 +22,7 @@
 #include "../MASurvivorAttributes.h"
 #include "../MASurvivorCharacter.h"
 #include "../Physics/MAPhysicsTypes.h"
+#include "../Survival/MASurvivorSkillsComponent.h" // W004: Fighting skill + trait multipliers and XP
 #include "../Zombies/AI/MAAcousticSubsystem.h"
 #include "../Zombies/MAZombieAttributeSet.h"
 #include "../Zombies/MAZombieCharacter.h"
@@ -39,6 +40,25 @@ namespace
 	bool IsArmOrLeg(EMAZombieHitZone Zone)
 	{
 		return Zone == EMAZombieHitZone::ArmL || Zone == EMAZombieHitZone::ArmR || Zone == EMAZombieHitZone::LegL || Zone == EMAZombieHitZone::LegR;
+	}
+
+	// W004 (P108+P109): the owner's Fighting skill and trait multipliers, composed once per swing/shove/hit.
+	// A pawn without them (the self-test stand-in) fights at 1x and banks no XP.
+	UMASurvivorSkillsComponent* SkillsOf(const AActor* Owner) { return UMASurvivorSkillsComponent::FindOn(Owner); }
+	FMASurvivorTraitModifiers TraitModsOf(const AActor* Owner)
+	{
+		const ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Owner);
+		return Survivor ? Survivor->GetTraitModifiers() : FMASurvivorTraitModifiers();
+	}
+	float MeleePowerOf(const AActor* Owner)
+	{
+		UMASurvivorSkillsComponent* Skills = SkillsOf(Owner);
+		return (Skills ? Skills->GetMeleePowerMultiplier() : 1.f) * TraitModsOf(Owner).MeleePowerMultiplier;
+	}
+	float MeleeStaminaScaleOf(const AActor* Owner)
+	{
+		UMASurvivorSkillsComponent* Skills = SkillsOf(Owner);
+		return (Skills ? Skills->GetMeleeStaminaMultiplier() : 1.f) * TraitModsOf(Owner).StaminaCostMultiplier;
 	}
 }
 
@@ -198,7 +218,8 @@ float UMAMeleeCombatComponent::GetSwingStaminaCost() const
 	const float Mapped = Span > 0.f
 		? FMath::Clamp((EquippedWeapon->StaminaCost - SwingStaminaSourceMin) / Span, 0.f, 1.f)
 		: 1.f;
-	return SwingStaminaCostMin + Mapped * (SwingStaminaCostMax - SwingStaminaCostMin);
+	// W004: the one swing-cost site (TakeStamina never scales): Fighting stamina x traits' stamina cost.
+	return (SwingStaminaCostMin + Mapped * (SwingStaminaCostMax - SwingStaminaCostMin)) * MeleeStaminaScaleOf(GetOwner());
 }
 
 float UMAMeleeCombatComponent::SwingSpeedScale() const
@@ -672,10 +693,14 @@ void UMAMeleeCombatComponent::ApplyToZombie(AActor* Actor, UMAZombieDamageCompon
 	const bool bHasLimb = Zombie && UMAZombieDamageComponent::LimbOfZone(Zone, Limb);
 	const bool bLimbWasOn = bHasLimb && !Zombie->IsLimbSevered(Limb);
 
+	UMASurvivorSkillsComponent* Skills = SkillsOf(GetOwner()); // W004
+	const float PowerMult = MeleePowerOf(GetOwner()); // W004: Fighting x traits, composed once for this hit
+
 	float Amount = SwingDamage();
 	if (EquippedWeapon->MeleeEdge == EMAMeleeEdge::Bladed && IsArmOrLeg(Zone))
 	{
 		Amount *= 1.f + EquippedWeapon->DismemberBonus;
+		Amount *= PowerMult; // W004 (P108/P109): the dismember damage the Fighting power scales
 	}
 	const bool bBroken = Durability <= 0.f;
 
@@ -691,10 +716,15 @@ void UMAMeleeCombatComponent::ApplyToZombie(AActor* Actor, UMAZombieDamageCompon
 	Record.bKilled = Zombie && Zombie->IsDead();
 	if (!Record.bKilled && EquippedWeapon->PoiseStaggerDamage > 0.f)
 	{
-		const float Poise = EquippedWeapon->PoiseStaggerDamage * ComboPoiseScale[FMath::Clamp(SwingCombo, 0, 2)] * (bBroken ? BrokenDamageScale : 1.f);
+		const float Poise = EquippedWeapon->PoiseStaggerDamage * ComboPoiseScale[FMath::Clamp(SwingCombo, 0, 2)] * (bBroken ? BrokenDamageScale : 1.f) * PowerMult; // W004: stagger power
 		Record.PoiseResult = Damage->AddPoiseDamage(Poise, Bone, Direction);
 	}
 	Record.bSevered = bLimbWasOn && Zombie->IsLimbSevered(Limb);
+
+	if (Skills) // W004: Fighting XP once per enemy hit (sever/kill bonuses inside)
+	{
+		Skills->AwardMeleeHit(Record.bSevered, Record.bKilled);
+	}
 
 	SwingHits.Add(Record);
 	OnMeleeHit.Broadcast(Record);
@@ -746,7 +776,7 @@ bool UMAMeleeCombatComponent::StartShove()
 		return false;
 	}
 	const double Now = World->GetTimeSeconds();
-	if (Now < ShoveReadyTime || !TakeStamina(ShoveStaminaCost))
+	if (Now < ShoveReadyTime || !TakeStamina(ShoveStaminaCost * MeleeStaminaScaleOf(GetOwner()))) // W004: Fighting x traits, once at this cost site
 	{
 		return false;
 	}
@@ -852,7 +882,7 @@ int32 UMAMeleeCombatComponent::DoShove(bool bInstant)
 		}
 		if (UMAZombieDamageComponent* Damage = Zombie->GetDamageComponent())
 		{
-			Damage->AddPoiseDamage(ShovePoiseDamage, TEXT("spine_02"), Away);
+			Damage->AddPoiseDamage(ShovePoiseDamage * MeleePowerOf(Owner), TEXT("spine_02"), Away); // W004: Fighting stagger power
 		}
 		if (bInstant)
 		{
@@ -873,6 +903,10 @@ int32 UMAMeleeCombatComponent::DoShove(bool bInstant)
 		EmitThud(Origin + Forward * 60.f);
 	}
 	OnShove.Broadcast(Pushed);
+	if (UMASurvivorSkillsComponent* Skills = SkillsOf(Owner)) // W004: Fighting XP per zombie pushed (0 pays nothing inside)
+	{
+		Skills->AwardShove(Pushed);
+	}
 	return Pushed;
 }
 

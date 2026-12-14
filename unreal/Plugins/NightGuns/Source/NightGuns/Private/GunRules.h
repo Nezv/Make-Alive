@@ -84,6 +84,9 @@ namespace NightGuns
 		float Cooldown = 0, ReloadLeft = 0, DrawLeft = 0.35f, DrawTotal = 0.35f, SinceShot = 99;
 		bool bReloadEmpty = false;
 		int32 BurstLeft = 0;
+		// W004: the owner's Shooting reload-time multiplier (skills x traits), snapshotted by Reload() at reload start.
+		float ReloadTimeMultiplier = 1.f;
+		float EffectiveReloadSeconds() const { return FMath::Max(0.05f, Def().Reload * FMath::Max(ReloadTimeMultiplier, 0.05f)); }
 
 		FWeaponState()
 		{
@@ -95,7 +98,7 @@ namespace NightGuns
 		int32 InGun() const { return Rounds[Current]; }
 		int32 InReserve() const { return Reserve[Def().Ammo]; }
 		bool IsReloading() const { return ReloadLeft > 0; }
-		float ReloadProgress() const { return IsReloading() ? FMath::Clamp(1.f - ReloadLeft / Def().Reload, 0.f, 1.f) : 1.f; }
+		float ReloadProgress() const { return IsReloading() ? FMath::Clamp(1.f - ReloadLeft / EffectiveReloadSeconds(), 0.f, 1.f) : 1.f; }
 		bool Pulls(bool bHeld, bool bClicked) const { return BurstLeft > 0 || (bHeld && (bClicked || Mode() == EMode::Auto)); }
 
 		bool CycleMode()
@@ -124,7 +127,7 @@ namespace NightGuns
 			if (Def().bShells)
 			{
 				Rounds[Current] = FMath::Min(Rounds[Current] + Take(1), Def().Mag);
-				ReloadLeft = (InGun() < Def().Mag && InReserve() > 0) ? ReloadLeft + Def().Reload : 0.f;
+				ReloadLeft = (InGun() < Def().Mag && InReserve() > 0) ? ReloadLeft + EffectiveReloadSeconds() : 0.f;
 			}
 			else
 			{
@@ -155,7 +158,7 @@ namespace NightGuns
 		bool StartReload()
 		{
 			if (IsReloading() || DrawLeft > 0 || InGun() >= Def().Mag || InReserve() <= 0) { return false; }
-			ReloadLeft = Def().Reload;
+			ReloadLeft = EffectiveReloadSeconds();
 			bReloadEmpty = InGun() == 0;
 			BurstLeft = 0;
 			return true;

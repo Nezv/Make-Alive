@@ -11,6 +11,7 @@
 #include "MASurvivorAttributes.h"
 #include "MASurvivorCharacter.h"
 #include "MASurvivorPlayerController.h"
+#include "Survival/MASurvivorSkillsComponent.h" // W004: the improvement toast binds OnSkillImproved
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Styling/CoreStyle.h"
@@ -34,6 +35,8 @@ namespace MASurvivorHudParts
 	constexpr float LookEvery = 0.15f;
 	/** W001: how wide the Exhausted vignette's edge strips are. The centre stays clear (the crosshair). */
 	constexpr float VignetteStrip = 70.f;
+	/** W004: how long the skill-improved toast stays up. */
+	constexpr float ToastSeconds = 2.5f;
 }
 
 class SMASurvivorHud : public SCompoundWidget
@@ -83,6 +86,18 @@ public:
 					SurvivorCards::Words(TEXT("[E] Search"), 15, FLinearColor::White, "Bold")
 				]
 			]
+			// W004: the skill-improved toast, above the search prompt, shown for ToastSeconds.
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 212)
+			[
+				SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.7f)).Padding(16, 7)
+				.Visibility(this, &SMASurvivorHud::ToastVisibility)
+				[
+					SNew(STextBlock)
+					.Text_Lambda([this]() { return FText::FromString(Toast); })
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+					.ColorAndOpacity(FLinearColor(1.f, 0.62f, 0.08f))
+				]
+			]
 		];
 		SetItems(TArray<FMAInventoryItem>());
 	}
@@ -90,6 +105,18 @@ public:
 	/** Null hides the whole HUD, and so does the survivor being destroyed. */
 	void SetSurvivor(const ASurvivorCharacter* Who) { Survivor = Who; }
 	void SetSearchable(bool bThere) { bSearchable = bThere; }
+
+	/** W004: a skill gained a star: show the toast (a new one replaces the old and restarts its timer). */
+	void ShowToast(const FString& Text) { Toast = Text; ToastLeft = MASurvivorHudParts::ToastSeconds; }
+	void HideToast() { Toast.Reset(); ToastLeft = 0.f; }
+	void TickToast(float DeltaSeconds)
+	{
+		if (ToastLeft > 0.f)
+		{
+			ToastLeft -= DeltaSeconds;
+			if (ToastLeft <= 0.f) { HideToast(); }
+		}
+	}
 
 	void SetItems(const TArray<FMAInventoryItem>& Items)
 	{
@@ -122,6 +149,7 @@ public:
 private:
 	EVisibility WholeVisibility() const { return Survivor.IsValid() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
 	EVisibility PromptVisibility() const { return bSearchable ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	EVisibility ToastVisibility() const { return ToastLeft > 0.f && !Toast.IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
 
 	/** Health or stamina of the survivor, and the most of it: both 0 without one. */
 	void ReadVital(bool bHealth, float& Now, float& Most) const
@@ -307,6 +335,8 @@ private:
 	TWeakObjectPtr<const ASurvivorCharacter> Survivor;
 	TSharedPtr<SWrapBox> PackStrip;
 	bool bSearchable = false;
+	FString Toast; // W004
+	float ToastLeft = 0.f; // W004
 };
 
 bool FMASurvivorHud::ByItself()
@@ -354,6 +384,7 @@ void FMASurvivorHud::Attach(const AMASurvivorPlayerController& Owner)
 void FMASurvivorHud::Detach()
 {
 	WatchInventory(nullptr);
+	WatchSkills(nullptr); // W004
 	if (Widget.IsValid())
 	{
 		if (UGameViewportClient* Viewport = WidgetViewport.Get())
@@ -376,8 +407,10 @@ void FMASurvivorHud::Show(APawn* Pawn)
 	Shown = Who;
 	Widget->SetSurvivor(Who);
 	Widget->SetSearchable(false);
+	Widget->HideToast(); // W004: the old survivor's toast does not follow the switch
 	UntilLook = 0.f;
 	WatchInventory(Who ? Who->GetInventory() : nullptr);
+	WatchSkills(Who ? Who->GetSkills() : nullptr); // W004: the improvement toast binds here
 }
 
 void FMASurvivorHud::Update(const AMASurvivorPlayerController& Owner, float DeltaSeconds)
@@ -387,6 +420,7 @@ void FMASurvivorHud::Update(const AMASurvivorPlayerController& Owner, float Delt
 	{
 		return;
 	}
+	Widget->TickToast(DeltaSeconds); // W004: before the look throttle's early return, so the toast always expires
 	Show(Owner.GetPawn());
 
 	UntilLook -= DeltaSeconds;
@@ -430,4 +464,29 @@ void FMASurvivorHud::ListInventory()
 	}
 	const UMAInventoryComponent* Pack = Watched.Get();
 	Widget->SetItems(Pack ? Pack->GetItems() : TArray<FMAInventoryItem>());
+}
+
+// W004: the plain multicast delegate's binding mirrors WatchInventory's (stored handle, dropped on switch).
+void FMASurvivorHud::WatchSkills(UMASurvivorSkillsComponent* Skills)
+{
+	if (UMASurvivorSkillsComponent* Old = WatchedSkills.Get())
+	{
+		Old->OnSkillImproved.Remove(WatchedSkillHandle);
+	}
+	WatchedSkillHandle.Reset();
+	WatchedSkills = Skills;
+	if (Skills)
+	{
+		WatchedSkillHandle = Skills->OnSkillImproved.AddRaw(this, &FMASurvivorHud::SkillImproved);
+	}
+}
+
+void FMASurvivorHud::SkillImproved(EMASurvivorSkill Skill, int32 NewStars)
+{
+	if (!Widget.IsValid())
+	{
+		return;
+	}
+	Widget->ShowToast(FString::Printf(TEXT("%s Improved (%s)"),
+		*UMASurvivorSkillsComponent::GetSkillDisplayName(Skill), *SurvivorCards::StarsText(NewStars)));
 }

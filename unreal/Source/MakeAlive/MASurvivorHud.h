@@ -8,6 +8,8 @@ class ASurvivorCharacter;
 class SMASurvivorHud;
 class UGameViewportClient;
 class UMAInventoryComponent;
+class UMASurvivorSkillsComponent;
+enum class EMASurvivorSkill : uint8; // W004: the improvement toast's skill (full enum in the .cpp)
 
 /**
  * The survival HUD of one local player (S126): health and stamina bottom left with the pack above them, and
@@ -38,12 +40,17 @@ private:
 	void Detach();
 	void WatchInventory(UMAInventoryComponent* Pack);
 	void ListInventory();
+	/** W004: binds the shown pawn's skills component for the improvement toast (dropped in Show/Detach). */
+	void WatchSkills(UMASurvivorSkillsComponent* Skills);
+	void SkillImproved(EMASurvivorSkill Skill, int32 NewStars);
 
 	TSharedPtr<SMASurvivorHud> Widget;
 	TWeakObjectPtr<UGameViewportClient> WidgetViewport;
 	TWeakObjectPtr<const ASurvivorCharacter> Shown;
 	TWeakObjectPtr<UMAInventoryComponent> Watched;
 	FDelegateHandle WatchedHandle;
+	TWeakObjectPtr<UMASurvivorSkillsComponent> WatchedSkills; // W004
+	FDelegateHandle WatchedSkillHandle; // W004
 	float UntilLook = 0.f;
 	bool bNoPlayer = false;
 };

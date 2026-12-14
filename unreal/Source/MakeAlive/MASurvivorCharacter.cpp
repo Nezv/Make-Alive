@@ -6,6 +6,8 @@
 #include "ClimbRoute.h"
 #include "Combat/MAMeleeCombatComponent.h"
 #include "Survivors/MASurvivorGrappleComponent.h"
+#include "Survival/MASurvivorSkillsComponent.h"
+#include "Zombies/MAZombieDamageComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -35,6 +37,7 @@
 #include "MASurvivorPlayerController.h"
 #include "Net/UnrealNetwork.h"
 #include "Perception/AISense_Hearing.h"
+#include "Physics/MAFootstepComponent.h"
 #include "Physics/MARagdollComponent.h"
 #include "Physics/MATraversalPhysics.h"
 #include "NightGunsComponent.h"
@@ -158,6 +161,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Ragdoll = CreateDefaultSubobject<UMARagdollComponent>(TEXT("Ragdoll"));
 	Melee = CreateDefaultSubobject<UMAMeleeCombatComponent>(TEXT("Melee"));
 	Grapple = CreateDefaultSubobject<UMASurvivorGrappleComponent>(TEXT("Grapple"));
+	Skills = CreateDefaultSubobject<UMASurvivorSkillsComponent>(TEXT("Skills")); // W004 (P108)
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -202,6 +206,17 @@ void ASurvivorCharacter::BeginPlay()
 		Attributes->OnInfectionLethal.AddUObject(this, &ASurvivorCharacter::HandleInfectionLethal);
 	}
 
+	// W004: Shooting XP rides the world's gun events (the NightJoin pattern): every survivor pawn listens and
+	// only its own shots count (HandleGunEvent checks the shooter). Dynamic, so EndPlay unbinds by function.
+	if (UWorld* World = GetWorld())
+	{
+		if (UNightGunEvents* Events = World->GetSubsystem<UNightGunEvents>())
+		{
+			GunEvents = Events;
+			Events->OnGunEvent.AddDynamic(this, &ASurvivorCharacter::HandleGunEvent);
+		}
+	}
+
 	if (bHasProfile)
 	{
 		ApplyAppearance();
@@ -214,6 +229,11 @@ void ASurvivorCharacter::BeginPlay()
 
 void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (UNightGunEvents* Events = GunEvents.Get()) // W004: unbind the gun events (see BeginPlay)
+	{
+		Events->OnGunEvent.RemoveDynamic(this, &ASurvivorCharacter::HandleGunEvent);
+	}
+	GunEvents.Reset();
 	if (const UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StaggerTimer);
@@ -235,9 +255,17 @@ void ASurvivorCharacter::SetSurvivorProfile(const FRolledSurvivor& InProfile)
 	}
 	Profile = InProfile;
 	bHasProfile = true;
+	RefreshTraitModifiers();
 	if (Attributes)
 	{
 		Attributes->InitFromProfile(Profile);
+	}
+	// W004: traits' cap points on the seeded bases, then the skills' per-star cap bonuses on top (P108/P109 order):
+	// the skills component expects the maxima just seeded from the preset base (plus these trait points).
+	ApplyTraitCaps();
+	if (Skills)
+	{
+		Skills->InitFromProfile(Profile);
 	}
 	if (HasActorBegunPlay())
 	{
@@ -245,8 +273,42 @@ void ASurvivorCharacter::SetSurvivorProfile(const FRolledSurvivor& InProfile)
 	}
 }
 
+void ASurvivorCharacter::RefreshTraitModifiers()
+{
+	// The profile's 2 rolled traits summed through their preset (the built-in table before seeding, Dice's fallback).
+	// Star modifiers are already on the profile stars; the multipliers are read from this cache at each drain site.
+	TraitModifiers = Dice::TraitModifiersFor(Profile);
+}
+
+void ASurvivorCharacter::ApplyTraitCaps()
+{
+	if (!HasAuthority() || !AbilitySystem || !Attributes)
+	{
+		return;
+	}
+	// The traits' points on the preset bases (Profile.TraitMax*Modifier, summed at roll time), through the ability
+	// system like the skills' cap bonuses: the maximum and the current value gain the same (never below a 1-point cap).
+	auto AddCap = [this](const FGameplayAttribute& MaxAttribute, float CurrentMax, const FGameplayAttribute& CurrentAttribute, float Delta)
+	{
+		if (FMath::IsNearlyZero(Delta, 1e-6f))
+		{
+			return;
+		}
+		const float SafeDelta = FMath::Max(Delta, 1.f - CurrentMax);
+		if (FMath::IsNearlyZero(SafeDelta, 1e-6f))
+		{
+			return;
+		}
+		AbilitySystem->ApplyModToAttribute(MaxAttribute, EGameplayModOp::Additive, SafeDelta);
+		AbilitySystem->ApplyModToAttribute(CurrentAttribute, EGameplayModOp::Additive, SafeDelta);
+	};
+	AddCap(UMASurvivorAttributeSet::GetMaxHealthAttribute(), Attributes->GetMaxHealth(), UMASurvivorAttributeSet::GetHealthAttribute(), Profile.TraitMaxHealthModifier);
+	AddCap(UMASurvivorAttributeSet::GetMaxStaminaAttribute(), Attributes->GetMaxStamina(), UMASurvivorAttributeSet::GetStaminaAttribute(), Profile.TraitMaxStaminaModifier);
+}
+
 void ASurvivorCharacter::OnRep_Profile()
 {
+	RefreshTraitModifiers(); // W004: clients cache the trait multipliers from the replicated profile too
 	if (bHasProfile && HasActorBegunPlay())
 	{
 		ApplyAppearance();
@@ -1104,6 +1166,30 @@ void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* C
 			Inventory->AddItem(FName(TEXT("Bandage")), FText::FromString(TEXT("Bandage")), 1);
 		}
 	}
+
+	// W004 (P108): Wits XP for the completed search (this search is instant: there is no timed/fast search yet,
+	// so the search-speed and crash-risk multipliers have no duration to scale here).
+	if (Skills)
+	{
+		Skills->AwardSearchCompleted(false);
+	}
+}
+
+void ASurvivorCharacter::HandleGunEvent(const FNightGunEvent& Event)
+{
+	// W004: this survivor's own landed shots pay Shooting XP on the authority (AddXP ignores clients). A hit
+	// counts on a zombie (its damage component classifies the bone, the same Head rule the damage path uses);
+	// walls and clutter pay nothing. One event per pellet, as the impact itself lands.
+	if (Event.Type != ENightGunEvent::Impact || Event.Shooter.Get() != this || !Skills)
+	{
+		return;
+	}
+	UMAZombieDamageComponent* Damage = UMAZombieDamageComponent::FindOn(Event.HitActor.Get());
+	if (!Damage)
+	{
+		return;
+	}
+	Skills->AwardShootingHit(Damage->ClassifyBone(Event.HitBone) == EMAZombieHitZone::Head);
 }
 
 void ASurvivorCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
@@ -1385,19 +1471,26 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 		return;
 	}
 
+	// W004 (P108+P109): every drain is composed once here: the Cardio skill getter for sprint/swim, then the
+	// traits' StaminaCostMultiplier on every drain (sprint, climb, breath, swim). Cardio XP is paid for the
+	// seconds actually spent sprinting, travelling a climb route, or deep swimming.
+	const FMASurvivorTraitModifiers& Traits = TraitModifiers;
 	float PerSecond = 0.f;
 	// Sprinting: the key held is not enough, the body has to be moving at running speed (not crouched, not climbing).
-	if (bSprinting && !bExhausted && !IsClimbing() && GetCharacterMovement()->Velocity.Size2D() > WalkSpeed * 0.9f)
+	const bool bSprintingNow = bSprinting && !bExhausted && !IsClimbing() && GetCharacterMovement()->Velocity.Size2D() > WalkSpeed * 0.9f;
+	if (bSprintingNow)
 	{
-		PerSecond += SprintStaminaPerSecond;
+		PerSecond += (Skills ? Skills->ScaleSprintStaminaCost(SprintStaminaPerSecond) : SprintStaminaPerSecond) * Traits.StaminaCostMultiplier;
 	}
 	// Climbing: charged while actually travelling along the route (the position moves on the authority either way:
-	// TickClimb locally, Server_UpdateClimb for a remote pawn).
+	// TickClimb locally, Server_UpdateClimb for a remote pawn). No Cardio cost cut for climbing (P108), traits only.
+	bool bClimbingNow = false;
 	if (IsClimbing())
 	{
 		if (bHasLastClimbLocation && FVector::DistSquared(GetActorLocation(), LastClimbLocation) > 1.f)
 		{
-			PerSecond += LadderClimbStaminaPerSecond;
+			bClimbingNow = true;
+			PerSecond += LadderClimbStaminaPerSecond * Traits.StaminaCostMultiplier;
 		}
 		LastClimbLocation = GetActorLocation();
 		bHasLastClimbLocation = true;
@@ -1408,11 +1501,17 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 	}
 	if (bSteadyScopeBreathing)
 	{
-		PerSecond += SteadyScopeBreathStaminaPerSecond;
+		PerSecond += SteadyScopeBreathStaminaPerSecond * Traits.StaminaCostMultiplier;
 	}
 	if (bDeepSwimming)
 	{
-		PerSecond += DeepSwimmingStaminaPerSecond;
+		PerSecond += (Skills ? Skills->ScaleSwimStaminaCost(DeepSwimmingStaminaPerSecond) : DeepSwimmingStaminaPerSecond) * Traits.StaminaCostMultiplier;
+	}
+	if (Skills)
+	{
+		if (bSprintingNow) { Skills->AwardCardioSprint(DeltaSeconds); }
+		if (bClimbingNow) { Skills->AwardCardioClimb(DeltaSeconds); }
+		if (bDeepSwimming) { Skills->AwardCardioSwim(DeltaSeconds); }
 	}
 	if (PerSecond > 0.f)
 	{
@@ -1432,6 +1531,44 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 			AbilitySystem->ApplyModToAttribute(UMASurvivorAttributeSet::GetStaminaAttribute(), EGameplayModOp::Additive, Amount);
 		}
 	}
+}
+
+void ASurvivorCharacter::TickGunSkillMultipliers()
+{
+	// W004: the local pawn's guns read their own multiplier fields (the plugin cannot see the skills component):
+	// Shooting stars x traits, pushed every tick so a level-up lands at once. Other pawns' guns never act locally.
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+	UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	if (!Guns)
+	{
+		return;
+	}
+	Guns->SetSkillMultipliers(
+		(Skills ? Skills->GetRecoilMultiplier() : 1.f) * TraitModifiers.RecoilMultiplier,
+		(Skills ? Skills->GetReloadTimeMultiplier() : 1.f) * TraitModifiers.ReloadTimeMultiplier,
+		(Skills ? Skills->GetScopeSwayMultiplier() : 1.f) * TraitModifiers.ScopeSwayMultiplier);
+}
+
+void ASurvivorCharacter::TickCrouchNoise()
+{
+	// W004: Wits x traits on the crouch step radius, when this pawn carries a footstep component (the zombie
+	// pawns create one; a survivor's comes from its Blueprint). The base radius is captured on first sight, so
+	// a tuned value survives; without a component there is no step noise to scale.
+	UMAFootstepComponent* Steps = Footsteps.Get();
+	if (!Steps)
+	{
+		Steps = FindComponentByClass<UMAFootstepComponent>();
+		if (!Steps)
+		{
+			return;
+		}
+		Footsteps = Steps;
+		FootstepCrouchBaseCm = Steps->CrouchRadiusCm;
+	}
+	Steps->CrouchRadiusCm = FootstepCrouchBaseCm * (Skills ? Skills->GetCrouchNoiseMultiplier() : 1.f) * TraitModifiers.CrouchNoiseMultiplier;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1562,6 +1699,8 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	TickStamina(DeltaSeconds); // P105: authority drains and regen (after TickClimb, so a climb step this tick counts)
 	TickVitals(DeltaSeconds); // W002: P104 bleeding, infection and fatigue on the server, about every 0.25 s
 	TickHeldWeapon(); // W002: one held weapon on the local pawn (gun holstered while a melee weapon is out)
+	TickGunSkillMultipliers(); // W004: Shooting multipliers into the local pawn's guns
+	TickCrouchNoise(); // W004: Wits crouch-noise multiplier on this pawn's footstep component, if it has one
 
 	if (HasAuthority() && GetActorLocation().Z < -2000.f)
 	{

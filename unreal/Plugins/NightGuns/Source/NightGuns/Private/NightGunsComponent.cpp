@@ -559,6 +559,7 @@ void UNightGunsComponent::SetTrigger(bool bDown)
 void UNightGunsComponent::Reload()
 {
 	if (bHolstered) { return; } // W002: put away for a melee weapon in hand
+	State->ReloadTimeMultiplier = SkillReloadTimeMultiplier; // W004: snapshot the owner's multiplier for this reload
 	if (State->StartReload())
 	{
 		ReloadDone = 0;
@@ -732,6 +733,7 @@ void UNightGunsComponent::Fire()
 				Event.GunId = GunId();
 				Event.Transform = FTransform(Hit.ImpactNormal.Rotation(), Hit.ImpactPoint);
 				Event.HitActor = Hit.GetActor();
+				Event.HitBone = Hit.BoneName; // W004: the survivor's Shooting XP tells a headshot by this bone
 				Event.Surface = Hit.PhysMaterial.IsValid() ? (uint8)Hit.PhysMaterial->SurfaceType : 0;
 				Events->Send(Event);
 			}
@@ -744,8 +746,9 @@ void UNightGunsComponent::Fire()
 
 	// The kick: part of it stays for you to pull down, the rest springs back.
 	const float M = Aim > 0.8f ? AdsRecoilMult : 1.f;
-	const float Climb = Def.Recoil * M * Random.FRandRange(1.f - RecoilJitter, 1.f + RecoilJitter);
-	const float Side = Def.Recoil * M * Def.RecoilSide * Random.FRandRange(-1.f, 1.f);
+	// W004: the owner's Shooting skill x traits multiplier (pushed by the pawn) scales the whole kick.
+	const float Climb = Def.Recoil * M * SkillRecoilMultiplier * Random.FRandRange(1.f - RecoilJitter, 1.f + RecoilJitter);
+	const float Side = Def.Recoil * M * SkillRecoilMultiplier * Def.RecoilSide * Random.FRandRange(-1.f, 1.f);
 	if (APlayerController* Player = LocalControllerOf(GetOwner()))
 	{
 		FRotator View = Player->GetControlRotation();
@@ -1011,7 +1014,7 @@ void UNightGunsComponent::Pose(float Dt)
 
 	// The gun's own kick, the click on empty, the selector, breathing, the walk and lagging behind the view.
 	Kick = FMath::Max(0.f, Kick - Dt * 12.f * Kick - Dt * 0.5f);
-	const float Strength = FMath::Clamp(Def.Recoil * 5.f, 0.03f, 0.22f) * (1.f - 0.5f * Aim);
+	const float Strength = FMath::Clamp(Def.Recoil * 5.f, 0.03f, 0.22f) * (1.f - 0.5f * Aim) * SkillRecoilMultiplier; // W004: same kick, seen from behind
 	Pos.X -= Kick * (0.03f + Strength * 0.25f) * 100.f;
 	Pos.Z += Kick * 1.2f * Aimed;
 	Rot += GRot(KickRot.X, KickRot.Y * 0.35f, KickRot.Z * 0.5f) * (Kick * Strength);
@@ -1034,7 +1037,7 @@ void UNightGunsComponent::Pose(float Dt)
 		const FVector2D Want = (Turn / Dt * 0.012f).ClampAxes(-3.4f, 3.4f);
 		Sway = FMath::Lerp(Sway, Want, 1.f - FMath::Exp(-10.f * Dt));
 	}
-	Rot += FRotator(-Sway.Y, -Sway.X, Sway.X * 0.5f) * (1.f - 0.7f * Aimed);
+	Rot += FRotator(-Sway.Y, -Sway.X, Sway.X * 0.5f) * (1.f - 0.7f * Aimed) * SkillScopeSwayMultiplier; // W004: Shooting sway
 
 	// Aimed, the gun turns about the eye point, so the sight stays on the eye line whatever tilts it.
 	const FQuat Turned = Rot.Quaternion();
