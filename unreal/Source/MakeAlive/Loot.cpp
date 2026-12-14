@@ -34,7 +34,7 @@ namespace
 			int32 Count = 0, Good = 0;
 			for (TActorIterator<ALootContainer> It(World); It; ++It)
 			{
-				const FBox Box = It->GetStaticMeshComponent()->Bounds.GetBox();
+				const FBox Box = It->GetReachBox();
 				const FVector Front = It->GetActorRightVector(); // a prop's front at yaw 0
 				FVector From = It->GetActorLocation() + Front * 90.f;
 				From.Z = Box.Min.Z + 90.f;
@@ -71,15 +71,25 @@ void ALootContainer::OnRep_Looted()
 	}
 }
 
+FBox ALootContainer::GetReachBox() const
+{
+	if (const UStaticMeshComponent* Mesh = GetStaticMeshComponent())
+	{
+		return Mesh->Bounds.GetBox();
+	}
+	const FVector At = GetActorLocation();
+	return FBox(At, At);
+}
+
 bool ALootContainer::TrySearch(AActor* Interactor)
 {
-	if (!HasAuthority() || bLooted || !LootedMesh)
+	if (!HasAuthority() || bLooted || (!LootedMesh && !bAllowSearchWithoutLootedMesh))
 	{
 		return false;
 	}
 	bLooted = true;
 	OnRep_Looted(); // the server is not told of its own change
-	UE_LOG(LogTemp, Display, TEXT("LOOT %s -> %s"), *GetName(), *LootedMesh->GetName());
+	UE_LOG(LogTemp, Display, TEXT("LOOT %s -> %s"), *GetName(), LootedMesh ? *LootedMesh->GetName() : TEXT("(no mesh to swap)"));
 	OnLootSearched.Broadcast(this, Interactor);
 	return true;
 }
@@ -138,7 +148,7 @@ ALootContainer* ALootContainer::Reached(const UWorld* World, const FVector& From
 		{
 			continue;
 		}
-		const FBox Box = It->GetStaticMeshComponent()->Bounds.GetBox();
+		const FBox Box = It->GetReachBox();
 		if (Box.Max.Z < From.Z - 120.f || Box.Min.Z > From.Z + 120.f)
 		{
 			continue; // another floor
@@ -149,23 +159,28 @@ ALootContainer* ALootContainer::Reached(const UWorld* World, const FVector& From
 		{
 			continue;
 		}
-		FHitResult Hit;
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(Loot), false, Self);
-		bool bWalled = false;
-		while (!bWalled && World->LineTraceSingleByChannel(Hit, From, Box.GetCenter(), ECC_Visibility, Params))
+		if (!It->bReachableThroughShell)
 		{
-			// furniture in between (the chair at a desk) does not hide a container; a wall does
-			const AActor* Between = Hit.GetActor();
-			bWalled = !Between || !Between->ActorHasTag(TEXT("MARooms"));
-			if (!bWalled)
+			FHitResult Hit;
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(Loot), false, Self);
+			bool bWalled = false;
+			while (!bWalled && World->LineTraceSingleByChannel(Hit, From, Box.GetCenter(), ECC_Visibility, Params))
 			{
-				Params.AddIgnoredActor(Between);
+				// furniture in between (the chair at a desk) does not hide a container; a wall does
+				const AActor* Between = Hit.GetActor();
+				bWalled = !Between || !Between->ActorHasTag(TEXT("MARooms"));
+				if (!bWalled)
+				{
+					Params.AddIgnoredActor(Between);
+				}
+			}
+			if (bWalled)
+			{
+				continue;
 			}
 		}
-		if (bWalled)
-		{
-			continue;
-		}
+		// P241: a through-shell spot (a vehicle spot inside its hull, reached at arm's length) skips that trace:
+		// the hull would always wall it off, and Reach above already bounds how far away it may be.
 		Best = It;
 		BestAway = Away;
 	}

@@ -34,8 +34,21 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Loot")
 	TSoftObjectPtr<UMALootTableData> LootTable;
 
+	/** P241: searchable with no LootedMesh to swap to (a vehicle spot has nothing to show open): searching only
+	 *  marks it looted. Off for placed furniture, whose searched state must stay visible. */
+	UPROPERTY(EditAnywhere, Category = "Loot")
+	bool bAllowSearchWithoutLootedMesh = false;
+
+	/** P241: Reached does not stop at a shell between the searcher and this container (the hull and glass of the
+	 *  vehicle a spot sits in, inside arm's length). Off for placed furniture. */
+	UPROPERTY(EditAnywhere, Category = "Loot")
+	bool bReachableThroughShell = false;
+
 	/** Resolves LootTable, then LootTableId via MAData, then "Default". Null if no authored tables exist yet. */
 	const UMALootTableData* ResolveLootTable() const;
+
+	/** The box Reached measures to: this mesh's bounds, unless a subclass carries its own reach box. */
+	virtual FBox GetReachBox() const;
 
 	FOnLootSearched OnLootSearched;
 
