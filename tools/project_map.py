@@ -190,7 +190,7 @@ sides.forEach((s,side)=>{
    b.style.cssText=`left:${s.x0+col*(BW+GAP)}px;top:${y+r*pitch}px;width:${BW}px;height:${bh}px;border-color:${c};--c:${c}`
    if(t.status==='done')b.style.background=c
    if(t.status==='partial')b.style.background=`linear-gradient(90deg,${c}66 50%,#232326 50%)`
-   b.innerHTML=`<span><b>${t.id.slice(1)}</b>${t.short}</span>`+(t.owner?`<em class="tag${t.astra?'':' opus'}">${t.owner.includes('Nez')?'NEZ+ASTRA':t.astra?'ASTRA':'OPUS'}</em>`:'')
+   b.innerHTML=`<span><b>${t.id.slice(1)}</b>${t.short}</span>`+(t.owner?`<em class="tag${t.astra?'':' opus'}">${t.astra?'ASTRA':'OPUS'}</em>`:'')
    b.dataset.status=t.status;b.dataset.astra=t.astra;b.dataset.area=a.i
    b.onmouseenter=e=>tip(e,t,a);b.onmousemove=move;b.onmouseleave=()=>tipEl.style.display='none'
    stage.append(b);boxes.push(b)
@@ -223,7 +223,7 @@ document.title=`Make Alive · ${done}/${total} done`
 // legend
 const legend=document.querySelector('#legend')
 legend.insertAdjacentHTML('beforeend','<span style="color:#8d878a;font-size:11px;align-self:center;margin-left:6px">Hover a box for its full title · click a legend item or an area to pick it out</span>')
-const items=[['status','done','Done','background:#9aa5b8'],['status','running','Running','border-width:2.5px;border-color:#f6f1e9'],['status','partial','Partly done','background:linear-gradient(90deg,#9aa5b866 50%,#232326 50%)'],['status','todo','To do','background:#232326'],['status','skipped','Skipped','border-style:dashed'],['astra','true','Astra / Nez','background:repeating-linear-gradient(135deg,#c9a3ff99 0 3px,transparent 3px 6px);border-color:#c9a3ff'],['gate','','Gate','box-shadow:0 0 0 1.5px #f6f1e9;border-color:#19191c']]
+const items=[['status','done','Done','background:#9aa5b8'],['status','running','Running','border-width:2.5px;border-color:#f6f1e9'],['status','partial','Partly done','background:linear-gradient(90deg,#9aa5b866 50%,#232326 50%)'],['status','todo','To do','background:#232326'],['status','skipped','Skipped','border-style:dashed'],['astra','true','Astra\'s','background:repeating-linear-gradient(135deg,#c9a3ff99 0 3px,transparent 3px 6px);border-color:#c9a3ff'],['gate','','Gate','box-shadow:0 0 0 1.5px #f6f1e9;border-color:#19191c']]
 let active=null
 items.forEach(([k,v,label,css])=>{
  const b=document.createElement('button');b.innerHTML=`<i style="${css}"></i>${label} <small>${count(k,v)}${v==='running'?' · '+run.join(', '):''}</small>`
