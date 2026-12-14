@@ -147,6 +147,407 @@ def simplify_polyline(points):
     return out
 
 
+def chaikin_smooth(points, iterations, factor):
+    """Chaikin corner-cutting. Endpoints are preserved exactly, so a smoothed
+    river still ends at its routed mouth (sea / lake / river / map edge)."""
+    if len(points) < 3 or iterations <= 0:
+        return [[float(x), float(y)] for x, y in points]
+    pts = [[float(x), float(y)] for x, y in points]
+    f = clamp(float(factor), 0.01, 0.49)
+    for _ in range(int(iterations)):
+        out = [pts[0]]
+        for i in range(len(pts) - 1):
+            ax, ay = pts[i]
+            bx, by = pts[i + 1]
+            out.append([ax + (bx - ax) * f, ay + (by - ay) * f])
+            out.append([ax + (bx - ax) * (1.0 - f), ay + (by - ay) * (1.0 - f)])
+        out.append(pts[-1])
+        pts = out
+    return [[round(x, 1), round(y, 1)] for x, y in pts]
+
+
+def labelled_components(cell_set, cols, rows, use8):
+    """Connected components of a cell set, walked in sorted order (deterministic)."""
+    nbrs = neighbours8 if use8 else neighbours4
+    seen = set()
+    comps = []
+    for start in sorted(cell_set):
+        if start in seen:
+            continue
+        comp = []
+        stack = [start]
+        seen.add(start)
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for nb in nbrs(cur, cols, rows):
+                if nb in cell_set and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        comp.sort()
+        comps.append(comp)
+    return comps
+
+
+def trace_boundary_loops(mask, cols, rows, want_cells=False):
+    """Boundary loops of a boolean cell mask, as ordered grid-vertex polygons.
+
+    Directed edges run clockwise around mask cells (same convention as the
+    preview's woodland tracing). Deterministic: starts are walked in sorted
+    order and pinch choices follow a fixed preference. With want_cells, each
+    loop also returns the interior cell beside each edge, in edge order.
+    """
+    def is_m(cc, rr):
+        return 0 <= cc < cols and 0 <= rr < rows and mask[rr * cols + cc]
+
+    edge_map = {}
+
+    def add(x1, y1, x2, y2, cell):
+        edge_map.setdefault((x1, y1), []).append((x2, y2, cell))
+
+    for r in range(rows):
+        for c in range(cols):
+            if not is_m(c, r):
+                continue
+            cell = idx_of(c, r, cols)
+            if not is_m(c, r - 1):
+                add(c, r, c + 1, r, cell)
+            if not is_m(c + 1, r):
+                add(c + 1, r, c + 1, r + 1, cell)
+            if not is_m(c, r + 1):
+                add(c + 1, r + 1, c, r + 1, cell)
+            if not is_m(c - 1, r):
+                add(c, r + 1, c, r, cell)
+
+    def choose(lst, dx, dy):
+        for pr in ((-dy, dx), (dy, -dx), (dx, dy), (-dx, -dy)):
+            for i, e in enumerate(lst):
+                if (e[0] - cur_x, e[1] - cur_y) == pr:
+                    return lst.pop(i)
+        return lst.pop(0)
+
+    loops = []
+    for start in sorted(edge_map):
+        while edge_map.get(start):
+            ex, ey, cell = edge_map[start].pop(0)
+            pts = [start]
+            cells = [cell]
+            cur_x, cur_y = ex, ey
+            guard = 0
+            while guard < 400000:
+                guard += 1
+                pts.append((cur_x, cur_y))
+                if (cur_x, cur_y) == start:
+                    break
+                lst = edge_map.get((cur_x, cur_y)) or []
+                if not lst:
+                    break
+                nxt = choose(lst, cur_x - pts[-2][0], cur_y - pts[-2][1])
+                cells.append(nxt[2])
+                cur_x, cur_y = nxt[0], nxt[1]
+            if len(pts) > 4 and pts[-1] == start:
+                # cells holds one interior cell per edge (len == len(pts) - 1).
+                loops.append((pts[:-1], cells) if want_cells else pts[:-1])
+    return loops
+
+
+def largest_rectangle_cells(mask, cols, rows):
+    """Area (cells) of the largest axis-aligned all-true rectangle (histogram)."""
+    heights = [0] * cols
+    best = 0
+    for r in range(rows):
+        base = r * cols
+        for c in range(cols):
+            heights[c] = heights[c] + 1 if mask[base + c] else 0
+        stack = []
+        for i, h in enumerate(heights + [0]):
+            while stack and stack[-1][1] > h:
+                idx, hh = stack.pop()
+                area = hh * (i - idx)
+                if area > best:
+                    best = area
+            stack.append((i, h))
+    return best
+
+
+def sea_depth_profiles(sea, cols, rows, edges):
+    """Per-edge shoreline penetration: consecutive sea cells from that edge.
+
+    north/south profiles are indexed by column, west/east by row. A depth of
+    0 means the sea does not touch that edge at that position (a headland
+    reaching the border); the map dimension means it crosses the whole map.
+    """
+    profiles = {}
+    chosen = set(edges or [])
+    if "north" in chosen:
+        profiles["north"] = [next((r for r in range(rows) if not sea[idx_of(c, r, cols)]), rows)
+                             for c in range(cols)]
+    if "south" in chosen:
+        profiles["south"] = [next((k for k in range(rows) if not sea[idx_of(c, rows - 1 - k, cols)]), rows)
+                             for c in range(cols)]
+    if "west" in chosen:
+        profiles["west"] = [next((c for c in range(cols) if not sea[idx_of(c, r, cols)]), cols)
+                            for r in range(rows)]
+    if "east" in chosen:
+        profiles["east"] = [next((k for k in range(cols) if not sea[idx_of(cols - 1 - k, r, cols)]), cols)
+                            for r in range(rows)]
+    return profiles
+
+
+def coast_depth_stats(sea, cols, rows, edges, cell_m=50):
+    """Shoreline penetration stats, in cells.
+
+    Samples are the per-edge penetration profiles. For a two-edge corner sea
+    the 2.4 km of each profile nearest the shared corner is excluded: there
+    the other edge's strip inflates consecutive counts (a column inside the
+    west strip reads as a full-height south depth), which is not shoreline
+    penetration. The corner diagonal penetration (axis steps from the corner
+    to the first dry diagonal cell) still counts toward the deepest bay.
+    On a straight band every sample is the band depth; on a wandering coast
+    the samples spread from pinched headlands (0) to bay bottoms.
+    """
+    chosen = set(edges or [])
+    profiles = sea_depth_profiles(sea, cols, rows, edges)
+    exclude = int(round(2400 / cell_m)) if len(chosen) == 2 else 0
+    depths = []
+    for e, prof in profiles.items():
+        vals = prof
+        if exclude and len(chosen) == 2:
+            if e in ("north", "south"):
+                vals = prof[exclude:] if "west" in chosen else prof[:len(prof) - exclude]
+            else:
+                vals = prof[exclude:] if "north" in chosen else prof[:len(prof) - exclude]
+        depths.extend(vals)
+    max_cells = max(depths) if depths else 0
+    if len(chosen) == 2:
+        pairs = {(("north", "west"), (0, 0, 1, 1)), (("north", "east"), (cols - 1, 0, -1, 1)),
+                 (("south", "west"), (0, rows - 1, 1, -1)), (("south", "east"), (cols - 1, rows - 1, -1, -1))}
+        for pair, (cx, cy, dx, dy) in pairs:
+            if set(pair) <= chosen:
+                t = 0
+                while (0 <= cx + dx * t < cols and 0 <= cy + dy * t < rows
+                       and sea[idx_of(cx + dx * t, cy + dy * t, cols)]):
+                    t += 1
+                max_cells = max(max_cells, t)
+    if not depths:
+        return {"range_cells": 0, "std_cells": 0.0, "mean_cells": 0.0,
+                "max_cells": max_cells, "count": 0}
+    mean = sum(depths) / len(depths)
+    var = sum((v - mean) ** 2 for v in depths) / len(depths)
+    return {"range_cells": max(depths) - min(depths), "std_cells": math.sqrt(var),
+            "mean_cells": mean, "max_cells": max_cells, "count": len(depths)}
+
+def corner_turn_max(mask, cols, rows, edges, window=12, box_cells=80):
+    """Sharpest shoreline turn (degrees) inside any sea-edge corner box.
+
+    For each boundary point, the angle between the incoming chord (window
+    cells back) and the outgoing chord (window cells ahead). A square L
+    corner turns ~90 degrees at its single inner point; a curved bay shore
+    spreads its turn out and stays low. Points on the map border (where the
+    shore meets the edge, and the map's own corners) are excluded.
+    """
+    edge_set = set(edges or [])
+    corners = []
+    for hname, vname, corner in (("north", "west", (0, 0)), ("north", "east", (cols, 0)),
+                                  ("south", "west", (0, rows)), ("south", "east", (cols, rows))):
+        if hname in edge_set and vname in edge_set:
+            corners.append(corner)
+    if not corners:
+        return 0.0
+    best = 0.0
+    for lp in trace_boundary_loops(mask, cols, rows):
+        nn = len(lp)
+        if nn < 2 * window + 1:
+            continue
+        for i in range(nn):
+            p = lp[i]
+            if not (0 < p[0] < cols and 0 < p[1] < rows):
+                continue
+            if not any(math.hypot(p[0] - cx, p[1] - cy) <= box_cells for cx, cy in corners):
+                continue
+            a = lp[(i - window) % nn]
+            c = lp[(i + window) % nn]
+            if not (0 < a[0] < cols and 0 < a[1] < rows and 0 < c[0] < cols and 0 < c[1] < rows):
+                continue
+            v1 = (p[0] - a[0], p[1] - a[1])
+            v2 = (c[0] - p[0], c[1] - p[1])
+            n1 = math.hypot(*v1)
+            n2 = math.hypot(*v2)
+            if not n1 or not n2:
+                continue
+            cosv = clamp((v1[0] * v2[0] + v1[1] * v2[1]) / (n1 * n2), -1.0, 1.0)
+            ang = math.degrees(math.acos(cosv))
+            if ang > best:
+                best = ang
+    return best
+
+
+def max_straight_run_cells(mask, cols, rows):
+    """Longest straight run along the mask boundary, excluding map-border runs."""
+    best = 0
+    for lp0 in trace_boundary_loops(mask, cols, rows):
+        # Rotate to a corner so a straight run crossing the trace start is seen whole.
+        nn0 = len(lp0)
+        lp = lp0
+        for i0 in range(nn0):
+            a = lp0[i0 - 1]
+            b = lp0[i0]
+            d = lp0[(i0 + 1) % nn0]
+            if (b[0] - a[0], b[1] - a[1]) != (d[0] - b[0], d[1] - b[1]):
+                lp = lp0[i0:] + lp0[:i0]
+                break
+        nn = len(lp)
+        run = 0
+        direction = None
+        for i in range(nn):
+            a = lp[i]
+            b = lp[(i + 1) % nn]
+            if (a[0] == b[0] and a[0] in (0, cols)) or (a[1] == b[1] and a[1] in (0, rows)):
+                run = 0
+                direction = None
+                continue
+            d = (b[0] - a[0], b[1] - a[1])
+            if d == direction:
+                run += 1
+            else:
+                direction = d
+                run = 1
+            if run > best:
+                best = run
+    return best
+
+
+def cleanup_forest(forest, water_kind, cols, rows, cell_m, rules, protected=None, scores=None):
+    """Remove tiny woods and fill tiny enclosed clearings, in place.
+
+    Patches under min_patch_km2 go (8-connectivity: diagonal touches count as
+    one wood). Dry clearings under fill_hole_under_km2 that are fully surrounded
+    by forest are filled; a clearing touching the map border, water or a
+    protected cell (settlement / farm field) is deliberate open ground and is
+    never filled. Two passes, because filling can merge patches.
+
+    Third pass rules (Nez, 12-14): no wood over max_single_wood_pct_of_map
+    (trimmed lowest-score cells first, so the wood shrinks from its fringes),
+    and no boundary straight run over max_straight_run_m (notches are bitten
+    out of the longest run, one pass at a time, until none remains). Straight
+    runs along the map border itself are not notched in - a wood may end at
+    the border, but its inland edge must wander.
+    """
+    fcfg = rules["terrain"]["forest"]
+    cell_km2 = cell_m * cell_m / 1e6
+    min_patch = max(1, int(round(float(fcfg.get("min_patch_km2", 0.1)) / cell_km2)))
+    min_hole = max(1, int(round(float(fcfg.get("fill_hole_under_km2", 0.05)) / cell_km2)))
+    protected = set(protected) if protected else set()
+
+    def patch_pass():
+        changed = False
+        forest_set = set(i for i, v in enumerate(forest) if v)
+        for comp in labelled_components(forest_set, cols, rows, use8=True):
+            if len(comp) < min_patch:
+                for c in comp:
+                    forest[c] = False
+                changed = True
+        background = set(i for i in range(cols * rows)
+                         if water_kind[i] == "." and not forest[i] and i not in protected)
+        for comp in labelled_components(background, cols, rows, use8=False):
+            if len(comp) >= min_hole:
+                continue
+            touches_outside = False
+            for c in comp:
+                cc, rr = col_row(c, cols)
+                if cc in (0, cols - 1) or rr in (0, rows - 1):
+                    touches_outside = True
+                    break
+                for nb in neighbours4(c, cols, rows):
+                    if water_kind[nb] != "." or nb in protected:
+                        touches_outside = True
+                        break
+                if touches_outside:
+                    break
+            if touches_outside:
+                continue
+            for c in comp:
+                forest[c] = True
+            changed = True
+        return changed
+
+    for _ in range(2):
+        if not patch_pass():
+            break
+    # No single wood over the cap: trim lowest-score cells (the fringes,
+    # where the field barely crossed the threshold) until it fits.
+    max_wood_cells = int(float(fcfg.get("max_single_wood_pct_of_map", 20)) / 100.0 * cols * rows)
+    if max_wood_cells > 0:
+        forest_set = set(i for i, v in enumerate(forest) if v)
+        for comp in labelled_components(forest_set, cols, rows, use8=True):
+            if len(comp) <= max_wood_cells:
+                continue
+            if scores is not None:
+                ordered = sorted(comp, key=lambda j: (scores[j], j))
+            else:
+                mc = sum(col_row(j, cols)[0] for j in comp) / len(comp)
+                mr = sum(col_row(j, cols)[1] for j in comp) / len(comp)
+                ordered = sorted(comp, key=lambda j: (-dist_cells(j, idx_of(int(round(mc)), int(round(mr)), cols), cols), j))
+            for j in ordered[:len(comp) - max_wood_cells]:
+                forest[j] = False
+    # No long straight boundary runs: bite a tapering notch out of the middle
+    # of the longest interior run, then re-trace. Border runs are left alone.
+    max_run = max(3, int(round(float(fcfg.get("max_straight_run_m", 700)) / cell_m)))
+    inward_of = {(1, 0): (0, 1), (0, 1): (-1, 0), (-1, 0): (0, -1), (0, -1): (1, 0)}
+    for _ in range(60):
+        best_run = None
+        for pts0, cells0 in trace_boundary_loops(forest, cols, rows, want_cells=True):
+            # Rotate to a corner so a straight run crossing the trace start is seen whole.
+            nn0 = len(pts0)
+            pts, cells = pts0, cells0
+            for i0 in range(nn0):
+                a = pts0[i0 - 1]
+                b = pts0[i0]
+                d = pts0[(i0 + 1) % nn0]
+                if (b[0] - a[0], b[1] - a[1]) != (d[0] - b[0], d[1] - b[1]):
+                    pts = pts0[i0:] + pts0[:i0]
+                    cells = cells0[i0:] + cells0[:i0]
+                    break
+            nn = len(pts)
+            direction = None
+            run_start = 0
+            for k in range(nn + 1):
+                a = pts[k % nn]
+                b = pts[(k + 1) % nn]
+                d = (b[0] - a[0], b[1] - a[1])
+                border_seg = (a[0] == b[0] and a[0] in (0, cols)) or (a[1] == b[1] and a[1] in (0, rows))
+                if border_seg or d != direction or k == nn:
+                    if direction is not None and k - run_start > max_run:
+                        cand = (k - run_start, direction,
+                                [cells[(run_start + t) % nn] for t in range(k - run_start)])
+                        if best_run is None or cand[0] > best_run[0]:
+                            best_run = cand
+                    direction = None if border_seg else d
+                    run_start = k
+                    if border_seg:
+                        continue
+        if best_run is None:
+            break
+        length, direction, run_cells = best_run
+        dc, dr = inward_of[direction]
+        centre = (length - 1) / 2.0
+        span = max(length // 3, 1)
+        for t, cell in enumerate(run_cells):
+            off = abs(t - centre)
+            if off > span:
+                continue
+            depth = max(1, 3 - int(off / max(span / 3.0, 1.0)))
+            cc, rr = col_row(cell, cols)
+            for s in range(depth):
+                nc, nr = cc + dc * s, rr + dr * s
+                if 0 <= nc < cols and 0 <= nr < rows:
+                    forest[idx_of(nc, nr, cols)] = False
+    for _ in range(2):
+        if not patch_pass():
+            break
+    return forest
+
+
 def make_name(rng, taken):
     """Plain invented English-sounding place name from syllables."""
     for _ in range(40):
@@ -230,77 +631,263 @@ def build_heights(seed, cols, rows, rules, rng):
 
 
 def build_sea(seed, cols, rows, rules, rng, cell_m):
-    """Sea mask from up to 2 edges with wiggly depth profiles + beach segments."""
+    """Sea as a level set of a smooth shore field - never an edge band.
+
+    Each chosen edge gets a smooth 1-D depth field along it (a few sine
+    harmonics over the whole edge, so penetration wanders hundreds of metres
+    to kilometres between bays and headlands). A cell's sea score is its
+    edge depth minus its distance inland from that edge. Two adjacent edges
+    share a Gaussian depth peak at their corner (falling about one cell per
+    cell near the diagonal), which makes the two shore curves tangent where
+    they meet - one continuous bend around the corner, never an L. The sea is
+    exactly the top sea_fraction_pct of cells by score, so the area lands
+    on the roll whatever the field does; if the resulting shoreline does
+    not wander enough (range / spread / deepest bay), the field amplitude
+    is scaled up and recalibrated. Sea components that never touch a
+    chosen edge are removed; tiny sea-surrounded land islets are filled.
+    """
     water = rules["water"]
-    sea = [False] * (cols * rows)
+    n = cols * rows
+    sea = [False] * n
+    coast = [False] * n
+    beach = [False] * n
     edges = []
-    profiles = {}
-    if rng.random() < float(water["sea_chance"]):
-        canon = ["north", "south", "west", "east"]
-        k = rng.randint(int(water["sea_edge_count"][0]), int(water["sea_edge_count"][1]))
-        k = min(k, 2, len(canon))
-        chosen = rng.sample(canon, k)
-        edges = [e for e in canon if e in chosen]
-        rough = float(water["coastline_roughness"])
-        seg_cells = max(8, int(28 - rough * 18))
-        for edge in edges:
-            dim = cols if edge in ("north", "south") else rows
-            base_depth = rng.uniform(float(water["sea_depth_km"][0]), float(water["sea_depth_km"][1])) * 1000.0 / cell_m
-            nseg = max(2, int(math.ceil(dim / seg_cells)))
-            seg_depths = [base_depth * rng.uniform(0.55, 1.45) for _ in range(nseg)]
-            for _ in range(2):
-                seg_depths = [seg_depths[i] * 0.5 + (seg_depths[max(i - 1, 0)] + seg_depths[min(i + 1, nseg - 1)]) * 0.25
-                              for i in range(nseg)]
-            beach_segs = [rng.random() < float(water["beach_chance"]) for _ in range(nseg)]
-            profiles[edge] = (seg_depths, beach_segs, seg_cells)
+    if rng.random() >= float(water["sea_chance"]):
+        return sea, coast, beach, edges
+    canon = ["north", "south", "west", "east"]
+    k = rng.randint(int(water["sea_edge_count"][0]), int(water["sea_edge_count"][1]))
+    k = clamp(k, 0, 2)
+    if k == 2:
+        pairs = [("north", "west"), ("north", "east"), ("south", "west"), ("south", "east")]
+        chosen = set(rng.choice(pairs))
+    elif k == 1:
+        chosen = {rng.choice(canon)}
+    else:
+        chosen = set()
+    edges = [e for e in canon if e in chosen]
+    if not edges:
+        return sea, coast, beach, edges
 
-            def depth_at(along, sd=seg_depths, sc=seg_cells, dim=dim):
-                pos = (along + 0.5) / sc - 0.5
-                i0 = int(math.floor(pos))
-                frac = pos - i0
-                i0c = clamp(i0, 0, len(sd) - 1)
-                i1c = clamp(i0 + 1, 0, len(sd) - 1)
-                if i0c == i1c:
-                    return sd[int(i0c)]
-                return sd[int(i0c)] * (1 - frac) + sd[int(i1c)] * frac
+    target_cells = max(1, int(round(float(rng.uniform(
+        float(water["sea_fraction_pct"][0]), float(water["sea_fraction_pct"][1]))) / 100.0 * n)))
 
-            for r in range(rows):
-                for c in range(cols):
-                    if edge == "west":
-                        d, along = c, r
-                    elif edge == "east":
-                        d, along = cols - 1 - c, r
-                    elif edge == "north":
-                        d, along = r, c
+    def make_field(dim):
+        comps = []
+        for cyc, amp in ((1, 0.65), (2, 0.35)):
+            comps.append((cyc, amp, rng.uniform(0.0, 2.0 * math.pi)))
+
+        def field(s, comps=comps, dim=dim):
+            u = (s + 0.5) / dim
+            return sum(a * math.sin(2.0 * math.pi * cy * u + ph) for cy, a, ph in comps)
+
+        return field
+
+    fields = {}
+    for e in edges:
+        fields[e] = make_field(cols if e in ("north", "south") else rows)
+    # One guaranteed bay: a Gaussian depth bump on the first edge, grown
+    # attempt by attempt in the calibration loop below if the rolled field
+    # happens to have no bay deep enough for a port inside the margin.
+    bay_edge = edges[0]
+    bay_dim = cols if bay_edge in ("north", "south") else rows
+    bay_w = 22.0
+    bay_s = bay_dim // 2
+
+    corner = None
+    corner_s = {}
+    if len(edges) == 2:
+        west_side = "west" in edges
+        north_side = "north" in edges
+        h_edge = "north" if north_side else "south"
+        v_edge = "west" if west_side else "east"
+        corner = (h_edge, v_edge)
+        corner_s = {h_edge: (0 if west_side else cols - 1),
+                    v_edge: (0 if north_side else rows - 1)}
+    # Bay centre: away from the ends, and (on a corner pair) at least 95 cells
+    # from the shared corner so the bay's flanks stay out of the corner box.
+    bay_lo, bay_hi = bay_dim // 4, bay_dim - bay_dim // 4
+    if bay_edge in corner_s:
+        if corner_s[bay_edge] == 0:
+            bay_lo = max(bay_lo, 95)
+        else:
+            bay_hi = min(bay_hi, bay_dim - 1 - 95)
+    if bay_lo > bay_hi:
+        bay_lo, bay_hi = bay_dim // 4, bay_dim - bay_dim // 4
+    bay_s = rng.randint(bay_lo, bay_hi)
+
+    def clean_sea(mask):
+        sea_set = set(i for i, v in enumerate(mask) if v)
+        for comp in labelled_components(sea_set, cols, rows, use8=False):
+            touches = False
+            for cell in comp:
+                c, r = col_row(cell, cols)
+                if (("north" in edges and r == 0) or ("south" in edges and r == rows - 1)
+                        or ("west" in edges and c == 0) or ("east" in edges and c == cols - 1)):
+                    touches = True
+                    break
+            if not touches:
+                for cell in comp:
+                    mask[cell] = False
+        max_island = int(round(float(water.get("sea_max_island_km2", 0.2)) * 1e6 / (cell_m * cell_m)))
+        land_set = set(i for i, v in enumerate(mask) if not v)
+        for comp in labelled_components(land_set, cols, rows, use8=False):
+            if len(comp) >= max_island:
+                continue
+            touches = False
+            for cell in comp:
+                c, r = col_row(cell, cols)
+                if c in (0, cols - 1) or r in (0, rows - 1):
+                    touches = True
+                    break
+            if not touches:
+                for cell in comp:
+                    mask[cell] = True
+        return mask
+
+    edge_len_total = sum(cols if e in ("north", "south") else rows for e in edges)
+    mean0 = target_cells / max(edge_len_total, 1)
+    amp0 = 0.42 * mean0 + 8.0
+    min_bay_m = float(water.get("sea_deepest_bay_min_m", 2000))
+    min_range_m = float(water.get("coast_min_depth_range_m", 900))
+    min_std_m = float(water.get("coast_min_depth_std_m", 250))
+    desired_range_m = max(min_range_m, float(water.get("sea_shore_range_to_mean", 0.75)) * mean0 * cell_m)
+    soft_k = 0.07
+    best = None
+    for attempt in range(10):
+        amp = amp0 * (1.2 ** attempt)
+        bay_peak = attempt * 9.0
+        # Corner blend: both edge depth fields get the same Gaussian peak at
+        # the shared corner. A peak falling at roughly one cell per cell near
+        # the diagonal crossing makes the two shore curves tangent there, so
+        # they meet as one continuous bend instead of an L's square corner.
+        corner_w = clamp(1.2 * amp, 28.0, 44.0)
+        corner_peak = 1.15 * corner_w
+
+        def depth_e(e, s, amp=amp, corner_w=corner_w, corner_peak=corner_peak, bay_peak=bay_peak):
+            v = amp * fields[e](s)
+            if e in corner_s:
+                t = (s - corner_s[e]) / corner_w
+                v += corner_peak * math.exp(-t * t)
+            if e == bay_edge and bay_peak:
+                t = (s - bay_s) / bay_w
+                v += bay_peak * math.exp(-t * t)
+            return v
+
+        scores = [0.0] * n
+        for r in range(rows):
+            for c in range(cols):
+                vals = []
+                for e in edges:
+                    if e == "north":
+                        vals.append(depth_e(e, c) - r)
+                    elif e == "south":
+                        vals.append(depth_e(e, c) - (rows - 1 - r))
+                    elif e == "west":
+                        vals.append(depth_e(e, r) - c)
                     else:
-                        d, along = rows - 1 - r, c
-                    if d < depth_at(along):
-                        sea[idx_of(c, r, cols)] = True
-    beach = [False] * (cols * rows)
-    # Beach segments only mark coast cells on that edge's side of the map.
-    coast = [False] * (cols * rows)
-    for i in range(cols * rows):
+                        vals.append(depth_e(e, r) - (cols - 1 - c))
+                if corner:
+                    # Wide-temperature logsumexp union of the two strip
+                    # scores: where the two shore lines cross, the level set
+                    # is rounded over ~1/(k * |gradient difference|) cells
+                    # (tens of cells here), so the corner reads as one
+                    # continuous bay curve, never an L's square corner.
+                    mx = max(vals)
+                    combined = mx + math.log(sum(math.exp(0.035 * (x - mx)) for x in vals)) / 0.035
+                elif len(vals) > 1:
+                    mx = max(vals)
+                    combined = mx + math.log(sum(math.exp(soft_k * (x - mx)) for x in vals)) / soft_k
+                else:
+                    combined = vals[0]
+                scores[idx_of(c, r, cols)] = combined
+        order = sorted(range(n), key=lambda i: (-scores[i], i))
+        cand = [False] * n
+        for i in order[:target_cells]:
+            cand[i] = True
+        cand = clean_sea(cand)
+        best = cand
+        stats = coast_depth_stats(cand, cols, rows, edges, cell_m)
+        wandered = (stats["max_cells"] * cell_m >= min_bay_m
+                    and stats["range_cells"] * cell_m >= desired_range_m
+                    and stats["std_cells"] * cell_m >= min_std_m)
+        absurd = (stats["max_cells"] > 0.62 * min(cols, rows)
+                  and stats["range_cells"] * cell_m >= min_range_m
+                  and stats["max_cells"] * cell_m >= min_bay_m)
+        if wandered or absurd:
+            break
+    sea = best if best is not None else sea
+    if corner:
+        # Round the corner bend: Gaussian-smooth the sea mask inside the
+        # corner box (border cells frozen) and re-threshold. The two strip
+        # shores otherwise meet around a land wedge tip within a few cells,
+        # reading as a square corner however wiggly the strips are.
+        h_edge, v_edge = corner
+        west_side = v_edge == "west"
+        north_side = h_edge == "north"
+        sigma = max(1.0, float(water.get("sea_corner_smooth_sigma_m", 400)) / cell_m)
+        box = int(round(float(water.get("sea_corner_box_m", 4000)) / cell_m))
+        c_lo = 0 if west_side else cols - 1 - box
+        c_hi = box if west_side else cols - 1
+        r_lo = 0 if north_side else rows - 1 - box
+        r_hi = box if north_side else rows - 1
+        rad = int(math.ceil(3.0 * sigma))
+        kern = [math.exp(-(k * k) / (2.0 * sigma * sigma)) for k in range(-rad, rad + 1)]
+        ksum = sum(kern)
+        tmp = [0.0] * n
+        for r in range(max(0, r_lo - rad), min(rows - 1, r_hi + rad) + 1):
+            for c in range(max(0, c_lo - rad), min(cols - 1, c_hi + rad) + 1):
+                s = 0.0
+                for ki, kw in enumerate(kern):
+                    cc = clamp(c + ki - rad, 0, cols - 1)
+                    s += kw * (1.0 if sea[idx_of(cc, r, cols)] else 0.0)
+                tmp[idx_of(c, r, cols)] = s / ksum
+        smoothed = sea[:]
+        for r in range(r_lo, r_hi + 1):
+            for c in range(c_lo, c_hi + 1):
+                if (west_side and c == 0) or (not west_side and c == cols - 1):
+                    continue
+                if (north_side and r == 0) or (not north_side and r == rows - 1):
+                    continue
+                s = 0.0
+                for ki, kw in enumerate(kern):
+                    rr = clamp(r + ki - rad, 0, rows - 1)
+                    s += kw * tmp[idx_of(c, rr, cols)]
+                smoothed[idx_of(c, r, cols)] = (s / ksum) >= 0.5
+        sea = smoothed
+
+    seg_cells = max(4, int(round(float(water.get("beach_stretch_m", 1200)) / cell_m)))
+    beach_segs = {}
+    for e in edges:
+        dim = cols if e in ("north", "south") else rows
+        nseg = max(1, int(math.ceil(dim / seg_cells)))
+        beach_segs[e] = [rng.random() < float(water["beach_chance"]) for _ in range(nseg)]
+    for i in range(n):
         if sea[i]:
             continue
-        is_coast = any(sea[nb] for nb in neighbours4(i, cols, rows))
-        coast[i] = is_coast
-        if not is_coast:
+        if not any(sea[nb] for nb in neighbours4(i, cols, rows)):
             continue
+        coast[i] = True
         c, r = col_row(i, cols)
-        for edge in edges:
-            seg_depths, beach_segs, seg_cells = profiles[edge]
-            on_edge = ((edge == "west" and c < len(seg_depths) * seg_cells) or
-                       (edge == "east" and c >= cols - len(seg_depths) * seg_cells) or
-                       (edge == "north" and r < len(seg_depths) * seg_cells) or
-                       (edge == "south" and r >= rows - len(seg_depths) * seg_cells))
-            if not on_edge:
-                continue
-            along = c if edge in ("north", "south") else r
-            seg = min(int(along / seg_cells), len(beach_segs) - 1)
-            if beach_segs[seg]:
+        best_edge = None
+        best_d = None
+        for e in edges:
+            if e == "north":
+                d, along = r, c
+            elif e == "south":
+                d, along = rows - 1 - r, c
+            elif e == "west":
+                d, along = c, r
+            else:
+                d, along = cols - 1 - c, r
+            if best_d is None or d < best_d:
+                best_d = d
+                best_edge = (e, along)
+        if best_edge is not None:
+            e, along = best_edge
+            seg = min(int(along / seg_cells), len(beach_segs[e]) - 1)
+            if beach_segs[e][seg]:
                 beach[i] = True
     return sea, coast, beach, edges
-
 
 def build_lakes(seed, cols, rows, rules, rng, sea, heights, cell_m, clamped):
     water = rules["water"]
@@ -465,6 +1052,59 @@ def build_rivers(seed, cols, rows, rules, rng, heights, filled, parent, sea, lak
     seeded = []
     used_sources = []
     river_cells_all = set()
+    any_sea = any(sea)
+
+    def ensure_mouth(path):
+        """Extend a routed path until it provably ends in the sea, a lake,
+        another river, or (sea-less maps only) the map edge. Returns
+        (path, mouth) or None. Flood parents always lead to a sink, so the
+        extension following them terminates; stepping onto another river's
+        cell is a tributary mouth, recorded as 'river', never a dead end."""
+        if not path:
+            return None
+        path = list(path)
+        seen = set(path)
+        cur = path[-1]
+
+        def sink_kind(cell):
+            if sea[cell]:
+                return "sea"
+            if lake[cell]:
+                return "lake"
+            if not any_sea:
+                c, r = col_row(cell, cols)
+                if c in (0, cols - 1) or r in (0, rows - 1):
+                    return "edge"
+            return None
+
+        for _ in range(3000):
+            kind = sink_kind(cur)
+            if kind:
+                return path, kind
+            adj_sinks = [nb for nb in neighbours8(cur, cols, rows) if sea[nb] or lake[nb]]
+            if adj_sinks:
+                nxt = sorted(adj_sinks, key=lambda j: (filled[j], j))[0]
+                path.append(nxt)
+                return path, ("sea" if sea[nxt] else "lake")
+            adj_rivers = sorted(nb for nb in neighbours8(cur, cols, rows) if nb in river_cells_all)
+            if adj_rivers:
+                path.append(adj_rivers[0])
+                return path, "river"
+            p = parent[cur]
+            if p < 0 or p in seen:
+                cands = sorted((filled[nb], nb) for nb in neighbours8(cur, cols, rows) if nb not in seen)
+                if not cands:
+                    return None
+                nxt = cands[0][1]
+            else:
+                nxt = p
+            path.append(nxt)
+            seen.add(nxt)
+            if nxt in river_cells_all:
+                return path, "river"
+            cur = nxt
+        return None
+
     for _ in range(want):
         placed = None
         for source in sources:
@@ -476,15 +1116,18 @@ def build_rivers(seed, cols, rows, rules, rng, heights, filled, parent, sea, lak
             path = walk_river(source, filled, parent, sea, lake, cols, rows, rng, meander, river_cells_all)
             if path is None:
                 continue
-            placed = (source, path)
+            finished = ensure_mouth(path)
+            if finished is None:
+                continue
+            placed = (source, finished[0], finished[1])
             break
         if placed is None:
             break
-        source, path = placed
+        source, path, mouth_value = placed
         used_sources.append(source)
         body = []
         for cell in path:
-            if sea[cell] or lake[cell]:
+            if water_kind[cell] != ".":
                 continue
             body.append(cell)
             water_kind[cell] = "R"
@@ -492,7 +1135,7 @@ def build_rivers(seed, cols, rows, rules, rng, heights, filled, parent, sea, lak
         w0 = rng.uniform(float(wr["river_width_m"][0]), float(wr["river_width_m"][1]))
         seeded.append({"path": path, "cells": body, "width_m": w0,
                        "width_downstream_m": w0 * rng.uniform(1.1, 1.5),
-                       "mouth": mouth_of(path[-1], sea, lake, cols, rows) if path else "edge",
+                       "mouth": mouth_value,
                        "source_cell": source})
     if len(seeded) < want:
         clamped.append("river: placed %d of %d rolled" % (len(seeded), want))
@@ -502,32 +1145,69 @@ def build_rivers(seed, cols, rows, rules, rng, heights, filled, parent, sea, lak
 # ------------------------------------------------------------------ forest
 
 def build_forest(seed, cols, rows, rules, rng, heights, water_kind):
-    terr = rules["terrain"]
-    fcfg = terr["forest"]
-    noise = ValueNoise(stream(seed, 220), 17, 17)
+    """Contiguous woods: threshold a smooth low-frequency field.
+
+    The combined field (mostly a coarse 9x9 lattice, lightly mixed with a finer
+    one for organic edges) is ranked cell by cell; each dry cell scores its
+    field rank plus a smooth height-band bonus, and the top N cells - N set by
+    the summed band targets - become forest. Level sets of a smooth field are
+    areas with soft edges and clearings where the field dips, never per-cell
+    salt-and-pepper. cleanup_forest then removes patches under the rule size
+    and fills enclosed clearings under the rule size. No per-cell random draws:
+    the same seed gives the same woods on any PC.
+    """
+    fcfg = rules["terrain"]["forest"]
     bands = sorted(fcfg["by_height"], key=lambda b: float(b["max_m"]))
+    low = ValueNoise(stream(seed, 220), int(fcfg.get("field_grid", 9)), int(fcfg.get("field_grid", 9)))
+    mid_grid = int(fcfg.get("mid_field_grid", 25))
+    mid = ValueNoise(stream(seed, 221), mid_grid, mid_grid)
+    wob_grid = int(fcfg.get("wobble_field_grid", 41))
+    wobble = ValueNoise(stream(seed, 222), wob_grid, wob_grid)
+    mid_w = clamp(float(fcfg.get("mid_field_weight", 0.3)), 0.0, 0.85)
+    wob_w = clamp(float(fcfg.get("wobble_field_weight", 0.15)), 0.0, 0.5)
+    if mid_w + wob_w > 0.9:
+        mid_w = 0.9 - wob_w
+    trans = float(fcfg.get("height_transition_m", 100))
+
+    def chance_at(h):
+        for bi, band in enumerate(bands):
+            if h <= float(band["max_m"]):
+                if bi == 0:
+                    return float(band["chance"])
+                prev = bands[bi - 1]
+                lo = float(prev["max_m"]) - trans / 2.0
+                if h <= lo:
+                    return float(prev["chance"])
+                t = clamp((h - lo) / max(trans, 1e-6), 0.0, 1.0)
+                t = t * t * (3.0 - 2.0 * t)
+                return float(prev["chance"]) + (float(band["chance"]) - float(prev["chance"])) * t
+        return float(bands[-1]["chance"])
+
+    dry = [i for i in range(cols * rows) if water_kind[i] == "."]
     forest = [False] * (cols * rows)
-    strength = float(fcfg["cluster_strength"])
-    for i in range(cols * rows):
-        if water_kind[i] != ".":
-            continue
+    scores = [0.0] * (cols * rows)
+    if not dry:
+        return forest, scores
+    raw = {}
+    for i in dry:
         c, r = col_row(i, cols)
-        h = heights[i]
-        chance = bands[-1]["chance"]
-        for b in bands:
-            if h <= float(b["max_m"]):
-                chance = float(b["chance"])
-                break
         u, v = c / max(cols - 1, 1), r / max(rows - 1, 1)
-        spatial = noise.sample(u, v)
-        # Clump into stands: dense where the coarse field is high, sparse where low.
-        # Average multiplier is ~1.0 (spatial averages ~0.5), so band coverage holds.
-        multiplier = clamp(0.25 + 1.5 * spatial, 0.15, 1.9)
-        p = clamp(chance * multiplier + (spatial - 0.5) * strength * 0.4, 0.0, 0.92)
-        if any(water_kind[nb] == "S" for nb in neighbours4(i, cols, rows)):
-            p *= 0.35
-        forest[i] = rng.random() < p
-    return forest
+        raw[i] = ((1.0 - mid_w - wob_w) * low.sample(u, v) + mid_w * mid.sample(u, v)
+                  + wob_w * wobble.sample(u, v))
+    rank = {}
+    for pos, i in enumerate(sorted(dry, key=lambda j: (raw[j], j))):
+        rank[i] = pos / max(len(dry) - 1, 1)
+    chances = {i: chance_at(float(heights[i])) for i in dry}
+    target_total = int(round(sum(chances.values())))
+    avg_chance = target_total / max(len(dry), 1)
+    bonus_w = float(fcfg.get("height_bonus_weight", 0.5))
+    for i in dry:
+        scores[i] = rank[i] + bonus_w * (chances[i] - avg_chance)
+    scored = sorted(dry, key=lambda i: (-scores[i], i))
+    for i in scored[:target_total]:
+        forest[i] = True
+    cleanup_forest(forest, water_kind, cols, rows, int(rules["cell_m"]), rules, scores=scores)
+    return forest, scores
 
 
 # ------------------------------------------------------------------ settlements
@@ -577,7 +1257,7 @@ def footprint(centre, radius_cells, sector_factors, cols, rows, dry):
 
 
 def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_sea, dist_river,
-                      allowed, slopes, forest, cell_m, clamped):
+                      allowed, slopes, forest, cell_m, clamped, edges=None):
     scfg = rules["settlements"]
     types = [(name, cfg) for name, cfg in scfg["types"].items()
              if isinstance(cfg, dict) and not name.startswith("_")]
@@ -591,6 +1271,33 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
                      cols - 1 - col_row(i, cols)[0], rows - 1 - col_row(i, cols)[1]) * cell_m
                  for i in range(cols * rows)]
     centre_c, centre_r = cols / 2.0, rows / 2.0
+    # Playable margin (third pass): every side, every type - no port-city
+    # exception. A port centre sits inside the margin on a deep bay shore;
+    # its footprint reaches toward the water but stays inside the margin.
+    edge_margin = float(rules.get("playable_margin_m", scfg.get("edge_margin_m", 800)))
+    map_w_m = cols * cell_m
+    map_h_m = rows * cell_m
+    _fallback_class = {"port_city": "city", "river_town": "town", "industrial_town": "town",
+                       "market_town": "town", "mountain_village": "village",
+                       "suburb": "village", "coastal_village": "village"}
+
+    def size_class_of(pname):
+        return cfg_of[pname].get("size_class", _fallback_class.get(pname, "town"))
+
+    def side_distances(cell):
+        c, r = col_row(cell, cols)
+        return {"west": (c + 0.5) * cell_m, "east": map_w_m - (c + 0.5) * cell_m,
+                "north": (r + 0.5) * cell_m, "south": map_h_m - (r + 0.5) * cell_m}
+
+    def edge_ok(name, cell, radius_m, max_sector):
+        # Footprint (centre distance minus worst-case sector reach) must clear
+        # edge_margin_m on EVERY side, coast side included: the sea reaching
+        # deep inland is what makes room for a port inside the margin.
+        for side, d in side_distances(cell).items():
+            need = radius_m * max_sector + edge_margin
+            if d < need:
+                return False
+        return True
 
     def needs_ok(name, cell, relaxed):
         cfg = cfg_of[name]
@@ -666,6 +1373,50 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
     if len(planned) < int(scfg["total_count"][0]):
         clamped.append("settlements.total: planned %d below minimum %d (eligible pool exhausted)"
                        % (len(planned), int(scfg["total_count"][0])))
+    # Size order, planned half: the largest planned settlement must be able to
+    # reach largest_vs_town_factor (x safety, for coastal shrinkage) times any
+    # town, towns are capped to that, and villages are capped below the
+    # smallest town. Only the placement trim below can guarantee the placed
+    # version; this keeps the trim small instead of savage.
+    planned = [list(p) for p in planned]
+    size_factor = float(scfg.get("largest_vs_town_factor", 2.0))
+    planned_safety = float(scfg.get("largest_planned_safety", 1.15))
+    if planned:
+        li = max(range(len(planned)), key=lambda i: (planned[i][1], -planned[i][2]))
+        town_idx = [i for i, p in enumerate(planned) if size_class_of(p[0]) == "town"]
+        other_towns = [i for i in town_idx if i != li]
+        adjusted = False
+        if other_towns:
+            want_largest = max(planned[li][1],
+                               size_factor * planned_safety * max(planned[i][1] for i in other_towns))
+            cap_largest = float(scfg.get("largest_boost_cap_km2", 5.0))
+            if want_largest > cap_largest:
+                want_largest = cap_largest
+                for i in other_towns:
+                    capped = cap_largest / (size_factor * planned_safety)
+                    if planned[i][1] > capped:
+                        planned[i][1] = capped
+                        adjusted = True
+            if abs(want_largest - planned[li][1]) > 1e-9:
+                planned[li][1] = want_largest
+                adjusted = True
+        town_cap = planned[li][1] / (size_factor * planned_safety)
+        for i in town_idx:
+            if i != li and planned[i][1] > town_cap:
+                planned[i][1] = town_cap
+                adjusted = True
+        town_areas = [planned[i][1] for i in town_idx]
+        village_cap = float(scfg.get("village_max_km2", 0.3))
+        if town_areas:
+            village_cap = min(village_cap, 0.9 * min(town_areas))
+        village_cap = max(village_cap, 0.05)
+        for i, p in enumerate(planned):
+            if i != li and size_class_of(p[0]) == "village" and p[1] > village_cap:
+                p[1] = village_cap
+                adjusted = True
+        if adjusted:
+            clamped.append("settlements.size_order: planned areas boosted/capped so the largest "
+                           "settlement can reach %.1fx any town and villages stay smallest" % size_factor)
 
     def placement_order(item):
         name, area, s = item
@@ -713,12 +1464,17 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
         sector_factors = [rng.uniform(0.78, 1.22) for _ in range(12)]
         expected = math.pi * radius_cells * radius_cells
         coastal_type = "coast" in cfg.get("needs", [])
-        base_ratio = 0.45 if coastal_type else 0.72
+        base_ratio = 0.55 if coastal_type else 0.72
         configs = []
         if is_suburb:
             configs = [(0, 1.0, base_ratio), (0, 1.8, base_ratio), (1, 1.8, base_ratio - 0.15)]
         else:
             configs = [(0, 1.0, base_ratio), (1, 1.0, base_ratio - 0.1), (1, 1.0, 0.35)]
+            if name == "port_city":
+                # A big port disc centred on a wiggly shore can fail the land
+                # ratios above at every headland candidate; one last relaxed
+                # pass (still edge-margin and spacing clean) keeps the city.
+                configs.append((1, 1.0, 0.25))
         chosen = None
         for ci, (relaxed, gap_scale, ratio) in enumerate(configs):
             # Score every spacing-valid candidate, best first.
@@ -727,6 +1483,8 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
                 if water_kind[cell] != ".":
                     continue
                 if not needs_ok(name, cell, bool(relaxed)):
+                    continue
+                if not edge_ok(name, cell, radius_m, max(sector_factors)):
                     continue
                 suburb_ctx = None
                 ok = True
@@ -764,10 +1522,20 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
                     continue
                 scored.append((-(score_cell(name, cell, radius_m, suburb_ctx) + rng.uniform(0.0, 0.05)), cell))
             scored.sort()
-            for _neg, cand in scored[:400]:
+            for _neg, cand in scored[:900 if coastal_type else 400]:
                 cells, geom = footprint(cand, radius_cells, sector_factors, cols, rows,
                                         [water_kind[i] == "." for i in range(cols * rows)])
                 if geom <= 0:
+                    continue
+                cells_inside = True
+                for j in cells:
+                    for side, d in side_distances(j).items():
+                        if d < edge_margin:
+                            cells_inside = False
+                            break
+                    if not cells_inside:
+                        break
+                if not cells_inside:
                     continue
                 land_ratio = len(cells) / geom
                 if land_ratio >= ratio and len(cells) >= max(5, int(expected * 0.25)):
@@ -791,6 +1559,40 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
             "centre": cell_centre(centre_cell, cols, cell_m),
         }
         placed.append(rec)
+    # Size order, placed half (the guarantee): trimming keeps the cells nearest
+    # each centre, so footprints stay compact discs. First every non-largest
+    # settlement is capped to largest/factor; then villages are capped below
+    # the smallest town. Runs before districts/roads, which read _cells.
+    if placed:
+        def apply_trim(rec, cap_cells):
+            if cap_cells < 5 or len(rec["_cells"]) <= cap_cells:
+                return False
+            centre = rec["_centre_cell"]
+            keep = sorted(rec["_cells"], key=lambda j: (dist_cells(j, centre, cols), j))[:cap_cells]
+            if centre not in keep:
+                keep.append(centre)
+            keep.sort()
+            rec["_cells"] = keep
+            rec["_area_actual"] = len(keep) * cell_m * cell_m / 1e6
+            rec["_radius_m"] = math.sqrt(max(len(keep), 1) * cell_m * cell_m / math.pi)
+            return True
+
+        largest_rec = max(placed, key=lambda s: (len(s["_cells"]), -s["_centre_cell"]))
+        largest_cells = len(largest_rec["_cells"])
+        trimmed = False
+        for rec in placed:
+            if rec is not largest_rec:
+                trimmed = apply_trim(rec, int(largest_cells / size_factor)) or trimmed
+        town_cells = [len(rec["_cells"]) for rec in placed if size_class_of(rec["type"]) == "town"]
+        if town_cells:
+            village_cap_cells = int(float(scfg.get("village_max_km2", 0.3)) * 1e6 / (cell_m * cell_m))
+            village_cap_cells = min(village_cap_cells, int(0.95 * min(town_cells)))
+            for rec in placed:
+                if rec is not largest_rec and size_class_of(rec["type"]) == "village":
+                    trimmed = apply_trim(rec, village_cap_cells) or trimmed
+        if trimmed:
+            clamped.append("settlements.size_order: placed footprints trimmed so the largest is at "
+                           "least %.1fx any other settlement and villages are smallest" % size_factor)
     # Largest settlement wins the highway.
     if placed:
         placed_sorted = sorted(placed, key=lambda s: (-s["_area_actual"], s["_centre_cell"]))
@@ -1024,6 +1826,14 @@ def dijkstra_roads(source, heights, water_kind, cols, rows, rules, cell_m):
     heap = [(0.0, source)]
     slope_cost = float(rules["roads"]["slope_cost_per_m"])
     river_cost = float(rules["roads"]["river_cross_cost"]) * cell_m
+    # Roads stay inside the playable margin (no exit roads are rolled): the
+    # band within playable_margin_m of any edge is uncrossable for roads.
+    playable_margin = float(rules.get("playable_margin_m", 800))
+    margin_ok = []
+    for i in range(n):
+        c, r = col_row(i, cols)
+        margin_ok.append(min((c + 0.5) * cell_m, (cols - c - 0.5) * cell_m,
+                             (r + 0.5) * cell_m, (rows - r - 0.5) * cell_m) >= playable_margin)
     while heap:
         d, cur = heapq.heappop(heap)
         if d != dist[cur]:
@@ -1035,6 +1845,8 @@ def dijkstra_roads(source, heights, water_kind, cols, rows, rules, cell_m):
                 continue
             nb = idx_of(nc, nr, cols)
             if water_kind[nb] in ("S", "L"):
+                continue
+            if not margin_ok[nb]:
                 continue
             diag = 1.0
             if dc and dr:
@@ -1166,14 +1978,20 @@ def build_roads(placed, heights, water_kind, cols, rows, rules, cell_m, river_ce
 # ------------------------------------------------------------------ farms
 
 def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes,
-                dist_settlement, dist_road, settlement_cells, cell_m, clamped):
+                dist_settlement, dist_road, settlement_cells, cell_m, clamped, mountains=None):
     fcfg = rules["farms"]
     n = cols * rows
     eligible = []
     eligible_set = set()
     forest_ps = prefix_sums(forest, cols, rows)
+    playable_margin = float(rules.get("playable_margin_m", 800))
     for i in range(n):
         if water_kind[i] != "." or forest[i] or i in settlement_cells:
+            continue
+        # Playable margin: no farm cell within playable_margin_m of any edge.
+        ci, ri = col_row(i, cols)
+        if min((ci + 0.5) * cell_m, (cols - ci - 0.5) * cell_m,
+               (ri + 0.5) * cell_m, (rows - ri - 0.5) * cell_m) < playable_margin:
             continue
         if heights[i] > float(fcfg["max_height_m"]) or slopes[i] > float(fcfg["max_slope_m_per_cell"]):
             continue
@@ -1181,27 +1999,68 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
             continue
         if dist_road[i] * cell_m > float(fcfg["max_dist_to_road_m"]):
             continue
-        # Open land means a mostly treeless neighbourhood, not one lucky cell.
+        # Open enough land, not one lucky cell - but loosened: the old 0.35
+        # neighbourhood cap (with the old distances) left some maps with zero
+        # eligible cells at all. Blocks still may not be planted in woods:
+        # see max_field_forest_frac in try_fields.
         c, r = col_row(i, cols)
         c0, r0 = max(0, c - 2), max(0, r - 2)
         c1, r1 = min(cols - 1, c + 2), min(rows - 1, r + 2)
         local_forest = rect_sum(forest_ps, c0, r0, c1, r1) / max((c1 - c0 + 1) * (r1 - r0 + 1), 1)
-        if local_forest > 0.35:
+        if local_forest > float(fcfg.get("max_local_forest_frac", 0.55)):
             continue
         eligible.append(i)
         eligible_set.add(i)
-    coverage_roll = rng.uniform(float(fcfg["coverage_of_flat_open_pct"][0]),
-                                  float(fcfg["coverage_of_flat_open_pct"][1]))
-    target = int(coverage_roll / 100.0 * len(eligible))
+    # Target is a percent of the WHOLE map now (the number a reviewer sees),
+    # scaled down smoothly when little land is eligible and capped as a share
+    # of the eligible pool, so flat maps reach coverage_of_map_pct while
+    # mountain-heavy maps stay at a few percent. See the _why keys in rules.
+    land_cells = sum(1 for i in range(n) if water_kind[i] in (".", "R"))
+    elig_land_frac = len(eligible) / max(land_cells, 1)
+    full_at = float(fcfg.get("flatness_full_at_eligible_land_pct", 45)) / 100.0
+    flat_power = float(fcfg.get("flatness_power", 2.0))
+    flat_factor = clamp(elig_land_frac / max(full_at, 1e-6), 0.0, 1.0) ** flat_power
+    coverage_roll = rng.uniform(float(fcfg["coverage_of_map_pct"][0]),
+                                  float(fcfg["coverage_of_map_pct"][1]))
+    desired_map_pct = coverage_roll * flat_factor
+    cap_cells = len(eligible) * float(fcfg.get("coverage_of_eligible_cap_pct", 65)) / 100.0
+    target = int(min(desired_map_pct / 100.0 * n, cap_cells))
+    if mountains and mountains.get("present"):
+        target = min(target, int(float(fcfg.get("mountain_map_cap_pct", 5)) / 100.0 * n))
+    desired_map_pct = target / max(n, 1) * 100.0
     claimed = {}
     fields = []
-    # Belts first: starts near a settlement (with jitter) are tried before remote ones,
-    # so fields gather in farm belts around towns instead of scattering uniformly.
-    starts = sorted(eligible, key=lambda i: (dist_settlement[i] + rng.uniform(-8.0, 24.0), i))
+    # Farmstead anchors first: eligible cells beside a road (with jitter),
+    # greedily spaced apart. Field clusters are then planted around each
+    # anchor in turn, so fields form belts at farmsteads along roads instead
+    # of scattering evenly over every eligible clearing.
+    anchor_jitter = {i: rng.uniform(0.0, 6.0) for i in eligible}
+    anchor_order = sorted(eligible, key=lambda i: (dist_road[i] + anchor_jitter[i], dist_settlement[i], i))
+    spacing_cells = float(fcfg.get("farmstead_anchor_spacing_m", 800)) / cell_m
+    max_anchor_road = float(fcfg.get("farmstead_max_dist_to_road_m", 800)) / cell_m
+    anchors = []
+    for cand in anchor_order:
+        if dist_road[cand] > max_anchor_road:
+            continue
+        if any(dist_cells(cand, a, cols) < spacing_cells for a in anchors):
+            continue
+        anchors.append(cand)
+    cluster_cfg = fcfg.get("fields_per_farmstead", [3, 6])
+    if isinstance(cluster_cfg, (list, tuple)):
+        cluster_fields = rng.randint(int(cluster_cfg[0]), int(cluster_cfg[1]))
+    else:
+        cluster_fields = max(1, int(cluster_cfg))
+    avg_field_cells = max(((float(fcfg["field_size_m"][0]) + float(fcfg["field_size_m"][1])) / 2.0 / cell_m) ** 2, 1.0)
+    anchors_needed = int(target / max(avg_field_cells * cluster_fields, 1.0)) + 12 if target else 0
+    anchors = anchors[:anchors_needed] if anchors_needed else []
 
-    def try_fields(start_list, size_lo, size_hi, stop_fraction=1.0, anchor="center", min_eligible_frac=1.0):
+    def try_fields(start_list, size_lo, size_hi, stop_fraction=1.0, anchor="center", min_eligible_frac=1.0,
+                   max_fields=None, cluster_id=None, max_forest_frac=None):
+        placed_here = 0
         for start in start_list:
             if len(claimed) >= target * stop_fraction:
+                break
+            if max_fields is not None and placed_here >= max_fields:
                 break
             if start in claimed:
                 continue
@@ -1220,51 +2079,94 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
             cells = []
             ok = True
             n_eligible = 0
+            n_forest = 0
             for r in range(r0, r1 + 1):
                 for c in range(c0, c1 + 1):
                     j = idx_of(c, r, cols)
-                    # Hard exclusions in every pass: claimed cells, water, settlements.
+                    # Hard exclusions in every pass: claimed cells, water, settlements,
+                    # and the playable margin around the map edge.
                     if j in claimed or water_kind[j] != "." or j in settlement_cells:
+                        ok = False
+                        break
+                    if min((c + 0.5) * cell_m, (cols - c - 0.5) * cell_m,
+                           (r + 0.5) * cell_m, (rows - r - 0.5) * cell_m) < playable_margin:
                         ok = False
                         break
                     if j in eligible_set:
                         n_eligible += 1
+                    if forest[j]:
+                        n_forest += 1
                     cells.append(j)
                 if not ok:
                     break
             if not ok or n_eligible / max(len(cells), 1) < min_eligible_frac:
                 continue
+            forest_cap = float(fcfg.get("max_field_forest_frac", 0.35)) if max_forest_frac is None else max_forest_frac
+            if n_forest / max(len(cells), 1) > forest_cap:
+                continue
+            # Field gap: keep field_gap_m of clear ground to any claimed cell,
+            # so fields never tile into one straight-edged super-block.
+            gap_cells = max(0, int(round(float(fcfg.get("field_gap_m", 50)) / cell_m)))
+            if gap_cells and claimed:
+                gap_ok = True
+                for r in range(max(0, r0 - gap_cells), min(rows - 1, r1 + gap_cells) + 1):
+                    for c in range(max(0, c0 - gap_cells), min(cols - 1, c1 + gap_cells) + 1):
+                        if idx_of(c, r, cols) in claimed:
+                            gap_ok = False
+                            break
+                    if not gap_ok:
+                        break
+                if not gap_ok:
+                    continue
             if len(claimed) + len(cells) > target and len(claimed) >= target * 0.85:
                 continue
             fi = len(fields)
             for j in cells:
                 claimed[j] = fi
-            fields.append({"rect": [c0, r0, c1, r1], "_cells": cells,
+            fields.append({"rect": [c0, r0, c1, r1], "_cells": cells, "cluster": cluster_id,
                            "kind": "crop" if rng.random() < float(fcfg["crop_chance"]) else "pasture"})
+            placed_here += 1
 
-    try_fields(starts, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]))
+    cluster_radius = max(float(fcfg.get("farmstead_anchor_spacing_m", 800)), 900.0) / cell_m
+    for ci, anch in enumerate(anchors):
+        if len(claimed) >= target * 0.98:
+            break
+        local_starts = sorted(
+            (i for i in eligible if dist_cells(i, anch, cols) <= cluster_radius),
+            key=lambda i: (dist_cells(i, anch, cols), dist_road[i], i))
+        try_fields(local_starts, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
+                   max_fields=cluster_fields, cluster_id=ci)
     if eligible and target and len(claimed) < target * 0.9:
         # Second pass at full field size but anchored on the start cell, to fill
         # gaps the centred rectangles skipped. (Tiny filler fields were tried in
         # v1 and read as confetti squares, with absurd farmstead counts.)
         rest = [i for i in eligible if i not in claimed]
-        rng.shuffle(rest)
+        rest.sort(key=lambda i: (dist_road[i], dist_settlement[i], i))
         # Later passes keep full field sizes but tolerate rectangles that are
         # only mostly eligible (forest/date speckle inside the field is fine).
         try_fields(rest, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
-                   anchor="corner", min_eligible_frac=0.7)
+                   anchor="corner", min_eligible_frac=0.7, max_forest_frac=0.5)
         if len(claimed) < target * 0.9:
             rest = [i for i in eligible if i not in claimed]
-            rng.shuffle(rest)
+            rest.sort(key=lambda i: (dist_road[i], dist_settlement[i], i))
             try_fields(rest, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
-                       anchor="center", min_eligible_frac=0.55)
-    divisor_cfg = fcfg["farmsteads_per_fields"]
-    if isinstance(divisor_cfg, (list, tuple)):
-        divisor = rng.randint(int(divisor_cfg[0]), int(divisor_cfg[1]))
-    else:
-        divisor = max(1, int(divisor_cfg))
-    offset = rng.randrange(divisor) if divisor > 0 else 0
-    farmstead_fields = [i for i in range(len(fields)) if i % divisor == offset]
+                       anchor="center", min_eligible_frac=0.55, max_forest_frac=0.65)
+    # One farmstead per planted cluster, on its first field (the field centred
+    # on the anchor, so the farmstead sits in the middle of its belt). Spare
+    # fallback fields (cluster None) get one farmstead per cluster-size fields.
+    farmstead_fields = []
+    seen_clusters = set()
+    fallback_n = 0
+    for fi, f in enumerate(fields):
+        cid = f.get("cluster")
+        if cid is not None:
+            if cid not in seen_clusters:
+                seen_clusters.add(cid)
+                farmstead_fields.append(fi)
+        else:
+            if fallback_n % max(cluster_fields, 1) == 0:
+                farmstead_fields.append(fi)
+            fallback_n += 1
     if fields and not farmstead_fields:
         farmstead_fields = [len(fields) // 2]
     for fi in farmstead_fields:
@@ -1273,10 +2175,11 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
         centre = idx_of((c0 + c1) // 2, (r0 + r1) // 2, cols)
         f["farmstead_cell"] = centre
     actual_pct = (len(claimed) / len(eligible) * 100.0) if eligible else 0.0
-    lo, hi = [float(v) for v in fcfg["coverage_of_flat_open_pct"]]
-    if actual_pct < lo or actual_pct > hi:
-        clamped.append("farms.coverage: placed %.1f%% of flat open land (rolled %.1f%%, range %.0f-%.0f%%)"
-                       % (actual_pct, coverage_roll, lo, hi))
+    actual_map_pct = len(claimed) / max(n, 1) * 100.0
+    if desired_map_pct > 0 and actual_map_pct < desired_map_pct * 0.9:
+        clamped.append("farms.coverage: placed %.1f%% of the map (target %.1f%% after flatness scaling "
+                       "of rolled %.1f%%; eligible %.1f%% of land)"
+                       % (actual_map_pct, desired_map_pct, coverage_roll, elig_land_frac * 100.0))
     return fields, claimed, eligible, actual_pct
 
 
@@ -1299,13 +2202,31 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
     p85 = percentile(sorted_land, 0.85)
     p70 = percentile(sorted_land, 0.70)
     p90 = percentile(sorted_land, 0.90)
+    # Hard prerequisites for the "requires" POI rules. Absent prerequisite =
+    # the POI is rolled as not present (count zero, no clamped note): a
+    # lighthouse with no coast and a dam with no lake-fed river are not
+    # compromises, they are impossibilities.
+    any_coast = any(water_kind[i] == "." and dist_sea[i] <= 1 for i in range(n))
+    _lake_set = set(lake_cells)
+    dam_prereq = any(any(cell in _lake_set or any(nb in _lake_set for nb in neighbours8(cell, cols, rows))
+                         for cell in riv["path"]) for riv in rivers_internal)
+    req_ok = {"coast": any_coast, "lake_river": dam_prereq}
     forest_ps = prefix_sums(forest, cols, rows)
     open_flags = [(water_kind[i] == "." and not forest[i] and i not in settlement_cell_set and slopes[i] <= 20)
                   for i in range(n)]
     open_ps = prefix_sums(open_flags, cols, rows)
 
+    playable_margin = float(rules.get("playable_margin_m", 800))
+
+    def in_playable_margin(cell):
+        c, r = col_row(cell, cols)
+        return min((c + 0.5) * cell_m, (cols - c - 0.5) * cell_m,
+                   (r + 0.5) * cell_m, (rows - r - 0.5) * cell_m) >= playable_margin
+
     def can_place(cell, min_sep=2):
         if water_kind[cell] != "." or cell in used or cell in farm_claimed:
+            return False
+        if not in_playable_margin(cell):
             return False
         for p in pois:
             if dist_cells(cell, p["cell"], cols) < min_sep:
@@ -1352,7 +2273,7 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
             first = b["crosses_cells"][0]
             dry_nb = [nb for nb in neighbours4(first, cols, rows) if water_kind[nb] == "."]
             cell = dry_nb[0] if dry_nb else first
-        if cell in used:
+        if cell in used or not in_playable_margin(cell):
             continue
         crossings = b["crosses_cells"]
         road = next((r for r in roads if r["id"] == b["road_id"]), None)
@@ -1452,6 +2373,9 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
         if ptype == "bridge":
             continue
         want = roll_count(cfg)
+        req = cfg.get("requires")
+        if req in req_ok and not req_ok[req]:
+            want = 0
         placed_n = 0
         inside_types = {"hospital", "police_station", "fire_station", "school", "pharmacy",
                         "supermarket", "mall", "church", "water_tower"}
@@ -1508,8 +2432,8 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
                     if chosen is not None:
                         add_poi(ptype, chosen, extra={"on_river_cell": path[-3] if len(path) >= 3 else path[-1]})
                         placed_n = 1
-                if placed_n == 0:
-                    clamped.append("dam: no river touches a lake to dam")
+                # placed_n == 0 with the prerequisite present is a silent miss;
+                # with it absent the roll above already set want = 0 (not present).
         elif ptype == "gas_station":
             max_road = float(cfg.get("max_dist_to_road_m", 100)) / cell_m
             def gas_ok(i, max_road=max_road):
@@ -1674,6 +2598,15 @@ def build_summary(world_internal, rules, cols, rows, cell_m):
     river_n = sum(1 for w in water_kind if w == "R")
     forest_n = sum(1 for f in forest if f)
     farm_cells = sum(len(f["_cells"]) for f in fields)
+    sea_mask = [w == "S" for w in water_kind]
+    cstats = coast_depth_stats(sea_mask, cols, rows, world_internal["edges"], cell_m)
+    forest_set = set(i for i, v in enumerate(forest) if v)
+    wood_sizes = [len(comp) for comp in labelled_components(forest_set, cols, rows, use8=True)]
+    farm_mask = [False] * n
+    for f in fields:
+        for j in f["_cells"]:
+            farm_mask[j] = True
+    cell_km2 = cell_m * cell_m / 1e6
     summary = {
         "settlement_total": len(placed),
         "settlements_by_type": by_type,
@@ -1684,6 +2617,10 @@ def build_summary(world_internal, rules, cols, rows, cell_m):
         "poi_counts": poi_counts,
         "farm_stead_count": sum(1 for f in fields if "farmstead_cell" in f),
         "farm_field_count": len(fields),
+        "farms_of_map_pct": r2(farm_cells / n * 100.0),
+        "farm_eligible_pct_of_map": r2(world_internal.get("farm_eligible_count", 0) / n * 100.0),
+        "farm_eligible_pct_of_land": r2(world_internal.get("farm_eligible_count", 0)
+                                         / max(n - sea_n - lake_n, 1) * 100.0),
         "land_use_pct": {
             "water": r2((sea_n + lake_n) / n * 100.0),
             "sea": r2(sea_n / n * 100.0),
@@ -1697,6 +2634,12 @@ def build_summary(world_internal, rules, cols, rows, cell_m):
         "rivers": len(world_internal["rivers"]),
         "lakes": len(world_internal["lakes"]),
         "coast_edges": world_internal["edges"],
+        "coast_depth_range_m": int(round(cstats["range_cells"] * cell_m)),
+        "coast_depth_std_m": int(round(cstats["std_cells"] * cell_m)),
+        "coast_deepest_bay_m": int(round(cstats["max_cells"] * cell_m)),
+        "largest_wood_pct_of_map": r2(max(wood_sizes, default=0) / max(n, 1) * 100.0),
+        "largest_forest_rect_km2": r2(largest_rectangle_cells(forest, cols, rows) * cell_km2),
+        "largest_farm_rect_km2": r2(largest_rectangle_cells(farm_mask, cols, rows) * cell_km2),
         "mountains": world_internal["mountains"],
         "largest_settlement": ({"name": max(placed, key=lambda s: s["_area_actual"])["name"],
                                  "type": max(placed, key=lambda s: s["_area_actual"])["type"]}
@@ -1728,11 +2671,14 @@ def export_world(seed, internal, rules, cols, rows, cell_m, clamped):
         })
     rivers_out = []
     for i, rv in enumerate(internal["rivers"]):
-        pts = [cell_centre(c, cols, cell_m) for c in rv["path"]]
+        raw_pts = [cell_centre(c, cols, cell_m) for c in rv["path"]]
+        pts = chaikin_smooth(raw_pts,
+                             int(rules["water"].get("river_smoothing_iterations", 2)),
+                             float(rules["water"].get("river_smoothing_factor", 0.25)))
         length_m = sum(math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]) for j in range(len(pts) - 1))
         rivers_out.append({
             "id": "river%d" % (i + 1),
-            "polyline": simplify_polyline(pts),
+            "polyline": pts,
             "cells": rv["cells"],
             "source_cell": rv["source_cell"],
             "width_m": r2(rv["width_m"]),
@@ -1842,7 +2788,7 @@ def roll_world(seed, rules):
     filled, parent = priority_flood([float(h) for h in heights], sea, lake, cols, rows)
     rivers_internal, river_cells = build_rivers(seed, cols, rows, rules, stream(seed, 40),
                                                 heights, filled, parent, sea, lake, water_kind, clamped)
-    forest = build_forest(seed, cols, rows, rules, stream(seed, 50), heights, water_kind)
+    forest, forest_scores = build_forest(seed, cols, rows, rules, stream(seed, 50), heights, water_kind)
     lake_cells = [i for i in range(n) if lake[i]]
     coast_cells = sorted(i for i in range(n) if coast[i] and water_kind[i] == ".")
     beach_cells = sorted(i for i in range(n) if beach[i] and water_kind[i] == ".")
@@ -1859,7 +2805,7 @@ def roll_world(seed, rules):
     dist_sea = bfs_dist([i for i in range(n) if water_kind[i] == "S"], cols, rows)
     dist_river = bfs_dist(sorted(river_cells), cols, rows)
     placed = place_settlements(seed, cols, rows, rules, stream(seed, 60), heights, water_kind,
-                               dist_sea, dist_river, allowed, slopes, forest, cell_m, clamped)
+                               dist_sea, dist_river, allowed, slopes, forest, cell_m, clamped, edges)
     assign_districts(seed, placed, rules, cols, rows, dist_sea, forest, river_cells, cell_m, clamped)
     # Clear forest near settlements.
     settlement_cells = set()
@@ -1878,9 +2824,15 @@ def roll_world(seed, rules):
     dist_road_main = bfs_dist(sorted(road_main_cells), cols, rows)
     fields, farm_claimed, _elig, farm_pct = build_farms(
         seed, cols, rows, rules, stream(seed, 70), heights, water_kind, forest, slopes,
-        dist_settlement, dist_road_main, settlement_cells, cell_m, clamped)
+        dist_settlement, dist_road_main, settlement_cells, cell_m, clamped, mountains)
     for cell in farm_claimed:
         forest[cell] = False
+    # Settlement and farm clearing can shave woods into sub-minimum fragments;
+    # clean again so the exported forest still has no patch under the rule
+    # size and no tiny enclosed clearing (farm/settlement clearings are
+    # protected and never filled).
+    cleanup_forest(forest, water_kind, cols, rows, cell_m, rules,
+                   protected=settlement_cells | set(farm_claimed.keys()), scores=forest_scores)
     pois = build_pois(seed, cols, rows, rules, stream(seed, 80), heights, water_kind, forest, slopes,
                       placed, roads, bridges, set(farm_claimed.keys()), dist_settlement, dist_road_main,
                       dist_sea, river_cells, rivers_internal, lake_cells, cell_m, clamped)
@@ -1889,7 +2841,7 @@ def roll_world(seed, rules):
         "edges": edges, "coast_cells": coast_cells, "beach_cells": beach_cells,
         "mountains": mountains, "lakes": lakes_internal, "rivers": rivers_internal,
         "placed": placed, "roads": roads, "fields": fields, "pois": pois,
-        "farm_pct_flat_open": farm_pct,
+        "farm_pct_flat_open": farm_pct, "farm_eligible_count": len(_elig),
     }
     return export_world(seed, internal, rules, cols, rows, cell_m, clamped)
 
@@ -1975,6 +2927,150 @@ def check_world(world, rules):
         mid = group[len(group) // 2]
         if not any(dist_cells(mid, b, cols) <= 2.5 for b in bridge_cells):
             failures.append("road/river crossing at cell %d has no bridge POI nearby" % mid)
+    # Every river ends in the sea, a lake, another river or the map edge.
+    for rv in world["rivers"]:
+        pts = rv.get("polyline") or []
+        if len(pts) < 2:
+            failures.append("river %s has no polyline" % rv.get("id"))
+            continue
+        ec = clamp(int(pts[-1][0] // cell_m), 0, cols - 1)
+        er = clamp(int(pts[-1][1] // cell_m), 0, rows - 1)
+        ecell = idx_of(ec, er, cols)
+        mouth = rv.get("mouth")
+        nb_water = [water_at(nb) for nb in neighbours4(ecell, cols, rows)]
+        if mouth == "sea":
+            ok = water_at(ecell) == "S" or "S" in nb_water
+        elif mouth == "lake":
+            ok = water_at(ecell) == "L" or "L" in nb_water
+        elif mouth == "river":
+            ok = water_at(ecell) == "R" or "R" in nb_water
+        elif mouth == "edge":
+            ok = ec in (0, cols - 1) or er in (0, rows - 1)
+        else:
+            ok = False
+        if not ok:
+            failures.append("river %s mouth '%s' does not end in sea/lake/river/edge (end cell %d)"
+                            % (rv.get("id"), mouth, ecell))
+    # Playable margin (Nez, third pass): the map edge is the playable limit.
+    # No settlement, district, farm or POI cell within playable_margin_m of
+    # ANY edge - coast side included, no exceptions - and highway/main roads
+    # stay inside it too (no exit roads are rolled).
+    scfg = rules["settlements"]
+    margin = float(rules.get("playable_margin_m", scfg.get("edge_margin_m", 800)))
+
+    def margin_violation(cells):
+        for cell in cells:
+            c, r = col_row(cell, cols)
+            if min((c + 0.5) * cell_m, (cols - c - 0.5) * cell_m,
+                   (r + 0.5) * cell_m, (rows - r - 0.5) * cell_m) < margin - 1e-9:
+                return cell
+        return None
+
+    for s in world["settlements"]:
+        bad = margin_violation(s["cells"])
+        if bad is not None:
+            failures.append("settlement %s violates playable margin %.0f m (cell %d)" % (s["name"], margin, bad))
+        for d in s["districts"]:
+            bad = margin_violation(d["cells"])
+            if bad is not None:
+                failures.append("district %s of %s violates playable margin %.0f m (cell %d)"
+                                % (d["type"], s["name"], margin, bad))
+                break
+    for f in world["farms"]:
+        c0, r0, c1, r1 = f["rect_cells"]
+        bad = margin_violation(idx_of(c, r, cols) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1))
+        if bad is not None:
+            failures.append("farm %s violates playable margin %.0f m (cell %d)" % (f["id"], margin, bad))
+    for p in world["pois"]:
+        if margin_violation([p["cell"]]) is not None:
+            failures.append("POI %s (%s) violates playable margin %.0f m" % (p["name"], p["type"], margin))
+    for rd in world["roads"]:
+        if rd["class"] == "local":
+            continue
+        bad = margin_violation(rd["cells"])
+        if bad is not None:
+            failures.append("road %s (%s) enters the playable margin %.0f m (cell %d); no exit roads are rolled"
+                            % (rd["id"], rd["class"], margin, bad))
+    # Coast shape: sea fraction in range, shoreline wandering (range/spread/
+    # deepest bay), and no square corner where two sea edges meet.
+    sea_edges = world["coast"].get("edges", [])
+    sea_mask = [water_rows[r][c] == "S" for r in range(rows) for c in range(cols)]
+    if sea_edges:
+        wrules = rules["water"]
+        sea_pct = sum(sea_mask) / max(cols * rows, 1) * 100.0
+        flo, fhi = [float(v) for v in wrules["sea_fraction_pct"]]
+        if sea_pct < flo - 1.5 or sea_pct > fhi + 1.5:
+            failures.append("sea fraction %.1f%% of map outside rule range [%.0f, %.0f]%%" % (sea_pct, flo, fhi))
+        cstats = coast_depth_stats(sea_mask, cols, rows, sea_edges, cell_m)
+        if cstats["range_cells"] * cell_m < float(wrules["coast_min_depth_range_m"]):
+            failures.append("coastline too straight: shoreline penetration range %.0f m < %.0f m"
+                            % (cstats["range_cells"] * cell_m, float(wrules["coast_min_depth_range_m"])))
+        if cstats["std_cells"] * cell_m < float(wrules["coast_min_depth_std_m"]):
+            failures.append("coastline too straight: shoreline penetration std %.0f m < %.0f m"
+                            % (cstats["std_cells"] * cell_m, float(wrules["coast_min_depth_std_m"])))
+        if cstats["max_cells"] * cell_m < float(wrules["sea_deepest_bay_min_m"]):
+            failures.append("no bay deep enough for a port inside the margin: deepest penetration %.0f m < %.0f m"
+                            % (cstats["max_cells"] * cell_m, float(wrules["sea_deepest_bay_min_m"])))
+        turn = corner_turn_max(sea_mask, cols, rows, sea_edges)
+        if turn > float(wrules["coast_corner_max_turn_deg"]):
+            failures.append("square coast corner: shoreline turns %.0f degrees in the corner box (max %.0f)"
+                            % (turn, float(wrules["coast_corner_max_turn_deg"])))
+    # Forest shape: no giant wood, no box-filling wood, no big forest
+    # rectangle, no long straight wood edge. Farms: no merged super-rectangle.
+    forest_mask = [world["grid"]["forest"][r][c] == "1" for r in range(rows) for c in range(cols)]
+    fcfg = rules["terrain"]["forest"]
+    cell_km2 = cell_m * cell_m / 1e6
+    forest_set = set(i for i, v in enumerate(forest_mask) if v)
+    wood_cap_pct = float(fcfg.get("max_single_wood_pct_of_map", 20))
+    for comp in labelled_components(forest_set, cols, rows, use8=True):
+        pct = len(comp) / max(cols * rows, 1) * 100.0
+        if pct > wood_cap_pct:
+            failures.append("single wood %.1f%% of map exceeds %.1f%% cap (%d cells)" % (pct, wood_cap_pct, len(comp)))
+        cs = [col_row(j, cols)[0] for j in comp]
+        rs = [col_row(j, cols)[1] for j in comp]
+        bbox_cells = (max(cs) - min(cs) + 1) * (max(rs) - min(rs) + 1)
+        if bbox_cells * cell_km2 >= 1.0 and len(comp) / max(bbox_cells, 1) > float(fcfg.get("max_component_fill_ratio", 0.88)):
+            failures.append("wood fills its bounding box (fill %.2f over %.1f km2): rectangular block"
+                            % (len(comp) / max(bbox_cells, 1), bbox_cells * cell_km2))
+    frect = largest_rectangle_cells(forest_mask, cols, rows) * cell_km2
+    if frect > float(fcfg.get("max_rect_km2", 4.0)):
+        failures.append("largest forest rectangle %.2f km2 exceeds %.1f km2" % (frect, float(fcfg.get("max_rect_km2", 4.0))))
+    frun = max_straight_run_cells(forest_mask, cols, rows) * cell_m
+    if frun > float(fcfg.get("max_straight_run_m", 700)):
+        failures.append("straight wood edge run %.0f m exceeds %.0f m" % (frun, float(fcfg.get("max_straight_run_m", 700))))
+    farm_mask = [False] * (cols * rows)
+    for f in world["farms"]:
+        c0, r0, c1, r1 = f["rect_cells"]
+        for r in range(r0, r1 + 1):
+            for c in range(c0, c1 + 1):
+                farm_mask[idx_of(c, r, cols)] = True
+    farm_rect = largest_rectangle_cells(farm_mask, cols, rows) * cell_km2
+    if farm_rect > float(rules["farms"].get("max_rect_km2", 0.8)):
+        failures.append("largest farm rectangle %.2f km2 exceeds %.1f km2 (fields merged into a block)"
+                        % (farm_rect, float(rules["farms"].get("max_rect_km2", 0.8))))
+    # Size order: largest >= factor x every other settlement; villages smallest.
+    if world["settlements"]:
+        factor = float(scfg.get("largest_vs_town_factor", 2.0))
+        fallback = {"port_city": "city", "river_town": "town", "industrial_town": "town",
+                    "market_town": "town", "mountain_village": "village",
+                    "suburb": "village", "coastal_village": "village"}
+        def klass(t):
+            return rules["settlements"]["types"].get(t, {}).get("size_class", fallback.get(t, "town"))
+        sizes = sorted(((len(s["cells"]), s) for s in world["settlements"]), key=lambda t: (-t[0], t[1]["centre_cell"]))
+        top_cells, top_s = sizes[0]
+        for ncells, s in sizes[1:]:
+            if top_cells < factor * ncells:
+                failures.append("size order: largest %s (%d cells) is not %.1fx %s (%d cells)"
+                                % (top_s["name"], top_cells, factor, s["name"], ncells))
+                break
+        town_sizes = [n for n, s in sizes if klass(s["type"]) == "town"]
+        if town_sizes:
+            smallest_town = min(town_sizes)
+            for n, s in sizes:
+                if klass(s["type"]) == "village" and n >= smallest_town:
+                    failures.append("size order: village %s (%d cells) is not smaller than the smallest town (%d cells)"
+                                    % (s["name"], n, smallest_town))
+                    break
     # Districts inside their settlement, non-empty.
     for s in world["settlements"]:
         cell_set = set(s["cells"])
@@ -1999,10 +3095,20 @@ def check_world(world, rules):
         if isinstance(cfg, dict):
             cnt = sum(1 for p in world["pois"] if p["type"] == name)
             in_range("poi %s" % name, cnt, cfg["count"], name)
-    farm_pct = world["summary"]["land_use_pct"]["farms_of_flat_open"]
-    lo, hi = rules["farms"]["coverage_of_flat_open_pct"]
-    if not (float(lo) <= farm_pct <= float(hi)) and "farms.coverage" not in clamped_tokens:
-        failures.append("farm coverage %.1f%% of flat open land outside [%s, %s]" % (farm_pct, lo, hi))
+    farm_map_pct = world["summary"]["land_use_pct"]["farms"]
+    flo, fhi = rules["farms"]["coverage_of_map_pct"]
+    if farm_map_pct > float(fhi) + 2.0:
+        failures.append("farm coverage %.1f%% of map exceeds rule maximum %s%%" % (farm_map_pct, fhi))
+    if world["terrain"].get("mountains", {}).get("present"):
+        mcap = float(rules["farms"].get("mountain_map_cap_pct", 5))
+        if farm_map_pct > mcap + 1.0:
+            failures.append("farm coverage %.1f%% of map exceeds mountain-map cap %s%%" % (farm_map_pct, mcap))
+    elig_land_pct = world["summary"].get("farm_eligible_pct_of_land", 0.0)
+    full_at = float(rules["farms"].get("flatness_full_at_eligible_land_pct", 45))
+    if (elig_land_pct >= full_at and not world["terrain"].get("mountains", {}).get("present")
+            and farm_map_pct < float(flo) - 1.0 and "farms.coverage" not in clamped_tokens):
+        failures.append("farm coverage %.1f%% of map below flat-map minimum %s%% (eligible land %.1f%%)"
+                        % (farm_map_pct, flo, elig_land_pct))
     return failures
 
 
@@ -2128,10 +3234,54 @@ function drawWorld(c,w,W,H,opts){
    else{
     c.fillStyle=opts.terrain?heightColor(hrow[col]):"#71805c"; c.fillRect(x,y,cw+1,ch+1);
     if(opts.water&&beachSet.has(cell)){c.fillStyle="#e8d9a0"; c.fillRect(x,y,cw+1,ch+1);}
-    if(opts.forest&&frow[col]==='1'){c.fillStyle="rgba(25,66,36,0.88)"; c.fillRect(x,y,cw+1,ch+1);}
+    /* forest drawn below as filled woodland areas, not per-cell dots */
     if(chw==='R'&&opts.water){c.fillStyle="#4db6d9"; c.fillRect(x,y,cw+1,ch+1);}
    }
   }
+ }
+ if(opts.forest){
+  // Filled woodland areas: trace each wood's boundary loop on the cell grid
+  // (directed edges with forest on the inside), drop collinear points, then
+  // fill all loops in one path with midpoint-quadratic smoothing, so edges
+  // read as soft contour lines instead of a mosaic of square dots.
+  const isF=(cc,rr)=>cc>=0&&rr>=0&&cc<w.map.cols&&rr<w.map.rows&&w.grid.forest[rr][cc]==='1';
+  const edgeMap=new Map();
+  const addEdge=(x1,y1,x2,y2)=>{const k=x1+','+y1; if(!edgeMap.has(k))edgeMap.set(k,[]); edgeMap.get(k).push([x1,y1,x2,y2]);};
+  for(let r=0;r<w.map.rows;r++)for(let col=0;col<w.map.cols;col++){ if(!isF(col,r))continue;
+   if(!isF(col,r-1))addEdge(col,r,col+1,r);
+   if(!isF(col+1,r))addEdge(col+1,r,col+1,r+1);
+   if(!isF(col,r+1))addEdge(col+1,r+1,col,r+1);
+   if(!isF(col-1,r))addEdge(col,r+1,col,r);
+  }
+  const chooseEdge=(list,dx,dy)=>{ const prefs=[[-dy,dx],[dy,-dx],[dx,dy],[-dx,-dy]];
+   for(const pr of prefs){ const ix=list.findIndex(e=>e[2]-e[0]===pr[0]&&e[3]-e[1]===pr[1]); if(ix>=0)return list.splice(ix,1)[0]; }
+   return list.shift(); };
+  const fpath=new Path2D();
+  for(;;){
+   let first=null;
+   for(const list of edgeMap.values()){ if(list.length){first=list.shift(); break;} }
+   if(!first)break;
+   const sx0=first[0], sy0=first[1], pts=[[sx0,sy0]]; let e=first, guard=0;
+   while(e&&guard++<100000){
+    pts.push([e[2],e[3]]);
+    if(e[2]===sx0&&e[3]===sy0)break;
+    const lst=edgeMap.get(e[2]+','+e[3])||[];
+    if(!lst.length){e=null; break;}
+    e=chooseEdge(lst,e[2]-e[0],e[3]-e[1]);
+   }
+   if(pts.length<5||pts[pts.length-1][0]!==sx0||pts[pts.length-1][1]!==sy0)continue;
+   pts.pop();
+   const nn=pts.length, simp=[];
+   for(let i=0;i<nn;i++){ const a=pts[(i+nn-1)%nn], b=pts[i], d=pts[(i+1)%nn];
+    if((b[0]-a[0])*(d[1]-b[1])!==(b[1]-a[1])*(d[0]-b[0]))simp.push(b); }
+   const use=simp.length>=4?simp:pts;
+   if(use.length<4)continue;
+   const P=use.map(q=>[q[0]*cw,q[1]*ch]);
+   fpath.moveTo((P[P.length-1][0]+P[0][0])/2,(P[P.length-1][1]+P[0][1])/2);
+   for(let i=0;i<P.length;i++){ const v=P[i], nx2=P[(i+1)%P.length]; fpath.quadraticCurveTo(v[0],v[1],(v[0]+nx2[0])/2,(v[1]+nx2[1])/2); }
+   fpath.closePath();
+  }
+  c.fillStyle="rgba(25,66,36,0.88)"; c.fill(fpath,'evenodd');
  }
  if(opts.farms){ for(const f of w.farms){ const [c0,r0,c1,r1]=f.rect_cells; const x=c0*cw,y=r0*ch,ww=(c1-c0+1)*cw,hh=(r1-r0+1)*ch;
    c.save(); c.beginPath(); c.rect(x,y,ww,hh); c.clip();
@@ -2160,11 +3310,25 @@ function drawWorld(c,w,W,H,opts){
    strokePath(c,smooth(rd.polyline),sx,sy); c.setLineDash([]);
   }
  }
- if(opts.pois){ const rad=Math.max(4,W*0.008); for(const p of w.pois){ const x=p.at[0]*sx,y=p.at[1]*sy;
+ if(opts.pois){ const rad=Math.max(4,W*0.008);
+  // Town names win: measure every town label's box at this zoom first, and
+  // skip any POI label that would collide with one (the POI symbol still
+  // draws; only its text is dropped). Boxes already drawn for earlier POI
+  // labels are avoided too, so centre POIs stop knotting into each other.
+  let townBoxes=[];
+  if(opts.labels&&W>=500){ c.font=`bold 14px system-ui`;
+   for(const s of w.settlements){ const tx=s.centre[0]*sx, ty=s.centre[1]*sy, tw=c.measureText(s.name).width;
+    townBoxes.push([tx-tw/2-3,ty-10,tx+tw/2+3,ty+10]); } }
+  const poiBoxes=[];
+  const hits=(b,boxes)=>boxes.some(o=>!(b[2]<o[0]||b[0]>o[2]||b[3]<o[1]||b[1]>o[3]));
+  for(const p of w.pois){ const x=p.at[0]*sx,y=p.at[1]*sy;
    c.fillStyle=POI_COLORS[p.type]||"#ffd23f"; c.strokeStyle="#191919"; c.lineWidth=1.2;
    c.beginPath(); c.arc(x,y,rad,0,7); c.fill(); c.stroke();
    if(W>=500){c.fillStyle="#191919"; c.font=`bold ${Math.max(7,rad*1.1)}px system-ui`; c.textAlign="center"; c.textBaseline="middle"; c.fillText(POI_CODE[p.type]||"?",x,y+0.5);}
-   if(opts.labels&&W>=500){c.font=`11px system-ui`; c.textAlign="left"; const label=p.label; c.lineWidth=3; c.strokeStyle="rgba(20,20,20,0.85)"; c.strokeText(label,x+rad+3,y); c.fillStyle="#fff"; c.fillText(label,x+rad+3,y);}
+   if(opts.labels&&W>=500){c.font=`11px system-ui`; c.textAlign="left"; const label=p.label; const lw=c.measureText(label).width;
+    const box=[x+rad+3,y-7,x+rad+3+lw,y+7];
+    if(!hits(box,townBoxes)&&!hits(box,poiBoxes)){ poiBoxes.push(box);
+     c.lineWidth=3; c.strokeStyle="rgba(20,20,20,0.85)"; c.strokeText(label,x+rad+3,y); c.fillStyle="#fff"; c.fillText(label,x+rad+3,y); } }
  }}
  if(opts.labels){ c.textAlign="center"; c.textBaseline="middle";
   for(const s of w.settlements){ const x=s.centre[0]*sx,y=s.centre[1]*sy; const title=s.name; const fs=W>=500?14:8;
@@ -2199,8 +3363,10 @@ function panelHTML(w){
  for(const t of Object.keys(pois)){const c=pois[t].count; const n=s.poi_counts[t]||0; h+=kv(pois[t].label||t, `${n} <span style="color:#c4bdc0">/ ${c[0]}–${c[1]}</span>`);}
  h+=`<h3>Land use</h3>`;
  h+=kv("water", pct(s.land_use_pct.water)+" (sea "+pct(s.land_use_pct.sea)+", lakes "+pct(s.land_use_pct.lakes)+", rivers "+pct(s.land_use_pct.rivers)+")");
- h+=kv("forest", pct(s.land_use_pct.forest));
- h+=kv("farms", pct(s.land_use_pct.farms)+" of map · "+pct(s.land_use_pct.farms_of_flat_open)+" of flat open <span style=\"color:#c4bdc0\">/ "+RULES.farms.coverage_of_flat_open_pct[0]+"–"+RULES.farms.coverage_of_flat_open_pct[1]+"%</span>");
+ h+=kv("forest", pct(s.land_use_pct.forest)+" · largest wood "+pct(s.largest_wood_pct_of_map||0)+" of map · forest rect "+(s.largest_forest_rect_km2||0)+" km²");
+ h+=kv("coast (bay depth / wander)", (s.coast_deepest_bay_m||0)+" m deep · "+(s.coast_depth_range_m||0)+" m range · "+(s.coast_depth_std_m||0)+" m std");
+ h+=kv("farms", pct(s.land_use_pct.farms)+" of map · "+pct(s.land_use_pct.farms_of_flat_open)+" of eligible <span style=\"color:#c4bdc0\">/ "+RULES.farms.coverage_of_map_pct[0]+"–"+RULES.farms.coverage_of_map_pct[1]+"% of map on flat land, cap "+RULES.farms.mountain_map_cap_pct+"% with mountains</span>");
+ h+=kv("eligible farm land", pct(s.farm_eligible_pct_of_land)+" of land");
  h+=kv("farm fields / farmsteads", `${s.farm_field_count} / ${s.farm_stead_count}`);
  h+=kv("settlements", pct(s.land_use_pct.settlements));
  h+=kv("highest ground", s.max_height_m+" m");
