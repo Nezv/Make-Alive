@@ -1,7 +1,7 @@
 {
  "P057": [
   "partial",
-  "W003: verified horde director already runs in game worlds as a non-client tickable world subsystem (like the acoustic bus) and seeds once the engine MassEntity/MassSimulation subsystems are present; no level Mass setup file exists. Left: in-game seeding/pull check on Street and pool size for ActiveCap above 20"
+  "W005: zombie pool configured+warmed in AStreetMode BeginPlay (authority, MA.Zombie.PoolSize 56, SKM_W2_Zombie placeholders) before the director seeds; persona scan line added. Left: first in-game run on Street (HordeDebug) to confirm seeding/promotion"
  ],
  "P058": [
   "partial",
