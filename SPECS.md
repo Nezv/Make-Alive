@@ -64,6 +64,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   shadow wound. It shapes their lines, how they break under stress, how they fight and follow, and how they talk when
   met or recruited. First draft: the 20 voice personas in `tools/voices/` (S131). Plan: P215-P220.
 - **2.16** Personas: "I plan more, 30-40 voices should be enough of a pool." "They get revealed with group time." (the background and psychology are not shown at first; they surface as the group spends time together). "No balance for now, we don't even have characters building correctly." (12-14)
+- **2.17** Names (12-14, replaces 2.10's "should not even exist"): "create a name dictionary, French, English, Japanese and Chinese, all romanized." Every rolled survivor and stranger has a given and family name from one culture (`assets/names/names.json`; Japanese in Hepburn, Chinese in pinyin, family name first for both). Still no Brazilian names.
 
 ## 3 · Co-op
 

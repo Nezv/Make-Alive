@@ -67,5 +67,5 @@ What Nez has specified, by topic, in plain words (from `SPECS.md`, up to 12-14).
 
 - Survivors have dialogue, voice lines, quests, interactions, groups and conflicts.
 - Each survivor has a voice that fits their persona. There are 20 voice personas now; you plan 30-40.
-- No Brazilian names. You said names "should not even exist since I didn't specify", yet strangers now say a name when you talk to them (P187): your call.
+- Names come from a dictionary of French, English, Japanese and Chinese names, all romanized (Japanese and Chinese family name first). No Brazilian names.
 - **Now:** the voice auditions are recorded for the 20 personas. The conversation shows subtitles only, with no voices in the game yet. Footstep sounds aren't in the game either.

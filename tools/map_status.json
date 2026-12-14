@@ -294,5 +294,9 @@
  "P269": [
   "done",
   "Stray groups placed and roaming on the companion brain; compiled, not seen in the game"
+ ],
+ "P270": [
+  "partial",
+  "Dictionary done (assets/names/names.json); Muse hooking it into the roll since 12-14 15:45"
  ]
 }
