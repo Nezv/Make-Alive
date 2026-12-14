@@ -4,6 +4,7 @@
 
 class UMAFabricData;
 class UMALootTableData;
+class UMASurvivorPersonaData;
 class UMASurvivorPresetData;
 class UMAWeaponData;
 class UMAZombieArchetypeData;
@@ -18,7 +19,7 @@ enum class EMAZombieClass : uint8;
  */
 namespace MAData
 {
-	/** Loads the four kinds if they are not loaded yet. Every lookup calls it. */
+	/** Loads every kind if they are not loaded yet. Every lookup calls it. */
 	MAKEALIVE_API void EnsureLoaded();
 
 	/** Drops what is loaded and loads it again (for an editor that has just saved a new asset). */
@@ -33,4 +34,7 @@ namespace MAData
 	MAKEALIVE_API const UMALootTableData* FindLootTable(FName TableId);
 	/** P035: the zombie archetype of a class, nullptr if its asset is not seeded. */
 	MAKEALIVE_API const UMAZombieArchetypeData* FindZombie(EMAZombieClass ZombieClass);
+	/** P215: the survivor persona of this id ("f1", "m10"), nullptr if its asset is not seeded. */
+	MAKEALIVE_API const UMASurvivorPersonaData* FindSurvivorPersona(FName PersonaId);
+	MAKEALIVE_API TArray<const UMASurvivorPersonaData*> GetAllSurvivorPersonas();
 }

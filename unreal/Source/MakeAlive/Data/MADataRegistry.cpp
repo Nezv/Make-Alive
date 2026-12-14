@@ -3,6 +3,7 @@
 #include "MAFabricData.h"
 #include "MALootTableData.h"
 #include "MASurvivorData.h"
+#include "MASurvivorPersonaData.h"
 #include "MAWeaponData.h"
 #include "MAZombieData.h"
 
@@ -29,7 +30,9 @@ namespace
 		TMap<FName, const UMAFabricData*> Fabrics;
 		TMap<FName, const UMALootTableData*> LootTables;
 		TMap<EMAZombieClass, const UMAZombieArchetypeData*> Zombies;
+		TMap<FName, const UMASurvivorPersonaData*> Personas;
 		TArray<const UMAWeaponData*> WeaponList; // in load order
+		TArray<const UMASurvivorPersonaData*> PersonaList; // in load order
 
 		void Clear()
 		{
@@ -38,7 +41,9 @@ namespace
 			Fabrics.Reset();
 			LootTables.Reset();
 			Zombies.Reset();
+			Personas.Reset();
 			WeaponList.Reset();
+			PersonaList.Reset();
 			KeepAlive.Reset();
 			bLoaded = false;
 		}
@@ -149,8 +154,14 @@ void MAData::EnsureLoaded()
 		S.Zombies.Add(Zombie->ZombieClass, Zombie);
 	}
 
-	UE_LOG(LogMAData, Display, TEXT("DATA loaded: %d survivor presets, %d weapons, %d fabrics, %d loot tables, %d zombie archetypes"),
-		S.Survivors.Num(), S.Weapons.Num(), S.Fabrics.Num(), S.LootTables.Num(), S.Zombies.Num());
+	for (UMASurvivorPersonaData* Persona : LoadAll<UMASurvivorPersonaData>(TEXT("MASurvivorPersona"), TEXT("/Game/Authored/Data/Personas")))
+	{
+		S.Personas.Add(KeyOf(Persona->PersonaId, Persona), Persona);
+		S.PersonaList.Add(Persona);
+	}
+
+	UE_LOG(LogMAData, Display, TEXT("DATA loaded: %d survivor presets, %d weapons, %d fabrics, %d loot tables, %d zombie archetypes, %d personas"),
+		S.Survivors.Num(), S.Weapons.Num(), S.Fabrics.Num(), S.LootTables.Num(), S.Zombies.Num(), S.Personas.Num());
 }
 
 void MAData::Reload()
@@ -217,4 +228,17 @@ const UMAZombieArchetypeData* MAData::FindZombie(EMAZombieClass ZombieClass)
 	EnsureLoaded();
 	const UMAZombieArchetypeData* const* Found = Store().Zombies.Find(ZombieClass);
 	return Found ? *Found : nullptr;
+}
+
+const UMASurvivorPersonaData* MAData::FindSurvivorPersona(FName PersonaId)
+{
+	EnsureLoaded();
+	const UMASurvivorPersonaData* const* Found = Store().Personas.Find(Normalize(PersonaId));
+	return Found ? *Found : nullptr;
+}
+
+TArray<const UMASurvivorPersonaData*> MAData::GetAllSurvivorPersonas()
+{
+	EnsureLoaded();
+	return Store().PersonaList;
 }
