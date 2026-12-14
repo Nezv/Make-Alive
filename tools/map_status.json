@@ -1,7 +1,15 @@
 {
+ "P057": [
+  "partial",
+  "Horde director compiled: heat grid, 160 district seeding, cap 20 + HordeDebug; Mass level wiring and in-game check left (see P057_oc_report.md)"
+ ],
  "P058": [
   "partial",
   "Committed 12-13 (OpenCode): sight processor compiled; still to add to the Mass setup, untested in game (see P058_oc_report.md)"
+ ],
+ "P105": [
+  "partial",
+  "Stamina economy landed in survivor+melee (both TUs compile): sprint/climb drains, regen pause, Exhausted 2.8s with delegate+flag; compile blocked by MAHordeDirectorSubsystem WIP; hooks left for scope breath, P134 swim, vault move, HUD/audio/P060"
  ],
  "P120": [
   "partial",
@@ -10,5 +18,9 @@
  "P197": [
   "partial",
   "Muse (OpenCode) 12-13: 20 survivors' line catalogues with backgrounds and psychological profiles in tools/voices; audio (Qwen3-TTS) next, Nez."
+ ],
+ "P202": [
+  "partial",
+  "P202a committed 12-13: kit + sedan, taxi, police (3 states). Next P202b (vans, 4x4, pickup) and P202c (heavy)."
  ]
 }
