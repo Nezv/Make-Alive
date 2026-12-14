@@ -103,13 +103,21 @@ def make_tree_asset():
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     asset = tools.create_asset(ASSET_NAME, DEST, unreal.StateTree, factory)
     if asset is None:
-        raise RuntimeError(f"could not create {ASSET_PATH}")
+        # E001 (UE 5.8): UStateTreeFactory::StateTreeSchemaClass is a bare UPROPERTY() (no Python access, the
+        # console `set` command is refused in the editor) and FactoryCreateNew returns null without it, so a
+        # script cannot create the asset. The picker dialog (ConfigureProperties) is the only way in.
+        warn(f"could not create {ASSET_PATH} from Python: create it by hand (Content Browser, folder {DEST}: "
+             "Add > Artificial Intelligence > State Tree, pick 'State Tree AI Component' as the schema, name it "
+             f"{ASSET_NAME}), then rerun this script to check it")
+        return None
     log(f"created {ASSET_PATH}")
     return asset
 
 
 def apply_schema(asset):
     """Schema instance with AIControllerClass = AMAZombieAIController (the tasks bind to it)."""
+    if asset is None:
+        return
     schema_cls = unreal.load_class(None, SCHEMA_CLASS_PATH)
     controller_cls = unreal.load_class(None, CONTROLLER_CLASS_PATH)
     if controller_cls is None:
@@ -175,6 +183,24 @@ def try_build_tree(asset):
     return False
 
 
+def verify_code_side():
+    """What can be checked without the tree: the controller class, the node structs (C++ names are
+    not exposed to Python as classes, so they are looked up as script structs by path)."""
+    ctrl = unreal.load_class(None, CONTROLLER_CLASS_PATH)
+    log(f"controller class {CONTROLLER_CLASS_PATH}: {'found' if ctrl else 'MISSING'}")
+    if ctrl is not None:
+        cdo = unreal.get_default_object(ctrl)
+        for prop in ("state_tree_asset",):
+            try:
+                log(f"controller default {prop} = {cdo.get_editor_property(prop)} "
+                    "(the C++ constructor finds /Game/Authored/AI/ST_ZombieBrain; null until the asset exists)")
+            except Exception as err:
+                warn(f"controller default {prop} unreadable ({err})")
+    for key, (display, cpp) in {**TASKS, "evaluator": EVALUATOR}.items():
+        found = unreal.load_object(None, f"/Script/MakeAlive.{cpp}")
+        log(f"node struct {cpp} ({display}): {'found' if found else 'MISSING'}")
+
+
 MANUAL_STEPS = """
 MANUAL STEPS (open the asset in the StateTree editor):
  1. Global evaluators: add "MA Zombie Anger (evaluator)".
@@ -202,10 +228,12 @@ MANUAL STEPS (open the asset in the StateTree editor):
 
 def main():
     asset = make_tree_asset()
-    apply_schema(asset)
-    built = try_build_tree(asset)
-    unreal.EditorAssetLibrary.save_loaded_asset(asset)
-    log(f"saved {ASSET_PATH} (programmatic tree: {'built' if built else 'NOT built, manual steps below'})")
+    verify_code_side()
+    if asset is not None:
+        apply_schema(asset)
+        built = try_build_tree(asset)
+        unreal.EditorAssetLibrary.save_loaded_asset(asset)
+        log(f"saved {ASSET_PATH} (programmatic tree: {'built' if built else 'NOT built, manual steps below'})")
     for line in MANUAL_STEPS.strip().splitlines():
         log(line)
     if warnings:
