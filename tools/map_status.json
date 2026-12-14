@@ -31,6 +31,10 @@
   "done",
   "HUD side done W001: stamina bar shows Fatigue-shrunk cap, Exhausted vignette pulses at screen edges; panting audio and State.Exhausted tag registration left to their owners"
  ],
+ "P107": [
+  "partial",
+  "Plague fever + reanimation subsystem compiled (uncommitted); pawn/HUD/loot hookups left (see P107 report)"
+ ],
  "P108": [
   "partial",
   "W004: skills component on pawn, typed init order, Cardio XP+costs in TickStamina, Fighting in melee, Shooting via NightGuns multipliers+X, Wits search XP, HUD toast; left: TAB live-stars card, timed/fast search (none exists), stealth-kill XP (no detector)"
@@ -54,5 +58,9 @@
  "P215": [
   "partial",
   "20 personas seeded and reloaded OK (E001). Left: MASurvivorPersona scan line in DefaultGame.ini for cooking; no consumer until P216"
+ ],
+ "P216": [
+  "partial",
+  "Persona roller (district-weighted background, trait-agreeing archetype/defence, skill nudges) + background/archetype on New Game and TAB cards; MA.PersonaTest 50-roll print unrun (needs a game run), stray API ready for P118"
  ]
 }
