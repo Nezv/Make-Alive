@@ -54,6 +54,13 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   farther view, the gun put away). The right mouse button goes between the two; V does nothing. S112.
 - **2.14** The poses of the new-game menu (S119, 12-09). Of the thirty drafted (firearm 1-10, melee 11-20, bare-handed 21-30): "1-10 all have hand control issues, we'll ship without the gun poses, and gate until phase 2", "21-30 look all unnatural, gate to phase 2", "We'll keep only melee weapon poses for drafting characters". So the survivors' poses come from the melee set alone; the other two sets wait for wave 2. "They must look fierce and natural." Each melee pose is built from a saved reference picture: "save the reference it used for every pose of 11-20 melee weapons" (`library/gated/S119/refs/melee/`). Repairs: 13 "can't be no reference of that holding a knife" (a real hold of the machete); 14 "falls behind the almighty reference one, that's what we should aim towards"; 15 "keep a loose pose instead with knife to the lips, like a crazy psychopath"; 18 "leaning with the shovel below their arms"; 19 "holding it in a fighter position"; 20 "wearing it on his belt, with it's hand in the holder". Poses 11, 12, 16, 17 stay. Then of 19: "Replace the hokeystick by a katana, and find a new pose" (12-09): the hockey stick is out. And of all of them: "Also, all poses shall be facing the front, not sideways." (12-09)
 
+- **2.15** Survivors and NPCs have minds (12-13): psychological archetypes and backgrounds. "include the aspects of
+  psychological archetypes and backgrounds to NPC's/Survivors" and "They are specifications that I envision but haven't
+  described much during the prompts." Each one has a background (who they were before, what they are good at, what they
+  lost) and a profile: Jungian archetype, neuroticism, defence mechanism, id/ego/superego balance, a stress mantra and a
+  shadow wound. It shapes their lines, how they break under stress, how they fight and follow, and how they talk when
+  met or recruited. First draft: the 20 voice personas in `tools/voices/` (S131). Plan: P215-P220.
+
 ## 3 · Co-op
 
 - **3.1** "playing with my cousin in LAN" (12-04)

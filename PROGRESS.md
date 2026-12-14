@@ -162,6 +162,14 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S060 | needs: S057 | size: L | tags: #world #wave1
 ### [x] 1.3.17 · Barkhead full-topology city draft, Wave 2 archetype city, S051 HISM forest & Wave 3 provisions
 > id: S132 | needs: S051, S057 | size: L | tags: #world #buildings #ue5 #wave2
+### [~] 1.3.18 · Survivor minds: psychological archetypes and backgrounds (SPECS 2.15)
+> id: S134 | needs: S056, S131 | size: L | tags: #survivors #ai #audio #wave2
+- [x] 1.3.18.1 · Backgrounds and profiles (archetype, neuroticism, defence, id/ego/superego, mantra, shadow wound) for the 20 voice personas
+- [ ] 1.3.18.2 · Persona data asset fed from the voice catalogues (P215)
+- [ ] 1.3.18.3 · Rolled personas for new survivors and stray NPCs, shown on the TAB card (P216)
+- [ ] 1.3.18.4 · Stress, panic and morale driven by the profile (P217)
+- [ ] 1.3.18.5 · Companion behaviour shaped by archetype (P219)
+- [ ] 1.3.18.6 · Conversation and recruitment shaped by background and psychology (P220)
 
 # 2 · Track B: R&D Lab
 
@@ -170,5 +178,8 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S129 | needs: none | size: M | tags: #research #wave1
 ### [ ] 2.1.2 · MegaLights with NRC and NTC: look and cost on the laptop
 > id: S130 | needs: none | size: M | tags: #research #render #wave1
-### [ ] 2.1.3 · Offline TTS voice banks for survivor lines
+### [~] 2.1.3 · Offline TTS voice banks for survivor lines
 > id: S131 | needs: S037 | size: M | tags: #research #audio #wave1
+- [x] 2.1.3.1 · 20 survivor line catalogues (m1-m10, f1-f10) with backgrounds and psychological profiles (`tools/voices/`)
+- [ ] 2.1.3.2 · Render the voice banks with the Qwen3-TTS pipeline
+- [ ] 2.1.3.3 · Import the lines and play them as barks in game

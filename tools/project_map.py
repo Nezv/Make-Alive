@@ -1,10 +1,11 @@
-"""Build tools/project_map.html: the P001-P214 plan as one 1920x1080 mind map.
+"""Build tools/project_map.html: the weekly plan as one 1920x1080 mind map.
 
-    python tools/project_map.py
+    python tools/project_map.py                              redraw
+    python tools/project_map.py --set P197 partial "note"    an agent delivering its task (then it redraws)
 
-Reads the phases, titles and `Owner: Astra` lines from
-library/prompts/WEEKLY_200_MASTER_PLAN.md and each task's state from
-`ember_ctl.py list`, then applies STATUS below (what Ember cannot know).
+Reads the phases, titles and `Owner:` lines from library/prompts/WEEKLY_200_MASTER_PLAN.md and each task's
+state from `ember_ctl.py list`, then applies STATUS below and tools/map_status.json (what agents set when they
+deliver: it wins over Ember). Statuses: done, partial, running, todo, skipped.
 """
 import json
 import pathlib
@@ -16,6 +17,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAN = ROOT / "library/prompts/WEEKLY_200_MASTER_PLAN.md"
 OUT = ROOT / "tools/project_map.html"
 CACHE = ROOT / "library/gated/weekly/project_map_status.json"
+SET = ROOT / "tools/map_status.json"
+STATES = ("done", "partial", "running", "todo", "skipped")
 EMBER = pathlib.Path(r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py")
 
 # Short names for the area nodes, in plan order (Phase 0-11).
@@ -33,6 +36,7 @@ AREAS = [
     ("Research lab", "#7fd1c0"),
     ("Capstone", "#e8d36a"),
     ("City & landmarks", "#d9a066"),
+    ("Survivor minds", "#e07ad0"),
 ]
 
 # What Ember's thread list cannot tell: older threads with other titles,
@@ -82,7 +86,8 @@ def ember():
     found = {}
     for line in out.splitlines():
         m = re.search(r"#(\d+)\s+\[\w+\s*\]\s+(\w+)\s+\S+\s+/\S+\s+(?:S\d+\s+)?(P\d{3})(\S*)\s(.*?)(?:\| report=(\w+))?$", line)
-        if not m or m.group(4):          # skip follow-ups such as P046H, P155W2
+        part = m and re.fullmatch(r"[a-z]", m.group(4))   # P202a, P202b: parts of one task
+        if not m or (m.group(4) and not part):           # skip follow-ups such as P046H, P155W2
             continue
         state, pid, report = m.group(2), m.group(3), m.group(6)
         if state in ("working", "idle", "starting"):
@@ -93,13 +98,18 @@ def ember():
             st = "partial"
         else:
             continue                      # ended/stopped threads say nothing
-        found[pid] = (st, f"Thread #{m.group(1)}")
+        if part and st == "done":
+            st = "partial"                # one part delivered; the task is done when an agent sets it
+        found[pid] = (st, f"Thread #{m.group(1)}" + (f" (part {m.group(4)})" if part else ""))
     return found
 
 
 def main():
     tasks = plan()
-    assert len(tasks) == 214, len(tasks)
+    assert len(tasks) >= 200, len(tasks)
+    ids = [t['id'] for t in tasks]
+    assert len(ids) == len(set(ids)), 'a P number is used twice in the plan'
+    agent_set = json.loads(SET.read_text("utf-8")) if SET.exists() else {}
     live = ember()
     if live:
         CACHE.write_text(json.dumps(live), "utf-8")
@@ -111,6 +121,8 @@ def main():
             t["status"], t["note"] = live[t["id"]]
         if t["id"] in STATUS:
             t["status"], t["note"] = STATUS[t["id"]]
+        if t["id"] in agent_set:
+            t["status"], t["note"] = agent_set[t["id"]]
     data = {"areas": [{"name": n, "color": c} for n, c in AREAS], "tasks": tasks}
     html = TEMPLATE.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
     OUT.write_text(html, "utf-8", newline="\n")
@@ -160,7 +172,7 @@ h1{position:absolute;left:0;right:0;top:14px;margin:0;text-align:center;font-siz
 #tip p{margin:4px 0 0;color:#c4bdc0}
 .dim{opacity:.13}
 </style>
-<div id="stage"><svg></svg><h1>Make Alive · 214-task plan</h1><div id="core">Make Alive<small></small></div><div id="legend"></div></div>
+<div id="stage"><svg></svg><h1>Make Alive · plan</h1><div id="core">Make Alive<small></small></div><div id="legend"></div></div>
 <div id="tip"></div>
 <script>
 const DATA=/*DATA*/null
@@ -170,7 +182,7 @@ const areas=DATA.areas.map((a,i)=>({...a,i,tasks:DATA.tasks.filter(t=>t.area===i
 areas.forEach(a=>a.rows=Math.ceil(a.tasks.length/COLS))
 // right side: areas 0-3 and 12 top to bottom; left side: 4-11 top to bottom
 const TW=COLS*BW+(COLS-1)*GAP
-const sides=[{x0:12,spine:12+TW+11,pill:728,list:areas.slice(4,12)},{x0:W-12-TW,spine:W-12-TW-11,pill:W-728-PW,list:[...areas.slice(0,4),areas[12]]}]
+const sides=[{x0:12,spine:12+TW+11,pill:728,list:areas.slice(4,12)},{x0:W-12-TW,spine:W-12-TW-11,pill:W-728-PW,list:[...areas.slice(0,4),...areas.slice(12)]}]
 const span=BOTTOM-TOP
 const pitch=Math.min(34,...sides.map(s=>(span-(s.list.length-1)*16)/s.list.reduce((n,a)=>n+a.rows,0)))
 const bh=pitch-4
@@ -220,6 +232,7 @@ const total=DATA.tasks.length,done=DATA.tasks.filter(t=>t.status==='done').lengt
 document.querySelector('#core small').textContent=`${done}/${total} done`
 const run=DATA.tasks.filter(t=>t.status==='running').map(t=>t.id)
 document.title=`Make Alive · ${done}/${total} done`
+document.querySelector('#stage h1').textContent=`Make Alive · ${total}-task plan`
 // legend
 const legend=document.querySelector('#legend')
 legend.insertAdjacentHTML('beforeend','<span style="color:#8d878a;font-size:11px;align-self:center;margin-left:6px">Hover a box for its full title · click a legend item or an area to pick it out</span>')
@@ -257,5 +270,18 @@ addEventListener('resize',fit);fit()
 </script>
 """
 
+def set_status(pid, state, note):
+    """What an agent runs when it delivers: its task's state and a one-line note, kept in tools/map_status.json."""
+    assert re.fullmatch(r"P\d{3}", pid), f"{pid}: a plan number is P followed by three digits"
+    assert state in STATES, f"{state}: one of {', '.join(STATES)}"
+    assert any(t["id"] == pid for t in plan()), f"{pid} is not in the plan: add its ### {pid} entry under the right phase first"
+    got = json.loads(SET.read_text("utf-8")) if SET.exists() else {}
+    got[pid] = [state, note]
+    SET.write_text(json.dumps(dict(sorted(got.items())), indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
+    print(f"map: {pid} {state}")
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--set":
+        set_status(sys.argv[2], sys.argv[3], " ".join(sys.argv[4:]))
     main()
