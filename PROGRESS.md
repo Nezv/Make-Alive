@@ -128,7 +128,8 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S135 | needs: S053 | size: S | tags: #ue5 #survivors #wave1
 - [x] 1.2.38.1 Â· All exertion spends GAS Stamina: sprint 11/s, swings 12-20 by weapon weight, shove 14, climb 8/s, vault cost 10 ready; regen pauses 1.1 s then 22/s to the current cap
 - [x] 1.2.38.2 Â· 0 Stamina gives State.Exhausted 2.8 s: no sprint, melee swing speed x0.6, OnExhaustedChanged delegate (panting / vignette hooks), IsExhausted flag for the P060 grapple
-- [ ] 1.2.38.3 Â· Callers for the hooks: scoped breath (SetSteadyScopeBreathing), deep swimming tiers (P134), the vault move itself (SpendStamina(VaultStaminaCost)); register the State.Exhausted gameplay tag
+- [~] 1.2.38.3 Â· Callers for the hooks: scoped breath (SetSteadyScopeBreathing), deep swimming tiers (P134), the vault move itself (SpendStamina(VaultStaminaCost)); register the State.Exhausted gameplay tag (W002: registered in DefaultGameplayTags.ini)
+- [ ] 1.2.38.3 (rest) Â· the hook callers above (scoped breath, deep swimming tiers, vault move); the tag itself is done
 - [x] 1.2.38.4 · The HUD pulse (W001): sprint to empty and dark red edges breathe while Exhausted holds; the stamina bar shows the Fatigue-shrunk cap
 
 ## 1.3 Â· Next wave: clothing (Mutable) and zombies (Mass Entity)
@@ -149,10 +150,13 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 > id: S052 | needs: S128 | size: L | tags: #zombies #ai #wave1
 - [x] 1.3.5.1 Â· P057 acoustic horde director (`MAHordeDirectorSubsystem`): 50 m heat grid fed by the acoustic bus (half-life 20 s), 160 dormant zombies seeded by district density (10 near Main Street), dormant pulled to the shooting via their stimulus goal, angry trickle from >=35 m outside the camera view, `MA.Zombie.ActiveCap` 20 (also set as the representation MaxHigh), `MA.Zombie.HordeDebug` â€” compiled, untested in game (`library/gated/weekly/P057_oc_report.md`)
 - [x] 1.3.5.3 · P059 zombie C++ StateTree brain (`AMAZombieAIController` + `FMAZombieAngerEvaluator` + 8 tasks: dormant twitch/feed/wander, suspicious stimulus/look-around, hunting pursuit on the P054 ring slot, door bash, attack hook for P060) + `build_zombie_statetree.py` - compiled, untested in game; the `ST_ZombieBrain` asset itself is P063 (`library/gated/weekly/P059_oc_report.md`)
+- [~] 1.3.5.4 · P060 zombie attacks (`UMAZombieCombatComponent` + `UMASurvivorGrappleComponent`): claw swipe (1.1 s, intact arm, swept capsule, P104 Claw wound + bleed roll + camera-punch hook), crawler ankle bite (damage + 3 s at 0.55x), bite grapple (Frenzied or close front lunge, 1.8 s lock, mash to break free with a shove, failing or Exhausted lands the neck bite via ApplyBite, any hit on the grappler breaks it, 12 s immunity) - compiled, untested in game
+  - [ ] Hookups in the pawn files (other worker's claim): add both components in the constructors, `Combat->ResetForPool()` in the zombie's `ResetToClean`, and the E/Space struggle binding in `SetupPlayerInputComponent` (`library/gated/weekly/P060_oc_report.md`)
 - [ ] 1.3.5.2 Â· Master: add the Mass setup to the level (world entity manager + movement/representation/anger(+perception) processors) so the director's seeding and pulls have entities to run on, check the heat numbers in play, and raise the actor pool size before using `MA.Zombie.ActiveCap` above 20
 ### [ ] 1.3.6 Â· Player HUD and inventory, Minecraft-style item swap (SPECS 4.8)
 - [x] 1.3.6.1 · Vitals on the HUD (W001): Health and Stamina bars use the effective caps (Trauma/Fatigue shrink them), small Trauma/Fatigue/Infection/Bleeding chips under the bars
-- [ ] 1.3.6.2 · P104 into the survivor: AdvanceVitals every 0.25 s on the server, fall damage through ApplyWound (Fall) instead of the survivor's own Trauma float, OnBleedDrip/OnInfectionLethal bound; until then the chips stay dark
+- [x] 1.3.6.2 · P104 into the survivor (W002): AdvanceVitals every 0.25 s on the server, fall damage through ApplyWound (Fall) instead of the survivor's own Trauma float, OnBleedDrip/OnInfectionLethal bound
+- [ ] 1.3.6.2 (rest) Â· one held weapon landed with it (W002: melee holsters the gun, drawing the gun clears melee) and State.Exhausted is registered; the blood-trail decals for OnBleedDrip still have no system (the binding is the hook)
 > id: S053 | needs: S126 | size: L | tags: #ue5 #ui #wave1
 ### [ ] 1.3.7 Â· Zombie animations
 > id: S054 | needs: S045 | size: L | tags: #zombies #ue5 #wave1

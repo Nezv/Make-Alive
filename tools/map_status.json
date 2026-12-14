@@ -11,13 +11,17 @@
   "partial",
   "C++ StateTree brain compiled (controller+evaluator+8 tasks, ring slot, door bash, attack hook); ST_ZombieBrain asset authoring+in-game verify is P063"
  ],
+ "P060": [
+  "partial",
+  "ZombieCombat+Grapple components compiled: claw 1.1s, ankle bite slow, 1.8s bite grapple; pawn hookups (add components, struggle key) left"
+ ],
  "P099": [
   "done",
   "input hooks wired W001: LMB/Q light attack, MMB/Alt shove, V cycles the 8 melee weapons through SetEquippedWeapon/SetWeaponMeshComponent (procedural arc, no held mesh yet)"
  ],
  "P104": [
-  "partial",
-  "HUD side done W001: bars use effective caps, Trauma/Fatigue/Infection/Bleeding chips; survivor wiring left: AdvanceVitals tick, fall via ApplyWound, drop own Trauma float, drip/lethal binds"
+  "done",
+  "W002: survivor ticks AdvanceVitals (server, 0.25s, exertion by sprint/fight/climb), falls via ApplyWound(Fall), own Trauma float retired, bleed/infection death hooks bound; one held weapon (NightGuns holster); State.Exhausted registered. Link blocked by grapple/zombie-combat header-only WIP (see W002 report)"
  ],
  "P105": [
   "done",
