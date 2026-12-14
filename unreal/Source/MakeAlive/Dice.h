@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
+#include "Data/MASurvivorData.h"
+#include "Templates/Tuple.h"
 #include "Dice.generated.h"
 
 class ACameraActor;
@@ -102,7 +104,19 @@ struct MAKEALIVE_API FRolledSurvivor
 	int32 Fighting = 1;
 
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
-	int32 Shooting = 1; // stars, 0 to 5
+	int32 Shooting = 1; // stars, 0 to 5 from the preset, then the traits' modifiers (clamped 0 to 7, P109)
+
+	/** P109: the two trait ids this survivor rolled (from the preset's trait table; words, never a person's name, SPECS 2.10). */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	TArray<FName> Traits;
+
+	/** P109: the traits' points on the preset base MaxHealth, summed at roll time; the spawn hookup in the attributes adds it (P109 report). */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	float TraitMaxHealthModifier = 0.f;
+
+	/** P109: the traits' points on the preset base MaxStamina, summed at roll time; the spawn hookup in the attributes adds it (P109 report). */
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
+	float TraitMaxStaminaModifier = 0.f;
 
 	FMAFabricRolled& Cloth2At(int32 Idx)
 	{
@@ -140,6 +154,12 @@ namespace Dice
 
 	/** The same seed rolls the same three (S030). */
 	MAKEALIVE_API TArray<FRolledSurvivor> RollGroup(int32 Seed);
+
+	/** P109: the summed modifiers of a rolled survivor's traits (from their preset's trait table, else the built-in 24). */
+	MAKEALIVE_API FMASurvivorTraitModifiers TraitModifiersFor(const FRolledSurvivor& Who);
+
+	/** P109: a rolled survivor's traits as the cards show them (display text and kind, in roll order; unknown ids skipped). */
+	MAKEALIVE_API TArray<TTuple<FText, EMASurvivorTraitKind>> TraitLinesFor(const FRolledSurvivor& Who);
 
 	constexpr int32 MeleePoses = 10; // SPECS 2.14: poses 11 to 20 of S119, the only ones in the game (firearm 1-10 and bare-handed 21-30 wait for wave 2)
 

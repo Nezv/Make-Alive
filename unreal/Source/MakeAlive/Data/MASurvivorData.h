@@ -34,6 +34,138 @@ struct MAKEALIVE_API FMASurvivorHairTone
 	int32 Weight = 1;
 };
 
+/** P109: whether a rolled trait helps, is a quirk, or hurts (trade-off flaws help in one place and hurt in another). */
+UENUM(BlueprintType)
+enum class EMASurvivorTraitKind : uint8
+{
+	Positive,
+	Neutral,
+	Flaw,
+};
+
+/**
+ * P109: one rolled survivor trait (SPECS 2.4, 2.15): a grounded strength, quirk or flaw with numbers, never a
+ * personal name (SPECS 2.10) and never a persona (P216 builds those). The ids are the keys the dice roll stores
+ * on the survivor; ConflictsWith lists trait ids this one cannot roll beside (read both ways, see TraitsConflict).
+ * Star modifiers shift the rolled Cardio/Wits/Fighting/Shooting stars; the cap modifiers are points on the
+ * preset's base MaxHealth/MaxStamina; the multipliers (1 is no change) scale the matching P108 skill-effect
+ * getters at their call sites (see the P109 report for the hookups).
+ */
+USTRUCT(BlueprintType)
+struct MAKEALIVE_API FMASurvivorTrait
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	FName Id;
+
+	/** What the cards show. A trait word, never a person's name (SPECS 2.10). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	FText DisplayText;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	EMASurvivorTraitKind Kind = EMASurvivorTraitKind::Neutral;
+
+	/** Trait ids this one never rolls beside (either direction blocks the pair). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	TArray<FName> ConflictsWith;
+
+	/** Stars added to the rolled stars (the dice clamps the result to 0..7; the skills component to 1..7 on spawn). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 CardioModifier = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 WitsModifier = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 FightingModifier = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 ShootingModifier = 0;
+
+	/** Points on the preset base MaxHealth, applied by the spawn hookup in the attributes (P109 report). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float MaxHealthModifier = 0.f;
+
+	/** Points on the preset base MaxStamina, applied by the spawn hookup in the attributes (P109 report). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float MaxStaminaModifier = 0.f;
+
+	/** All stamina costs (sprint, swim, climb, melee) as a share of the base; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float StaminaCostMultiplier = 1.f;
+
+	/** Container search speed as a multiple; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float SearchSpeedMultiplier = 1.f;
+
+	/** Crouched noise radius as a share of the base; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float CrouchNoiseMultiplier = 1.f;
+
+	/** Melee dismember/stagger power as a multiple; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float MeleePowerMultiplier = 1.f;
+
+	/** Recoil kick as a share of the base; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float RecoilMultiplier = 1.f;
+
+	/** Reload time as a share of the base; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float ReloadTimeMultiplier = 1.f;
+
+	/** Scope sway as a share of the base; 1 is no change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits", meta = (ClampMin = "0"))
+	float ScopeSwayMultiplier = 1.f;
+};
+
+/** P109: the summed modifiers of a survivor's traits: stars and caps add, multipliers multiply (1 is no change). */
+USTRUCT(BlueprintType)
+struct MAKEALIVE_API FMASurvivorTraitModifiers
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 CardioModifier = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 WitsModifier = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 FightingModifier = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	int32 ShootingModifier = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float MaxHealthModifier = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float MaxStaminaModifier = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float StaminaCostMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float SearchSpeedMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float CrouchNoiseMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float MeleePowerMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float RecoilMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float ReloadTimeMultiplier = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	float ScopeSwayMultiplier = 1.f;
+};
+
 /** S123: what one kind of survivor is made of, and the ranges a roll stays within (S104, S117). */
 UCLASS(BlueprintType)
 class MAKEALIVE_API UMASurvivorPresetData : public UPrimaryDataAsset
@@ -145,6 +277,34 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Look")
 	TArray<FLinearColor> Wave1BootTones;
+
+	/** P109: the 24 traits a roll may draw (seed_authored_data.py seeds the same table into both presets). Empty before seeding: TraitTable uses the built-in table then. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Survivor|Traits")
+	TArray<FMASurvivorTrait> Traits;
+
+	/** The trait table: this preset's Traits when seeded, else the built-in 24 (DefaultTraitTable). */
+	const TArray<FMASurvivorTrait>& TraitTable() const;
+
+	/** The 24 traits in code (8 positive, 8 neutral, 8 flaw), mirrored by seed_authored_data.py's TRAITS. */
+	static const TArray<FMASurvivorTrait>& DefaultTraitTable();
+
+	/** One trait by id from TraitTable, or nullptr. */
+	const FMASurvivorTrait* FindTrait(FName Id) const;
+
+	/** True when either trait names the other in ConflictsWith. */
+	static bool TraitsConflict(const FMASurvivorTrait& A, const FMASurvivorTrait& B);
+
+	/** Count non-conflicting trait ids from Table, shuffled by Random (the same stream rolls the same traits). */
+	static TArray<FName> RollTraitsFrom(FRandomStream& Random, const TArray<FMASurvivorTrait>& Table, int32 Count);
+
+	/** Count non-conflicting traits from TraitTable (the dice rolls 2 per survivor). */
+	TArray<FName> RollTraits(FRandomStream& Random, int32 Count = 2) const;
+
+	/** The summed modifiers of TraitIds looked up in Table; unknown ids are skipped. */
+	static FMASurvivorTraitModifiers ModifiersFrom(const TArray<FMASurvivorTrait>& Table, const TArray<FName>& TraitIds);
+
+	/** The summed modifiers of TraitIds looked up in TraitTable. */
+	FMASurvivorTraitModifiers ModifiersFor(const TArray<FName>& TraitIds) const;
 
 	/** A star count from MinStars to MaxStars (clamped to 0..5), by SkillStarWeights; the same stream rolls the same stars. */
 	int32 RollSkillStars(FRandomStream& Random, int32 MinStars, int32 MaxStars) const;

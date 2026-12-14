@@ -25,6 +25,6 @@ namespace SurvivorCards
 			Stars[2] = Skills->GetFightingStars();
 			Stars[3] = Skills->GetShootingStars();
 		}
-		return CardWithStars(Who.Age, Who.Height, Stars);
+		return CardWithStars(Who.Age, Who.Height, Stars, Dice::TraitLinesFor(Who));
 	}
 }

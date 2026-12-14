@@ -233,6 +233,36 @@ WAVE1_CLOTH = [(0.035, 0.035, 0.042), (0.070, 0.088, 0.034), (0.030, 0.065, 0.15
 WAVE1_BOTTOM_IDX = [2, 0, 4, 7, 1, 9]
 WAVE1_BOOTS = [(0.060, 0.028, 0.012), (0.007, 0.007, 0.008), (0.190, 0.115, 0.050)]
 
+# P109: the 24 rolled traits, the same table as MASurvivorData.cpp's DefaultTraitTable (seeded into both presets).
+# id, display, kind, conflicts, cardio, wits, fighting, shooting, max_health, max_stamina,
+# stamina_cost, search_speed, crouch_noise, melee_power, recoil, reload_time, scope_sway (1 = no change).
+TRAITS = [
+    ("steady_hands", "Steady Hands", "Positive", ["tremor", "hot_temper"], 0, 0, 0, 1, 0, 0, 1.0, 1.0, 1.0, 1.0, 0.9, 1.0, 0.9),
+    ("quiet_step", "Quiet Step", "Positive", ["clumsy", "hot_temper"], 0, 1, 0, 0, 0, 0, 1.0, 1.0, 0.8, 1.0, 1.0, 1.0, 1.0),
+    ("pack_mule", "Pack Mule", "Positive", ["bad_knee", "asthma", "frail"], 1, 0, 0, 0, 0, 15, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("former_medic", "Former Medic", "Positive", [], 0, 1, 0, 0, 10, 0, 1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("track_sprinter", "Track Sprinter", "Positive", ["bad_knee", "asthma", "frail"], 1, 0, 0, 0, 0, 10, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("warehouse_lifter", "Warehouse Lifter", "Positive", ["bad_knee", "frail"], 0, 0, 1, 0, 0, 10, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("scrapper", "Scrapper", "Positive", ["clumsy"], 0, 0, 1, 0, 0, 0, 1.0, 1.0, 1.0, 1.1, 1.0, 1.0, 1.0),
+    ("eagle_eyes", "Eagle Eyes", "Positive", ["poor_eyesight"], 0, 0, 0, 1, 0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8),
+    ("night_owl", "Night Owl", "Neutral", ["light_sleeper"], 0, 0, 0, 0, 0, 0, 1.1, 1.15, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("tinkerer", "Tinkerer", "Neutral", ["tremor"], 0, 0, 0, 0, 0, 0, 1.0, 1.05, 1.0, 0.95, 1.0, 0.85, 1.0),
+    ("people_reader", "People Reader", "Neutral", [], 0, 1, -1, 0, 0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("early_riser", "Early Riser", "Neutral", ["light_sleeper"], 0, 0, 0, 0, 0, 0, 0.9, 0.95, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("stubborn", "Stubborn", "Neutral", ["cautious"], 0, 0, 0, 0, 10, 0, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("cautious", "Cautious", "Neutral", ["stubborn", "hot_temper"], 0, 0, 0, 0, 0, 0, 1.0, 1.0, 0.85, 0.9, 1.0, 1.0, 1.0),
+    ("restless", "Restless", "Neutral", ["bad_knee", "light_sleeper"], 1, 0, 0, 0, 0, -10, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("meticulous", "Meticulous", "Neutral", ["hot_temper"], 0, 0, 0, 0, 0, 0, 1.0, 1.1, 1.0, 1.0, 1.0, 1.1, 1.0),
+    ("bad_knee", "Bad Knee", "Flaw", ["pack_mule", "warehouse_lifter", "track_sprinter"], -1, 0, 0, 0, 0, -10, 1.15, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("poor_eyesight", "Poor Eyesight", "Flaw", ["eagle_eyes"], 0, 0, 0, -1, 0, 0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.0, 1.3),
+    ("clumsy", "Clumsy", "Flaw", ["quiet_step", "scrapper"], 0, 0, -1, 0, 0, 0, 1.0, 1.0, 1.2, 0.9, 1.0, 1.0, 1.0),
+    ("asthma", "Asthma", "Flaw", ["track_sprinter", "pack_mule"], -1, 0, 0, 0, 0, -15, 1.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("light_sleeper", "Light Sleeper", "Flaw", ["night_owl", "early_riser", "restless"], 0, 1, 0, 0, 0, -10, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    ("tremor", "Tremor", "Flaw", ["steady_hands", "tinkerer"], 0, 0, 0, -1, 0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.15, 1.25),
+    ("hot_temper", "Hot Temper", "Flaw", ["steady_hands", "quiet_step", "cautious"], 0, 0, 1, 0, 0, 0, 1.0, 1.0, 1.2, 1.0, 1.15, 1.0, 1.0),
+    ("frail", "Frail", "Flaw", ["pack_mule", "warehouse_lifter", "track_sprinter"], 0, 0, -1, 0, -15, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+]
+
 GROOMS = "/MetaHumanCharacter/Optional/Grooms/GroomAssets"
 HERO = "/Game/Characters/Hero/MetaHumans"
 
@@ -271,6 +301,30 @@ SURVIVORS = [
 ]
 
 
+def make_trait(t):
+    (tid, display, kind, conflicts, cardio, wits, fighting, shooting, max_health, max_stamina,
+     stamina_cost, search_speed, crouch_noise, melee_power, recoil, reload_time, scope_sway) = t
+    e = unreal.MASurvivorTrait()
+    setp(e, "Id", tid)
+    setp(e, "DisplayText", display)
+    setp(e, "Kind", enum("MASurvivorTraitKind", kind))
+    setp(e, "ConflictsWith", list(conflicts))
+    setp(e, "CardioModifier", cardio)
+    setp(e, "WitsModifier", wits)
+    setp(e, "FightingModifier", fighting)
+    setp(e, "ShootingModifier", shooting)
+    setp(e, "MaxHealthModifier", float(max_health))
+    setp(e, "MaxStaminaModifier", float(max_stamina))
+    setp(e, "StaminaCostMultiplier", float(stamina_cost))
+    setp(e, "SearchSpeedMultiplier", float(search_speed))
+    setp(e, "CrouchNoiseMultiplier", float(crouch_noise))
+    setp(e, "MeleePowerMultiplier", float(melee_power))
+    setp(e, "RecoilMultiplier", float(recoil))
+    setp(e, "ReloadTimeMultiplier", float(reload_time))
+    setp(e, "ScopeSwayMultiplier", float(scope_sway))
+    return e
+
+
 def seed_survivor(spec):
     a = get_or_create_data_asset(DATA + "/Survivors", spec["asset"], unreal.MASurvivorPresetData)
     setp(a, "PresetId", spec["id"])
@@ -302,6 +356,7 @@ def seed_survivor(spec):
     setp(a, "Wave1ClothTones", [lin(*c) for c in WAVE1_CLOTH])
     setp(a, "Wave1BottomToneIndices", list(WAVE1_BOTTOM_IDX))
     setp(a, "Wave1BootTones", [lin(*c) for c in WAVE1_BOOTS])
+    setp(a, "Traits", [make_trait(t) for t in TRAITS])  # P109: the same 24 as the built-in table
     set_soft_class(a, "CharacterClass", spec["cls"])
     set_soft_object(a, "BodyMesh", spec["body"])
     set_soft_object(a, "HairMaterial", spec["hair_mat"])
@@ -511,7 +566,7 @@ def main():
         if back is None or not isinstance(back, cls):
             raise RuntimeError("%s did not reload as %s" % (path, cls.__name__))
         if cls is unreal.MASurvivorPresetData:
-            ok = str(getp(back, "PresetId")) in ("Female", "Male") and len(getp(back, "HairGrooms")) == 10 and len(getp(back, "HairTones")) == 8
+            ok = str(getp(back, "PresetId")) in ("Female", "Male") and len(getp(back, "HairGrooms")) == 10 and len(getp(back, "HairTones")) == 8 and len(getp(back, "Traits")) == 24
         elif cls is unreal.MAWeaponData:
             ok = str(getp(back, "WeaponId")) != "None" and getp(back, "MagazineSize") > 0 and len(getp(back, "FireModes")) >= 1
         elif cls is unreal.MAFabricData:

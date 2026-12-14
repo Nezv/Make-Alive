@@ -224,6 +224,20 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Wits = Preset ? Preset->RollSkillStars(Random, Preset->MinWits, Preset->MaxWits) : 1;
 		One.Fighting = Preset ? Preset->RollSkillStars(Random, Preset->MinFighting, Preset->MaxFighting) : 1;
 		One.Shooting = Preset ? Preset->RollSkillStars(Random, Preset->MinShooting, Preset->MaxShooting) : 1;
+		// P109: two non-conflicting traits from the main stream, after the stars, so a seed's looks, age and base
+		// stars are as before (the dyes keep their own stream below). Their star modifiers land on the rolled
+		// stars here, clamped 0 to 7 (the skills component clamps into 1 to 7 on spawn); the cap points ride on
+		// the profile for the attributes hookup, and the multipliers are read through TraitModifiersFor.
+		One.Traits = Preset ? Preset->RollTraits(Random, 2)
+			: UMASurvivorPresetData::RollTraitsFrom(Random, UMASurvivorPresetData::DefaultTraitTable(), 2);
+		const FMASurvivorTraitModifiers TraitMods = Preset ? Preset->ModifiersFor(One.Traits)
+			: UMASurvivorPresetData::ModifiersFrom(UMASurvivorPresetData::DefaultTraitTable(), One.Traits);
+		One.Cardio = FMath::Clamp(One.Cardio + TraitMods.CardioModifier, 0, 7);
+		One.Wits = FMath::Clamp(One.Wits + TraitMods.WitsModifier, 0, 7);
+		One.Fighting = FMath::Clamp(One.Fighting + TraitMods.FightingModifier, 0, 7);
+		One.Shooting = FMath::Clamp(One.Shooting + TraitMods.ShootingModifier, 0, 7);
+		One.TraitMaxHealthModifier = TraitMods.MaxHealthModifier;
+		One.TraitMaxStaminaModifier = TraitMods.MaxStaminaModifier;
 		static const int32 UnderOf[] = { Fabric::Tee, Fabric::Henley, Fabric::Shirt };
 		One.Under = Dyes.RandRange(0, UE_ARRAY_COUNT(UnderOf) - 1); // from the dyes' stream: the rest of a seed's roll stays as it was
 		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
@@ -232,6 +246,32 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		Group.Add(One);
 	}
 	return Group;
+}
+
+FMASurvivorTraitModifiers Dice::TraitModifiersFor(const FRolledSurvivor& Who)
+{
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
+	return Preset ? Preset->ModifiersFor(Who.Traits)
+		: UMASurvivorPresetData::ModifiersFrom(UMASurvivorPresetData::DefaultTraitTable(), Who.Traits);
+}
+
+TArray<TTuple<FText, EMASurvivorTraitKind>> Dice::TraitLinesFor(const FRolledSurvivor& Who)
+{
+	TArray<TTuple<FText, EMASurvivorTraitKind>> Lines;
+	const UMASurvivorPresetData* Preset = MAData::FindSurvivorPreset(Who.bMale);
+	const TArray<FMASurvivorTrait>& Table = Preset ? Preset->TraitTable() : UMASurvivorPresetData::DefaultTraitTable();
+	for (const FName& Id : Who.Traits)
+	{
+		for (const FMASurvivorTrait& Trait : Table)
+		{
+			if (Trait.Id == Id)
+			{
+				Lines.Add(MakeTuple(Trait.DisplayText, Trait.Kind));
+				break;
+			}
+		}
+	}
+	return Lines;
 }
 
 TArray<int32> Dice::MeleePoseDeal(const TArray<FRolledSurvivor>& Group)
