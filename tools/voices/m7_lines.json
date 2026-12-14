@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "m7_drug_dealer",
+    "display": "M7 — drug dealer (smooth salesman, deal brain)",
+    "base_instruct": "A man in his mid thirties, a former street drug dealer, with a smooth midrange voice, speaking in neutral General American English at an easy relaxed pace, calm and persuasive with casual street slang, always sizing people up like a potential customer. For this line:",
+    "background": "Ran product on the street for years: read people fast, never raised his voice to close a deal, kept his own supply separate from his business. Now the currency is ammo, meds and favors, and he prices everything — including loyalty, his own included.",
+    "psychology": {
+      "archetype": "Magician/Trickster salesman (Jung); the deal-maker",
+      "neuroticism": "Medium — charm over anxiety; losing control of a negotiation spikes it",
+      "defence": "Rationalisation through deals: every feeling gets priced before it's felt",
+      "freud": "Id-driven acquisition disciplined by ego calculation",
+      "mantra": "Everything's negotiable.",
+      "shadow_wound": "Trust is currency; fears being the mark in someone else's deal"
+    }
+  },
+  "personality": [
+    "Salesman's calm: never rattled outwardly, lowers volume to close, smiles audible in the voice.",
+    "Deal brain: everything gets priced, traded or owed ('That'll cost you. ...Kidding. Mostly.').",
+    "Casual neutral street slang — man, look, easy, relax, trust me, I got you — smooth, never caricatured.",
+    "Reads people aloud: character assessments delivered like pitches; flattery as a tool, compliments with a hook.",
+    "Threats are quiet and smiling, which is scarier; real anger drops the smile and goes flat.",
+    "Pain gets negotiated with ('Okay. Okay. We're gonna walk that off, right?') — he talks himself through everything.",
+    "Loyalty is transactional but real once bought: 'I got you' means it, after the price is settled.",
+    "Contrast: M7 sells, M8 threatens, M5 reports, M4 protects, M1 pleases — same street world, opposite tools."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Fictional character barks only — no real trade details. Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Hey, hey. Talk to me. What do you need?",
+      "delivery": "smooth salesman welcome, warm and sizing-up",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still here, still selling nothing. What's up?",
+      "delivery": "easy grin in the voice, dry self-aware joke",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Go on. I'm all ears, friend.",
+      "delivery": "inviting and patient, closing distance",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you. Lead the way, boss.",
+      "delivery": "agreeable deal-close tone, a little playful",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "Holding here. Shout when you need me.",
+      "delivery": "relaxed compliance, keeping the relationship sweet",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Finally. Alright, let's move.",
+      "delivery": "easy relief, already walking",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it. Easy.",
+      "delivery": "smooth confidence, deal-sealing brevity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Got you. Moving.",
+      "delivery": "warm trade-calm, meaning the loyalty version",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; he renegotiates the deal",
+      "text": "Whoa, whoa. We don't do deals like that. New offer?",
+      "delivery": "smiling pushback, renegotiating not refusing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Easy now. Quiet, stay close to me.",
+      "delivery": "low cozy whisper-authority, street calm",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while he acts",
+      "text": "Cover me a sec. I owe you one.",
+      "delivery": "creating a small debt on purpose, trusting tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Easy, easy. One ahead. No sudden moves.",
+      "delivery": "salesman hush, de-escalating the group",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "Left side, friend. Left side is busy.",
+      "delivery": "urgent but still smooth at the edges",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "salesman calm dropped, raw shout",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "Off! Hey — get it off me!",
+      "delivery": "startled shout, charm gone, struggling",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill he lands",
+      "text": "Down. See? Easy money. Keep moving.",
+      "delivery": "cocky grin in voice, dealer's satisfaction",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many, too many — fall back!",
+      "delivery": "urgent shout, smoothness cracking",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading. Watch the door for me, yeah?",
+      "delivery": "practical friendly request, hands busy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "I'm dry! Ammo — come on, somebody!",
+      "delivery": "loud demand, salesman panic showing",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — dealer's sales-pitch voice turns on himself",
+      "text": "Click. ...That one's on me, huh?",
+      "delivery": "dry self-deprecating grin, rueful",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Get off me!",
+      "delivery": "effort shout, smile dropped",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — talks himself through pain",
+      "text": "Ow — ow, okay. Okay, I'm hit, we're fine, move.",
+      "delivery": "pained self-negotiation, talking faster to manage it",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "Hey — I'm bleeding pretty good here. Little help?",
+      "delivery": "charming under strain, selling his own rescue",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound waved off with a grin",
+      "text": "Scratch. Walk it off, right? We're good.",
+      "delivery": "grinning minimization, pain under smooth tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "Bandage me, friend? I pay my debts.",
+      "delivery": "transactional plea with a smile, owing implied",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging himself",
+      "text": "Wrap it up nice and tight. There. Fashionable.",
+      "delivery": "joking through pain, performing calm",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched him up",
+      "text": "Appreciate you, friend. For real. Owe you.",
+      "delivery": "genuine warmth under the patter, debt sincerely logged",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — negotiates his own end like a final deal",
+      "text": "Bitten. Huh. ...Everything's negotiable. Even that? Guess not. Put me down quick, friend.",
+      "delivery": "shaky smile in voice, bargaining with death calmly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "Man, I'm running on fumes. Everything's negotiable — including a rest, right?",
+      "delivery": "weary salesman joke, begging playfully",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Shh. Just round that corner, nice and easy.",
+      "delivery": "soft closing-deal whisper, cozy and tense",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze. Don't move, friend. Don't breathe.",
+      "delivery": "quiet smiling menace under whisper",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "You hear that? Quiet. Stay sweet and quiet.",
+      "delivery": "hushed street-calm, listening",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "That noise costs us. Quiet now.",
+      "delivery": "hushed reproach with a price tone",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo. Now we're in business.",
+      "delivery": "satisfied salesman purr, grin audible",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Meds. Oh, that's worth something. Good find.",
+      "delivery": "valuing the find aloud, pleased",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food. See, good things come to patient men.",
+      "delivery": "smug satisfaction, philosophy of the street",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty. No product. Shame.",
+      "delivery": "dry dealer assessment, moving on",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Hold on, let me look. Quick hands, quick eyes.",
+      "delivery": "professional patter, focused",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked. Every door's a locked door now, huh?",
+      "delivery": "wry street philosophy, unsurprised",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "Key. See what a little patience buys you.",
+      "delivery": "smug satisfaction, sales lesson tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Back to base, friends. Stay close, stay sweet.",
+      "delivery": "host-calm leading, keeping customers comfortable",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Upstairs. Easy does it, watch the steps.",
+      "delivery": "guiding-customer tone, breath climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof's clear. There we go. Breathing room.",
+      "delivery": "relieved grin in voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Can't see nothing. Light on, eyes up, friend.",
+      "delivery": "uneasy but smooth, keeping partner-talk warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; he stops the haggling spiral",
+      "text": "Alright, stop. We're lost. New plan, quiet voices.",
+      "delivery": "calm re-deal tone, taking charge softly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Through you go. Go on, friend.",
+      "delivery": "host wave-through, smooth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Appreciate you, friend. Always.",
+      "delivery": "warm sales gratitude, sincere under patter",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when he messed up",
+      "text": "My bad, friend. Won't happen twice this week.",
+      "delivery": "charming apology with a joke escape hatch",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor",
+      "text": "Easy, easy. Breathe. I got you, alright? Everything's negotiable — including us winning.",
+      "delivery": "soothing closeness, salesman calm as medicine",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You good, friend? Talk to me.",
+      "delivery": "concerned with a smile in it, checking the merchandise",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — street humor",
+      "text": "If we die out here, at least it's a good neighborhood.",
+      "delivery": "dry grin joke, unbothered tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "I'll watch. You rest, friend. I don't sleep much anyway.",
+      "delivery": "generous host tone, night-owl ease",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared; smile stays but voice thins",
+      "text": "I'm not loving this, friend. Everything's negotiable — even this. Stay sharp.",
+      "delivery": "fear admitted smoothly, smile audible but strained",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Don't stop! Go, go, go!",
+      "delivery": "breathless shout, salesman dropped entirely",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "full panic scream, charm gone entirely",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Somebody help!",
+      "delivery": "desperate scream, dealer's control shattered",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, final-deal version",
+      "text": "If I go down... you keep the good stuff, friend. Deal?",
+      "delivery": "shaky grin, negotiating his own exit with gallows charm",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at him (design deferred)",
+      "text": "Whoa — hah!",
+      "delivery": "startled gasp, salesman smoothness knocked out of him",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Easy chuckle at a bad plan (design deferred)",
+      "text": "Ha! Oh, I like you.",
+      "delivery": "amused dealer chuckle, entertained",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "short effort grunt, smoothness replaced by strain",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long groan talked down into quieter pain",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while keeping the act up (design deferred)",
+      "text": "Ugh — cough... I'm good, friend. Good.",
+      "delivery": "coughing through a grin, voice roughing",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Company, friends!",
+      "delivery": "loud warning shout with a salesman's flourish cracking under urgency",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

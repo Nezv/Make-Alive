@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "m10_alcoholic",
+    "display": "M10 — alcoholic (slurred-warm, sentimental)",
+    "base_instruct": "A man in his late forties, a functional alcoholic, with a warm midrange baritone voice slightly softened by drink, speaking in neutral General American English at an uneven pace with mild slurring but still intelligible, sentimental and maudlin with wobbly humor. For this line:",
+    "background": "Drank through his marriage, his job, and most of the years since. Still kind underneath it, still useless at stopping: sentimental, repetitive, generous with a story he swears he hasn't told you. Sober enough in a crisis to be clear — the drink loosens him, danger sharpens him.",
+    "psychology": {
+      "archetype": "Lover turned Wounded Healer (Jung); sentimental Everyman",
+      "neuroticism": "Medium-high — depressive rumination, maudlin guilt loops",
+      "defence": "Denial softened by sentimental regression and humour; ambivalence as a permanent state",
+      "freud": "Id seeking comfort vs superego self-reproach, ego negotiating with a drink in hand",
+      "mantra": "No more. ...No more today.",
+      "shadow_wound": "Grief for the life he drank through; generosity as atonement"
+    }
+  },
+  "personality": [
+    "Warm slurred edge: vowels soften, endings trail, words occasionally restart — never unintelligible.",
+    "Sentimental loop: maudlin gratitude and grief surface mid-task; a kind word can stop him dead.",
+    "Story repeater: swears he's told you this before, tells it anyway, half the details new each time.",
+    "Generous and apologetic: gives away his share, apologises for existing at length, then jokes about it.",
+    "Crisis clarity: when it matters the sluriness drains out and orders go plain — everyone notices.",
+    "Pain is maudlin: dramatic sighs and self-pity curdle into humor, then a practical request.",
+    "Hangover register exists in idle/tired lines: slow, thick, regretful, funny about it.",
+    "Contrast: M9 wired-jittery craving vs M10 slow sentimental drunk; M7 sells while smiling, M10 emotes while swaying."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped; keep slur mild so lines stay intelligible). Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Heyyy. Hey friend. What do you need, hm?",
+      "delivery": "warm slurred welcome, slight sway in pace",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still here, still here... mostly. Mostly here. What's up?",
+      "delivery": "maudlin joke, trailing restarts, self-aware",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Yeah... yeah, talk to me. I'm listening. I am.",
+      "delivery": "sentimental attentiveness, words softening",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you, friend. Lead the way. Lead... lead on.",
+      "delivery": "agreeable wobble, restarts the phrase warmly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "I'll hold here. Holler when you need me, hm?",
+      "delivery": "kind compliance, trailing question",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Moving again... oh good. Legs remember, legs remember.",
+      "delivery": "relieved self-talk, mild slur, small laugh",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it, friend. On it.",
+      "delivery": "warm repetition, eager under the softness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Got it... got it. Going.",
+      "delivery": "echoed ack with a sway-pause",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; maudlin earnest pushback",
+      "text": "Friend... no. No no, that's a bad way to die. Even I know that one.",
+      "delivery": "sentimental earnest refusal, slur thinning into clarity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Quiet now... stay close to me, hm? Close.",
+      "delivery": "hushed warm instruction, soft consonants",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while he acts",
+      "text": "Cover me a moment, friend? Just a moment.",
+      "delivery": "trusting request, slightly pleading tail",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Ohhh — one ahead, friend. See it? Low now.",
+      "delivery": "startle softening the slur into clarity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "Left side... left side, lots of 'em. Lots.",
+      "delivery": "urgency leaking through drunken softness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout (crisis clarity: slur gone)",
+      "text": "Behind you! Move!",
+      "delivery": "suddenly clear full shout, drink-sobered by danger",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "Off — off me! Help a man out — get it off!",
+      "delivery": "struggling shout, slur gone, maudlin edge in panic",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill he lands",
+      "text": "Down... down it goes. Alright. Alright, moving.",
+      "delivery": "breathless satisfaction, sentimental pride at himself",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many, friend — fall back! Fall back!",
+      "delivery": "clear urgent shout, crisis clarity",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading... fingers, work with me here. Cover me?",
+      "delivery": "apologetic concentration, hands narrated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "Empty! I'm empty, friend — ammo, please!",
+      "delivery": "loud pleading, maudlin desperation in volume",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — maudlin self-mockery",
+      "text": "Click... ha. Of course. Of course it's empty.",
+      "delivery": "wry sentimental laugh, trailing off",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Get off! Get off me, dammit!",
+      "delivery": "effort shout, anger clearing the slur",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — dramatic maudlin pain",
+      "text": "Ow — ow ow, friend, I'm hit... I'm hit.",
+      "delivery": "dramatic pained report, sentimental suffering, breath hitching",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "I'm bleeding, friend... bleeding a lot. Help me out, hm?",
+      "delivery": "frightened pleading, slur thickening with fear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound with maudlin minimization",
+      "text": "I'm fine, I'm fine... just a scratch. Everything's a scratch at my age.",
+      "delivery": "self-pitying humor, trailing philosophizing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "Bandage, friend? Please... I need a bandage on this.",
+      "delivery": "pleading soft request, grateful in advance",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging himself",
+      "text": "Wrapping it up... steady now. Steady hands. There.",
+      "delivery": "concentrated self-talk, breath pauses, a sigh of relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched him up",
+      "text": "Oh, friend... thank you. Thank you. You didn't have to.",
+      "delivery": "misty sentimental gratitude, words slowing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — maudlin farewell impulse",
+      "text": "Bit me... ha. Of course. If I turn, friend — do it kind. Promise me kind. No more today, just... promise.",
+      "delivery": "maudlin fear, plea for kindness over bluntness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "Running on fumes, friend... and not the good kind. No more today.",
+      "delivery": "hangover-weary joke, thick and slow but clear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Shhh... shh, friend. One round that corner.",
+      "delivery": "hushed slurred whisper, leaning-in closeness",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze... don't move, hm? Don't breathe.",
+      "delivery": "gentle whispered freeze, maudlin softness",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "You hear that, friend? Quiet... quiet now.",
+      "delivery": "hushed alert, repetition for comfort",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "Too loud, friend... too loud. They'll come. Quiet.",
+      "delivery": "hushed sorrowful rebuke",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo... oh, thank you. Thank you, whoever packed this.",
+      "delivery": "grateful to absent strangers, misty satisfaction",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Meds... good. Good find, friend. Good.",
+      "delivery": "soft approval, repeating good like a blessing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food... ha. Food. I could kiss a tin right now.",
+      "delivery": "maudlin delight, small laugh",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty... of course it's empty. Story of my life, friend.",
+      "delivery": "self-pitying dry humor, trailing sigh",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Hold on, friend... let me look. Slowly. Slowly now.",
+      "delivery": "concentrated searching narration, soft slur",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked... locked tight. Well. Another way, hm?",
+      "delivery": "resigned acceptance, gentle reroute",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "A key... a key! Look at that, friend. Look.",
+      "delivery": "sentimental pride, showing it in the voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Homewards, friend... safehouse. Stay close now, stay close.",
+      "delivery": "shepherding warmth, repetition for comfort",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Upstairs... mind the steps, friend. These legs first.",
+      "delivery": "breathless humor about climbing, careful",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof's clear... oh, that's nice. That's real nice.",
+      "delivery": "quiet maudlin relief, appreciating the sky",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Too dark, friend... too dark. Light on, stay near me.",
+      "delivery": "fearful closeness request, slur thickening",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; sentimental spiral then clarity",
+      "text": "We're lost, friend... lost like me. Ha. Okay — stop. Think. Where are we.",
+      "delivery": "maudlin spiral catching into crisis clarity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door's open, friend... go on. Go on.",
+      "delivery": "gentle wave-through, hospitable under pressure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Thank you, friend. I mean that. I do.",
+      "delivery": "sincere repeated gratitude, misty warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when he messed up",
+      "text": "Sorry, friend... sorry. My fault. My fault entirely.",
+      "delivery": "lengthy heartfelt apology, self-pitying tail",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor (maudlin comfort)",
+      "text": "Easy now... breathe, friend. We're alright. No more today, just breathe.",
+      "delivery": "soothing repetition, gentle and thick with feeling",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You alright, friend? Tell me you're alright... please.",
+      "delivery": "worried tenderness, needing the answer",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — drunk philosophy",
+      "text": "In my day we waited for the bus like this... except the bus bit people.",
+      "delivery": "maudlin joke trailing into a sigh, timing loose",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "I'll watch, friend. Sleep now... I don't sleep much anyway. Watch a man try.",
+      "delivery": "generous offer with self-deprecating humor tail",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared; sentimentality thins into fear",
+      "text": "I don't like this, friend... no more, no more. Stay sharp, hm?",
+      "delivery": "fear flattening the warmth, pace tightening",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Run, friend — don't stop for me!",
+      "delivery": "breathless clear shout, selfless panic",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "full maudlin-terror scream, surprisingly clear",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Friend — help me!",
+      "delivery": "desperate scream, slur gone completely",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, maudlin farewell version",
+      "text": "If I go down, friend... go on, hm? Don't cry for me. ...Maybe a little.",
+      "delivery": "maudlin then joking through pain, saying goodbye badly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at him (design deferred)",
+      "text": "Oh! Hah —!",
+      "delivery": "startled gasp with a drunk man's overshoot",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Wobbly sentimental chuckle (design deferred)",
+      "text": "Ha... ha ha. Oh, friend.",
+      "delivery": "wobbly warm laugh trailing into fondness",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "effort grunt softened at the edges",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long maudlin groan fading into a sigh",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while apologising (design deferred)",
+      "text": "Ugh — cough... I'm alright, friend. Alright...",
+      "delivery": "coughing between reassurances, thick and apologetic",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Incoming, friend — heads up!",
+      "delivery": "clear loud warning, crisis clarity",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "m6_old_man",
+    "display": "M6 — old man (thin reedy voice, storyteller)",
+    "base_instruct": "A man in his late sixties with a thin reedy slightly raspy voice, warm and breathy, speaking in neutral General American English at a steady natural pace with small breath pauses, never dragging, kindly and rambling with old-fashioned manners. For this line:",
+    "background": "A retired widower who lived alone on his street for years before everything ended. Kept the house, fixed what he could, knew every neighbour. Slower hands now, sharp memory, and a lifetime of small stories he deploys like tools.",
+    "psychology": {
+      "archetype": "Sage as elder mentor (Jung); the storyteller",
+      "neuroticism": "Medium-low — health anxiety worn as humour",
+      "defence": "Narrative sublimation: fear and grief become stories; gentle regression to courtesy rituals",
+      "freud": "Ego reflective; superego softened into manners",
+      "mantra": "Steady now. Steady.",
+      "shadow_wound": "Fear of being a burden; independence performed past his strength"
+    }
+  },
+  "personality": [
+    "Old-fashioned courtesy as default: 'young man', 'dear', 'if you please' — manners hold even under stress for a breath or two.",
+    "Storyteller tangents: idle and loot lines detour into one-sentence memories ('Reminds me of…'), then he catches himself.",
+    "Body complaints as humor, never misery: knees, hearing, weather, sleep — practical and dry.",
+    "Stubborn independence: refuses to be carried, apologises for needing help, insists on doing his share visibly.",
+    "Practical wisdom register: advice from fixing, weather and neighbours, delivered while already doing the job.",
+    "Hearing jokes at his own expense; asks for repetition plainly ('Say again?') without shame.",
+    "When truly frightened the stories stop — short plain sentences, which makes the group notice.",
+    "Contrast: frailest voice in the roster, warmest manners; M4 protects like a father, M6 is everyone's grandfather."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Hello there. Need something, young man?",
+      "delivery": "warm old-fashioned courtesy, breathy and slow-paced but clear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still here. Still vertical, anyway.",
+      "delivery": "dry self-deprecating humor, small breath laugh",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Of course. Talk to me.",
+      "delivery": "kindly and attentive",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you, with you. Lead on.",
+      "delivery": "agreeable, slightly breathless hurrying",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "I'll hold here. Holler if you need an old man.",
+      "delivery": "wry and willing, self-aware humor",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Alright, alright. Moving.",
+      "delivery": "good-natured, creaking into motion",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it, dear. On it.",
+      "delivery": "courtly repetition, eager despite frailty",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Heard you. Going.",
+      "delivery": "clear acknowledgement, slight hearing-check care",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; polite firm refusal",
+      "text": "Now, that one's foolish. Even I know that.",
+      "delivery": "gentle but immovable, grandfather firmness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Quiet now. Stay close, if you please.",
+      "delivery": "hushed courtesy, firm underneath",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while he acts",
+      "text": "Watch over me a moment, would you?",
+      "delivery": "polite request, trusting",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Oh, my. Dead one's ahead. Low now.",
+      "delivery": "startled soft report, stories gone, plain words",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "More on the left. Quite a few, I'm afraid.",
+      "delivery": "urgent but courteous phrasing under stress",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "surprisingly loud old alarm shout, all courtesy gone",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "Help me! Get it off — please!",
+      "delivery": "panicked thin shout, frail strength",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill he lands",
+      "text": "Down. Lord. Keep moving.",
+      "delivery": "breathless, faintly shocked at himself",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many! Fall back! Fall back!",
+      "delivery": "urgent shout, frail voice carrying surprise",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Give me a moment. Reloading, these hands…",
+      "delivery": "apologetic concentration, breath pauses between words",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "Empty! I need cartridges — ammunition, now!",
+      "delivery": "loud flustered self-correction, old word first",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — old-man bewilderment",
+      "text": "Click? Well, that's no good at all.",
+      "delivery": "mild bewilderment, polite understatement",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Off me! Get off!",
+      "delivery": "effort shout, frail but furious scrambling strength",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — pained yelp then apology",
+      "text": "Ah — oh! I'm hit. Sorry — I'm hit.",
+      "delivery": "pained yelp then apologetic report, breath catching",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "I'm bleeding rather a lot. Help an old man out?",
+      "delivery": "frightened courtesy holding, voice thinning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound dismissed cheerfully",
+      "text": "Scratch. Nothing a plaster won't fix. Walk on.",
+      "delivery": "cheerful minimization, old-fashioned plaster word",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "A bandage, if someone would be so kind?",
+      "delivery": "polite request with real urgency under it",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging himself",
+      "text": "Wrapping this up. Steady hands, come on now.",
+      "delivery": "self-talk concentration, breath pauses, stubborn",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched him up",
+      "text": "Thank you, dear. That's very kind. Really.",
+      "delivery": "warm moist gratitude, courtly and sincere",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — gentle, resigned, worries about being a burden",
+      "text": "Well. It got me. Steady now... if I turn, don't trouble yourselves. Go on, loves.",
+      "delivery": "resigned kindness, fear softened into consideration for others",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "These old legs are done... steady now. Just for a minute.",
+      "delivery": "weary good humor, breath audible",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Shh now. One just round that corner.",
+      "delivery": "thin whisper, storyteller hushed",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze. Don't stir, love.",
+      "delivery": "gentle whispered freeze, incongruous courtesy",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "Did you hear that? Quiet now. Quiet.",
+      "delivery": "hushed alert, repetition for emphasis",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "Too much noise. They'll hear. Softly now.",
+      "delivery": "scolding whisper, grandfatherly firm",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Cartridges. Well, bless that shelf.",
+      "delivery": "delighted old word choice, grateful murmur",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Bandages. Oh, that's a kindness, that is.",
+      "delivery": "soft gratitude to the room itself",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food — story tangent",
+      "text": "Tinned peaches. Reminds me of my late wife's pantry. Good find.",
+      "delivery": "warm story detour, one sentence, then practical",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty. Ah well. Nothing for it.",
+      "delivery": "resigned shrug in voice, mild disappointment",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "One moment. Let me have a proper look.",
+      "delivery": "unhurried methodical, polite to the task",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked, I'm afraid. Another way, then.",
+      "delivery": "accepting, practical reroute",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "A key! Well now. Fingers crossed, hm?",
+      "delivery": "pleased surprise, gentle hope",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Homewards, then. Stay close, all of you.",
+      "delivery": "shepherd-old-man calm, counting heads in tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Mind the stairs. These knees first, then yours.",
+      "delivery": "breathless humor about climbing, careful",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof's clear. Oh, lovely. Clear sky at least.",
+      "delivery": "quiet appreciation, breath settling",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Can't see a thing. Light on, stay near.",
+      "delivery": "uneasy, polite proximity request",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; gentle halt",
+      "text": "We're turned around, I think. Stop a moment, let's think.",
+      "delivery": "calm uncertainty, thinking aloud kindly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door's open. After you, dear. Go on.",
+      "delivery": "door-holding courtesy under pressure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Thank you kindly. I appreciate it.",
+      "delivery": "warm old-fashioned gratitude",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when he messed up",
+      "text": "Forgive me — that was my fault entirely.",
+      "delivery": "courtly apology, sincere and a bit formal",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor",
+      "text": "There, there. Steady now. Breathe, love. We're alright.",
+      "delivery": "gentle grandfather soothing, steady",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You alright, love? Tell me you're alright.",
+      "delivery": "worried tenderness, checking twice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — old storyteller humor",
+      "text": "In my day we waited for the bus like this. Except the bus hissed at us.",
+      "delivery": "storyteller dry joke, timing with breath pauses",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "You lot sleep. I'll watch. Old men don't sleep anyway.",
+      "delivery": "kind insistence, wry self-deprecation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared but composing himself",
+      "text": "I don't fancy this... steady now. Steady. Stay sharp, love.",
+      "delivery": "fear admitted plainly, stories stopped, steadying himself",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Don't you wait for me — run!",
+      "delivery": "breathless shout, selfless panic, frail legs in the voice",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "thin terrified scream, frail panic",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Someone, help me!",
+      "delivery": "desperate old scream for help at full volume",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, selfless instruction",
+      "text": "If I go down, you leave me be. Promise an old man that.",
+      "delivery": "tender and firm, fear under kindness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at him (design deferred)",
+      "text": "Oh! Hah!",
+      "delivery": "startled elderly gasp bursting out",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Warm wheezy chuckle (design deferred)",
+      "text": "Heh. Heh, well played.",
+      "delivery": "wheezy chuckle with breath pauses",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "frail effort grunt, knees complaining",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long thin groan of pain fading out",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while apologising (design deferred)",
+      "text": "Ugh — cough... I'm alright, love. Alright.",
+      "delivery": "coughing between reassurances, apologetic breathlessness",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Incoming, dear Lord!",
+      "delivery": "loud alarmed shout ending in old exclamation",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

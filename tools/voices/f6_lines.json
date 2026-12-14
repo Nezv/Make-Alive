@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "f6_sex_worker",
+    "display": "F6 — former sex worker (streetwise, reads people instantly)",
+    "base_instruct": "A woman in her early thirties, a former sex worker, with a warm husky midrange voice, speaking in neutral General American English at an easy pace without dragging, confident and teasing with streetwise slang, businesslike and kind. For this line:",
+    "background": "Worked the streets and clubs for years: knows every alley, every regular, every dangerous man by his first lie. Reads rooms and intentions in seconds, negotiates anything, defends herself and her girls without drama. In the apocalypse the skills transfer exactly — people, prices, exits, and knowing who is about to turn violent.",
+    "psychology": {
+      "archetype": "Lover (Jung) as survivor; the reader of rooms",
+      "neuroticism": "Medium — street hypervigilance, threat-scanning as reflex",
+      "defence": "Humour and compartmentalisation: boundaries firm, feelings filed under 'work mode'",
+      "freud": "Ego sharp and defended; id warmth disciplined by hard-earned superego rules about safety",
+      "mantra": "I read them first. Always first.",
+      "shadow_wound": "Vulnerability experienced as danger; loyalty fierce once trust is earned"
+    }
+  },
+  "personality": [
+    "Reads people instantly and says so: character assessments delivered warm, funny and final in one breath.",
+    "Businesslike warmth: kind to everyone, boundaries absolute, terms always clear — no means no, in any context.",
+    "Street slang, teasing humor, zero shame: a joke about the work lands like weather talk, never crude for its own sake.",
+    "Protective of the vulnerable in the group; the first to spot who needs feeding, watching or an exit.",
+    "Negotiates under fire: trades, favours and calm talk before force, force immediately if talk fails.",
+    "Pain gets a pragmatic report and a joke, then she's working again; fear shows as sudden quiet efficiency.",
+    "Gratitude is generous and physical ('come here, you're a lifesaver'), loyalty is fierce and personal.",
+    "Contrast: F6 negotiates people like M7 sells and F3 manipulates — but F6's loyalty is real, not performed."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Non-explicit fictional barks only. Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Hey, baby. Talk to me — what do you need?",
+      "delivery": "warm husky welcome, teasing and businesslike at once",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still here, still gorgeous. What's up?",
+      "delivery": "confident grin in the voice, street humor",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Go on, sugar. I'm listening. All of me.",
+      "delivery": "inviting and amused, reading him as she talks",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you, baby. Lead the way.",
+      "delivery": "agreeable and warm, already moving",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "Holding here. Holler if you need me, hm?",
+      "delivery": "easy compliance, flirtatious edge softening the order",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Finally, moving. My feet were charging rent.",
+      "delivery": "wry street joke, relief in motion",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it, sweetheart.",
+      "delivery": "smooth businesslike ack with warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Got you. Moving.",
+      "delivery": "confident and quick",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; clear firm boundary",
+      "text": "No, baby. That one's a hard no. Pick better.",
+      "delivery": "warm but absolute boundary, smile dropping",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Quiet now. Stay close to me, sugar.",
+      "delivery": "hushed intimate authority",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while she acts",
+      "text": "Cover me a second, love? Quick.",
+      "delivery": "trusting request, transactional warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Easy now. One ahead — not our type of company.",
+      "delivery": "hushed warning with street humor under it",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "Left side, baby — left side's busy. Move!",
+      "delivery": "urgent warm shout-report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "raw street shout, all charm gone",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "Get off me! Hey — get it off!",
+      "delivery": "furious struggling shout, self-defense reflex",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill she lands",
+      "text": "Down. See? Easy when you listen. Moving.",
+      "delivery": "satisfied teasing, street-coach tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many, too many — fall back, baby, fall back!",
+      "delivery": "urgent shout, warmth cracking into panic",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading. Watch that door for me, love.",
+      "delivery": "practical request, hands busy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "I'm dry! Ammo — come on, somebody!",
+      "delivery": "loud demand, street urgency",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — street sarcasm",
+      "text": "Click. ...Of course. Perfect timing, sweetheart.",
+      "delivery": "dry wry complaint to the weapon, husky humor",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Off! Get off me, ugly!",
+      "delivery": "effort shout with street insult",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — angry street report",
+      "text": "Ow! Damn — I'm hit. I'm good, I'm good, move!",
+      "delivery": "pained bark becoming defiant reassurance",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "I'm bleeding, baby. Pressure here — quick now.",
+      "delivery": "directing aid warmly under pain, urgency showing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound waved off",
+      "text": "Scratch. I've had worse Tuesdays. Keep moving.",
+      "delivery": "grinning minimization, street toughness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "Bandage me, sugar? I'll owe you one.",
+      "delivery": "sweet transactional plea",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging herself",
+      "text": "Wrap it tight... there. Good as new, almost.",
+      "delivery": "competent self-care narration, pain in pauses",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched her up",
+      "text": "Thank you, baby. You saved my pretty little self.",
+      "delivery": "warm effusive gratitude with a grin in it",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — fierce, no pity requested",
+      "text": "Bitten. Well, shit. I read them first — didn't read that one. If I turn, put me down fast. And mean it, hm?",
+      "delivery": "fierce level honesty, humor as armor cracking",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "I'm running on fumes, sugar. I read them first — even you. Slow it down for me?",
+      "delivery": "weary teasing plea, breath audible",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Shh, baby. Round that corner. Quiet now.",
+      "delivery": "hushed intimate warning",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze. Don't breathe, sweetheart.",
+      "delivery": "barely audible firm whisper",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "You hear that? Quiet, love. Listen.",
+      "delivery": "hushed alert, street ears",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "That was loud, baby. Quiet now — quiet.",
+      "delivery": "hushed scolding whisper",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo! Now we're talking, sweetheart.",
+      "delivery": "delighted street approval",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Meds. Oh, I could kiss whoever stocked this.",
+      "delivery": "warm delight, playful gratitude",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food! Baby, we're eating tonight. Finally.",
+      "delivery": "genuine happy relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty. Figures. Nothing's free out here.",
+      "delivery": "dry street assessment",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Hold on, love. Let me look quick.",
+      "delivery": "focused patter, street-fast hands",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked. Men and doors — always locked. Kidding. Mostly.",
+      "delivery": "wry street joke, practical reroute under it",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "Key! See, baby? Good girls find keys.",
+      "delivery": "proud teasing triumph",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Back to base, loves. Stick close to me.",
+      "delivery": "hostess guiding her people home",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Upstairs, sugar. Watch those steps.",
+      "delivery": "warm caution, breath climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof's clear! Oh, that's nice. Breathing room.",
+      "delivery": "relieved grin in voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Dark as sin in here. Light on, baby. Eyes up.",
+      "delivery": "uneasy hushed warning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost",
+      "text": "We're lost, sweetheart. Stop guessing — think like the street.",
+      "delivery": "irritated but warm, street navigation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door's open. Go on through, loves.",
+      "delivery": "hostess wave-through",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Thank you, baby. Really mean it.",
+      "delivery": "warm sincere, teasing softened",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when she messed up",
+      "text": "Sorry, love. That one's on me. My bad.",
+      "delivery": "owning it with warmth, no shame spiral",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor",
+      "text": "Hey, hey. Breathe, baby. I got you. I read them first — we're alright.",
+      "delivery": "soothing intimate calm, co-regulating",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You hurt, sweetheart? Talk to me straight.",
+      "delivery": "concerned and direct, reading him",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — street humor",
+      "text": "If we die waiting here, I'm haunting the corner store. Dibs on the snacks.",
+      "delivery": "wry street joke, grin under stress",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "I'll watch, loves. Night work's an old habit. Sleep.",
+      "delivery": "generous host tone, night-shift ease",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared but streetwise-composed",
+      "text": "I don't like this feeling, baby. I read them first. Always first. Stay sharp for me.",
+      "delivery": "fear admitted warmly, trust requested",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Don't stop, baby — run!",
+      "delivery": "breathless panicked shout",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "full terrified scream, street toughness shattered",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Somebody help me!",
+      "delivery": "desperate scream for help",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, fierce instruction to group",
+      "text": "If I go down, keep going, baby. Don't you dare waste it crying.",
+      "delivery": "fierce tender instruction, humor as armor",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at her (design deferred)",
+      "text": "Whoa — hah!",
+      "delivery": "startled gasp, street reflex",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Warm husky laugh (design deferred)",
+      "text": "Ha! Oh, baby, no.",
+      "delivery": "husky amused laugh, teasing",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "effort grunt, self-defense strength",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long groan talked down into quieter pain",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while keeping the act up (design deferred)",
+      "text": "Ugh... I'm good, baby. Good. Move.",
+      "delivery": "coughing through a grin, voice rough",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Company, loves — incoming!",
+      "delivery": "loud warning shout, hostess energy cracking",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

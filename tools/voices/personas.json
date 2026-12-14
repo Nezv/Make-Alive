@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "language": "English",
+  "reference_text": "Hey, keep your voice down. We'll head back to the safehouse before dark, reload, and check what we have left.",
+  "reference_note": "One neutral sentence used for every persona audition, so Nez compares timbre only. The exact text is the clone transcript if a take is picked (Stage 2).",
+  "personas": [
+    {
+      "id": "f1_clear_warm",
+      "sex": "F",
+      "label": "F1 ER nurse, early 30s",
+      "instruct": "A woman in her early thirties, a former emergency-room nurse, with a clear mid-range warm voice, speaking in neutral General American English at a calm steady pace without dragging, brisk and capable with dry medic humor."
+    },
+    {
+      "id": "f2_mature_low",
+      "sex": "F",
+      "label": "F2 trucker/mechanic, late 40s",
+      "instruct": "A woman in her late forties, a former long-haul trucker and mechanic, with a lower mature smoky contralto voice, speaking in neutral General American English at a steady natural pace without dragging or drawling, dry and unhurried, practical to the bone."
+    },
+    {
+      "id": "f3_sociopath",
+      "sex": "F",
+      "label": "F3 sociopath, late 20s",
+      "instruct": "A woman in her late twenties with a smooth pleasant midrange voice, speaking in neutral General American English at an even relaxed pace, charming and polite with a smiling tone even under threat, calmly manipulative and quietly amused."
+    },
+    {
+      "id": "f4_deep_calm",
+      "sex": "F",
+      "label": "F4 fire captain, late 30s",
+      "instruct": "A woman in her late thirties, a former fire captain, with a deep calm alto voice, speaking in neutral General American English at a steady measured pace without dragging, even and authoritative, quietly commanding in chaos."
+    },
+    {
+      "id": "f5_engineer",
+      "sex": "F",
+      "label": "F5 engineer, late 20s",
+      "instruct": "A woman in her late twenties, a former electrical engineer and ham radio enthusiast, with a clear slightly dry precise voice, speaking in neutral General American English at a measured pace without dragging, deadpan and technical with dry nerdy humor."
+    },
+    {
+      "id": "f6_sex_worker",
+      "sex": "F",
+      "label": "F6 former sex worker, early 30s",
+      "instruct": "A woman in her early thirties, a former sex worker, with a warm husky midrange voice, speaking in neutral General American English at an easy pace without dragging, confident and teasing with streetwise slang, businesslike and kind."
+    },
+    {
+      "id": "f7_military_senior",
+      "sex": "F",
+      "label": "F7 military senior NCO, mid 40s",
+      "instruct": "A woman in her mid forties, a former senior non-commissioned officer and drill instructor, with a firm measured contralto voice, speaking in neutral General American English at a clipped steady pace without dragging, blunt and disciplined with dry instructor humor."
+    },
+    {
+      "id": "f8_military_junior",
+      "sex": "F",
+      "label": "F8 military junior, early 20s",
+      "instruct": "A woman in her early twenties, a former junior soldier, with a bright youthful alto voice, speaking in neutral General American English at a quick eager pace, mixing military jargon with youthful slang, trying to sound steadier than she feels."
+    },
+    {
+      "id": "f9_military_officer",
+      "sex": "F",
+      "label": "F9 military officer, late 30s",
+      "instruct": "A woman in her late thirties, a former military officer, with a clear measured alto voice, speaking in neutral General American English at a formal steady pace without dragging, precise and composed with dry staff humor."
+    },
+    {
+      "id": "f10_bargirl",
+      "sex": "F",
+      "label": "F10 bargirl/bartender, early 30s",
+      "instruct": "A woman in her early thirties, a former bartender, with a warm slightly raspy midrange voice, speaking in neutral General American English at an easy conversational pace without dragging, witty and observant with light bar slang."
+    },
+    {
+      "id": "m1_baritone",
+      "sex": "M",
+      "label": "M1 baritone, mid 30s",
+      "instruct": "A university student in his early twenties with a clear warm mid baritone voice, speaking in neutral General American English at a natural conversational pace, friendly and talkative with casual everyday slang, a people-pleaser who fills silences, talks faster when nervous, and tries to joke through stress."
+    },
+    {
+      "id": "m2_weathered_low",
+      "sex": "M",
+      "label": "M2 weathered low, mid 50s",
+      "instruct": "A man in his mid fifties, a former senior enlisted soldier, with a low gravelly weathered baritone voice, speaking in clipped neutral General American English at a steady pace without dragging, blunt and commanding with dry military humor."
+    },
+    {
+      "id": "m3_tenor_young",
+      "sex": "M",
+      "label": "M3 young tenor, mid 20s",
+      "instruct": "A man in his mid twenties, a former junior soldier, with a lighter youthful tenor voice, clear and earnest, speaking in neutral General American English at a slightly quick pace, eager military jargon mixing with youthful slang, trying to sound steadier than he feels."
+    },
+    {
+      "id": "m4_bass_measured",
+      "sex": "M",
+      "label": "M4 deep bass, early 40s",
+      "instruct": "A man in his early forties with a deep resonant bass voice, measured and calm, speaking in neutral General American English at a steady natural pace without dragging or drawling, dry and terse with deadpan humor, quietly commanding."
+    },
+    {
+      "id": "m5_ex_cop",
+      "sex": "M",
+      "label": "M5 ex-cop, late 30s",
+      "instruct": "A man in his late thirties, a former police officer, with a flat midrange baritone voice, speaking in neutral General American English at a steady measured pace without dragging, procedural and dry, with a calm radio voice and flat cop humor."
+    },
+    {
+      "id": "m6_old_man",
+      "sex": "M",
+      "label": "M6 old man, late 60s",
+      "instruct": "A man in his late sixties with a thin reedy slightly raspy voice, warm and breathy, speaking in neutral General American English at a steady natural pace with small breath pauses, never dragging, kindly and rambling with old-fashioned manners."
+    },
+    {
+      "id": "m7_drug_dealer",
+      "sex": "M",
+      "label": "M7 drug dealer, mid 30s",
+      "instruct": "A man in his mid thirties, a former street drug dealer, with a smooth midrange voice, speaking in neutral General American English at an easy relaxed pace, calm and persuasive with casual street slang, always sizing people up like a potential customer."
+    },
+    {
+      "id": "m8_criminal",
+      "sex": "M",
+      "label": "M8 criminal, late 30s",
+      "instruct": "A man in his late thirties, a former criminal who served time, with a hard-edged midrange baritone voice, speaking in neutral General American English at a clipped steady pace, suspicious and bitter with flat prison-yard humor."
+    },
+    {
+      "id": "m9_addict",
+      "sex": "M",
+      "label": "M9 addict, early 30s",
+      "instruct": "A man in his early thirties, a recovering addict, with a hoarse thin slightly breathy tenor voice, speaking in neutral General American English at an uneven pace, jittery and distracted, thoughts jumping, apologetic and pleading, lucid in flashes."
+    },
+    {
+      "id": "m10_alcoholic",
+      "sex": "M",
+      "label": "M10 alcoholic, late 40s",
+      "instruct": "A man in his late forties, a functional alcoholic, with a warm midrange baritone voice slightly softened by drink, speaking in neutral General American English at an uneven pace with mild slurring but still intelligible, sentimental and maudlin with wobbly humor."
+    }
+  ]
+}

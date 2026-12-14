@@ -1,0 +1,1065 @@
+{
+  "version": 1,
+  "character": {
+    "id": "m4_bass_measured",
+    "display": "M4 — working character voice (deep bass, dry, terse)",
+    "base_instruct": "A man in his early forties with a deep resonant bass voice, speaking in neutral General American English at a steady natural pace without dragging or drawling. Dry, terse, and understated, with a deadpan sense of humor; calm surface under pressure, protective of the group, quietly commanding, and reluctant to waste words. For this line:"
+  },
+  "personality": [
+    "Calm on the surface, dry deadpan humor: 'Empty. Of course it is.'",
+    "Terse and clipped under pressure; orders are short plain sentences, rarely exclamation unless danger is real.",
+    "Protective older-brother register: checks on others first, reassures without softening into sentimentality.",
+    "Controlled fear: breath shortens and pace quickens slightly when scared, but he does not rant; panic breaks through only when grabbed or cornered.",
+    "Pain is suppressed: a short grunt, then a clipped status report ('I'm hit'), never melodramatic.",
+    "Anger is cold and final ('No. We're not doing that.'), not shouting; when he does shout, it means move now.",
+    "Gratitude is awkward and brief ('Appreciate it.'), concern is practical ('You hurt? Talk to me.').",
+    "No drawling: steady natural pace always (Nez rejected the extremely slow F2 audition takes 1 and 3)."
+  ],
+  "production_note": "VoiceDesign takes persona + per-line delivery in one instruct. Base instruct (above) + delivery (below) are concatenated per line and recorded in the manifest. Scream/non-speech lines are marked kind!=speech and are experiments: judge by ear, not transcript.",
+  "lines": [
+    {
+      "id": "greet_first_v2",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8) (variant 1)",
+      "text": "Yeah? Talk to me.",
+      "delivery": "calm and dry, a little guarded, unhurried",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_first_v3",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8) (variant 2)",
+      "text": "Hey there. What's up?",
+      "delivery": "calm and dry, a little guarded, unhurried",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again_v2",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle (variant 1)",
+      "text": "Still here. Still listening.",
+      "delivery": "dry and patient, faint exasperation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again_v3",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle (variant 2)",
+      "text": "I'm here. Go on.",
+      "delivery": "dry and patient, faint exasperation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue_v2",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking (variant 1)",
+      "text": "Go ahead. I'm listening.",
+      "delivery": "flat and expectant, one clipped breath",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue_v3",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking (variant 2)",
+      "text": "All right, spit it out.",
+      "delivery": "flat and expectant, one clipped breath",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept_v2",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me (variant 1)",
+      "text": "Right behind you.",
+      "delivery": "firm and ready, quietly obedient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept_v3",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me (variant 2)",
+      "text": "Coming with you.",
+      "delivery": "firm and ready, quietly obedient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept_v2",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position (variant 1)",
+      "text": "I'll hold here.",
+      "delivery": "calm, matter-of-fact, slight dry edge at the end",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept_v3",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position (variant 2)",
+      "text": "Not moving. Holler if you need me.",
+      "delivery": "calm, matter-of-fact, slight dry edge at the end",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again_v2",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again (variant 1)",
+      "text": "Finally. Let's go.",
+      "delivery": "dry relief, understated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again_v3",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again (variant 2)",
+      "text": "On the move again.",
+      "delivery": "dry relief, understated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it_v2",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order (variant 1)",
+      "text": "Handled.",
+      "delivery": "short, clipped, immediate",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it_v3",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order (variant 2)",
+      "text": "Doing it now.",
+      "delivery": "short, clipped, immediate",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it_v2",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task (variant 1)",
+      "text": "Copy that.",
+      "delivery": "brisk acknowledgement, already turning to go",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it_v3",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task (variant 2)",
+      "text": "Heard. Moving.",
+      "delivery": "brisk acknowledgement, already turning to go",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal_v2",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; he pushes back (personality) (variant 1)",
+      "text": "Absolutely not.",
+      "delivery": "cold, flat, final; anger held down, not raised",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal_v3",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; he pushes back (personality) (variant 2)",
+      "text": "That's a terrible idea, and I'm not doing it.",
+      "delivery": "cold, flat, final; anger held down, not raised",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close_v2",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close (variant 1)",
+      "text": "Quiet now. Stay close.",
+      "delivery": "low, firm, hushed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close_v3",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close (variant 2)",
+      "text": "Shh. Close. No talking.",
+      "delivery": "low, firm, hushed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me_v2",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while he acts (variant 1)",
+      "text": "Watch my back for a second.",
+      "delivery": "practical, trusting, no panic",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me_v3",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while he acts (variant 2)",
+      "text": "Cover me. Quick.",
+      "delivery": "practical, trusting, no panic",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie_v2",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead (variant 1)",
+      "text": "Zombie up ahead. Low and slow.",
+      "delivery": "alert but controlled, dropped volume",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie_v3",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead (variant 2)",
+      "text": "One ahead. Careful.",
+      "delivery": "alert but controlled, dropped volume",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left_v2",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank (variant 1)",
+      "text": "More on the left. Weapons ready.",
+      "delivery": "urgent and controlled, pace quickens slightly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left_v3",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank (variant 2)",
+      "text": "Left side. They're coming.",
+      "delivery": "urgent and controlled, pace quickens slightly",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind_v2",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout (variant 1)",
+      "text": "Behind you! Look out!",
+      "delivery": "shouting an urgent warning at full volume, sharp and loud",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind_v3",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout (variant 2)",
+      "text": "Watch out! Behind!",
+      "delivery": "shouting an urgent warning at full volume, sharp and loud",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me_v2",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help (variant 1)",
+      "text": "Get it off! Get it off!",
+      "delivery": "strained and shouting, struggling, frightened but fighting",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me_v3",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help (variant 2)",
+      "text": "Help me! It's on me!",
+      "delivery": "strained and shouting, struggling, frightened but fighting",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed_v2",
+      "category": "Combat callouts",
+      "situation": "After a melee kill he lands (variant 1)",
+      "text": "Down. Next.",
+      "delivery": "clipped and dry, breath still settling from effort",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed_v3",
+      "category": "Combat callouts",
+      "situation": "After a melee kill he lands (variant 2)",
+      "text": "That's one. Keep moving.",
+      "delivery": "clipped and dry, breath still settling from effort",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back_v2",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order (variant 1)",
+      "text": "Fall back! Now!",
+      "delivery": "shouting over noise, controlled fear breaking through",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back_v3",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order (variant 2)",
+      "text": "Too many! Back up!",
+      "delivery": "shouting over noise, controlled fear breaking through",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading_v2",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near (variant 1)",
+      "text": "Reloading. Hang on.",
+      "delivery": "tense, harried, spoken fast through effort",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reloading_v3",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near (variant 2)",
+      "text": "Mag's empty. Reloading.",
+      "delivery": "tense, harried, spoken fast through effort",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo_v2",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight (variant 1)",
+      "text": "I'm out! Throw me ammo!",
+      "delivery": "rising panic, loud, desperate edge",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo_v3",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight (variant 2)",
+      "text": "No ammo! I'm dry!",
+      "delivery": "rising panic, loud, desperate edge",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click_v2",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — sarcasm under stress (variant 1)",
+      "text": "Great. Just great.",
+      "delivery": "deadpan sarcasm, flat and bitter, a beat of disbelief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dry_click_v3",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — sarcasm under stress (variant 2)",
+      "text": "Click. Of course.",
+      "delivery": "deadpan sarcasm, flat and bitter, a beat of disbelief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off_v2",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort (variant 1)",
+      "text": "Get off me!",
+      "delivery": "short explosive shout with physical effort grunt at the start",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "shove_off_v3",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort (variant 2)",
+      "text": "Back! Back off!",
+      "delivery": "short explosive shout with physical effort grunt at the start",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction_v2",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — pain grunt then status (variant 1)",
+      "text": "Argh! I'm hit!",
+      "delivery": "begins with a short pained grunt, then strained clipped speech, pain suppressed",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction_v3",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — pain grunt then status (variant 2)",
+      "text": "Ugh! Damn it, I'm hit!",
+      "delivery": "begins with a short pained grunt, then strained clipped speech, pain suppressed",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding_v2",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon (variant 1)",
+      "text": "Bleeding bad. Help me out.",
+      "delivery": "controlled pain, breathy and tight, trying to sound steadier than he is",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding_v3",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon (variant 2)",
+      "text": "I'm losing blood. Hurry.",
+      "delivery": "controlled pain, breathy and tight, trying to sound steadier than he is",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor_v2",
+      "category": "Health & pain",
+      "situation": "Minor wound dismissed (variant 1)",
+      "text": "Just a scratch. Keep going.",
+      "delivery": "dismissive through pain, stubborn dry tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor_v3",
+      "category": "Health & pain",
+      "situation": "Minor wound dismissed (variant 2)",
+      "text": "I'm fine. Walk it off.",
+      "delivery": "dismissive through pain, stubborn dry tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage_v2",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage (variant 1)",
+      "text": "Bandage. Now, please.",
+      "delivery": "strained but dry, pain humor covering fear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage_v3",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage (variant 2)",
+      "text": "I need a bandage on this.",
+      "delivery": "strained but dry, pain humor covering fear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage_v2",
+      "category": "Health & pain",
+      "situation": "Bandaging himself (variant 1)",
+      "text": "Wrapping it tight. Give me a sec.",
+      "delivery": "focused through pain, teeth-clenched effort between words",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage_v3",
+      "category": "Health & pain",
+      "situation": "Bandaging himself (variant 2)",
+      "text": "Bandaging up. Don't rush me.",
+      "delivery": "focused through pain, teeth-clenched effort between words",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks_v2",
+      "category": "Health & pain",
+      "situation": "Someone patched him up (variant 1)",
+      "text": "Better. Thanks.",
+      "delivery": "quiet, awkward, sincere, a little embarrassed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks_v3",
+      "category": "Health & pain",
+      "situation": "Someone patched him up (variant 2)",
+      "text": "Owe you one. Thanks.",
+      "delivery": "quiet, awkward, sincere, a little embarrassed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry_v2",
+      "category": "Health & pain",
+      "situation": "Bitten — assumes the worst, dark instruction to group (variant 1)",
+      "text": "It bit me. You know what that means.",
+      "delivery": "grave and calm, accepting, no self-pity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry_v3",
+      "category": "Health & pain",
+      "situation": "Bitten — assumes the worst, dark instruction to group (variant 2)",
+      "text": "Bitten. Don't let me turn.",
+      "delivery": "grave and calm, accepting, no self-pity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes_v2",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use (variant 1)",
+      "text": "Running low. Need a breather.",
+      "delivery": "weary and dry, breath audible, pace dragging only slightly from exhaustion",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes_v3",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use (variant 2)",
+      "text": "I'm wiped. Slow down a touch.",
+      "delivery": "weary and dry, breath audible, pace dragging only slightly from exhaustion",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner_v2",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner (variant 1)",
+      "text": "Shh. Right around the corner.",
+      "delivery": "whispering quietly, tense and still",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner_v3",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner (variant 2)",
+      "text": "Careful. Just past that wall.",
+      "delivery": "whispering quietly, tense and still",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze_v2",
+      "category": "Stealth",
+      "situation": "Whispered freeze order (variant 1)",
+      "text": "Don't move. Not a sound.",
+      "delivery": "barely audible whisper, frozen tension",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze_v3",
+      "category": "Stealth",
+      "situation": "Whispered freeze order (variant 2)",
+      "text": "Freeze. Right there.",
+      "delivery": "barely audible whisper, frozen tension",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that_v2",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby (variant 1)",
+      "text": "Quiet. Something's out there.",
+      "delivery": "hushed whisper, alert and listening",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that_v3",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby (variant 2)",
+      "text": "Hear that? Stay still.",
+      "delivery": "hushed whisper, alert and listening",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots_v2",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning (variant 1)",
+      "text": "That noise'll bring more. Quiet.",
+      "delivery": "hushed and urgent, annoyed at the risk",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots_v3",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning (variant 2)",
+      "text": "No more shots. Quiet.",
+      "delivery": "hushed and urgent, annoyed at the risk",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo_v2",
+      "category": "Loot & interaction",
+      "situation": "Found ammo (variant 1)",
+      "text": "Ammo. Good haul.",
+      "delivery": "quiet satisfaction, dry relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo_v3",
+      "category": "Loot & interaction",
+      "situation": "Found ammo (variant 2)",
+      "text": "Found ammo. Nice.",
+      "delivery": "quiet satisfaction, dry relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med_v2",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds (variant 1)",
+      "text": "Meds. That'll do.",
+      "delivery": "quiet approval, small relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med_v3",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds (variant 2)",
+      "text": "Bandages. Good find.",
+      "delivery": "quiet approval, small relief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food_v2",
+      "category": "Loot & interaction",
+      "situation": "Found food — dry joke (variant 1)",
+      "text": "Food. Finally, something useful.",
+      "delivery": "dry humor, mock-severe then giving in",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food_v3",
+      "category": "Loot & interaction",
+      "situation": "Found food — dry joke (variant 2)",
+      "text": "Cans. Food. Good enough.",
+      "delivery": "dry humor, mock-severe then giving in",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty_v2",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty (variant 1)",
+      "text": "Nothing. Waste of time.",
+      "delivery": "deadpan sarcasm, zero surprise",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty_v3",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty (variant 2)",
+      "text": "Empty again. Figures.",
+      "delivery": "deadpan sarcasm, zero surprise",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching_v2",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay) (variant 1)",
+      "text": "Hold on, let me check.",
+      "delivery": "focused, a little impatient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching_v3",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay) (variant 2)",
+      "text": "Checking this. One sec.",
+      "delivery": "focused, a little impatient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door_v2",
+      "category": "Loot & interaction",
+      "situation": "Door is locked (variant 1)",
+      "text": "Locked tight.",
+      "delivery": "deadpan, flat, flicker of irritation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door_v3",
+      "category": "Loot & interaction",
+      "situation": "Door is locked (variant 2)",
+      "text": "Won't budge. Locked.",
+      "delivery": "deadpan, flat, flicker of irritation",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found_v2",
+      "category": "Loot & interaction",
+      "situation": "Found a key (variant 1)",
+      "text": "Got a key. Fingers crossed.",
+      "delivery": "dry hope, understated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found_v3",
+      "category": "Loot & interaction",
+      "situation": "Found a key (variant 2)",
+      "text": "Key found. Let's try it.",
+      "delivery": "dry hope, understated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse_v2",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse (variant 1)",
+      "text": "Back to the safehouse. Stick with me.",
+      "delivery": "calm and leading, protective",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse_v3",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse (variant 2)",
+      "text": "Homeward. Stay close.",
+      "delivery": "calm and leading, protective",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs_v2",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape (variant 1)",
+      "text": "Stairs up. Watch your step.",
+      "delivery": "quiet alert, breath from climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs_v3",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape (variant 2)",
+      "text": "Going up. Quiet feet.",
+      "delivery": "quiet alert, breath from climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear_v2",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof (variant 1)",
+      "text": "Roof clear. Breathe.",
+      "delivery": "relieved, dry qualifier at the end",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear_v3",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof (variant 2)",
+      "text": "Top's clear. For now.",
+      "delivery": "relieved, dry qualifier at the end",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight_v2",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out (variant 1)",
+      "text": "Dark as hell. Flashlight.",
+      "delivery": "tense and hushed, scanning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight_v3",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out (variant 2)",
+      "text": "Can't see. Light on, eyes up.",
+      "delivery": "tense and hushed, scanning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing_v2",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; irritation leaks (variant 1)",
+      "text": "We're lost. Quit guessing.",
+      "delivery": "irritated but controlled, cold edge",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing_v3",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; irritation leaks (variant 2)",
+      "text": "Stop. Think. We're lost.",
+      "delivery": "irritated but controlled, cold edge",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go_v2",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through (variant 1)",
+      "text": "Door's open. Move.",
+      "delivery": "clipped, efficient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go_v3",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through (variant 2)",
+      "text": "Through here. Go.",
+      "delivery": "clipped, efficient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic_v2",
+      "category": "Group & personality",
+      "situation": "Generic thanks (variant 1)",
+      "text": "Thank you.",
+      "delivery": "short and sincere, awkward warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic_v3",
+      "category": "Group & personality",
+      "situation": "Generic thanks (variant 2)",
+      "text": "Appreciate that.",
+      "delivery": "short and sincere, awkward warmth",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault_v2",
+      "category": "Group & personality",
+      "situation": "Apologising when he messed up (variant 1)",
+      "text": "Sorry about that.",
+      "delivery": "reluctant, honest, no excuses",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault_v3",
+      "category": "Group & personality",
+      "situation": "Apologising when he messed up (variant 2)",
+      "text": "My bad. Sorry.",
+      "delivery": "reluctant, honest, no excuses",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe_v2",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor (variant 1)",
+      "text": "Easy. We're still in this.",
+      "delivery": "gentle and steady, protective, slower calm not dragging",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe_v3",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor (variant 2)",
+      "text": "Breathe slow. I've got you.",
+      "delivery": "gentle and steady, protective, slower calm not dragging",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt_v2",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight (variant 1)",
+      "text": "Are you hurt? Answer me.",
+      "delivery": "concerned and clipped, worry under control",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt_v3",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight (variant 2)",
+      "text": "Tell me you're okay.",
+      "delivery": "concerned and clipped, worry under control",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry_v2",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — deadpan joke (variant 1)",
+      "text": "If I die tonight, it'd better be fed.",
+      "delivery": "deadpan humor, perfectly flat delivery",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry_v3",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — deadpan joke (variant 2)",
+      "text": "Starving and hunted. Great combo.",
+      "delivery": "deadpan humor, perfectly flat delivery",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch_v2",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep (variant 1)",
+      "text": "First watch is mine. Sleep.",
+      "delivery": "calm and protective, quiet resolve",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch_v3",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep (variant 2)",
+      "text": "I'll keep watch. Rest.",
+      "delivery": "calm and protective, quiet resolve",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled_v2",
+      "category": "Fear & danger",
+      "situation": "Scared but holding it together (variant 1)",
+      "text": "This feels wrong. Stay sharp.",
+      "delivery": "fear leaking through control, pace quickening, breath short",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled_v3",
+      "category": "Fear & danger",
+      "situation": "Scared but holding it together (variant 2)",
+      "text": "I hate this. Keep moving anyway.",
+      "delivery": "fear leaking through control, pace quickening, breath short",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run_v2",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running (variant 1)",
+      "text": "Run! Don't look back!",
+      "delivery": "shouting breathlessly while running, panicked but thinking",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "chased_run_v3",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running (variant 2)",
+      "text": "They're on us! Run!",
+      "delivery": "shouting breathlessly while running, panicked but thinking",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream_v2",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — pure scream experiment (variant 1)",
+      "text": "Ahhh! Let go of me!",
+      "delivery": "screaming in terror at full volume, panicked, the scream bursting out before the words",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream_v3",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — pure scream experiment (variant 2)",
+      "text": "Aah! Get off! Get off!",
+      "delivery": "screaming in terror at full volume, panicked, the scream bursting out before the words",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream_v2",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — experiment (variant 1)",
+      "text": "Help me! Please!",
+      "delivery": "screaming desperately for help at full volume, terrified",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream_v3",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — experiment (variant 2)",
+      "text": "Somebody help! Ahh!",
+      "delivery": "screaming desperately for help at full volume, terrified",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down_v2",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, grave instruction to group (variant 1)",
+      "text": "If I drop, don't stop.",
+      "delivery": "grave and quiet, pain under control, matter-of-fact",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down_v3",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, grave instruction to group (variant 2)",
+      "text": "Leave me if you have to. Keep going.",
+      "delivery": "grave and quiet, pain under control, matter-of-fact",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming_v2",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming (variant 1)",
+      "text": "Incoming! Heads up!",
+      "delivery": "loud alarm shout, urgent, repeated",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming_v3",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming (variant 2)",
+      "text": "Here they come! Brace!",
+      "delivery": "loud alarm shout, urgent, repeated",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

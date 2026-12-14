@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "f9_military_officer",
+    "display": "F9 — military officer (formal, strategic, staff voice)",
+    "base_instruct": "A woman in her late thirties, a former military officer, with a clear measured alto voice, speaking in neutral General American English at a formal steady pace without dragging, precise and composed with dry staff humor. For this line:",
+    "background": "Company-grade officer turned staff planner: ran routes, rotations and contingencies for a living. Thinks in phases, rally points and what-if branches. In the apocalypse she is the group's general staff — unflappable, formal even when bleeding, and incapable of entering a room without noting the exits and the high ground.",
+    "psychology": {
+      "archetype": "Sage/Ruler strategist (Jung); the planner",
+      "neuroticism": "Low — anxiety pre-empted by contingency planning",
+      "defence": "Intellectualisation and control: fear becomes branches and sequels",
+      "freud": "Ego strategic; superego as duty and foresight",
+      "mantra": "Plan, branch, sequel.",
+      "shadow_wound": "Control mistaken for safety; improvisation feels like failure"
+    }
+  },
+  "personality": [
+    "Staff register: phases, axes, rally points and contingencies surface naturally ('Left is the main effort. Fallback is the roof.').",
+    "Composed formality under fire: sentences stay complete; urgency gets sharper, never sloppy.",
+    "Dry staff humor: wry logistical one-liners, timing like a briefing footnote.",
+    "Plans two moves ahead aloud; narrates the fallback before it's needed.",
+    "Refuses bad orders by presenting the better course of action, calmly, as the recommendation.",
+    "Pain is briefed like a casualty report: location, severity, continued function.",
+    "Fear converts to contingency planning; panic is treated as a logistics problem.",
+    "Contrast: F9 plans the campaign, F7 drills it, F8 charges into it, F4 commands the incident — rank and tempo all differ."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Here. State your requirement.",
+      "delivery": "formal officer greeting, composed and clipped",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Present and accounted for. Proceed.",
+      "delivery": "roll-call precision, faint dryness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Go ahead. I'm listening.",
+      "delivery": "attentive staff quietude",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you. Proceed — I'll cover the rear.",
+      "delivery": "firm agreement with tactical awareness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "Holding this position. Rally point is the roof.",
+      "delivery": "position report with contingency built in",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Moving again. Phase two, then.",
+      "delivery": "brisk re-tasking, briefing cadence",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "Copy that.",
+      "delivery": "precise officer acknowledgement",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Understood. Executing.",
+      "delivery": "formal and immediate",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; she presents the better course",
+      "text": "Negative. That route is indefensible. We take the left street instead.",
+      "delivery": "calm staff refusal with alternative attached",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Quiet. Close formation. No talking.",
+      "delivery": "low command sequence",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while she acts",
+      "text": "Cover my advance. Two minutes.",
+      "delivery": "tasking tone, time-boxed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Contact ahead. Hold low.",
+      "delivery": "controlled report, volume dropped",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "Left flank, multiple. Main effort shifts left.",
+      "delivery": "staff assessment under pressure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "sharp command shout, formality dropped",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "On me! Assist now!",
+      "delivery": "strained shout, staff voice cracking",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill she lands",
+      "text": "Target down. Continue the advance.",
+      "delivery": "after-action flat, next phase immediate",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Numerically inferior here. Fall back to the rally point!",
+      "delivery": "urgent command shout, staff clarity",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading. Hold the doorway.",
+      "delivery": "task assignment while reloading",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "Empty. Resupply — now!",
+      "delivery": "loud demand, command volume precise",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — staff post-mortem tone",
+      "text": "Click. Empty chamber. I misjudged the count.",
+      "delivery": "flat self-report, dry staff honesty",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Back off!",
+      "delivery": "effort shout, officer force",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — casualty report through pain",
+      "text": "Ugh! Hit — left side. Still functional. Move!",
+      "delivery": "pained grunt becoming a casualty report",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "I'm bleeding. Apply pressure here. Now.",
+      "delivery": "directing aid like a task order, urgency rising",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound assessed and dismissed",
+      "text": "Superficial. Dress it later. We move.",
+      "delivery": "assessment tone, task first",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "I require a dressing for this wound.",
+      "delivery": "formal request under pressure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging herself",
+      "text": "Applying pressure. There. That will hold.",
+      "delivery": "procedure narration, controlled",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched her up",
+      "text": "Appreciated. Competent work. Thank you.",
+      "delivery": "brief formal gratitude, sincere underneath",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — contingency instruction",
+      "text": "Bitten. Execute contingency. Plan, branch, sequel — no hesitation.",
+      "delivery": "level grave instruction, phases to the end",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "Operating at reduced capacity. Plan, branch, sequel — still effective.",
+      "delivery": "dry staff self-assessment",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Quiet. One around that corner. Hold.",
+      "delivery": "hushed command whisper",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze. Nobody move.",
+      "delivery": "barely audible absolute command",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "Hold position. You hear that? Stay quiet.",
+      "delivery": "hushed alert, listening between words",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "Firing compromises stealth. Quiet now.",
+      "delivery": "hushed lesson, staff tone",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo secured. Resupply improves our position.",
+      "delivery": "quiet tactical satisfaction",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Medical supplies. Good. Casualty capacity restored.",
+      "delivery": "practical approval, logistics tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food. Rations secured for the group.",
+      "delivery": "dry satisfaction, supply report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty. No intelligence value. Move on.",
+      "delivery": "flat assessment, decisive",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Searching. Hold security while I work.",
+      "delivery": "task and security in one breath",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked. Alternate entry — check the sides.",
+      "delivery": "reroute order, unperturbed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "Key secured. Test it on the next door.",
+      "delivery": "quiet satisfaction, moving to execute",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Withdrawing to the safehouse. Convoy order.",
+      "delivery": "movement order calm",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Stairs. Watch the landings.",
+      "delivery": "quiet alert, stairwell procedure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof clear. High ground secured.",
+      "delivery": "scene-secured report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Dark. Lights on. Maintain spacing.",
+      "delivery": "hushed hazard instruction",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; halt-and-reorient",
+      "text": "Lost. Halt. We reorient before we move another step.",
+      "delivery": "cold halt order, absolute control",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door open. Move through.",
+      "delivery": "traffic-direction command",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Thank you. Appreciated.",
+      "delivery": "brief formal sincerity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when she messed up",
+      "text": "My error. It won't repeat.",
+      "delivery": "owned flatly, officer accountability",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor",
+      "text": "Breathe. Look at me. Plan, branch, sequel — the situation is handled.",
+      "delivery": "deep steadying command, grounding",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "Casualty check — are you injured? Report.",
+      "delivery": "concerned roll-call check, formal care",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — staff dry humor",
+      "text": "If we die out here, I want it noted the plan was sound. The terrain was not.",
+      "delivery": "dry staff humor, deadpan timing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "First watch is mine. Everyone else — rest.",
+      "delivery": "duty assignment, non-negotiable kindness",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared but converting fear to contingency",
+      "text": "This situation is deteriorating. Plan, branch, sequel. Fallback is the roof.",
+      "delivery": "unease as assessment, plan attached",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Fall back to the rally point!",
+      "delivery": "breathless command shout while running",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "terrified scream breaking staff composure",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! I need assistance here!",
+      "delivery": "desperate scream, formal voice shattered",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, standing-order version",
+      "text": "If I fall, the mission continues. That is an order.",
+      "delivery": "grave level instruction, pain flattened",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at her (design deferred)",
+      "text": "Hah!",
+      "delivery": "sharp gasp bitten off",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Dry staff chuckle (design deferred)",
+      "text": "Ha. Noted.",
+      "delivery": "short dry huff, briefing-room timing",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "controlled effort grunt",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "low groan cut short by discipline",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while refusing to stop (design deferred)",
+      "text": "Ugh... I'm fine. Keep moving.",
+      "delivery": "coughing through a clipped status report",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Incoming!",
+      "delivery": "loud command alarm shout",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

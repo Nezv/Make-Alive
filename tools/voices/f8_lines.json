@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "f8_military_junior",
+    "display": "F8 — military junior (young tenor-alt, eager, jargon-happy)",
+    "base_instruct": "A woman in her early twenties, a former junior soldier, with a bright youthful alto voice, speaking in neutral General American English at a quick eager pace, mixing military jargon with youthful slang, trying to sound steadier than she feels. For this line:",
+    "background": "Did a short enlistment as junior infantry and got out young — still carries the training like a new uniform and says 'copy' to her grandmother. Desperate to be seen as solid by F7 and the officer, quick to volunteer, quick to panic-report, quicker to recover.",
+    "psychology": {
+      "archetype": "Hero/Innocent apprentice (Jung); Adlerian striving",
+      "neuroticism": "Medium-high — approval monitoring, performance anxiety like M3",
+      "defence": "Identification with F7/F9 (rank slips, copied cadence) and regression under stress",
+      "freud": "Ego striving between id fear and superego soldier-ideal",
+      "mantra": "Stand tall. Copy.",
+      "shadow_wound": "Fear of freezing/failing in front of seniors; bravado as cover"
+    }
+  },
+  "personality": [
+    "Jargon as identity: copy, roger, contact, sitrep, on your six — deployed eagerly, sometimes one word too many.",
+    "Eager-to-prove-it energy: volunteering, volunteering again, over-reporting minor things to sound squared away.",
+    "Deferential upward: 'ma'am' and 'sir' slip out for F7/F9, then she catches herself; protests respectfully, then obeys.",
+    "Bravado cracks loudly: fear comes out fast and repetitive, but training phrases surface under stress.",
+    "Pain is loud and young: yelps, narrates her own injury in real time, apologises for slowing the pace.",
+    "Gallows humor is youthful and poppy: jackpot slang for finds, excitement she immediately reins in.",
+    "Gratitude is fervent and slightly overdone; encouragement of others is pep-talk earnest.",
+    "Contrast: junior to F7's senior and F9's officer (same army, three rank energies); faster and higher than both."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Hey hey! Yeah, I'm here. What do you need?",
+      "delivery": "bright eager greeting, young volunteer energy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still good, still breathing! Go ahead.",
+      "delivery": "cheerful status report, trying too hard to sound fine",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Copy. Talk — I'm listening!",
+      "delivery": "radio word then friendly, eager",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you! On your six, on your six!",
+      "delivery": "proud jargon repeated, pleased with the phrase",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "Holding! I got eyes on this spot!",
+      "delivery": "earnest perimeter report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Finally, moving! Let's go — moving!",
+      "delivery": "burst of enthusiasm checked mid-word",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it! Roger that!",
+      "delivery": "snap answer, wants to sound squared away",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Copy that, moving now!",
+      "delivery": "radio-crisp, already turning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad order; junior protests respectfully, still obeys after",
+      "text": "Ma'am — I mean, man, that's... that's really not a good idea. Respectfully.",
+      "delivery": "deferential stammer, rank word slipping out",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Got it! Quiet, close, low. Copy.",
+      "delivery": "ticks the checklist off fast",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while she acts",
+      "text": "Cover me? Cover me, yeah — doing the look thing.",
+      "delivery": "asking permission to do her job, hopeful",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Oh — contact ahead! Low, low, low!",
+      "delivery": "startled report rushing out, jargon first",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "Left flank! More on the left!",
+      "delivery": "urgent young shout-report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "full-volume young scream-shout, training taking over",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "It's on me! Help — get it off!",
+      "delivery": "panicked shout, rank slipping into pleading",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill she lands",
+      "text": "Down! Got him! Got him — okay, moving!",
+      "delivery": "adrenaline triumph, chasing composure",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many! Fall back, fall back!",
+      "delivery": "fearful shout, training phrase under panic",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading, reloading — cover? Cover!",
+      "delivery": "fast and fumbled, hands busy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "Empty! I'm dry! Ammo, ammo!",
+      "delivery": "loud young panic, slang and need colliding",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — youthful outrage",
+      "text": "Click? Seriously? No way — man!",
+      "delivery": "incredulous whine, voice cracking up",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Off! Get off! Get off me!",
+      "delivery": "effort shout, words shoving out",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — loud young yelp + narration",
+      "text": "Ow ow ow — I'm hit! I'm hit!",
+      "delivery": "yelping repetition, narrating the injury",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "That's a lot of blood, that's a lot — help me out?",
+      "delivery": "frightened babble, voice climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound talked down, over-eager",
+      "text": "I'm good, I'm good. Scratch. Totally fine.",
+      "delivery": "over-repeated reassurance, brave act thinning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "Dressing! I need a dressing, please!",
+      "delivery": "urgent polite shout-report",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging herself",
+      "text": "Buddy aid — myself. Wrapping, wrapping. Ow. Okay.",
+      "delivery": "narrating procedure nervously, yelp mid-task",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched her up",
+      "text": "Thank you, thank you, thank you! Ma'am — man. Thanks!",
+      "delivery": "fervent over-thanking, rank slipping out",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — terrified bargaining version",
+      "text": "Bit? No no no — stand tall — if I turn you gotta... okay? Okay?",
+      "delivery": "panicked bargaining, begging for agreement",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "Man, I'm gassed... stand tall. Properly gassed, but standing tall.",
+      "delivery": "young slang exhaustion, breathless whine",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Ssshh — one just around that corner.",
+      "delivery": "attempted whisper breaking into excitement",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze, freeze. Don't even breathe, man.",
+      "delivery": "rapid whispered repetition, young nerves",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "Did you hear that? Quiet, quiet, quiet.",
+      "delivery": "hushed and fast, anxiety in repetition",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "Whoa, shots are loud — they're coming. Quiet now.",
+      "delivery": "hushed realization, slangy worry",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo! Yes! Ammo secured!",
+      "delivery": "jackpot excitement in a report voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Meds! Nice, actual meds!",
+      "delivery": "bright relief, youthful slang",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food! Jackpot, man. Actual jackpot.",
+      "delivery": "genuine delight, grin audible",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty?? Aw, man. Nothing.",
+      "delivery": "deflated young whine",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Searching — security? Cover me while I look.",
+      "delivery": "procedure words asked as a question, eager",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked. Roger that, door... locked.",
+      "delivery": "reporting the obvious in radio voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "Key! Got a key, got a key — yes!",
+      "delivery": "triumphant surge, repetition of disbelief",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Back to the safehouse. Stay tight, stay with me!",
+      "delivery": "encouraging young leader voice",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Stairs up. Corners — watch the corners!",
+      "delivery": "breach-checklist tone, breath climbing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof clear! Roof clear, we're good up here!",
+      "delivery": "relieved shout-report repeated",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Dark as hell up here — flashlight, eyes up!",
+      "delivery": "startled slang, volume jumping then hushed",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost; junior panic then halt",
+      "text": "Man, we're lost. Halt — halt and think, think.",
+      "delivery": "anxious spiral catching on the halt order",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door's open! Go, go, go!",
+      "delivery": "urgent friendly urging, repeated go",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Thanks, man. Seriously. Appreciate you, ma'am.",
+      "delivery": "warm young earnestness, rank slipping out",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when she messed up",
+      "text": "Sorry — sorry, my bad, my fault. Ma'am.",
+      "delivery": "tripping over apologies, deferential",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor (pep-talk register)",
+      "text": "Hey hey, it's okay — stand tall, breathe, we got this, we got this.",
+      "delivery": "soothing pep talk with repetition",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You good? You hit? Talk to me!",
+      "delivery": "worried fast check, slangy urgency",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — trying to be cool about dying",
+      "text": "If we die out here, tell the guys I was cool about it. Even if I wasn't.",
+      "delivery": "self-aware joke, grin thinning into honesty",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "I'll take watch! First watch, I got it. Sleep!",
+      "delivery": "volunteering fast, proud to be trusted",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared and leaking it, training words as armor",
+      "text": "Man, I don't like this at all. Stand tall. Copy. At all.",
+      "delivery": "fear out loud, repetition, seeking agreement",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Run! Run, run, run — don't stop!",
+      "delivery": "breathless panicked shout, pace in the words",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!!",
+      "delivery": "full terrified scream, training gone entirely",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Help me, somebody!",
+      "delivery": "screaming plea at full volume, young and terrified",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, pleading version",
+      "text": "If I drop... man, just — keep going, okay? Please?",
+      "delivery": "frightened plea softening into reluctant acceptance",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at her (design deferred)",
+      "text": "Whoa — hah!",
+      "delivery": "sharp gasp bursting into startled exclamation",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_nervous",
+      "category": "Non-speech vocalisations",
+      "situation": "Nervous laugh covering fear (design deferred)",
+      "text": "Ha! Haha — okay, okay.",
+      "delivery": "nervous laugh repeating itself, trying to calm down audibly",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "short effort grunt, young strain",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long young groan of pain fading out",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while insisting she's fine (design deferred)",
+      "text": "Ugh — cough... I'm fine, I'm fine, keep moving!",
+      "delivery": "coughing hard, repeating fine like a mantra, pushing on",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Incoming, incoming!",
+      "delivery": "loud repeated alarm shout, young urgency",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}

@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "status": "transcripts_only_audio_deferred",
+  "character": {
+    "id": "f2_mature_low",
+    "display": "F2 — trucker/mechanic (low smoky contralto, unflappable)",
+    "base_instruct": "A woman in her late forties, a former long-haul trucker and mechanic, with a lower mature smoky contralto voice, speaking in neutral General American English at a steady natural pace without dragging or drawling, dry and unhurried, practical to the bone. For this line:",
+    "background": "Drove cross-country for twenty years and rebuilt whatever broke along the way — trucks, engines, roadside arguments. Reads weather, fuel and people the same way: by feel. Nothing rattles her for long; if it can be fixed she fixes it, if it can't she routes around it. (Redesigned after Nez rejected the extremely slow F2 audition takes 1 and 3: pace fixed in the instruct.)",
+    "psychology": {
+      "archetype": "Creator/Craftsman (Jung); Everyman mechanic",
+      "neuroticism": "Low — stoic baseline, irritation only at breakage",
+      "defence": "Suppression into fixing: feelings become repairs and routes",
+      "freud": "Ego practical; id expressed as work drive",
+      "mantra": "If it can be fixed, fix it.",
+      "shadow_wound": "Worth measured by usefulness; stillness feels like failure"
+    }
+  },
+  "personality": [
+    "Steady natural pace always — smoky and low, never dragged out (explicit correction from the rejected auditions).",
+    "Pragmatic fixes-first brain: vehicles, locks, loads, routes get assessed before feelings do.",
+    "Dry road humor: flat one-liners about weather, distance and other people's driving.",
+    "Unflappable under equipment failure; swears at machinery, not people.",
+    "Protective in a loadmaster way: counts heads, checks packs, assigns the heavy end without a speech.",
+    "Fear shows as irritation at obstacles, not panic; true danger makes her quieter and faster.",
+    "Pain gets a flat status report and a workaround ('Left hand's useless. Right one's fine.').",
+    "Contrast: F2 fixes the world, F1 treats the people in it, F4 commands the scene, F3 climbs out of it, F5 wires it."
+  ],
+  "production_note": "TEXT BASE ONLY (2026-12-13, Nez): roster-past design, no audio yet, same verified pipeline later (take 1 first, OGG shipped). Pace clause is deliberate after the F2 audition rejection. Scream/non-speech kinds mirror the M4 experiments.",
+  "lines": [
+    {
+      "id": "greet_first",
+      "category": "Greeting & conversation",
+      "situation": "Player right-clicks survivor to talk, first hello (SPECS 2.8)",
+      "text": "Hey. What do you need?",
+      "delivery": "smoky and dry, unhurried but not slow",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "greet_again",
+      "category": "Greeting & conversation",
+      "situation": "Talking again while idle",
+      "text": "Still here. Still rolling. What is it?",
+      "delivery": "road-worn humor, flat ease",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "talk_continue",
+      "category": "Greeting & conversation",
+      "situation": "Player chooses to keep talking",
+      "text": "Go on. I'm listening.",
+      "delivery": "patient and level",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "follow_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders follow me",
+      "text": "With you. Lead the way.",
+      "delivery": "agreeable, already checking gear",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hold_accept",
+      "category": "Greeting & conversation",
+      "situation": "Player orders hold position",
+      "text": "Holding here. Holler if you need hands.",
+      "delivery": "practical offer of strength",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "move_again",
+      "category": "Greeting & conversation",
+      "situation": "Released from hold, moving again",
+      "text": "Rolling again. Finally.",
+      "delivery": "dry relief, engine-start energy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_on_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Short affirmative to any order",
+      "text": "On it.",
+      "delivery": "clipped mechanic ack",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ack_got_it",
+      "category": "Orders & acknowledgements",
+      "situation": "Acknowledging a direction or task",
+      "text": "Heard. Moving.",
+      "delivery": "brisk, hands already working",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_refusal",
+      "category": "Orders & acknowledgements",
+      "situation": "Player gave a bad/dangerous order; she refuses on practical grounds",
+      "text": "No. That route gets us killed. Pick another.",
+      "delivery": "flat road-logic refusal, final",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "order_quiet_close",
+      "category": "Orders & acknowledgements",
+      "situation": "Telling player to stay quiet and close",
+      "text": "Quiet now. Stay close and keep it down.",
+      "delivery": "low firm hushed tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "cover_me",
+      "category": "Orders & acknowledgements",
+      "situation": "Asking for cover while she acts",
+      "text": "Cover me while I get this loose.",
+      "delivery": "workmanlike request, hands busy",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_zombie",
+      "category": "Combat callouts",
+      "situation": "Spots a zombie ahead",
+      "text": "Dead one ahead. Low.",
+      "delivery": "controlled spotter tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "spot_more_left",
+      "category": "Combat callouts",
+      "situation": "More zombies coming from a flank",
+      "text": "More on the left. That's a lot on the left.",
+      "delivery": "urgent but level, distance judgment in it",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "ambush_behind",
+      "category": "Combat callouts",
+      "situation": "Zombie behind the player — alarm shout",
+      "text": "Behind you! Move!",
+      "delivery": "big road shout, smoky voice carrying",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "attack_on_me",
+      "category": "Combat callouts",
+      "situation": "Being grabbed/attacked, calling for help",
+      "text": "On me! Get it off me!",
+      "delivery": "strained shout, mechanic strength in it",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "kill_confirmed",
+      "category": "Combat callouts",
+      "situation": "After a melee kill she lands",
+      "text": "Down. Keep moving.",
+      "delivery": "clipped, checking the tool not the body",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "horde_fall_back",
+      "category": "Combat callouts",
+      "situation": "Horde closing in, retreat order",
+      "text": "Too many. Fall back!",
+      "delivery": "urgent shout, loadmaster decisiveness",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "reloading",
+      "category": "Combat callouts",
+      "situation": "Reloading while zombies are near",
+      "text": "Reloading. Door watch, please.",
+      "delivery": "practical status, working hands",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "out_of_ammo",
+      "category": "Combat callouts",
+      "situation": "Weapon empty in a fight",
+      "text": "Empty! I need ammo — now!",
+      "delivery": "loud demand, no panic theater",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "dry_click",
+      "category": "Combat callouts",
+      "situation": "Dry-fires (click) — mechanic diagnosis voice",
+      "text": "Click. Empty chamber. My fault entirely.",
+      "delivery": "flat self-diagnosis, taking the blame like a repair bill",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "shove_off",
+      "category": "Combat callouts",
+      "situation": "Shoving a zombie off with effort",
+      "text": "Back off!",
+      "delivery": "effort shout, trucker strength",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "hit_reaction",
+      "category": "Combat callouts",
+      "situation": "Just got hit/shot — flat status + workaround",
+      "text": "Ugh! Hit. Left arm's useless — right one's fine. Move!",
+      "delivery": "pained grunt becoming a workaround report",
+      "kind": "pain",
+      "takes": 1
+    },
+    {
+      "id": "hurt_bleeding",
+      "category": "Health & pain",
+      "situation": "Bleeding, needs help soon",
+      "text": "I'm bleeding. Need a hand putting pressure on it.",
+      "delivery": "practical request, pain flattened",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "hurt_minor",
+      "category": "Health & pain",
+      "situation": "Minor wound dismissed with a workaround",
+      "text": "Scratch. Tape it later. We're moving.",
+      "delivery": "dry dismissal, repair-shop tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "need_bandage",
+      "category": "Health & pain",
+      "situation": "Asking group for a bandage",
+      "text": "Bandage on this, somebody. Preferably clean.",
+      "delivery": "direct request, standards intact",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "applying_bandage",
+      "category": "Health & pain",
+      "situation": "Bandaging herself",
+      "text": "Wrap it tight... there. That'll hold.",
+      "delivery": "workmanlike self-repair narration",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "healed_thanks",
+      "category": "Health & pain",
+      "situation": "Someone patched her up",
+      "text": "Appreciate that. Good hands.",
+      "delivery": "quiet respect, mechanic to mechanic",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "bite_worry",
+      "category": "Health & pain",
+      "situation": "Bitten — route-around-it fatalism",
+      "text": "Bitten. Well. If I turn, put me down quick and keep rolling.",
+      "delivery": "level and unsentimental, road fatalism",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "tired_running_fumes",
+      "category": "Health & pain",
+      "situation": "Exhausted, low stamina/vitals callouts use",
+      "text": "Running on fumes. Fuel light's been on a while. If it can be fixed, fix it — me included.",
+      "delivery": "dry trucker metaphor, honest gauge reading",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "whisper_corner",
+      "category": "Stealth",
+      "situation": "Whispering: zombie just around a corner",
+      "text": "Shh. One round that corner.",
+      "delivery": "smoky hushed whisper",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_freeze",
+      "category": "Stealth",
+      "situation": "Whispered freeze order",
+      "text": "Freeze. Don't breathe.",
+      "delivery": "barely audible command",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "whisper_heard_that",
+      "category": "Stealth",
+      "situation": "Heard a groan/noise nearby",
+      "text": "You hear that? Quiet now.",
+      "delivery": "hushed alert",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "quiet_after_shots",
+      "category": "Stealth",
+      "situation": "After gunfire, hushed warning",
+      "text": "Guns bring them. Quiet now.",
+      "delivery": "hushed lesson, driver teaching",
+      "kind": "whisper",
+      "takes": 1
+    },
+    {
+      "id": "loot_ammo",
+      "category": "Loot & interaction",
+      "situation": "Found ammo",
+      "text": "Ammo. Good. Full tank again.",
+      "delivery": "quiet satisfaction, fuel metaphor",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_med",
+      "category": "Loot & interaction",
+      "situation": "Found bandages/meds",
+      "text": "Meds. That'll keep the rig rolling.",
+      "delivery": "dry approval",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_food",
+      "category": "Loot & interaction",
+      "situation": "Found food",
+      "text": "Food. Now we're stocked. Good.",
+      "delivery": "loadmaster satisfaction",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "loot_empty",
+      "category": "Loot & interaction",
+      "situation": "Container/room is empty",
+      "text": "Empty. Nothing worth hauling.",
+      "delivery": "flat assessment, moving on",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "searching",
+      "category": "Loot & interaction",
+      "situation": "Searching a container (search-with-E gameplay)",
+      "text": "Give me a second to check the load.",
+      "delivery": "methodical, inventory tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "locked_door",
+      "category": "Loot & interaction",
+      "situation": "Door is locked",
+      "text": "Locked. Find another way through.",
+      "delivery": "unperturbed reroute",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "key_found",
+      "category": "Loot & interaction",
+      "situation": "Found a key",
+      "text": "Key. Let's see if she turns over.",
+      "delivery": "dry ignition joke, quiet hope",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "heading_safehouse",
+      "category": "Movement & navigation",
+      "situation": "Leading group back to safehouse",
+      "text": "Heading back to the safehouse. Stay close.",
+      "delivery": "convoy calm, headcount tone",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "upstairs",
+      "category": "Movement & navigation",
+      "situation": "Moving up stairs/fire escape",
+      "text": "Upstairs. Watch your footing.",
+      "delivery": "quiet alert, load-bearing caution",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "roof_clear",
+      "category": "Movement & navigation",
+      "situation": "Reached a clear roof",
+      "text": "Roof's clear. Catch your breath up here.",
+      "delivery": "relief with permission",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "dark_flashlight",
+      "category": "Movement & navigation",
+      "situation": "Dark interior, flashlight out",
+      "text": "Dark in here. Light on, eyes up.",
+      "delivery": "tense hushed scanning",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "lost_stop_guessing",
+      "category": "Movement & navigation",
+      "situation": "Group is lost",
+      "text": "We're lost. Stop. Read the road again.",
+      "delivery": "irritated control, driver's diagnosis",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "door_open_go",
+      "category": "Movement & navigation",
+      "situation": "Door opened, waving others through",
+      "text": "Door's open. Go on through.",
+      "delivery": "clipped efficient",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "thanks_generic",
+      "category": "Group & personality",
+      "situation": "Generic thanks",
+      "text": "Appreciate it. Truly.",
+      "delivery": "warm and brief, smoky sincerity",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "sorry_my_fault",
+      "category": "Group & personality",
+      "situation": "Apologising when she messed up",
+      "text": "My fault. Won't happen twice.",
+      "delivery": "owned flatly, mechanic accountability",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "reassure_breathe",
+      "category": "Group & personality",
+      "situation": "Calming a panicked survivor",
+      "text": "Breathe. We've got fuel and we've got road. Steady hands. Breathe.",
+      "delivery": "steady road-calm reassurance",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "check_hurt",
+      "category": "Group & personality",
+      "situation": "Checking if player/survivor is hurt after a fight",
+      "text": "You hurt? Talk to me straight.",
+      "delivery": "concerned and direct",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "idle_joke_hungry",
+      "category": "Group & personality",
+      "situation": "Idle waiting banter — road humor",
+      "text": "If we're dying out here, at least it's a scenic layby.",
+      "delivery": "dry trucker joke, flat timing",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "night_watch",
+      "category": "Group & personality",
+      "situation": "Taking watch so others sleep",
+      "text": "I'll take watch. Drove nights for twenty years.",
+      "delivery": "calm duty offer, night-shift ease",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "scared_controlled",
+      "category": "Fear & danger",
+      "situation": "Scared but holding it together",
+      "text": "I don't like this stretch. Steady hands. Stay sharp.",
+      "delivery": "unease in road language, controlled",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "chased_run",
+      "category": "Fear & danger",
+      "situation": "Being chased, yelling while running",
+      "text": "Running! Don't stop for me!",
+      "delivery": "breathless shout while running",
+      "kind": "shout",
+      "takes": 1
+    },
+    {
+      "id": "cornered_scream",
+      "category": "Fear & danger",
+      "situation": "Cornered/grabbed — scream design (audio deferred)",
+      "text": "Ahhh! Get it off me!",
+      "delivery": "terrified scream breaking the smoky calm",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "help_scream",
+      "category": "Fear & danger",
+      "situation": "Screaming for help while attacked — design deferred",
+      "text": "Help! Help me!",
+      "delivery": "desperate scream for help",
+      "kind": "scream",
+      "takes": 1
+    },
+    {
+      "id": "if_i_go_down",
+      "category": "Fear & danger",
+      "situation": "Badly hurt, grave instruction to group",
+      "text": "If I go down, keep rolling. Don't stop the convoy.",
+      "delivery": "level and final, driver orders",
+      "kind": "speech",
+      "takes": 1
+    },
+    {
+      "id": "gasp_surprise",
+      "category": "Non-speech vocalisations",
+      "situation": "Sharp gasp — something jumps out at her (design deferred)",
+      "text": "Hah!",
+      "delivery": "sharp startled gasp",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "laugh_dry",
+      "category": "Non-speech vocalisations",
+      "situation": "Dry smoky chuckle (design deferred)",
+      "text": "Ha. Nice try.",
+      "delivery": "short dry chuckle, road humor",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "grunt_effort",
+      "category": "Non-speech vocalisations",
+      "situation": "Exertion grunt — shove, lift, climb (design deferred)",
+      "text": "Hngh!",
+      "delivery": "strong effort grunt",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "groan_pain_long",
+      "category": "Non-speech vocalisations",
+      "situation": "Long pained groan fading — design deferred",
+      "text": "Ahhh...",
+      "delivery": "long low groan fading out",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "cough_strained",
+      "category": "Non-speech vocalisations",
+      "situation": "Coughing fit while trying to talk — design deferred",
+      "text": "Ugh... I'm fine. Keep moving.",
+      "delivery": "coughing through clipped reassurance",
+      "kind": "nonspeech",
+      "takes": 1
+    },
+    {
+      "id": "yell_incoming",
+      "category": "Non-speech vocalisations",
+      "situation": "Alarm yell — horde/zombie incoming",
+      "text": "Incoming! Incoming!",
+      "delivery": "loud clear alarm shout",
+      "kind": "shout",
+      "takes": 1
+    }
+  ]
+}
