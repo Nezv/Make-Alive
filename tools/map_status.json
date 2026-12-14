@@ -67,6 +67,10 @@
   "todo",
   "Nez, 12-14 night: hospital, school, pharmacy and interiors (do not dispatch)"
  ],
+ "P185": [
+  "done",
+  "C++ companion brain (follow/hold/rest, avoid zombies, TAB hand-over); compiled, not seen in the game"
+ ],
  "P197": [
   "partial",
   "Muse (OpenCode) 12-13: 20 survivors' line catalogues with backgrounds and psychological profiles in tools/voices; audio (Qwen3-TTS) next, Nez."
