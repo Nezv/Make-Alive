@@ -37,6 +37,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Inventory")
 	void AddItem(FName ItemId, const FText& DisplayName, int32 Quantity);
 
+	/**
+	 * P187: takes Quantity of ItemId off on authority (the trade swap's give side), dropping the stack at 0.
+	 * Returns how many were actually removed (0 when the pack holds none), so a caller adds to the other pack
+	 * only what really left this one. Mirrors AddItem: authority mutates, OnRep/clients observe.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Inventory")
+	int32 RemoveItem(FName ItemId, int32 Quantity);
+
 	const TArray<FMAInventoryItem>& GetItems() const { return Items; }
 
 	DECLARE_MULTICAST_DELEGATE(FOnInventoryUpdated);

@@ -102,6 +102,7 @@ void AMASurvivorAIController::OnPossess(APawn* InPawn)
 	ExplicitFormationRank = 0;
 	bRoamPaused = false;
 	bBrainSuspended = false;
+	EndTalking(); // P187: a fresh possession never inherits a conversation
 	TargetSpotCm = InPawn ? InPawn->GetActorLocation() : FVector::ZeroVector;
 	if (InPawn)
 	{
@@ -163,6 +164,7 @@ void AMASurvivorAIController::OnUnPossess()
 	SurvivorPawn.Reset();
 	Leader.Reset();
 	ClearFollowTarget(); // P269: never carry a stray group's explicit leader into the next possession
+	EndTalking(); // P187: a player taking this pawn ends any conversation it was in
 	bRoamPaused = false;
 	bBrainSuspended = false;
 	bMoveIssued = false;
@@ -179,6 +181,7 @@ void AMASurvivorAIController::BeginFollowAfterHandover(ASurvivorCharacter* NewLe
 		return;
 	}
 	ClearFollowTarget(); // P269: a TAB hand-over follows the new held survivor, never a stale stray leader
+	EndTalking(); // P187: the hand-over ends any conversation (the new held survivor is the speaker now)
 	Order = EMACompanionOrder::FollowLeader;
 	Leader = NewLeader;
 	State = EMACompanionBrainState::Following;
@@ -210,6 +213,7 @@ void AMASurvivorAIController::SetFollowTarget(ASurvivorCharacter* NewLeader, int
 	}
 	// P269: follow this AI leader (a stray group's leader, never player-held) in FollowLeader. The combat
 	// overlay reads the same leader (FindLeader), so a follower also rescues/bandages around its own leader.
+	EndTalking(); // P187: a new follow target ends any conversation (group promotion re-points followers here)
 	Leader = NewLeader;
 	Order = EMACompanionOrder::FollowLeader;
 	bRoamPaused = false;
@@ -233,6 +237,7 @@ void AMASurvivorAIController::SetRoamGoal(const FVector& GoalCm)
 {
 	// P269: the group leader's roam: walk to GoalCm (RoamGoalCm, mirrored into HoldSpotCm so the avoid
 	// overlay's home spot is the goal too), pause cleared. The group subsystem advances the goal.
+	EndTalking(); // P187: a new roam goal ends any conversation (the NPC subsystem resumes groups here)
 	Order = EMACompanionOrder::Roam;
 	RoamGoalCm = GoalCm;
 	HoldSpotCm = GoalCm;
@@ -271,6 +276,7 @@ void AMASurvivorAIController::SetBrainSuspended(bool bSuspended)
 	if (bSuspended)
 	{
 		// P269 far groups: brake and park the gun; the group subsystem owns movement until resumed.
+		EndTalking(); // P187: a far group being stepped by its subsystem is not mid-conversation
 		if (GetPawn())
 		{
 			StopMovement();
@@ -285,6 +291,38 @@ void AMASurvivorAIController::SetBrainSuspended(bool bSuspended)
 	}
 }
 
+void AMASurvivorAIController::BeginTalking(ASurvivorCharacter* SpeakerPawn)
+{
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	if (!Companion || !SpeakerPawn || SpeakerPawn == Companion)
+	{
+		return;
+	}
+	TalkSpeaker = SpeakerPawn;
+	bTalking = true;
+	BandageStartSeconds = -1.0; // a bandage in progress is interrupted, like any other order change (P186)
+	ReleaseGunTrigger();
+	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+	{
+		StopMovement();
+	}
+	bMoveIssued = false; // the order re-drives itself when the talk ends
+	bFidgetReady = false;
+	UE_LOG(LogMACompanion, Display, TEXT("%s: talking to %s (paused, facing them; order %s held)"), *GetName(), *SpeakerPawn->GetName(), *OrderWord(Order));
+}
+
+void AMASurvivorAIController::EndTalking()
+{
+	if (!bTalking && !TalkSpeaker.IsValid())
+	{
+		return;
+	}
+	bTalking = false;
+	TalkSpeaker.Reset();
+	bMoveIssued = false; // resume the order at once on the next tick
+	bFidgetReady = false;
+}
+
 void AMASurvivorAIController::SetOrder(EMACompanionOrder NewOrder)
 {
 	SetOrderAtSpot(NewOrder, GetSurvivorPawn() ? GetSurvivorPawn()->GetActorLocation() : FVector::ZeroVector);
@@ -293,6 +331,7 @@ void AMASurvivorAIController::SetOrder(EMACompanionOrder NewOrder)
 void AMASurvivorAIController::SetOrderAtSpot(EMACompanionOrder NewOrder, const FVector& SpotCm)
 {
 	Order = NewOrder;
+	EndTalking(); // P187: choosing an order in dialogue ends the talk (the order itself is the reply)
 	bRoamPaused = false; // P269: a fresh order never stays roam-paused
 	bMoveIssued = false;
 	bAtTarget = false;
@@ -338,6 +377,7 @@ FString AMASurvivorAIController::StateWord(EMACompanionBrainState StateValue)
 	case EMACompanionBrainState::Bandaging: return TEXT("Bandaging");
 	case EMACompanionBrainState::Roaming: return TEXT("Roaming");
 	case EMACompanionBrainState::RoamPaused: return TEXT("RoamPaused");
+	case EMACompanionBrainState::Talking: return TEXT("Talking");
 	case EMACompanionBrainState::WaitingForLeader:
 	default: return TEXT("WaitingForLeader");
 	}
@@ -588,6 +628,16 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 			ReleaseGunTrigger(); // P186
 			return;
 		}
+	}
+
+	// P187: mid-conversation the pawn stands and faces the speaker; the order (and every overlay) resumes
+	// on EndTalking. The dead/climbing/grappled/frozen early-outs above still win, so a grappled companion
+	// keeps struggling through a talk instead of chatting its way into a bite.
+	if (bTalking)
+	{
+		UpdateTalking(DeltaSeconds);
+		DrawCompanionDebug(Companion);
+		return;
 	}
 
 	// The leader first (P186: the threat scan's leader-threat and the evaluator both read it).
@@ -932,6 +982,39 @@ void AMASurvivorAIController::UpdateAvoidingZombie(float DeltaSeconds)
 	{
 		IdleAtSpot(DeltaSeconds, false);
 	}
+}
+
+void AMASurvivorAIController::UpdateTalking(float DeltaSeconds)
+{
+	// P187: stand where the conversation found this pawn and face the speaker (the live pawn location, so
+	// turning to them works even at point-blank). Speaker gone or dead: the talk is over, the order resumes.
+	ASurvivorCharacter* Companion = GetSurvivorPawn();
+	if (!Companion)
+	{
+		EndTalking();
+		return;
+	}
+	ASurvivorCharacter* Speaker = TalkSpeaker.Get();
+	if (!Speaker || Speaker == Companion || IsPawnDead(Speaker))
+	{
+		EndTalking();
+		if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+		{
+			StopMovement();
+		}
+		return;
+	}
+	State = EMACompanionBrainState::Talking;
+	TargetSpotCm = Companion->GetActorLocation();
+	bAtTarget = true;
+	ReleaseGunTrigger();
+	SetCrouchDesired(Companion, false); // standing to talk, face to face
+	ApplyDesiredSpeed(Companion, WalkSpeedCmS, false);
+	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
+	{
+		StopMovement();
+	}
+	FacePoint(Companion, Speaker->GetActorLocation(), DeltaSeconds);
 }
 
 void AMASurvivorAIController::UpdateWaitingForLeader(float DeltaSeconds)

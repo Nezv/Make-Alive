@@ -38,6 +38,7 @@ enum class EMACompanionBrainState : uint8
 	Bandaging,        // P186: hurt or bleeding, out of swing range: stopping to bandage
 	Roaming,          // P269: moving to (or arrived at) the roam goal
 	RoamPaused,       // P269: roam held by the group subsystem (the player or another group came close): standing, facing the pause point
+	Talking,          // P187: the player is talking to this survivor: standing, facing the speaker, orders/combat paused
 };
 
 /**
@@ -60,6 +61,9 @@ enum class EMACompanionBrainState : uint8
  * never player-held and never in the community) instead of the player-held survivor, and a group leader takes
  * the Roam order (SetRoamGoal / SetRoamPaused); while its group stays far from the player the NPC group
  * subsystem suspends the brain entirely (SetBrainSuspended) and moves the group on its own 1 Hz timer.
+ * P187: while the player talks to this pawn (BeginTalking) the brain stands and faces the speaker (Talking
+ * state); every order, the Roam pause and suspension above resume unchanged on EndTalking (a fresh order,
+ * possession, suspension or roam goal also clears a talk).
  */
 UCLASS()
 class MAKEALIVE_API AMASurvivorAIController : public AAIController
@@ -165,6 +169,26 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
 	bool IsBrainSuspended() const { return bBrainSuspended; }
 
+	/**
+	 * P187 (FaceSpeaker / pause-while-talking): the player opened a conversation with this pawn. The brain
+	 * pauses where it stands (no movement, no combat overlay, gun trigger released) and faces SpeakerPawn;
+	 * the order is untouched and resumes on EndTalking. Called on the authority by the player controller's
+	 * dialogue RPCs; a dead/grappled/frozen pawn still runs those early-outs first (UpdateBrain).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void BeginTalking(ASurvivorCharacter* SpeakerPawn);
+
+	/** P187: the conversation ended: resume the order (movement is re-decided next tick). Idempotent. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Companion")
+	void EndTalking();
+
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	bool IsTalking() const { return bTalking; }
+
+	/** P187: the survivor being talked to (the player-held pawn while the dialogue is up), null otherwise. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
+	ASurvivorCharacter* GetTalkSpeaker() const { return TalkSpeaker.Get(); }
+
 	/** The order as one word, for logs and the debug draw. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Companion")
 	static FString OrderWord(EMACompanionOrder Order);
@@ -196,6 +220,7 @@ private:
 	void UpdateFighting(float DeltaSeconds);   // P186: melee/shove (or the gun, when allowed) on CombatTarget
 	void UpdateRescuing(float DeltaSeconds);   // P186: sprint to the grappler, shove/swing it off the leader
 	void UpdateBandaging(float DeltaSeconds);  // P186: stand out of swing range and bandage
+	void UpdateTalking(float DeltaSeconds);    // P187: stand, face the speaker, nothing else (orders resume after)
 
 	// ---- Movement primitives shared by the states ------------------------------------------------------------------
 
@@ -270,6 +295,10 @@ private:
 	bool bRoamPaused = false;
 	FVector RoamFacePointCm = FVector::ZeroVector;
 	bool bBrainSuspended = false;
+
+	// P187: pause-while-talking (BeginTalking/EndTalking): the speaker pawn faced this tick, order untouched.
+	TWeakObjectPtr<ASurvivorCharacter> TalkSpeaker;
+	bool bTalking = false;
 
 	FVector HoldSpotCm = FVector::ZeroVector;   // the guard spot (HoldAndGuardSpot) / rest spot (RestAtSafehouse)
 	FVector TargetSpotCm = FVector::ZeroVector; // this tick's goal, for the debug draw

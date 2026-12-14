@@ -47,6 +47,32 @@ void UMAInventoryComponent::AddItem(FName ItemId, const FText& DisplayName, int3
 	OnInventoryUpdated.Broadcast();
 }
 
+int32 UMAInventoryComponent::RemoveItem(FName ItemId, int32 Quantity)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || !Owner->HasAuthority() || ItemId.IsNone() || Quantity <= 0)
+	{
+		return 0;
+	}
+
+	for (int32 I = 0; I < Items.Num(); ++I)
+	{
+		if (Items[I].ItemId == ItemId)
+		{
+			const int32 Removed = FMath::Min(Quantity, Items[I].Quantity);
+			Items[I].Quantity -= Removed;
+			if (Items[I].Quantity <= 0)
+			{
+				Items.RemoveAt(I);
+			}
+			UE_LOG(LogMAInventory, Display, TEXT("INVENTORY %s -%d %s (removed %d)"), *Owner->GetName(), Quantity, *ItemId.ToString(), Removed);
+			OnInventoryUpdated.Broadcast();
+			return Removed;
+		}
+	}
+	return 0;
+}
+
 void UMAInventoryComponent::OnRep_Items()
 {
 	OnInventoryUpdated.Broadcast();

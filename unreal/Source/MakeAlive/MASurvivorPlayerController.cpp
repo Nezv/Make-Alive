@@ -6,16 +6,22 @@
 #include "Dice.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "EngineUtils.h" // P187: TActorIterator in FindTalkCandidate
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerState.h"
+#include "Framework/Application/SlateApplication.h" // P187: focus back to the game viewport on close (Options pattern)
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "MAInventoryComponent.h" // P187: the trade swap's packs (RemoveItem/AddItem on the server)
 #include "MAGameState.h"
 #include "MASurvivorAIController.h"
+#include "MASurvivorAttributes.h" // P187: a candidate/speaker's Health for the alive checks
 #include "MASurvivorCharacter.h"
 #include "MASurvivorHud.h"
+#include "NightGunsComponent.h" // P187: AimAlpha decides "right-click when not aiming"
+#include "UI/MADialogueRadial.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -23,6 +29,7 @@
 #include "Widgets/SOverlay.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAGroupSwitch, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogMADialogue, Log, All); // P187
 
 namespace
 {
@@ -33,6 +40,19 @@ namespace
 	constexpr float DeathCameraRiseCm = 190.f;
 	/** P110: the camera manager's blend into (and out of) the death camera (s). */
 	constexpr float DeathCamBlendSeconds = 0.35f;
+	/** P187: how close a survivor must be to talk to them, cm (SPECS 2.8 / plan: 3.2 m). */
+	constexpr float TalkRangeCm = 320.f;
+	/** P187: the open card closes itself past this distance, cm (slack over TalkRangeCm for a drifting speaker). */
+	constexpr float TalkCloseCm = 450.f;
+	/** P187: the view-cone dot for "looking at" them (0.5: within 60 degrees of the control rotation). */
+	constexpr float TalkConeDot = 0.5f;
+
+	/** P187: our pawn is aiming (RMB sights up): a right-click then belongs to the guns, not to talking. T still talks. */
+	bool PawnIsAiming(const APawn* Pawn)
+	{
+		const UNightGunsComponent* Guns = Pawn ? Pawn->FindComponentByClass<UNightGunsComponent>() : nullptr;
+		return Guns && Guns->AimAlpha() > 0.5f;
+	}
 }
 
 void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
@@ -51,7 +71,43 @@ void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
 	SurvivalHud->Update(*this, DeltaTime);
 	TickFallenWatch(); // P110: a new fallen record for our pawn starts the death cinematic below
 
-	if (!Menu.IsValid() && !bDeathCinematic && WasInputKeyJustPressed(EKeys::Tab))
+	// P187: a queued order/close from the card runs here, out of the widget's own Tick (see CloseDialogueNow).
+	if (bPendingDialogueOrder || bPendingDialogueClose)
+	{
+		const bool bOrder = bPendingDialogueOrder;
+		const EMACompanionOrder Order = PendingDialogueOrder;
+		bPendingDialogueOrder = false;
+		bPendingDialogueClose = false;
+		if (bOrder)
+		{
+			if (ASurvivorCharacter* Speaker = TalkSpeaker.Get())
+			{
+				Server_DialogueOrder(Speaker, Order);
+			}
+		}
+		CloseDialogueNow();
+	}
+
+	// P187: talk input and the open card. Right-click talks only when not aiming (the guns own an aimed
+	// RMB); T always talks. While the card is up it owns the tick's input story (Esc/range/death close it).
+	if (Dialogue.IsValid())
+	{
+		TickDialogueOpen();
+	}
+	else if (!Menu.IsValid() && !bDeathCinematic && GetWorld() && !UGameplayStatics::IsGamePaused(GetWorld()))
+	{
+		const bool bTalkKey = WasInputKeyJustPressed(EKeys::T);
+		const bool bTalkClick = WasInputKeyJustPressed(EKeys::RightMouseButton) && !PawnIsAiming(GetPawn());
+		if (bTalkKey || bTalkClick)
+		{
+			if (ASurvivorCharacter* Candidate = FindTalkCandidate())
+			{
+				TryOpenDialogue(Candidate);
+			}
+		}
+	}
+
+	if (!Menu.IsValid() && !Dialogue.IsValid() && !bDeathCinematic && WasInputKeyJustPressed(EKeys::Tab))
 	{
 		OpenSwitchMenu();
 	}
@@ -77,6 +133,8 @@ void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
 
 void AMASurvivorPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	bDialogueSilentClose = true; // P187: no talk RPC into a tearing-down world
+	CloseDialogue();
 	CloseSwitchMenu();
 	if (ACameraActor* Cam = DeathCamActor.Get())
 	{
@@ -95,6 +153,12 @@ void AMASurvivorPlayerController::SetPawn(APawn* InPawn)
 		PrevPawn->Tags.Remove(TEXT("WheelTaken"));
 	}
 	Super::SetPawn(InPawn);
+	// P187: a conversation belongs to the pawn that opened it: any other possession (TAB, the death
+	// handoff) closes the card and resumes its speaker.
+	if (Dialogue.IsValid() && InPawn && InPawn != TalkOpenerPawn.Get())
+	{
+		CloseDialogue();
+	}
 	// P110: possession reached a new survivor after the death cinematic: blend back to the pawn's
 	// own camera and take the pull-back camera away. The null step between the two possessions
 	// (InPawn null) is not the handoff landing, so it leaves the cinematic running.
@@ -417,6 +481,7 @@ void AMASurvivorPlayerController::BeginDeathCinematic(ASurvivorCharacter* Fallen
 		return;
 	}
 	CloseSwitchMenu();
+	CloseDialogue(); // P187: nobody talks through the pull-back
 	bDeathCinematic = true;
 	DeathFallenPawn = FallenPawn;
 	DeathCinematicLeft = DeathCameraSeconds;
@@ -514,6 +579,333 @@ void AMASurvivorPlayerController::Server_HandoffAfterDeath_Implementation(ASurvi
 	Target->SettleView();
 
 	UE_LOG(LogMAGroupSwitch, Display, TEXT("HANDOFF %s to survivor %s after death"), *GetName(), *Target->GetName());
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// P187: talk dialogue. The card is local UI; everything that moves the world (the speaker's pause, their
+// order, the trade swap) is a Server RPC the server re-validates against the live pawns, so a client can
+// neither order a stranger nor trade from across the street.
+
+ASurvivorCharacter* AMASurvivorPlayerController::FindTalkCandidate() const
+{
+	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
+	UWorld* World = GetWorld();
+	if (!HeldPawn || !World)
+	{
+		return nullptr;
+	}
+	const AMAGameState* GS = World->GetGameState<AMAGameState>();
+	const FVector EyeCm = HeldPawn->GetActorLocation() + FVector(0.f, 0.f, 150.f);
+	const FVector Forward = GetControlRotation().Vector();
+
+	ASurvivorCharacter* Best = nullptr;
+	float BestScore = -TNumericLimits<float>::Max();
+	for (TActorIterator<ASurvivorCharacter> It(World); It; ++It)
+	{
+		ASurvivorCharacter* Candidate = *It;
+		if (!Candidate || Candidate == HeldPawn || Candidate->IsClimbing())
+		{
+			continue;
+		}
+		if (Cast<APlayerController>(Candidate->GetController()) != nullptr)
+		{
+			continue; // held by a player (ours excluded above): nobody to talk to
+		}
+		if (!Cast<AMASurvivorAIController>(Candidate->GetController()))
+		{
+			continue; // only AI survivors (companions and strays) answer: they hold the brain that pauses
+		}
+		if (GS && GS->IsSurvivorDead(Candidate))
+		{
+			continue;
+		}
+		if (const UMASurvivorAttributeSet* Vitals = Candidate->GetAttributes(); Vitals && Vitals->GetHealth() <= 0.f)
+		{
+			continue;
+		}
+		const FVector ChestCm = Candidate->GetActorLocation() + FVector(0.f, 0.f, 110.f);
+		const float DistCm = static_cast<float>(FVector::Dist(HeldPawn->GetActorLocation(), Candidate->GetActorLocation()));
+		if (DistCm > TalkRangeCm)
+		{
+			continue;
+		}
+		const FVector ToCandidate = (ChestCm - EyeCm).GetSafeNormal();
+		const float Dot = Forward.IsNearlyZero() ? 0.f : static_cast<float>(FVector::DotProduct(ToCandidate, Forward));
+		if (Dot < TalkConeDot && DistCm > 180.f)
+		{
+			continue; // not looking at them (point-blank beside you still counts: turn not required)
+		}
+		// A wall between us ends it: "looking at" through brick is not a conversation.
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(MATalkLine), false, HeldPawn);
+		if (World->LineTraceSingleByChannel(Hit, EyeCm, ChestCm, ECC_Visibility, Params))
+		{
+			if (Hit.GetActor() != Candidate && static_cast<float>(Hit.Distance) < DistCm - 40.f)
+			{
+				continue;
+			}
+		}
+		const float Score = Dot * 1000.f - DistCm; // most looked-at, then nearest
+		if (Score > BestScore)
+		{
+			BestScore = Score;
+			Best = Candidate;
+		}
+	}
+	return Best;
+}
+
+void AMASurvivorPlayerController::TryOpenDialogue(ASurvivorCharacter* Speaker)
+{
+	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
+	if (Dialogue.IsValid() || !Speaker || !HeldPawn || Speaker == HeldPawn || !IsLocalController())
+	{
+		return;
+	}
+	const AMAGameState* GS = GetWorld() ? GetWorld()->GetGameState<AMAGameState>() : nullptr;
+	// Your community (the replicated roster) are companions with orders; everyone else the P269 spawner
+	// tagged MANPCStray (and any other AI survivor) is a stray: greeted, never ordered.
+	const bool bCompanion = GS && GS->GetCommunity().Contains(Speaker);
+
+	Dialogue = MakeShared<FMADialogueRadial>(this, Speaker, bCompanion);
+	TalkSpeaker = Speaker;
+	TalkOpenerPawn = HeldPawn;
+	Dialogue->Attach(*this);
+	if (!Dialogue->IsAttached())
+	{
+		Dialogue.Reset(); // no viewport (a headless run): nothing was shown, paused or sent
+		TalkSpeaker.Reset();
+		TalkOpenerPawn.Reset();
+		return;
+	}
+	SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Dialogue->GetWidget()));
+	bShowMouseCursor = true;
+	Server_SetTalking(Speaker, true);
+	UE_LOG(LogMADialogue, Display, TEXT("TALK %s with %s (%s): \"%s\""), *GetName(),
+		*Speaker->GetName(), bCompanion ? TEXT("companion") : TEXT("stray"),
+		*MADialogueLines::GreetingFor(Speaker, bCompanion));
+}
+
+void AMASurvivorPlayerController::TickDialogueOpen()
+{
+	if (WasInputKeyJustPressed(EKeys::Escape))
+	{
+		CloseDialogue();
+		return;
+	}
+	ASurvivorCharacter* Speaker = TalkSpeaker.Get();
+	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
+	const AMAGameState* GS = GetWorld() ? GetWorld()->GetGameState<AMAGameState>() : nullptr;
+	const UMASurvivorAttributeSet* Vitals = Speaker ? Speaker->GetAttributes() : nullptr;
+	const bool bGone = !Speaker || !HeldPawn || HeldPawn != TalkOpenerPawn.Get()
+		|| (GS && GS->IsSurvivorDead(Speaker))
+		|| (Vitals && Vitals->GetHealth() <= 0.f)
+		|| FVector::Dist(HeldPawn->GetActorLocation(), Speaker->GetActorLocation()) > TalkCloseCm;
+	if (bGone)
+	{
+		CloseDialogue();
+	}
+}
+
+void AMASurvivorPlayerController::CloseDialogue()
+{
+	// P187: queue it: the card's own Tick/clicks reach here, and taking the widget off the viewport from
+	// inside its own Tick is not risked. PlayerTick runs CloseDialogueNow next frame (EndPlay is immediate).
+	if (bDialogueSilentClose)
+	{
+		CloseDialogueNow();
+	}
+	else
+	{
+		bPendingDialogueClose = true;
+	}
+}
+
+void AMASurvivorPlayerController::CloseDialogueNow()
+{
+	if (!Dialogue.IsValid())
+	{
+		return;
+	}
+	ASurvivorCharacter* Speaker = TalkSpeaker.Get();
+	Dialogue.Reset(); // the card's destructor takes it off the viewport
+	TalkSpeaker.Reset();
+	TalkOpenerPawn.Reset();
+
+	if (!bDialogueSilentClose && Speaker)
+	{
+		Server_SetTalking(Speaker, false); // reliable, in order after any order RPC just sent
+	}
+	// P187: opening via RMB/T can leave the guns' aim/trigger held from the press that opened us (the pawn's
+	// EnhancedInput goes quiet in UIOnly): put them down before the game takes the mouse back.
+	if (APawn* Held = GetPawn())
+	{
+		if (UNightGunsComponent* Guns = Held->FindComponentByClass<UNightGunsComponent>())
+		{
+			Guns->SetTrigger(false);
+			Guns->SetAim(false);
+		}
+	}
+	SetInputMode(FInputModeGameOnly());
+	bShowMouseCursor = false;
+	FSlateApplication::Get().SetAllUserFocusToGameViewport();
+}
+
+FString AMASurvivorPlayerController::Dialogue_JoinUs()
+{
+	ASurvivorCharacter* Speaker = TalkSpeaker.Get();
+	const FString Answer = MADialogueLines::JoinAnswerFor(Speaker);
+	UE_LOG(LogMADialogue, Display, TEXT("TALK Join us? asked of %s: stub (recruiting is a later item), answered \"%s\""),
+		Speaker ? *Speaker->GetName() : TEXT("?"), *Answer);
+	return Answer;
+}
+
+void AMASurvivorPlayerController::Dialogue_ChooseOrder(EMACompanionOrder Order)
+{
+	// P187: queue it for the next PlayerTick (this arrives from the card's own Tick): one click is still the
+	// whole reply (SPECS 2.8) — the order RPC and the close land together next frame, the ack logged server-side.
+	if (!Dialogue.IsValid())
+	{
+		return;
+	}
+	PendingDialogueOrder = Order;
+	bPendingDialogueOrder = true;
+}
+
+void AMASurvivorPlayerController::Dialogue_TradeItem(FName ItemId, bool bGiveToSpeaker)
+{
+	if (ASurvivorCharacter* Speaker = TalkSpeaker.Get())
+	{
+		Server_DialogueTrade(Speaker, ItemId, bGiveToSpeaker);
+	}
+}
+
+bool AMASurvivorPlayerController::ValidateTalkSpeaker(ASurvivorCharacter* Speaker, bool bRequireNearby, bool& bOutIsCompanion) const
+{
+	bOutIsCompanion = false;
+	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
+	UWorld* World = GetWorld();
+	if (!HeldPawn || !Speaker || Speaker == HeldPawn || !World)
+	{
+		return false;
+	}
+	if (Cast<APlayerController>(Speaker->GetController()) != nullptr)
+	{
+		return false; // held by a player: not a talker
+	}
+	if (!Cast<AMASurvivorAIController>(Speaker->GetController()))
+	{
+		return false; // no brain to pause, order or trade with
+	}
+	if (Speaker->IsClimbing())
+	{
+		return false;
+	}
+	const AMAGameState* GS = World->GetGameState<AMAGameState>();
+	if (GS && GS->IsSurvivorDead(Speaker))
+	{
+		return false;
+	}
+	if (const UMASurvivorAttributeSet* Vitals = Speaker->GetAttributes(); Vitals && Vitals->GetHealth() <= 0.f)
+	{
+		return false;
+	}
+	if (bRequireNearby && FVector::Dist(HeldPawn->GetActorLocation(), Speaker->GetActorLocation()) > TalkRangeCm)
+	{
+		return false;
+	}
+	bOutIsCompanion = GS && GS->GetCommunity().Contains(Speaker);
+	return true;
+}
+
+void AMASurvivorPlayerController::Server_SetTalking_Implementation(ASurvivorCharacter* Speaker, bool bTalking)
+{
+	bool bCompanion = false;
+	if (!ValidateTalkSpeaker(Speaker, bTalking, bCompanion))
+	{
+		return;
+	}
+	AMASurvivorAIController* Brain = Cast<AMASurvivorAIController>(Speaker->GetController());
+	if (!Brain)
+	{
+		return;
+	}
+	if (bTalking)
+	{
+		Brain->BeginTalking(Cast<ASurvivorCharacter>(GetPawn()));
+	}
+	else
+	{
+		Brain->EndTalking();
+	}
+}
+
+void AMASurvivorPlayerController::Server_DialogueOrder_Implementation(ASurvivorCharacter* Speaker, EMACompanionOrder Order)
+{
+	bool bCompanion = false;
+	if (!ValidateTalkSpeaker(Speaker, true, bCompanion))
+	{
+		return;
+	}
+	if (!bCompanion)
+	{
+		UE_LOG(LogMADialogue, Warning, TEXT("TALK order %s rejected: %s is not in the community (strays keep their own orders)"),
+			*AMASurvivorAIController::OrderWord(Order), *Speaker->GetName());
+		return;
+	}
+	if (AMASurvivorAIController* Brain = Cast<AMASurvivorAIController>(Speaker->GetController()))
+	{
+		Brain->SetOrder(Order); // also ends the talk (SetOrderAtSpot clears it)
+		UE_LOG(LogMADialogue, Display, TEXT("TALK order %s to %s: \"%s\""),
+			*AMASurvivorAIController::OrderWord(Order), *Speaker->GetName(), *MADialogueLines::OrderAckFor(Order));
+	}
+}
+
+void AMASurvivorPlayerController::Server_DialogueTrade_Implementation(ASurvivorCharacter* Speaker, FName ItemId, bool bGiveToSpeaker)
+{
+	bool bCompanion = false;
+	if (!ValidateTalkSpeaker(Speaker, true, bCompanion) || ItemId.IsNone())
+	{
+		return;
+	}
+	if (!bCompanion && MADialogueLines::StrayRefusesTrade(Speaker))
+	{
+		UE_LOG(LogMADialogue, Display, TEXT("TALK trade refused by %s (their persona will not trade with strangers)"), *Speaker->GetName());
+		return;
+	}
+	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
+	UMAInventoryComponent* Mine = HeldPawn ? HeldPawn->GetInventory() : nullptr;
+	UMAInventoryComponent* Theirs = Speaker->GetInventory();
+	UMAInventoryComponent* Source = bGiveToSpeaker ? Mine : Theirs;
+	UMAInventoryComponent* Destination = bGiveToSpeaker ? Theirs : Mine;
+	if (!Source || !Destination)
+	{
+		return;
+	}
+	// The display name travels with the stack being given (AddItem keeps the existing one when merging).
+	FText DisplayName;
+	bool bFound = false;
+	for (const FMAInventoryItem& Item : Source->GetItems())
+	{
+		if (Item.ItemId == ItemId && Item.Quantity > 0)
+		{
+			DisplayName = Item.DisplayName;
+			bFound = true;
+			break;
+		}
+	}
+	if (!bFound)
+	{
+		return;
+	}
+	const int32 Moved = Source->RemoveItem(ItemId, 1); // exactly one, out first: nothing is duplicated
+	if (Moved <= 0)
+	{
+		return;
+	}
+	Destination->AddItem(ItemId, DisplayName, Moved);
+	UE_LOG(LogMADialogue, Display, TEXT("TALK trade: %s %d %s %s"), *GetName(), Moved, *ItemId.ToString(),
+		bGiveToSpeaker ? *FString::Printf(TEXT("-> %s"), *Speaker->GetName()) : *FString::Printf(TEXT("<- %s"), *Speaker->GetName()));
 }
 
 void AMASurvivorPlayerController::ReturnToMainMenuAfterWipe()
