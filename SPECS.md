@@ -27,6 +27,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   the way to the main menu on it, and the title screen has Options. VIDEO is the tab with settings. What the player
   changed is kept in `%LOCALAPPDATA%\MakeAlive\options.txt` (`unreal/Source/MakeAlive/Options.cpp`). The counter is
   on unless switched off.
+- **1.12** "Single player first with AI. All characters need AI, even if they're around the city in AI only groups, NPCs that is." (12-14) Co-op replication stays in the code, untested; every survivor, companion and stray NPC group is AI-driven.
+- **1.13** "Run the build if you will. Might spot some bug. But do not start 'walk through the whole city' routines." (12-14)
+- **1.14** IDs: "Keep all P and ensure they're P. Rename all." (12-14) Every work item has a P number; the old S/F/W/E/HS ids are aliases only.
 
 ## 2 · Survivors
 
@@ -60,6 +63,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   lost) and a profile: Jungian archetype, neuroticism, defence mechanism, id/ego/superego balance, a stress mantra and a
   shadow wound. It shapes their lines, how they break under stress, how they fight and follow, and how they talk when
   met or recruited. First draft: the 20 voice personas in `tools/voices/` (S131). Plan: P215-P220.
+- **2.16** Personas: "I plan more, 30-40 voices should be enough of a pool." "They get revealed with group time." (the background and psychology are not shown at first; they surface as the group spends time together). "No balance for now, we don't even have characters building correctly." (12-14)
 
 ## 3 · Co-op
 
@@ -82,6 +86,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **4.7** "Dismemberment, blood and gore." (12-05) Fresh start, nothing ported.
 - **4.8** "Player HUD, inventory, Minecraft style item swap." (12-05)
 - **4.9** "Zombie AI, hearing sounds." (12-05)
+- **4.10** "We'll keep nearly naked zombies for now, one single model until animations and behavior kick in." (12-14) The pool's body is SKM_W2_Zombie.
 
 ## 5 · Characters
 
@@ -161,6 +166,9 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   - *Zombies (`18A–21A`):* Same Mutable MetaHuman bases (pale/necrotic skin, sunken/wounded face overlays, gaunt morph) wearing torn/stained survivor wardrobe + 3–4 occupation sets (office/suit, work/hi-vis vest, police/security, medical scrubs). 5 primary dismemberment detach points (Head, L/R Arm, L/R Leg) with bloody flesh + exposed-bone stump caps and automatic sleeve/trouser-leg truncation. "Skeleton underneath" (`4.6`) via Mutable localized exposed-bone wound slots (ribcage, forearm/shin, jaw/cheek) + stump caps (no full nested skeleton). Zone-based Mutable/shader tearing & blood masks + optional bone-driven tattered hem strips.
   - *Budgets (`22A–24A`, overrides 5.19's 200k and 5.3):* Hold 60 FPS on the dev laptop (SM5 + TAA/DLSS) with 3 survivors + 20 active zombies while scaling cleanly to SM6/2027–2028 GPUs. Playable survivor: **LOD0 60–80k tris**, LOD1 ~30k, LOD2 ~12k, LOD3 ~5k, **1–2 draw calls** via Mutable (optional 150–200k only in the New Game close-up). Zombie: **LOD0 18–25k tris**, LOD1 ~9k, LOD2 ~4k, LOD3 ~1.5k, **1 draw call** via Mutable. Ceiling: **<= 5.5 ms GPU + <= 3.0 ms CPU** total for 3 survivors + 20 zombies at 1080p SM5, gated via `walk.py` / Unreal Insights.
   - *Sequencing (`25A, 26A`):* Milestone 1 = UE 5.8 Mutable Pilot (`S127`) on 1F+1M MetaHuman with 1 complete hero outfit (Knit Polo, Straight Jeans + belt, Laced Combat Boots, White Wool Overcoat) + smoother skin shader (`8B`) + skin hiding + wear/tear masks + LODs + draw-call/FPS gate. Run `S119` melee poses and `S109` hair research in parallel; then full wardrobe, hybrid faces/morphs (`S108`), and zombies (`S045`/`S047`).
+- **5.35** Faces and hair: "Meta Human faces stay, they're good, except hair." The dice survivors wear Astra's parametric hair and the wave-2 bodies under the MetaHuman face (12-14).
+- **5.36** Clothes: "What's mutable for you? For me it's a cloth that refits any character [...] if the clothes currently don't fit because the mutables were from the other bodies, then we tweak the mutables." Nez remodels the clothes; Astra refits; until then survivors wear no garments (MA.WearClothes 0). (12-14)
+- **5.37** Cloth simulation: "We'll run NeDo." (12-14; models/nedo stays)
 
 ## 6 · World and looks
 
@@ -259,6 +267,10 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   surfaces (wood, fabric, paper, metal, plastic, enamel; neutral, worn, slightly dirty per 6.12) in material instances
   `/Game/Props/Materials/MP2_<slot>`, on the props' own UVs (metres) rather than triplanar, with no unique texture per prop. The
   causes and the pictures are in `library/gated/props_textures/report.md`.
+- **6.31** Interiors: "on hold until building definitions, it'll follow the same as houses, kitchen? kitchen furniture. bedroom? bedroom furniture. So on." (12-14)
+- **6.32** City: "Fully generated, I'll run the dice multiple times and we'll weight the city producer." (12-14) P204/P205 aim at a generated city from a seed, tuned by weighting.
+- **6.33** Vehicles: "Loot and drive." (12-14) Doors, trunks and driving are planned.
+- **6.34** Test space: "I've asked for a sunny test place before, or a dev space in settings, for tweaking the weather and conditions." (12-14) The red night of the new-game screen is not a review light.
 
 ## 7 · How the work goes
 
