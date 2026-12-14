@@ -5,6 +5,7 @@
 Make Alive.html
 __pycache__/
 *.pyc
+*.blend1
 
 # Which agent holds which files right now (CLAUDE.md)
 /CONTRACTS.md
