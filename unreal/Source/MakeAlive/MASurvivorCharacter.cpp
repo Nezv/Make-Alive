@@ -4,9 +4,11 @@
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "ClimbRoute.h"
+#include "Combat/MAMeleeCombatComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -21,6 +23,7 @@
 #include "GameplayTagsManager.h"
 #include "GroomComponent.h"
 #include "Data/MALootTableData.h"
+#include "Data/MAWeaponData.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
@@ -39,6 +42,7 @@
 #include "Survivor.h"
 #include "TimerManager.h"
 #include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMASurvivor, Log, All);
 
@@ -56,6 +60,17 @@ namespace
 	constexpr FView Walking = { 245.f, 45.f, -8.f, 80.f }, Aiming = { 122.f, 41.f, 8.f, 70.f };
 	constexpr float EyesFov = 105.f;
 	constexpr float MaxLootDistance2DCm = 250.f;
+	// W001: the melee weapons V cycles through: the DA_Weapon_<id> assets under /Game/Authored/Data/Weapons.
+	constexpr const TCHAR* MeleeWeaponIds[] = { TEXT("knife"), TEXT("machete"), TEXT("tire_iron"), TEXT("crowbar"), TEXT("katana"), TEXT("shovel"), TEXT("bat"), TEXT("fire_axe") };
+	constexpr int32 MeleeWeaponCount = static_cast<int32>(sizeof(MeleeWeaponIds) / sizeof(MeleeWeaponIds[0]));
+
+	/** The options of this actor's game instance. Null without one (the editor's own world, the checks). */
+	UMAOptionsSubsystem* OptionsOf(const AActor* Actor)
+	{
+		const UWorld* World = Actor ? Actor->GetWorld() : nullptr;
+		const UGameInstance* Game = World ? World->GetGameInstance() : nullptr;
+		return Game ? Game->GetSubsystem<UMAOptionsSubsystem>() : nullptr;
+	}
 
 	void ApplyUnarmedAnimBlueprint(USkeletalMeshComponent* Mesh)
 	{
@@ -140,6 +155,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Attributes = CreateDefaultSubobject<UMASurvivorAttributeSet>(TEXT("Attributes"));
 	Inventory = CreateDefaultSubobject<UMAInventoryComponent>(TEXT("Inventory"));
 	Ragdoll = CreateDefaultSubobject<UMARagdollComponent>(TEXT("Ragdoll"));
+	Melee = CreateDefaultSubobject<UMAMeleeCombatComponent>(TEXT("Melee"));
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -574,6 +590,9 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		CrouchAction = Action(EInputActionValueType::Boolean);
 		MenuAction = Action(EInputActionValueType::Boolean);
 		SearchAction = Action(EInputActionValueType::Boolean);
+		LightAttackAction = Action(EInputActionValueType::Boolean);
+		ShoveAction = Action(EInputActionValueType::Boolean);
+		EquipMeleeAction = Action(EInputActionValueType::Boolean);
 
 		auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
 		{
@@ -598,6 +617,13 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(CrouchAction, EKeys::C);
 		Mapping->MapKey(MenuAction, EKeys::Escape);
 		Mapping->MapKey(SearchAction, EKeys::E);
+		// W001: melee. Left mouse is the guns' trigger too: the handler only swings with a melee weapon in hand,
+		// so a gun keeps it otherwise; Q swings without firing. Middle mouse and Alt shove, V cycles the weapons.
+		Mapping->MapKey(LightAttackAction, EKeys::LeftMouseButton);
+		Mapping->MapKey(LightAttackAction, EKeys::Q);
+		Mapping->MapKey(ShoveAction, EKeys::MiddleMouseButton);
+		Mapping->MapKey(ShoveAction, EKeys::LeftAlt);
+		Mapping->MapKey(EquipMeleeAction, EKeys::V);
 	}
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
@@ -611,6 +637,9 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopCrouch);
 	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &ASurvivorCharacter::OpenOptions);
 	Input->BindAction(SearchAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Search);
+	Input->BindAction(LightAttackAction, ETriggerEvent::Started, this, &ASurvivorCharacter::LightAttack);
+	Input->BindAction(ShoveAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Shove);
+	Input->BindAction(EquipMeleeAction, ETriggerEvent::Started, this, &ASurvivorCharacter::CycleMeleeWeapon);
 }
 
 void ASurvivorCharacter::ToggleView()
@@ -623,11 +652,17 @@ void ASurvivorCharacter::PlaceCamera(float DeltaSeconds)
 	const float Shift = (bHasProfile && Look) ? Profile.Height - EyeUnderCrown - StandardEye : 0.f;
 	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
 	const float Close = Guns ? Guns->AimAlpha() : 0.f;
+	// W001: the options page, read live (Keep writes the choice at once; the subsystem has no changed delegate
+	// to bind). ThirdPersonFov is the walking view's only: the eyes (105) and the aim zoom (70) stay as they
+	// are. A left aim shoulder flips the side offset, walking and aiming alike.
+	UMAOptionsSubsystem* Options = OptionsOf(this);
+	const float WalkFov = Options ? Options->ThirdPersonFov() : Walking.Fov;
+	const float ShoulderSign = (Options && Options->DefaultAimShoulder() == EMAAimShoulder::Left) ? -1.f : 1.f;
 	const FView View = {
 		FMath::Lerp(Walking.Back, Aiming.Back, Close),
-		FMath::Lerp(Walking.Right, Aiming.Right, Close),
+		FMath::Lerp(Walking.Right, Aiming.Right, Close) * ShoulderSign,
 		FMath::Lerp(Walking.Up, Aiming.Up, Close),
-		FMath::Lerp(Walking.Fov, Aiming.Fov, Close)
+		FMath::Lerp(WalkFov, Aiming.Fov, Close)
 	};
 	Behind = FMath::FInterpTo(Behind, bBehind ? 1.f : 0.f, DeltaSeconds, 10.f);
 	const float Eye = (IsCrouched() ? CrouchEye : StandEye) + EyeOffset + Shift;
@@ -800,10 +835,14 @@ void ASurvivorCharacter::LookInput(const FInputActionValue& Value)
 	{
 		return;
 	}
-	const FVector2D Mouse = Value.Get<FVector2D>() * DegreesPerPixel;
+	// W001: sensitivity scales the shipped step, Invert Y flips the pitch step. Read live, like PlaceCamera.
+	UMAOptionsSubsystem* Options = OptionsOf(this);
+	const float Sensitivity = Options ? Options->MouseSensitivity() : 1.f;
+	const FVector2D Mouse = Value.Get<FVector2D>() * DegreesPerPixel * Sensitivity;
+	const float PitchStep = (Options && Options->InvertY()) ? -Mouse.Y : Mouse.Y;
 	FRotator Aim = Controller->GetControlRotation();
 	Aim.Yaw += Mouse.X;
-	Aim.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Aim.Pitch) + Mouse.Y, -89.f, 89.f);
+	Aim.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Aim.Pitch) + PitchStep, -89.f, 89.f);
 	Controller->SetControlRotation(Aim);
 }
 
@@ -842,6 +881,78 @@ void ASurvivorCharacter::Search()
 	{
 		Server_SearchContainer(Found);
 	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// W001: melee input and equip (the calls P099 left for the pawn). The component decides everything on the server:
+// stamina, combo, the sweep and the damage. Here is only which key asks for what.
+
+void ASurvivorCharacter::LightAttack()
+{
+	// Only with a weapon in hand: the left mouse is also the guns' trigger, and it keeps firing otherwise
+	// (EquippedWeapon replicates, so a client knows without asking the server first).
+	if (Melee && Melee->GetEquippedWeapon())
+	{
+		Melee->RequestLightAttack();
+	}
+}
+
+void ASurvivorCharacter::Shove()
+{
+	if (Melee)
+	{
+		Melee->RequestShove();
+	}
+}
+
+void ASurvivorCharacter::CycleMeleeWeapon()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+	MeleeCycleIndex = (MeleeCycleIndex + 1 >= MeleeWeaponCount) ? -1 : MeleeCycleIndex + 1;
+	if (HasAuthority())
+	{
+		EquipMeleeByIndex(MeleeCycleIndex);
+	}
+	else
+	{
+		Server_EquipMeleeByIndex(MeleeCycleIndex);
+	}
+}
+
+void ASurvivorCharacter::EquipMeleeWeapon(const UMAWeaponData* Weapon, UMeshComponent* WeaponMesh)
+{
+	if (!Melee)
+	{
+		return;
+	}
+	Melee->SetEquippedWeapon(Weapon);
+	Melee->SetWeaponMeshComponent(WeaponMesh);
+}
+
+void ASurvivorCharacter::EquipMeleeByIndex(int32 Index)
+{
+	const UMAWeaponData* Weapon = nullptr;
+	if (Index >= 0 && Index < MeleeWeaponCount)
+	{
+		const TCHAR* Id = MeleeWeaponIds[Index];
+		const FString Path = FString::Printf(TEXT("/Game/Authored/Data/Weapons/DA_Weapon_%s.DA_Weapon_%s"), Id, Id);
+		Weapon = LoadObject<UMAWeaponData>(nullptr, *Path);
+		if (!Weapon)
+		{
+			UE_LOG(LogMASurvivor, Warning, TEXT("MELEE weapon asset %s not found; bare hands"), *Path);
+		}
+	}
+	// No held weapon mesh on the survivor yet: null gives the component's procedural arc (P099). Whoever adds
+	// the mesh (inventory) passes it through EquipMeleeWeapon instead.
+	EquipMeleeWeapon(Weapon, nullptr);
+}
+
+void ASurvivorCharacter::Server_EquipMeleeByIndex_Implementation(int32 Index)
+{
+	EquipMeleeByIndex(Index);
 }
 
 void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* Container)

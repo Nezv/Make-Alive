@@ -13,8 +13,11 @@ class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
 class UMAInventoryComponent;
+class UMAMeleeCombatComponent;
 class UMARagdollComponent;
 class UMASurvivorAttributeSet;
+class UMAWeaponData;
+class UMeshComponent;
 class UPoseableMeshComponent;
 class USkeletalMeshComponent;
 class USpringArmComponent;
@@ -65,6 +68,12 @@ public:
 	bool HasProfile() const { return bHasProfile; }
 	UMAInventoryComponent* GetInventory() const { return Inventory; }
 	UMASurvivorAttributeSet* GetAttributes() const { return Attributes; }
+	UMAMeleeCombatComponent* GetMelee() const { return Melee; }
+	/**
+	 * W001: puts a melee weapon in hand through the combat component (the mesh may be null: the procedural arc
+	 * swings). The component applies it on the authority only, so inventory calls this on the server.
+	 */
+	void EquipMeleeWeapon(const UMAWeaponData* Weapon, UMeshComponent* WeaponMesh = nullptr);
 	AActor* GetLookActor() const { return Look; }
 
 	/** From the eyes and from behind. The game stays behind for now (SPECS 2.13): no key does this. */
@@ -222,6 +231,13 @@ private:
 	void StopCrouch();
 	void OpenOptions();
 	void Search();
+	// W001: melee input. Light only swings with a weapon in hand (so the guns keep the left mouse otherwise),
+	// the shove needs none, and V cycles the melee weapons (bare hands again after the last).
+	void LightAttack();
+	void Shove();
+	void CycleMeleeWeapon();
+	/** Authority: equips MeleeWeaponIds[Index] (Index below 0: bare hands). A missing weapon asset equips bare hands. */
+	void EquipMeleeByIndex(int32 Index);
 	void ApplyGroundSpeed();
 
 	/** Server: the whole landing rule for one impact speed (cm/s, downward positive). */
@@ -259,6 +275,10 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_SearchContainer(ALootContainer* Container);
 
+	/** W001: a client's melee cycle, decided here (the index is the client's own pawn's, clamped in EquipMeleeByIndex). */
+	UFUNCTION(Server, Reliable)
+	void Server_EquipMeleeByIndex(int32 Index);
+
 	UFUNCTION(Server, Reliable)
 	void Server_StartClimb();
 
@@ -280,6 +300,10 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Inventory", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMAInventoryComponent> Inventory;
 
+	/** W001: melee combat (P099): the light attack combo and the crowd shove, server validated. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Melee", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMAMeleeCombatComponent> Melee;
+
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 
@@ -298,6 +322,8 @@ private:
 	FTimerHandle StaggerTimer;
 	float FallPeakSpeed = 0.f;
 	bool bSprinting = false;
+	/** W001: where V's cycle stands: -1 bare hands, else the MeleeWeaponIds index in the .cpp. */
+	int32 MeleeCycleIndex = -1;
 
 	/** P105: replicated Exhausted (see IsExhausted). */
 	UPROPERTY(ReplicatedUsing = OnRep_Exhausted) bool bExhausted = false;
@@ -340,4 +366,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> CrouchAction;
 	UPROPERTY() TObjectPtr<UInputAction> MenuAction;
 	UPROPERTY() TObjectPtr<UInputAction> SearchAction;
+	UPROPERTY() TObjectPtr<UInputAction> LightAttackAction;
+	UPROPERTY() TObjectPtr<UInputAction> ShoveAction;
+	UPROPERTY() TObjectPtr<UInputAction> EquipMeleeAction;
 };

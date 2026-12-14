@@ -5,6 +5,7 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
 #include "Loot.h"
 #include "MAInventoryComponent.h"
 #include "MASurvivorAttributes.h"
@@ -31,6 +32,8 @@ namespace MASurvivorHudParts
 	constexpr float BarHeight = 12.f;
 	/** Seconds between two looks for something to search: a look is an overlap and traces, not for every frame. */
 	constexpr float LookEvery = 0.15f;
+	/** W001: how wide the Exhausted vignette's edge strips are. The centre stays clear (the crosshair). */
+	constexpr float VignetteStrip = 70.f;
 }
 
 class SMASurvivorHud : public SCompoundWidget
@@ -46,6 +49,10 @@ public:
 		ChildSlot
 		[
 			SNew(SOverlay)
+			+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)
+			[
+				Vignette()
+			]
 			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(30, 0, 0, 30)
 			[
 				SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.65f)).Padding(14, 10)
@@ -63,6 +70,8 @@ public:
 							[VitalLine(TEXT("Health"), true, FLinearColor(0.65f, 0.05f, 0.03f))]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 							[VitalLine(TEXT("Stamina"), false, FLinearColor(1.f, 0.62f, 0.08f))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+							[StatusLine()]
 					]
 				]
 			]
@@ -123,7 +132,8 @@ private:
 		if (const UMASurvivorAttributeSet* Vitals = Who ? Who->GetAttributes() : nullptr)
 		{
 			Now = bHealth ? Vitals->GetHealth() : Vitals->GetStamina();
-			Most = bHealth ? Vitals->GetMaxHealth() : Vitals->GetMaxStamina();
+			// W001: the bars' ceilings are the effective ones (P104): Trauma shrinks Health's, Fatigue stamina's.
+			Most = bHealth ? Vitals->GetEffectiveMaxHealth() : Vitals->GetEffectiveMaxStamina();
 		}
 	}
 
@@ -177,6 +187,120 @@ private:
 				.Text_Lambda([this, bHealth]() { return VitalNumbers(bHealth); })
 				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 11))
 				.ColorAndOpacity(FLinearColor::White)
+			];
+	}
+
+	/** W001: 0 Trauma, 1 Fatigue, 2 Infection, 3 Bleeding (0 or 1): what the status chips show. All zero without a survivor. */
+	float StatusValue(int32 Kind) const
+	{
+		const ASurvivorCharacter* Who = Survivor.Get();
+		const UMASurvivorAttributeSet* Vitals = Who ? Who->GetAttributes() : nullptr;
+		if (!Vitals)
+		{
+			return 0.f;
+		}
+		switch (Kind)
+		{
+		case 0: return Vitals->GetTrauma();
+		case 1: return Vitals->GetFatigue();
+		case 2: return Vitals->GetInfection();
+		default: return Vitals->IsBleeding() ? 1.f : 0.f;
+		}
+	}
+
+	EVisibility StatusVisibility(int32 Kind) const
+	{
+		return StatusValue(Kind) > 0.5f ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	}
+
+	FText StatusText(int32 Kind) const
+	{
+		switch (Kind)
+		{
+		case 0: return FText::FromString(FString::Printf(TEXT("Trauma %d"), FMath::RoundToInt(StatusValue(0))));
+		case 1: return FText::FromString(FString::Printf(TEXT("Fatigue %d"), FMath::RoundToInt(StatusValue(1))));
+		case 2: return FText::FromString(FString::Printf(TEXT("Infection %d%%"), FMath::RoundToInt(StatusValue(2))));
+		case 3: return FText::FromString(TEXT("Bleeding"));
+		default: return FText::GetEmpty();
+		}
+	}
+
+	/** W001: the small vitals chips under the bars. A chip is collapsed while its vital is nothing, so a healthy
+	 *  survivor's panel looks as it did. Colours stay in the bars' family. */
+	TSharedRef<SWidget> StatusLine()
+	{
+		const FLinearColor Colours[] = { FLinearColor(1.f, 0.45f, 0.2f), FLinearColor(1.f, 0.62f, 0.08f), FLinearColor(0.55f, 0.9f, 0.35f), FLinearColor(1.f, 0.15f, 0.1f) };
+		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+		for (int32 Kind = 0; Kind < 4; ++Kind)
+		{
+			Row->AddSlot().AutoWidth().Padding(0, 0, 10, 0)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([this, Kind]() { return StatusText(Kind); })
+				.Visibility_Lambda([this, Kind]() { return StatusVisibility(Kind); })
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 11))
+				.ColorAndOpacity(Colours[Kind])
+			];
+		}
+		return Row;
+	}
+
+	/** W001: State.Exhausted right now. Polling the replicated flag reads the same transitions
+	 *  ASurvivorCharacter::OnExhaustedChanged broadcasts, without a UObject to bind that dynamic delegate to
+	 *  (this HUD's owner is a plain class, like the inventory binding above it). */
+	bool ExhaustedNow() const
+	{
+		const ASurvivorCharacter* Who = Survivor.Get();
+		return Who && Who->IsExhausted();
+	}
+
+	EVisibility VignetteVisibility() const { return ExhaustedNow() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+
+	/** The pulse: dark red at the edges, alpha breathing while Exhausted holds. */
+	FSlateColor VignetteColour() const
+	{
+		if (!ExhaustedNow())
+		{
+			return FLinearColor(0.f, 0.f, 0.f, 0.f);
+		}
+		const float Pulse = 0.5f + 0.5f * static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * 6.0));
+		return FLinearColor(0.35f, 0.02f, 0.01f, 0.14f + 0.2f * Pulse);
+	}
+
+	/** W001: the Exhausted vignette: edge strips only, so the centre (the crosshair) is never covered. */
+	TSharedRef<SWidget> Vignette()
+	{
+		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+		const TAttribute<FSlateColor> Colour = TAttribute<FSlateColor>::CreateSP(this, &SMASurvivorHud::VignetteColour);
+		return SNew(SOverlay)
+			.Visibility(this, &SMASurvivorHud::VignetteVisibility)
+			+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Top)
+			[
+				SNew(SBox).HeightOverride(MASurvivorHudParts::VignetteStrip)
+				[
+					SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour)
+				]
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom)
+			[
+				SNew(SBox).HeightOverride(MASurvivorHudParts::VignetteStrip)
+				[
+					SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour)
+				]
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill)
+			[
+				SNew(SBox).WidthOverride(MASurvivorHudParts::VignetteStrip)
+				[
+					SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour)
+				]
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill)
+			[
+				SNew(SBox).WidthOverride(MASurvivorHudParts::VignetteStrip)
+				[
+					SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour)
+				]
 			];
 	}
 
