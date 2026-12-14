@@ -15,6 +15,10 @@
   "done",
   "W003: UMAZombieCombatComponent on zombie pawn (GetCombat, Combat->ResetForPool in ResetToClean, AIControllerClass=brain) and UMASurvivorGrappleComponent on survivor (E/Space struggle taps in Search/JumpOrStruggle); any hit/knockdown/death on grappler breaks hold via component binds. In-game check is P063"
  ],
+ "P061": [
+  "done",
+  "UMAZombieSpecialAbilities: Screamer 10-14m band, 1.6s inhale (headshot cancels), 150m shriek +50 anger + camera punch; HeavyBloated 2.2x mass, light-stagger resistance, body-kill bile rupture cloud. Compiled; pawn hookups, anim/sound/cloud assets and P054 Low spacing left for master."
+ ],
  "P099": [
   "done",
   "input hooks wired W001: LMB/Q light attack, MMB/Alt shove, V cycles the 8 melee weapons through SetEquippedWeapon/SetWeaponMeshComponent (procedural arc, no held mesh yet)"
@@ -30,6 +34,10 @@
  "P108": [
   "partial",
   "Skills component + Cards compiled; survivor/melee/gun/search/HUD hookups left"
+ ],
+ "P109": [
+  "partial",
+  "24 rolled traits (FMASurvivorTrait): dice rolls 2 non-conflicting per survivor, star mods applied at roll, New Game/TAB cards show them; compile blocked by other agent MAZombieSpecialAbilities.h; caps/multiplier spawn hookups left (see P109_oc_report)"
  ],
  "P120": [
   "done",
