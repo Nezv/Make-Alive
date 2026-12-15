@@ -288,7 +288,10 @@ def validate_city(city, items, require_every_building=False):
             assert str(room.get("kind")).lower() != "stair", f"{bid}: furniture in a stair"
             level = int(room["floor"])
             expect_y = base_y + I.floor_base(spec, level)
-            assert abs(it["at"][1] - expect_y) < 0.002, f"{bid} {room['id']}: y {it['at'][1]} != {expect_y}"
+            lift = it["at"][1] - expect_y
+            assert -0.002 < lift < 2.8, f"{bid} {room['id']}: y {it['at'][1]} is not on floor {expect_y} + a lift"
+            it_h = CATALOG[it["model"]]["size_m"][1]
+            assert lift + it_h < 3.0, f"{bid} {room['id']} {it['model']}: lifted into the ceiling ({lift} + {it_h})"
             corners, w, d = _item_lot_rect(it)
             lot_corners = [_inverse_lot(pl, x, z) for x, z in corners]
             xs = [p[0] for p in lot_corners]
@@ -311,14 +314,18 @@ def validate_city(city, items, require_every_building=False):
             for d in level_doors:
                 zone = _door_keepout(d)
                 assert not _overlap(rect, zone), f"{bid} {room['id']} {it['model']}: blocks door {d}"
-            per_room_rects.setdefault((level, room["id"]), []).append(rect)
-        # pairwise collisions in each room
+            per_room_rects.setdefault((level, room["id"]), []).append((rect, lift, lift + it_h, it["model"]))
+        # pairwise collisions in each room: only pieces whose height ranges meet (a monitor on a desk,
+        # a notice board above a low cabinet touch no one)
         for (level, rid), rects in per_room_rects.items():
             for i in range(len(rects)):
                 for j in range(i + 1, len(rects)):
-                    assert not _overlap(rects[i], rects[j]), f"{bid} {rid}: collision {rects[i]} {rects[j]}"
-        # door paths per room (only rooms that have furniture)
-        for (level, rid), rects in per_room_rects.items():
+                    a, b2 = rects[i], rects[j]
+                    if a[1] < b2[2] - 0.005 and b2[1] < a[2] - 0.005:
+                        assert not _overlap(a[0], b2[0]), f"{bid} {rid}: collision {a} {b2}"
+        # door paths per room (only rooms that have furniture); lifted pieces do not stand in the way
+        for (level, rid), items_r in per_room_rects.items():
+            rects = [r[0] for r in items_r if r[1] < 0.005 and CATALOG[r[3]]["size_m"][1] > P.FLAT_TOP]
             room = rooms[rid]
             pts = _approach_points(room, graph, ops, spec, level)
             walls = [tuple(wr) for wr in graph["walls"][level]]
@@ -411,7 +418,7 @@ def test_rotation_and_determinism():
             by_room = {r["id"]: r for r in graph["rooms"]}
             for it in items:
                 fl = by_room[it["room"]]["floor"]
-                assert abs(it["at"][1] - (0.42 + I.floor_base(b["spec"], fl))) < 0.002
+                assert it["at"][1] >= 0.42 + I.floor_base(b["spec"], fl) - 0.002
             assert json.dumps(items, sort_keys=True) == json.dumps(
                 P.populate_city(one, rooms_dir=empty), sort_keys=True), "not deterministic"
         for other in layouts[1:]:
@@ -509,6 +516,7 @@ def test_dictionary_selection_program_mixed_and_schema():
         # no program: commercial on ground, actual office/upstairs lookup
         b = copy.deepcopy(commercial)
         b["id"] = "b_plain_comm"
+        b["spec"].pop("program", None)   # city.json's supermarket carries program "supermarket" now (P301)
         one = dict(city, buildings=[b])
         items = P.populate_city(one, rooms_dir=rooms)
         _, pg = _plan_for(b["spec"], {})
@@ -575,6 +583,67 @@ def room_id_key(it, rooms_by_id):
     return (int(r["floor"]), r["kind"])
 
 
+def test_lifted_pieces():
+    """P301: wall-hung pieces, pieces on top of others and pieces hung over others (no new item keys)."""
+    city = _city()
+    house = _subset(city, ["house_a"])["buildings"][0]
+    h = copy.deepcopy(house)
+    h["id"] = "b_lift"
+    one = dict(city, buildings=[h])
+    ops, graph = _plan_for(h["spec"], {})
+    kinds = sorted({r["kind"] for r in graph["rooms"] if r["kind"] != "stair"})
+    entries = [
+        {"model": "desk_closed", "count": [1, 1], "against": "wall", "need": True},
+        {"model": "stove_closed", "count": [1, 1], "against": "wall", "need": True},
+        {"model": "computer_monitor", "count": [1, 1], "against": "on", "on": ["desk"]},
+        {"model": "telephone", "count": [1, 1], "against": "on", "on": ["desk_closed"]},
+        {"model": "wall_clock", "count": [1, 1], "against": "hung", "height": 2.0},
+        {"model": "notice_board", "count": [1, 1], "against": "hung", "height": 1.1},
+        {"model": "range_hood", "count": [1, 1], "against": "hung", "above": ["stove_closed"], "height": 1.5},
+        {"model": "computer_monitor", "count": [1, 1], "against": "on", "on": ["no_such_host"]},
+    ]
+    with tempfile.TemporaryDirectory() as td:
+        rooms = Path(td)
+        for name in ("residential", "commercial", "office", "industrial"):
+            data = {k: {"props": copy.deepcopy(entries), "clutter": [], "loot": "Default"} for k in kinds}
+            (rooms / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+        items = P.populate_city(one, rooms_dir=rooms)
+        assert items == P.populate_city(one, rooms_dir=rooms), "lifted placement not deterministic"
+        by_room = {}
+        for it in items:
+            by_room.setdefault(it["room"], []).append(it)
+        ground = {r["id"]: r for r in graph["rooms"]}
+        base = lambda it: 0.42 + I.floor_base(h["spec"], ground[it["room"]]["floor"])
+        seen = {"computer_monitor": 0, "telephone": 0, "wall_clock": 0, "notice_board": 0, "range_hood": 0}
+        for rid, its in by_room.items():
+            desks = [it for it in its if it["model"] == "desk_closed"]
+            stoves = [it for it in its if it["model"] == "stove_closed"]
+            for it in its:
+                lift = it["at"][1] - base(it)
+                if it["model"] in ("computer_monitor", "telephone"):
+                    seen[it["model"]] += 1
+                    assert abs(lift - CATALOG["desk_closed"]["size_m"][1]) < 0.002, (it, lift)
+                    assert any(math.hypot(it["at"][0] - d["at"][0], it["at"][2] - d["at"][2]) < 0.75 for d in desks), \
+                        f"{rid}: {it['model']} is not on a desk"
+                elif it["model"] == "wall_clock":
+                    seen["wall_clock"] += 1
+                    assert abs(lift - 2.0) < 0.002, (it, lift)
+                elif it["model"] == "notice_board":
+                    seen["notice_board"] += 1
+                    assert abs(lift - 1.1) < 0.002, (it, lift)
+                elif it["model"] == "range_hood":
+                    seen["range_hood"] += 1
+                    assert abs(lift - 1.5) < 0.002, (it, lift)
+                    assert any(math.hypot(it["at"][0] - d["at"][0], it["at"][2] - d["at"][2]) < 0.6 for d in stoves), \
+                        f"{rid}: range hood is not over a stove"
+                else:
+                    assert abs(lift) < 0.002, (it, lift)
+            # at most one monitor per desk request (the unknown host adds none)
+            assert sum(1 for it in its if it["model"] == "computer_monitor") <= max(1, len(desks))
+        assert all(v > 0 for v in seen.values()), seen
+        validate_city(one, items, require_every_building=True)
+
+
 def test_real_dictionaries_if_present():
     if not any((HERE / "rooms").glob("*.json")):
         return
@@ -609,6 +678,7 @@ def main():
         test_rotation_and_determinism,
         test_builtin_fallback_on_real_buildings,
         test_dictionary_selection_program_mixed_and_schema,
+        test_lifted_pieces,
         test_real_dictionaries_if_present,
         test_cli_writes_list,
     ]

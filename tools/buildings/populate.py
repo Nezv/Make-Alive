@@ -19,6 +19,14 @@ first (pizza, burger, supermarket, convenience, school, hospital, police, milita
 dictionary is chosen by actual room use (residential / commercial / office / industrial) and a mixed
 use building looks a kind up across them.  When a dictionary file is absent, a built-in fallback
 covers the same real room kinds and models so city furnishing never depends on a file being present.
+
+Beyond the floor (P301), a dictionary entry may also say where up the wall or on what a piece goes; the item's
+`at` y is then the floor plus that lift (no new keys):
+    "against": "hung", "height": 1.1         on a wall, its bottom 1.1 m up (notice board, clock, wall cabinet)
+    "on": ["desk", "dining_table"]           on top of a placed piece (model id or catalog group), at its top
+    "above": ["stove_closed"], "height": 1.5   hangs 1.5 m over a placed piece (a range hood), flush with its back
+Lifted pieces are placed after the floor ones, collide only with what reaches their height, and never block
+the walk.
 """
 
 import argparse
@@ -53,6 +61,7 @@ KEEP_PAD = 0.02           # extra pad around an outer opening keep box
 STAIR_CLEAR = 0.12        # clearance around the stair core / stair rooms
 WALK_RADIUS = 0.18        # body radius for the door path check
 WALK_STEP = 0.20          # grid step of the door path check
+FLAT_TOP = 0.08           # pieces lower than this (door mats, gym mats) do not block the walk
 
 # building-local model orientations: front direction in lot space (x, y), UE yaw inside the building,
 # footprint sizes (along lot x, along lot y).
@@ -904,7 +913,8 @@ def _walk_grid(walk_rects, boxes, points, room_area, room=None, geom=None):
 def _enforce_paths(walk_rects, placed, points, room_area, room=None, geom=None):
     if not placed:
         return placed
-    boxes = [p["box"] for p in placed]
+    # a doormat or a floor mat (under 8 cm) is walked over, not round
+    boxes = [p["box"] for p in placed if p.get("top", 1.0) > FLAT_TOP]
     if _walk_grid(walk_rects, boxes, points, room_area, room, geom):
         return placed
     # remove clutter first, then optional props, then required props, newest first in each class
@@ -915,7 +925,7 @@ def _enforce_paths(walk_rects, placed, points, room_area, room=None, geom=None):
         if idx not in alive:
             continue
         trial_idx = [i for i in range(len(placed)) if i in alive and i != idx]
-        trial_boxes = [placed[i]["box"] for i in trial_idx]
+        trial_boxes = [placed[i]["box"] for i in trial_idx if placed[i].get("top", 1.0) > FLAT_TOP]
         if _walk_grid(walk_rects, trial_boxes, points, room_area, room, geom):
             alive.remove(idx)
             break
@@ -923,7 +933,7 @@ def _enforce_paths(walk_rects, placed, points, room_area, room=None, geom=None):
     for idx in order:
         if not alive:
             break
-        trial_boxes = [placed[i]["box"] for i in sorted(alive)]
+        trial_boxes = [placed[i]["box"] for i in sorted(alive) if placed[i].get("top", 1.0) > FLAT_TOP]
         if _walk_grid(walk_rects, trial_boxes, points, room_area, room, geom):
             break
         alive.discard(idx)
@@ -945,6 +955,8 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         return []
     placed = []
     placed_boxes = []
+    placed_tops = []     # height of each floor piece (parallel to placed_boxes)
+    lifted = []          # P301: wall-hung pieces and pieces standing on another piece (z0 > 0)
 
     def do_place(model, against, loot, need, clutter):
         info = catalog.get(model)
@@ -962,19 +974,96 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
             "x": cand["x"],
             "y": cand["y"],
             "local_yaw": cand["local_yaw"],
+            "front": cand["front"],
+            "z0": 0.0,
+            "top": size[1],
             "loot": loot,
             "need": need,
             "clutter": clutter,
             "order": len(placed),
+            "on_count": 0,
         }
         placed.append(item)
         placed_boxes.append(cand["box"])
+        placed_tops.append(size[1])
         return True
+
+    def _lifted_free(box, z0, z1, ignore=None):
+        for it in lifted:
+            if it is ignore:
+                continue
+            if it["z0"] < z1 - 1e-6 and it["z1"] > z0 + 1e-6 and _box_hit(box, it["box"], ITEM_GAP):
+                return False
+        return True
+
+    def do_hung(model, height, loot):
+        """A wall-hung piece: against a wall, `height` m above the floor, clear of whatever reaches that high."""
+        size = _model_size(catalog.get(model))
+        if size is None:
+            return False
+        z0, z1 = float(height), float(height) + size[1]
+        blockers = [b for b, top in zip(placed_boxes, placed_tops) if top > z0 + 0.02]
+        blockers += [it["box"] for it in lifted if it["z0"] < z1 - 1e-6 and it["z1"] > z0 + 1e-6]
+        cand = _try_place(model, "wall", valid_rects, blockers, context, rng, size[0], size[2],
+                          room=room, geom=geom)
+        if cand is None:
+            return False
+        lifted.append({"model": model, "box": cand["box"], "x": cand["x"], "y": cand["y"],
+                       "local_yaw": cand["local_yaw"], "front": cand["front"], "z0": z0, "z1": z1,
+                       "loot": loot, "need": False, "clutter": False, "host": None})
+        return True
+
+    def do_on(model, hosts, loot, height=None):
+        """A piece standing on top of a placed floor piece whose model (or catalog group) is in `hosts`;
+        with `height` it hangs that high over the host instead (a range hood over the stove)."""
+        size = _model_size(catalog.get(model))
+        if size is None:
+            return False
+        w, h, d = size
+        cands = [p for p in placed if not p["clutter"] and (
+            p["model"] in hosts or (catalog.get(p["model"]) or {}).get("group") in hosts)]
+        rng.shuffle(cands)
+        cands.sort(key=lambda p: p["on_count"])   # the emptiest surface first
+        for host in cands:
+            hx0, hy0, hx1, hy1 = host["box"]
+            hfront = host["front"]
+            sx, sy = (d, w) if abs(hfront[0]) > 0.5 else (w, d)
+            z0 = _model_size(catalog.get(host["model"]))[1] if height is None else float(height)
+            if height is None:
+                if sx > hx1 - hx0 - 0.04 or sy > hy1 - hy0 - 0.04:
+                    continue
+                spots = [(rng.uniform(hx0 + sx / 2 + 0.02, hx1 - sx / 2 - 0.02),
+                          rng.uniform(hy0 + sy / 2 + 0.02, hy1 - sy / 2 - 0.02)) for _ in range(14)]
+            else:
+                hcx, hcy = host["x"], host["y"]
+                # centred on the host, flush with its back, nudged along the wall
+                bx = hcx - hfront[0] * ((hx1 - hx0) / 2.0 - sx / 2.0)
+                by = hcy - hfront[1] * ((hy1 - hy0) / 2.0 - sy / 2.0)
+                along = (0.0, 1.0) if abs(hfront[0]) > 0.5 else (1.0, 0.0)
+                spots = [(bx + along[0] * t, by + along[1] * t) for t in (0.0, 0.15, -0.15, 0.3, -0.3)]
+            for cx, cy in spots:
+                box = (cx - sx / 2.0, cy - sy / 2.0, cx + sx / 2.0, cy + sy / 2.0)
+                if height is not None:
+                    if any(top > z0 + 0.02 and _box_hit(box, b, 0.0)
+                           for b, top, pl in zip(placed_boxes, placed_tops, placed) if pl is not host):
+                        continue
+                    if not _rect_in_polygon(room, box, geom) or not any(
+                            box[0] >= r[0] - 1e-5 and box[1] >= r[1] - 1e-5 and box[2] <= r[2] + 1e-5 and
+                            box[3] <= r[3] + 1e-5 for r in valid_rects):
+                        continue      # keep clear of doors, windows and the stair core like any piece
+                if _lifted_free(box, z0, z0 + h):
+                    lifted.append({"model": model, "box": box, "x": cx, "y": cy,
+                                   "local_yaw": host["local_yaw"], "front": hfront, "z0": z0, "z1": z0 + h,
+                                   "loot": loot, "need": False, "clutter": False, "host": host})
+                    host["on_count"] += 1
+                    return True
+        return False
 
     props = room_def.get("props") if isinstance(room_def, dict) else []
     if not isinstance(props, list):
         props = []
     requests = []
+    lifted_requests = []
     for idx, entry in enumerate(props):
         if not isinstance(entry, dict):
             continue
@@ -988,7 +1077,17 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         against = str(entry.get("against") or "floor").strip().lower()
         need = bool(entry.get("need", False))
         loot = _loot_for(model, catalog, room_def, entry.get("loot"))
-        requests.append((0 if need else 1, idx, model, against, n, loot, need))
+        if entry.get("on") or entry.get("above"):
+            # P301: "on" stands on a placed piece (a monitor on a desk); "above" hangs `height` m over one
+            # (a range hood over the stove)
+            host = entry.get("on") or entry.get("above")
+            host = host if isinstance(host, list) else [host]
+            height = float(entry.get("height", 1.5)) if entry.get("above") else None
+            lifted_requests.append((idx, model, ("on", set(str(o) for o in host), height), n, loot))
+        elif against in ("hung", "wall-hung", "wall_hung"):    # P301: on a wall, `height` m up
+            lifted_requests.append((idx, model, ("hung", float(entry.get("height", 1.4))), n, loot))
+        else:
+            requests.append((0 if need else 1, idx, model, against, n, loot, need))
     requests.sort(key=lambda r: (r[0], r[1]))
     for _prio, _idx, model, against, n, loot, need in requests:
         for _ in range(n):
@@ -1018,6 +1117,15 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
                 if not do_place(model, cagainst, loot, False, True):
                     break
 
+    for _idx, model, spec_, n, loot in lifted_requests:     # last: they sit on / above what stands
+        for _ in range(n):
+            if spec_[0] == "on":
+                ok = do_on(model, spec_[1], loot, spec_[2])
+            else:
+                ok = do_hung(model, spec_[1], loot)
+            if not ok:
+                break
+
     if not placed:
         return []
     points = _unique_points(
@@ -1025,7 +1133,8 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         _opening_approach_points(spec, openings, graph, room, level))
     placed = _enforce_paths(walk_rects, placed, points, float(room.get("area", sum(
         (r[2] - r[0]) * (r[3] - r[1]) for r in rects))), room=room, geom=geom)
-    return placed
+    standing = {id(p) for p in placed}
+    return placed + [it for it in lifted if it["host"] is None or id(it["host"]) in standing]
 
 
 # ------------------------------------------------------------------------------------------ built-in dictionaries
@@ -1644,7 +1753,7 @@ def populate_city(city, *, rooms_dir=None, catalog=None):
                 wx, wz = _lot_to_city(ox, oy, oz, rot, p["x"], p["y"])
                 items_out.append({
                     "model": p["model"],
-                    "at": [_r(wx), _r(y_base_floor), _r(wz)],
+                    "at": [_r(wx), _r(y_base_floor + p.get("z0", 0.0)), _r(wz)],
                     "yaw": _world_yaw(rot, p["local_yaw"]),
                     "building": bid,
                     "room": rid,

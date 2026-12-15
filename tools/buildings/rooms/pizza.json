@@ -9,21 +9,28 @@
     "props": [
       {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
       {"model": "floor_lamp", "count": [0, 1]},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "fire_extinguisher", "count": [0, 1], "against": "hung", "height": 0.9},
+      {"model": "doormat", "count": [0, 1], "against": "wall"},
+      {"model": "mail_boxes", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["doormat", "mail_boxes", "notice_board", "delivery_notice"]
+    "missing": []
   },
   "entry": {
     "props": [
       {"model": "shopping_basket_closed", "count": [1, 2], "against": "wall", "need": true},
       {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
-      {"model": "floor_lamp", "count": [0, 1]}
+      {"model": "floor_lamp", "count": [0, 1]},
+      {"model": "doormat", "count": [1, 1], "against": "wall"},
+      {"model": "waiting_bench", "count": [0, 1], "against": "wall"},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["doormat", "menu_board", "queue_stanchion", "waiting_bench", "wet_floor_sign"]
+    "missing": ["menu_board", "queue_stanchion", "wet_floor_sign"]
   },
   "counter": {
     "props": [
@@ -33,11 +40,13 @@
       {"model": "scale_stand_closed", "count": [0, 1], "against": "wall"},
       {"model": "shopping_basket_closed", "count": [1, 2], "against": "wall"},
       {"model": "bin_counter_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "cash_register_closed", "count": [1, 1], "against": "on", "on": ["checkout_counter"]},
+      {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2}
     ],
     "clutter": ["shopping_basket_closed"],
     "loot": "Default",
-    "missing": ["pizza_warmer_case", "pos_register", "pickup_shelf", "menu_board", "napkin_dispenser"]
+    "missing": ["pizza_warmer_case", "pickup_shelf", "menu_board"]
   },
   "dining": {
     "props": [
@@ -46,19 +55,24 @@
       {"model": "armchair", "count": [0, 2], "against": "floor"},
       {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
       {"model": "floor_lamp", "count": [0, 2]},
-      {"model": "pedal_bin_closed", "count": [0, 2], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 2], "against": "wall"},
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
+      {"model": "wall_sign", "count": [0, 1], "against": "hung", "height": 1.7}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["booth_bench", "high_chair", "pizza_stand", "condiment_caddy", "wall_menu", "coat_rack"]
+    "missing": ["booth_bench", "high_chair", "pizza_stand", "condiment_caddy", "wall_menu"]
   },
   "corridor": {
     "props": [
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"},
+      {"model": "fire_extinguisher", "count": [0, 1], "against": "hung", "height": 0.9}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["wet_floor_sign", "service_cart", "mop_bucket", "fire_extinguisher"]
+    "missing": ["wet_floor_sign", "service_cart"]
   },
   "kitchen": {
     "props": [
@@ -67,16 +81,18 @@
       {"model": "oven_closed", "count": [1, 2], "against": "wall", "need": true},
       {"model": "kitchen_sink_closed", "count": [1, 1], "against": "wall", "need": true},
       {"model": "kitchen_base_closed", "count": [2, 4], "against": "wall", "need": true},
-      {"model": "kitchen_wall_closed", "count": [0, 2], "against": "wall"},
+      {"model": "kitchen_wall_closed", "count": [0, 2], "against": "hung", "height": 1.45},
       {"model": "microwave_closed", "count": [0, 1], "against": "wall"},
       {"model": "chest_freezer_closed", "count": [0, 1], "against": "wall"},
       {"model": "dishwasher_closed", "count": [0, 1], "against": "wall"},
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "range_hood", "count": [1, 1], "against": "hung", "above": ["stove_closed"], "height": 1.5},
+      {"model": "dish_rack", "count": [0, 1], "against": "on", "on": ["kitchen_base"]}
     ],
     "clutter": ["grocery_bag_closed", "cardboard_box_closed"],
     "loot": "Kitchen",
-    "missing": ["pizza_deck_oven", "range_hood", "prep_table", "dough_proofer", "flour_bin", "pizza_peel", "heat_lamp"]
+    "missing": ["pizza_deck_oven", "prep_table", "dough_proofer", "flour_bin", "pizza_peel", "heat_lamp"]
   },
   "prep": {
     "props": [
@@ -98,11 +114,13 @@
       {"model": "dishwasher_closed", "count": [1, 2], "against": "wall", "need": true},
       {"model": "shelf_full", "count": [0, 1], "against": "wall"},
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "dish_rack", "count": [1, 2], "against": "on", "on": ["dishwasher", "kitchen_sink", "kitchen_base"]},
+      {"model": "mop_bucket", "count": [1, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Kitchen",
-    "missing": ["dish_rack", "pot_sink", "dishwasher_sprayer", "mop_bucket"]
+    "missing": ["pot_sink", "dishwasher_sprayer"]
   },
   "cold_storage": {
     "props": [
@@ -110,27 +128,32 @@
       {"model": "chest_freezer_closed", "count": [1, 2], "against": "wall", "need": true},
       {"model": "ice_chest_closed", "count": [0, 1], "against": "floor"},
       {"model": "fridge_closed", "count": [0, 1], "against": "wall"},
-      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "wall"},
+      {"model": "pallet", "count": [0, 2], "against": "floor"},
+      {"model": "metal_shelving", "count": [1, 2], "against": "wall", "need": true}
     ],
     "clutter": [],
     "loot": "Kitchen",
-    "missing": ["walk_in_door", "cold_room_shelving", "thermometer", "dunnage_rack"]
+    "missing": ["walk_in_door", "thermometer"]
   },
   "storage": {
     "props": [
-      {"model": "shelf_full", "count": [1, 3], "against": "wall", "need": true},
       {"model": "shop_shelf_closed", "count": [0, 2], "against": "wall"},
       {"model": "pallet_load_closed", "count": [0, 2], "against": "floor"},
       {"model": "pallet", "count": [0, 2], "against": "floor"},
       {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"},
       {"model": "crate_wheels_closed", "count": [0, 1], "against": "floor"},
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "plastic_tote", "count": [0, 3], "against": "wall"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "metal_shelving", "count": [1, 3], "against": "wall", "need": true}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["metal_shelving", "flour_sack_pallet", "plastic_tote", "hand_truck", "stepladder", "pest_trap"]
+    "missing": ["pest_trap"]
   },
   "staff_room": {
     "props": [
@@ -143,21 +166,30 @@
       {"model": "microwave_closed", "count": [0, 1], "against": "wall"},
       {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
       {"model": "floor_lamp", "count": [0, 1]},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "locker_closed", "count": [1, 2], "against": "wall"},
+      {"model": "staff_noticeboard", "count": [1, 1], "against": "hung", "height": 1.1},
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "computer_monitor", "count": [0, 1], "against": "on", "on": ["desk"]}
     ],
     "clutter": ["file_box_closed", "cardboard_box_closed"],
     "loot": "Office",
-    "missing": ["locker", "time_clock", "staff_noticeboard", "coat_rack", "break_table", "first_aid_kit"]
+    "missing": ["time_clock", "break_table", "first_aid_kit"]
   },
   "bathroom": {
     "props": [
       {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
       {"model": "washbasin_closed", "count": [1, 1], "against": "wall", "need": true},
-      {"model": "bathroom_shelves_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "bathroom_shelves_closed", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [1, 1], "against": "hung", "height": 1.2},
+      {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
+      {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "toilet_brush", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["mirror", "towel_dispenser", "hand_dryer", "soap_dispenser", "toilet_brush"]
+    "missing": []
   }
 }

@@ -8,18 +8,17 @@
     "props": [
       {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
       {"model": "washbasin_closed", "count": [1, 1], "against": "wall", "need": true},
-      {"model": "bathroom_shelves_closed", "count": [0, 1], "against": "wall"},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "bathroom_shelves_closed", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [1, 1], "against": "hung", "height": 1.2},
+      {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
+      {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "toilet_brush", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": [
-      "mirror",
-      "soap_dispenser",
-      "paper_towel_dispenser",
-      "toilet_paper_holder",
-      "hand_dryer"
-    ]
+    "missing": ["toilet_paper_holder"]
   },
   "office": {
     "props": [
@@ -30,16 +29,16 @@
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
       {"model": "drawers_closed", "count": [0, 1], "against": "wall"},
       {"model": "book_rack_closed", "count": [0, 1], "against": "wall"},
-      {"model": "floor_lamp", "count": [0, 1]}
+      {"model": "floor_lamp", "count": [0, 1]},
+      {"model": "computer_monitor", "count": [1, 1], "against": "on", "on": ["desk"]},
+      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "desk_lamp", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "printer", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1}
     ],
     "clutter": ["file_box_closed", "cardboard_box_closed"],
     "loot": "Office",
-    "missing": [
-      "computer",
-      "printer",
-      "telephone",
-      "desk_lamp"
-    ]
+    "missing": []
   },
   "meeting": {
     "props": [
@@ -49,15 +48,15 @@
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
       {"model": "shelf_full", "count": [0, 1], "against": "wall"},
       {"model": "filing_cabinet_closed", "count": [0, 1], "against": "wall"},
-      {"model": "floor_lamp", "count": [0, 1]}
+      {"model": "floor_lamp", "count": [0, 1]},
+      {"model": "whiteboard", "count": [0, 1], "against": "hung", "height": 0.9},
+      {"model": "projector_screen", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "conference_phone", "count": [0, 1], "against": "on", "on": ["dining_table", "folding_table"]},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1}
     ],
     "clutter": ["file_box_closed"],
     "loot": "Office",
-    "missing": [
-      "whiteboard",
-      "projector_screen",
-      "conference_phone"
-    ]
+    "missing": []
   },
   "office_open": {
     "props": [
@@ -71,32 +70,30 @@
       {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
       {"model": "pedal_bin_closed", "count": [0, 2], "against": "wall"},
       {"model": "floor_lamp", "count": [0, 2]},
-      {"model": "sofa", "count": [0, 1], "against": "wall"}
+      {"model": "sofa", "count": [0, 1], "against": "wall"},
+      {"model": "computer_monitor", "count": [2, 6], "against": "on", "on": ["desk"]},
+      {"model": "printer", "count": [0, 2], "against": "on", "on": ["desk"]},
+      {"model": "desk_lamp", "count": [0, 2], "against": "on", "on": ["desk"]},
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
+      {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1}
     ],
     "clutter": ["cardboard_box_closed", "file_box_closed"],
     "loot": "Office",
-    "missing": [
-      "computer",
-      "printer",
-      "photocopier",
-      "water_cooler",
-      "desk_lamp",
-      "coat_stand"
-    ]
+    "missing": ["photocopier", "water_cooler"]
   },
   "storage": {
     "props": [
-      {"model": "shelf_full", "count": [1, 2], "against": "wall", "need": true},
       {"model": "filing_cabinet_closed", "count": [0, 2], "against": "wall"},
       {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
-      {"model": "cardboard_box_closed", "count": [1, 3], "against": "wall"}
+      {"model": "cardboard_box_closed", "count": [1, 3], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "wall"},
+      {"model": "metal_shelving", "count": [1, 2], "against": "wall", "need": true}
     ],
     "clutter": ["file_box_closed"],
     "loot": "Office",
-    "missing": [
-      "stepladder",
-      "hand_truck",
-      "archive_trolley"
-    ]
+    "missing": ["archive_trolley"]
   }
 }

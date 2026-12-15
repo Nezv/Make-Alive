@@ -14,3 +14,19 @@ what furnishes it, seeded:
 
 `model` names are the ones `tools/props` makes (`python tools/props/check.py` lists them; storage comes as
 `<name>_closed` / `<name>_open`). populate.py places them per room from the building's seed.
+
+## Where a piece goes (P301)
+
+`against` says where on the floor plan: `wall` (back to a wall), `corner`, `floor` (anywhere free). Three more
+placements lift a piece off the floor; the item's `at` y is the floor plus the lift, nothing else changes:
+
+    {"model": "wall_clock",       "count": [0, 1], "against": "hung", "height": 2.0}      // on a wall, bottom 2.0 m up
+    {"model": "computer_monitor", "count": [1, 2], "against": "on",   "on": ["desk"]}     // on top of a placed piece
+    {"model": "range_hood",       "count": [1, 1], "against": "hung", "above": ["stove_closed"], "height": 1.5}
+
+`on` / `above` list models or catalog groups (`desk` = `desk_closed`); if none is placed in the room the piece is
+skipped. Lifted pieces are placed after the floor ones, collide only with pieces that reach their height, and
+never block the walk. `kitchen_wall_closed` and `bathroom_shelves_closed` hang by default (1.45 m / 1.1 m).
+Names in `missing` that stand for a catalog model by another name (`grab_bar` = `grab_rail`) leave `missing` once
+the room holds that model; `library/gated/P301/apply_p301.py` holds the table and the rules.
+Stair rooms are never furnished (populate.py skips them), so their `missing` stays as it was.
