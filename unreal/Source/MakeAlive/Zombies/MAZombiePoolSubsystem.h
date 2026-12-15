@@ -76,6 +76,8 @@ struct MAKEALIVE_API FMAZombieVariant
 	UPROPERTY(BlueprintReadOnly, Category = "Variant") bool bMale = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Variant") EMAZombieOccupation Occupation = EMAZombieOccupation::Civilian;
 	UPROPERTY(BlueprintReadOnly, Category = "Variant") bool bPreSevered = false;
+	/** Its own mesh build failed (or its placeholder is missing): Mesh is another variant's body (null when none built at all). FLASH-06. */
+	UPROPERTY(BlueprintReadOnly, Category = "Variant") bool bMeshFallback = false;
 	/** Valid when bPreSevered. */
 	UPROPERTY(BlueprintReadOnly, Category = "Variant") EMAZombieLimb SeveredLimb = EMAZombieLimb::Head;
 	/** What the Customizable Object is asked for (the cut flag of a pre-severed one is already in it). */
@@ -108,7 +110,7 @@ public:
 
 	// ---- Mesh pool (the hot path: array reads) ----
 
-	/** True when every variant has its mesh. */
+	/** True once the base mesh build has settled: every variant has a mesh, its own or (its build failed) another variant's. A failed variant never leaves the pool stuck not-ready. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Pool") bool IsMeshPoolReady() const { return bMeshPoolReady; }
 	/** True when the sever cache of SeverPrewarmLimbMask is built (what is on demand is built whenever asked). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Pool") bool IsSeverCacheReady() const { return bSeverCacheReady; }
@@ -187,6 +189,8 @@ private:
 	void ParkActor(AActor* Actor) const;
 	void UnparkActor(AActor* Actor, const FTransform& Where) const;
 	void ApplyVariantMesh(AActor* Actor, int32 VariantIndex) const;
+	/** After the base build settles: every variant with no mesh of its own borrows one (same sex first). Returns how many still have none. */
+	int32 FillFallbackMeshes();
 	/** Re-applies the right body mesh to zombies acquired before the mesh pool finished (e.g. startup or late placeholder load). */
 	void RefreshActiveActorMeshes();
 

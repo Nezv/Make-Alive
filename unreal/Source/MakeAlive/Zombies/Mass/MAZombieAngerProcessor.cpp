@@ -563,6 +563,7 @@ void UMAZombieAngerProcessor::RunStep(UWorld* World, const FMAZombieAngerTuning&
 		if (Entry.bSees)
 		{
 			Anger.LastStimulusLocation = Sights[i].TargetLocationCm;
+			Anger.bHasStimulus = true;
 			Anger.TargetActorWeak = Sights[i].Target;
 		}
 		else
@@ -573,6 +574,7 @@ void UMAZombieAngerProcessor::RunStep(UWorld* World, const FMAZombieAngerTuning&
 			if (StimulusGain[i] > 0.05f)
 			{
 				Anger.LastStimulusLocation = StimulusLocation[i];
+				Anger.bHasStimulus = true;
 			}
 		}
 
@@ -582,6 +584,7 @@ void UMAZombieAngerProcessor::RunStep(UWorld* World, const FMAZombieAngerTuning&
 			Anger.AngerLevel = 0.f;
 			Anger.TargetActorWeak.Reset();
 			Anger.LastStimulusLocation = FVector::ZeroVector;
+			Anger.bHasStimulus = false;
 			Anger.TimeSinceStimulus = 0.f;
 		}
 		Anger.State = MAZombieAnger::StateFor(Tuning, Anger.AngerLevel, Entry.Before);
@@ -787,7 +790,7 @@ FString UMAZombieAngerTools::RunAngerSelfTest()
 					{
 						TimeAtState[p][S] = T;
 					}
-					if (A.State == EMAZombieAngerState::Suspicious && !A.LastStimulusLocation.IsZero())
+					if (A.State == EMAZombieAngerState::Suspicious && A.bHasStimulus)
 					{
 						bMemoryAtSuspicious[p] = true;
 					}
@@ -795,7 +798,7 @@ FString UMAZombieAngerTools::RunAngerSelfTest()
 					{
 						TimeBelowHunting[p] = T;
 					}
-					if (!bForgotten[p] && Peak[p] >= Tuning.SuspiciousAnger && A.AngerLevel == 0.f && A.LastStimulusLocation.IsZero() && !A.TargetActorWeak.IsValid())
+					if (!bForgotten[p] && Peak[p] >= Tuning.SuspiciousAnger && A.AngerLevel == 0.f && !A.bHasStimulus && !A.TargetActorWeak.IsValid())
 					{
 						bForgotten[p] = true;
 						ForgetTime[p] = T;
@@ -806,9 +809,9 @@ FString UMAZombieAngerTools::RunAngerSelfTest()
 			if ((Step % 5) == 4 && Step < 80 || (Step % 50) == 49 || Step == TotalSteps - 1)
 			{
 				Line(FString::Printf(TEXT("  %5.1f | %5.1f %-10s %s | %5.1f %-10s %s | %5.1f %-10s %s"), T + Dt,
-					Read(0).AngerLevel, StateName(Read(0).State), Read(0).LastStimulusLocation.IsZero() ? TEXT("-") : TEXT("m"),
-					Read(1).AngerLevel, StateName(Read(1).State), Read(1).LastStimulusLocation.IsZero() ? TEXT("-") : TEXT("m"),
-					Read(2).AngerLevel, StateName(Read(2).State), Read(2).LastStimulusLocation.IsZero() ? TEXT("-") : TEXT("m")));
+					Read(0).AngerLevel, StateName(Read(0).State), !Read(0).bHasStimulus ? TEXT("-") : TEXT("m"),
+					Read(1).AngerLevel, StateName(Read(1).State), !Read(1).bHasStimulus ? TEXT("-") : TEXT("m"),
+					Read(2).AngerLevel, StateName(Read(2).State), !Read(2).bHasStimulus ? TEXT("-") : TEXT("m")));
 			}
 		}
 
@@ -864,7 +867,7 @@ FString UMAZombieAngerTools::RunAngerSelfTest()
 			UE::Mass::Executor::Run(*Processor, Context);
 		}
 		const float InSight = Read(0).AngerLevel;
-		Line(FString::Printf(TEXT("after 10 s in sight: NEAR anger %.1f (%s), target memory %s"), InSight, StateName(Read(0).State), Read(0).LastStimulusLocation.IsZero() ? TEXT("none") : TEXT("kept")));
+		Line(FString::Printf(TEXT("after 10 s in sight: NEAR anger %.1f (%s), target memory %s"), InSight, StateName(Read(0).State), !Read(0).bHasStimulus ? TEXT("none") : TEXT("kept")));
 		Check(InSight >= 99.f, TEXT("anger climbs while the target is in sight (gain only, no decay)"));
 		Check(Read(1).AngerLevel > 5.f, FString::Printf(TEXT("the Frenzied zombie's groans rallied the neighbour 4 m away (anger %.1f)"), Read(1).AngerLevel));
 		Check(Read(1).AngerLevel <= Tuning.GroanCapAnger + 0.01f, TEXT("rally never lifts a neighbour above the groan cap"));

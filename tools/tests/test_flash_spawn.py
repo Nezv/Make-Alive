@@ -72,9 +72,8 @@ class FlashSpawnContracts(unittest.TestCase):
         standalone_fallback = any(token in ai for token in ("MAAcousticSubsystem", "UMAAcousticSubsystem", "ComputeAudibility"))
         self.assertTrue(mass_path or standalone_fallback, "risen survivor is never registered with Mass nor given standalone hearing/sight")
 
-    @unittest.expectedFailure
     def test_dev_zombies_off_unlinks_representation_before_parking(self):
-        """FLASH-05: DespawnZombiesNow parks pooled actors while UMAZombieRepresentationProcessor still links them.
+        """FLASH-05 (fixed): DespawnZombiesNow parks pooled actors while UMAZombieRepresentationProcessor still links them.
 
         The next representation pass SyncEntityFromActor reads the parked actor's reset masks/health/anger
         and park transform into the entity, stranding/resetting the horde entity.
@@ -86,9 +85,8 @@ class FlashSpawnContracts(unittest.TestCase):
             "DespawnZombiesNow does not clear the representation processor's entity link before ReturnToPool/ReleaseZombie",
         )
 
-    @unittest.expectedFailure
     def test_mesh_pool_completes_even_if_one_variant_fails(self):
-        """FLASH-06: one failed Mutable variant leaves IsMeshPoolReady()/OnMeshPoolReady stuck false.
+        """FLASH-06 (fixed): one failed Mutable variant leaves IsMeshPoolReady()/OnMeshPoolReady stuck false.
 
         CheckMeshPoolDone gates QueueSeverPrewarm/RefreshActiveActorMeshes/OnMeshPoolReady behind
         `if (bMeshPoolReady)`, and bMeshPoolReady is BaseFailures == 0. ApplyVariantMesh also returns
@@ -101,6 +99,17 @@ class FlashSpawnContracts(unittest.TestCase):
             r"if\s*\(\s*bMeshPoolReady\s*\)\s*\{[^{}]*OnMeshPoolReady\.Broadcast\s*\(",
             "OnMeshPoolReady.Broadcast is gated behind all variants succeeding; a partial failure leaves the pool stuck",
         )
+        self.assertIn("FillFallbackMeshes", body, "failed variants must borrow a fallback body")
+        self.assertIn("OnMeshPoolReady.Broadcast", body)
+        self.assertNotRegex(body, r"bMeshPoolReady\s*=\s*BaseFailures\s*==\s*0")
+
+    def test_failed_variant_never_keeps_a_stale_body(self):
+        """FLASH-06: ApplyVariantMesh must not return early on a null mesh once the pool has settled."""
+        cpp = read(SOURCE / "Zombies/MAZombiePoolSubsystem.cpp")
+        body = function_body(cpp, "void UMAZombiePoolSubsystem::ApplyVariantMesh", "void UMAZombiePoolSubsystem::RefreshActiveActorMeshes")
+        self.assertRegex(body, r"if\s*\(\s*!Mesh\s*&&\s*\(\s*!bMeshPoolReady", "a null mesh may only be skipped while the pool is not ready")
+        sever = function_body(cpp, "void UMAZombiePoolSubsystem::QueueSeverPrewarm()", "USkeletalMesh* UMAZombiePoolSubsystem::GetSeveredVariantMesh")
+        self.assertIn("bMeshFallback", sever, "no cut-mesh builds for variants whose own build failed")
 
 
 if __name__ == "__main__":

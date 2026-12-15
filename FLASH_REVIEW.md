@@ -376,3 +376,17 @@ These were present in the working tree at the time of writing and have passing r
 - **Spatial audio not listened to:** findings come from source/UAudioComponent semantics and static contracts; no audio device output, concurrency/virtualization, loudness or mix verification was performed. The new procedural foley code added concurrently (`AcousticsJoin.cpp`) was reviewed only for obvious lifecycle issues and not exercised.
 - **City checks are pure Python:** `build_street.py`, `place_barricades.py`, `setup_navmesh.py`, Unreal imports, navmesh bake and rendered city geometry were not executed. World-roll tests use seeds 1-3 for the defect repros; broader seed sweeps and all map edge/shape checks (`--check` seeds 1-3 and `quick_check`'s city checks) passed their own definitions, but those checks miss the defects above.
 - **Intentional scope exclusions:** no security testing, no fuzzing of hostile save/network inputs, no editor/asset validation, no performance/GPU/FPS testing, no gameplay balance evaluation.
+
+---
+
+## Status update (P295, 2026-12-15)
+
+Status column for the four Medium findings below (the review text above is left as written). Checked by the source-contract tests (`python -m unittest discover -s tools/tests -p "test_flash_*.py"`: OK, 2 expected failures left, none of them these four) and a `MakeAliveEditor` compile (Result: Succeeded). Not exercised in PIE.
+
+| ID | Status | What changed |
+|---|---|---|
+| FLASH-04 | **Fixed (P283)**, verified in P295 | `RisePending` checks `if (!Acquired)` right after `AcquireZombie`: warns (throttled), `DueTimeSeconds = Now + 1.0`, returns false; gear stays on the corpse, `NextTurnedZombieIndex` is not consumed. `test_reanimation_retries_when_actor_pool_is_empty` passes. |
+| FLASH-05 | **Fixed (P295)** | `UMAZombieRepresentationProcessor::DemoteAllActors` (new) calls `DemoteEntity` on every link: the live actor state is read back into the entity, then the actor is returned and released. `DespawnZombiesNow` (DevSpace.cpp) runs it first and parks only the actors with no link. No link is left pointing at a parked actor, so the entity keeps its position, health, wounds and anger. |
+| FLASH-06 | **Fixed (P295)** | `CheckMeshPoolDone` settles on every finished base job: `FillFallbackMeshes` (new) gives each failed variant another variant's body (same sex first), `bMeshPoolReady` becomes true, and the sever prewarm, the actor refresh and `OnMeshPoolReady` all run (a failed variant is marked `bMeshFallback` and skipped for cut builds; `GetSeveredVariantMesh` returns its uncut body). The placeholder path got the same treatment. `ApplyVariantMesh` clears the body when the pool is settled and no mesh exists at all (never on a dedicated server), so no stale body stays on a reused actor. If no variant builds, an Error is logged. |
+| FLASH-12 | **Fixed (P295)** | `FMAZombieAngerFragment::bHasStimulus` (new): every writer of `LastStimulusLocation` (anger processor, horde director x3, shriek ability, movement self-test spawn, reinforcement spawn) sets it; forgetting clears it. `AIController` snapshot, the movement processor and the anger self-test read the flag instead of `IsZero()`/`IsNearlyZero()`. A noise at the world origin is now a real stimulus. |
+

@@ -855,6 +855,7 @@ void UMAZombieSpecialAbilities::AddShriekAnger(const FVector& Origin, const FMAA
 					Anger->AngerLevel = FMath::Clamp(Anger->AngerLevel + ShriekAngerBonus, 0.f, 100.f);
 					Anger->TimeSinceStimulus = 0.f;
 					Anger->LastStimulusLocation = Origin;
+					Anger->bHasStimulus = true;
 					Anger->State = MAZombieAnger::StateFor(Tuning, Anger->AngerLevel, Anger->State);
 				}
 			});

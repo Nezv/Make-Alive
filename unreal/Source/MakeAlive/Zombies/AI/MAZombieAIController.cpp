@@ -278,7 +278,7 @@ bool AMAZombieAIController::ReadMassFragment()
 	Snapshot.AngerLevel = FMath::Clamp(Anger->AngerLevel, 0.f, 100.f);
 	Snapshot.AngerState = Anger->State; // P056's state, hysteresis included: the tree's one source
 	Snapshot.LastStimulusLocation = Anger->LastStimulusLocation;
-	Snapshot.bHasStimulus = !Anger->LastStimulusLocation.IsZero();
+	Snapshot.bHasStimulus = Anger->bHasStimulus; // an explicit flag: a stimulus at the world origin is a real one (FLASH-12)
 	Snapshot.TimeSinceStimulus = Anger->TimeSinceStimulus;
 	Snapshot.TargetActor = Anger->TargetActorWeak.Get();
 

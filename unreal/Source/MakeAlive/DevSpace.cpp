@@ -22,13 +22,17 @@
 #include "MALightingRig.h"
 #include "MASurvivorAttributes.h"
 #include "MASurvivorCharacter.h"
+#include "MassEntityManager.h"
+#include "MassEntityUtils.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "NightGunsComponent.h"
 #include "NightRain.h"
 #include "Options.h"
+#include "UObject/UObjectIterator.h"
 #include "Zombies/MAZombieCharacter.h"
 #include "Zombies/MAZombiePoolSubsystem.h"
+#include "Zombies/Mass/MAZombieRepresentationProcessor.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDevSpace, Log, All);
 
@@ -292,9 +296,24 @@ namespace
 	}
 
 	/** Despawn now (P274, zombies off): activated pooled zombie actors go back to the pool, the way the
-	 *  representation processor releases them (ReturnToPool, then the pool parks the actor hidden). */
+	 *  representation processor releases them (ReturnToPool, then the pool parks the actor hidden).
+	 *  FLASH-05: actors the representation processor links to a Mass entity go through its DemoteEntity first, which
+	 *  reads the live state (position, health, wounds, anger) back into the entity and drops the link; only the
+	 *  actors left (no entity) are parked directly. Parking a linked actor would let the next representation pass
+	 *  sync the park transform and the reset masks into the entity and strand it. */
 	int32 DespawnZombiesNow(UWorld* World)
 	{
+		int32 Count = 0;
+		if (FMassEntityManager* Manager = UE::Mass::Utils::GetEntityManager(World))
+		{
+			for (TObjectIterator<UMAZombieRepresentationProcessor> Rep; Rep; ++Rep)
+			{
+				if (!Rep->HasAnyFlags(RF_ClassDefaultObject) && Rep->GetWorld() == World)
+				{
+					Count += Rep->DemoteAllActors(*Manager);
+				}
+			}
+		}
 		TArray<AMAZombieCharacter*> Live;
 		for (TActorIterator<AMAZombieCharacter> Zombie(World); Zombie; ++Zombie)
 		{
@@ -304,7 +323,6 @@ namespace
 			}
 		}
 		UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(World);
-		int32 Count = 0;
 		for (AMAZombieCharacter* Zombie : Live)
 		{
 			Zombie->ReturnToPool();

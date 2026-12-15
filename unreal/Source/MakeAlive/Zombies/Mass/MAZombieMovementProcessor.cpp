@@ -856,7 +856,7 @@ void UMAZombieMovementProcessor::Execute(FMassEntityManager& EntityManager, FMas
 					Entry.bHasTarget = true;
 				}
 			}
-			if (!Entry.bHasTarget && Anger.State >= EMAZombieAngerState::Suspicious && !Anger.LastStimulusLocation.IsNearlyZero())
+			if (!Entry.bHasTarget && Anger.State >= EMAZombieAngerState::Suspicious && Anger.bHasStimulus)
 			{
 				Entry.Target = Anger.LastStimulusLocation;
 				Entry.bHasTarget = true;
@@ -1011,6 +1011,7 @@ FString UMAZombieMovementTools::RunSteeringSelfTest(UWorld* World, int32 Count, 
 		AngerInit.AngerLevel = 60.f;
 		AngerInit.State = EMAZombieAngerState::Hunting;
 		AngerInit.LastStimulusLocation = Target;
+		AngerInit.bHasStimulus = true;
 		Entities.Add(Manager->MakeEntityBuilder()
 			.Add<FTransformFragment>(FTransform(FRotator(0.0, Dice.FRandRange(0.f, 360.f), 0.0), Starts[I]))
 			.Add<FMassVelocityFragment>()

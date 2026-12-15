@@ -269,9 +269,10 @@ void UMAZombiePoolSubsystem::BuildPlaceholderPool()
 			}
 		}
 		MeshPoolBuildSec = static_cast<float>(FPlatformTime::Seconds() - WarmUpStartedAt);
-		bMeshPoolReady = Missing == 0;
+		const int32 Unfilled = FillFallbackMeshes(); // FLASH-06: a variant without a placeholder borrows another's, the pool still settles
+		bMeshPoolReady = true;
 		bSeverCacheReady = true; // placeholders have no cut meshes: GetSeveredVariantMesh hands back the uncut one
-		UE_LOG(LogMAZombiePool, Log, TEXT("Mesh pool (placeholders): %d variants, %d without a mesh, %.3f s"), Variants.Num(), Missing, MeshPoolBuildSec);
+		UE_LOG(LogMAZombiePool, Log, TEXT("Mesh pool (placeholders): %d variants, %d without a mesh of their own, %d with none at all, %.3f s"), Variants.Num(), Missing, Unfilled, MeshPoolBuildSec);
 		RefreshActiveActorMeshes();
 		OnMeshPoolReady.Broadcast();
 	};
@@ -415,14 +416,56 @@ void UMAZombiePoolSubsystem::CheckMeshPoolDone()
 		return;
 	}
 	MeshPoolBuildSec = static_cast<float>(FPlatformTime::Seconds() - WarmUpStartedAt);
-	bMeshPoolReady = BaseFailures == 0;
-	UE_LOG(LogMAZombiePool, Log, TEXT("Mesh pool (Mutable): %d variants, %d failed, %.3f s"), Variants.Num(), BaseFailures, MeshPoolBuildSec);
-	if (bMeshPoolReady)
+	// FLASH-06: the pool is settled once every base job has finished, failures included. A failed variant borrows
+	// another variant's body (FillFallbackMeshes), so a missing Customizable Object or one failed update no longer
+	// blocks the sever cache, the actors' meshes or OnMeshPoolReady for good.
+	const int32 Unfilled = FillFallbackMeshes();
+	bMeshPoolReady = true;
+	UE_LOG(LogMAZombiePool, Log, TEXT("Mesh pool (Mutable): %d variants, %d failed (%d with no mesh at all), %.3f s"), Variants.Num(), BaseFailures, Unfilled, MeshPoolBuildSec);
+	if (Unfilled == Variants.Num() && !Variants.IsEmpty())
 	{
-		QueueSeverPrewarm();
-		RefreshActiveActorMeshes();
-		OnMeshPoolReady.Broadcast();
+		UE_LOG(LogMAZombiePool, Error, TEXT("Mesh pool (Mutable): no variant built; zombies will have no body mesh"));
 	}
+	QueueSeverPrewarm();
+	RefreshActiveActorMeshes();
+	OnMeshPoolReady.Broadcast();
+}
+
+int32 UMAZombiePoolSubsystem::FillFallbackMeshes()
+{
+	TArray<int32> Good;
+	for (FMAZombieVariant& V : Variants)
+	{
+		V.bMeshFallback = V.Mesh == nullptr;
+		if (!V.bMeshFallback)
+		{
+			Good.Add(V.Index);
+		}
+	}
+	int32 Unfilled = 0;
+	for (FMAZombieVariant& V : Variants)
+	{
+		if (!V.bMeshFallback)
+		{
+			continue;
+		}
+		TArray<int32> SameSex;
+		for (const int32 G : Good)
+		{
+			if (Variants[G].bMale == V.bMale)
+			{
+				SameSex.Add(G);
+			}
+		}
+		const TArray<int32>& From = SameSex.IsEmpty() ? Good : SameSex;
+		if (From.IsEmpty())
+		{
+			++Unfilled;
+			continue;
+		}
+		V.Mesh = Variants[From[(V.Index / 2) % From.Num()]].Mesh; // deterministic: the same pool gives the same stand-in
+	}
+	return Unfilled;
 }
 
 void UMAZombiePoolSubsystem::QueueSeverPrewarm()
@@ -430,6 +473,10 @@ void UMAZombiePoolSubsystem::QueueSeverPrewarm()
 	SeverPrewarmLeft = 0;
 	for (const FMAZombieVariant& V : Variants)
 	{
+		if (V.bMeshFallback)
+		{
+			continue; // its own build failed: a cut build would fail too (GetSeveredVariantMesh hands back the borrowed uncut body)
+		}
 		for (int32 Limb = 0; Limb < KLimbCount; ++Limb)
 		{
 			if ((Config.SeverPrewarmLimbMask & (1 << Limb)) == 0)
@@ -471,7 +518,7 @@ USkeletalMesh* UMAZombiePoolSubsystem::GetSeveredVariantMesh(int32 VariantIndex,
 	{
 		return V.Mesh;
 	}
-	if (V.bPreSevered && V.SeveredLimb == Limb)
+	if ((V.bPreSevered && V.SeveredLimb == Limb) || V.bMeshFallback)
 	{
 		return V.Mesh;
 	}
@@ -585,9 +632,9 @@ void UMAZombiePoolSubsystem::ApplyVariantMesh(AActor* Actor, int32 VariantIndex)
 		return;
 	}
 	USkeletalMesh* Mesh = GetVariantMesh(VariantIndex);
-	if (!Mesh)
+	if (!Mesh && (!bMeshPoolReady || Actor->GetNetMode() == NM_DedicatedServer))
 	{
-		return; // mesh pool not ready yet: RefreshActiveActorMeshes dresses it once it is
+		return; // mesh pool not ready yet (RefreshActiveActorMeshes dresses it once it is), or a dedicated server that builds no meshes and keeps the actor's own for traces
 	}
 	USkeletalMeshComponent* Body = nullptr;
 	if (const ACharacter* Character = Cast<ACharacter>(Actor))
@@ -598,6 +645,8 @@ void UMAZombiePoolSubsystem::ApplyVariantMesh(AActor* Actor, int32 VariantIndex)
 	{
 		Body = Actor->FindComponentByClass<USkeletalMeshComponent>();
 	}
+	// FLASH-06: a settled pool with no mesh for this variant (nothing built at all) clears the body instead of leaving
+	// the previous zombie's mesh on a reused actor.
 	if (Body && Body->GetSkeletalMeshAsset() != Mesh)
 	{
 		Body->SetSkeletalMesh(Mesh);

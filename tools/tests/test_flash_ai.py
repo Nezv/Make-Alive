@@ -72,9 +72,8 @@ class FlashAIContracts(unittest.TestCase):
             "RunStep does not clear TargetActorWeak when Entry.bSees becomes false",
         )
 
-    @unittest.expectedFailure
     def test_world_origin_is_a_valid_stimulus_location(self):
-        """FLASH-12: FVector::ZeroVector is used as 'no memory'; a sound at world (0,0,0) is dropped.
+        """FLASH-12 (fixed): FVector::ZeroVector is used as 'no memory'; a sound at world (0,0,0) is dropped.
 
         The city's Main Street runs through the world origin. LastStimulusLocation needs an explicit
         has-memory flag (or a sentinel outside the map) instead of IsZero()/IsNearlyZero().
@@ -85,6 +84,14 @@ class FlashAIContracts(unittest.TestCase):
         self.assertNotIn("!Anger->LastStimulusLocation.IsZero()", ai)
         self.assertNotIn("!Anger.LastStimulusLocation.IsNearlyZero()", movement)
         self.assertIn("bHasStimulus", fragments)
+        anger = read(ZOMBIES / "Mass/MAZombieAngerProcessor.cpp")
+        self.assertNotRegex(anger, r"LastStimulusLocation\.Is(Nearly)?Zero\(\)")
+        # every writer of the location sets the flag (cleared only where the memory is forgotten)
+        for rel in ("AI/MAHordeDirectorSubsystem.cpp", "Combat/MAZombieSpecialAbilities.cpp", "Mass/MAZombieMovementProcessor.cpp", "Mass/MAZombieAngerProcessor.cpp"):
+            text = read(ZOMBIES / rel)
+            writes = len(re.findall(r"LastStimulusLocation\s*=(?!\s*FVector::ZeroVector)", text))
+            flags = len(re.findall(r"bHasStimulus\s*=\s*true", text))
+            self.assertGreaterEqual(flags, writes, f"{rel}: a LastStimulusLocation write without bHasStimulus = true")
 
     def test_sight_and_trace_budget_guards_present(self):
         """Regression guard for concurrent AI fixes: vertical reach, sight budget and ring-slot state."""

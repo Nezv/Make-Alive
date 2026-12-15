@@ -486,6 +486,7 @@ FMassEntityHandle UMAHordeDirectorSubsystem::SpawnZombieEntity(FMassEntityManage
 		AngerInit.AngerLevel = ReinforceAnger;
 		AngerInit.State = EMAZombieAngerState::Hunting;
 		AngerInit.LastStimulusLocation = AngerGoalCm;
+		AngerInit.bHasStimulus = true;
 	}
 
 	// The builder pattern of the P052/P054/P056 tests, with the fragments the P051 trait adds.
@@ -702,6 +703,7 @@ bool UMAHordeDirectorSubsystem::TryActivate(FMassEntityManager& Manager, int32 T
 		Entry.ActiveAngerFloor = FMath::Max(Entry.ActiveAngerFloor, AngerFloor);
 	}
 	Anger->LastStimulusLocation = GoalCm; // the goal P054 walks Suspicious (and Hunting-with-no-prey) zombies to
+	Anger->bHasStimulus = true;
 	Anger->AngerLevel = FMath::Max(Anger->AngerLevel, Entry.ActiveAngerFloor);
 	Anger->TimeSinceStimulus = 0.f;
 	if (static_cast<int32>(Anger->State) < static_cast<int32>(Entry.ActiveMinState))
@@ -745,6 +747,7 @@ void UMAHordeDirectorSubsystem::RefreshStimulus(FMassEntityManager& Manager, int
 		MinState = Floor >= ReinforceAnger ? EMAZombieAngerState::Hunting : EMAZombieAngerState::Suspicious;
 	}
 	Anger->LastStimulusLocation = GoalCm;
+	Anger->bHasStimulus = true;
 	Anger->AngerLevel = FMath::Max(Anger->AngerLevel, Floor);
 	Anger->TimeSinceStimulus = 0.f;
 	if (static_cast<int32>(Anger->State) < static_cast<int32>(MinState))

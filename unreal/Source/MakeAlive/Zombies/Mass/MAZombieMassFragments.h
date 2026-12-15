@@ -84,6 +84,9 @@ struct MAKEALIVE_API FMAZombieAngerFragment : public FMassFragment
 	/** Where the last stimulus came from, world cm. The zombie walks there while Suspicious. */
 	FVector LastStimulusLocation = FVector::ZeroVector;
 
+	/** True once LastStimulusLocation holds a real place. FLASH-12: the world origin is a valid stimulus place, so a zero vector no longer means "no memory". Every writer of LastStimulusLocation sets it; forgetting clears it. */
+	bool bHasStimulus = false;
+
 	/** Set only while the target actor (a survivor) is in sight; cleared on sight loss so memory governs. May go stale: always check. */
 	TWeakObjectPtr<AActor> TargetActorWeak;
 

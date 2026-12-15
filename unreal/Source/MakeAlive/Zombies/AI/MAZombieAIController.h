@@ -76,7 +76,7 @@ struct FMAZombieBrainSnapshot
 	float AngerLevel = 0.f;      // 0..100, the fragment's or the pawn attribute's
 	EMAZombieAngerState AngerState = EMAZombieAngerState::Dormant;
 	TWeakObjectPtr<AActor> TargetActor;
-	FVector LastStimulusLocation = FVector::ZeroVector; // ZeroVector = no memory (P056's convention)
+	FVector LastStimulusLocation = FVector::ZeroVector; // valid only when bHasStimulus (the fragment's flag; the zero vector is a real place)
 	bool bHasStimulus = false;
 	float TimeSinceStimulus = 0.f;
 

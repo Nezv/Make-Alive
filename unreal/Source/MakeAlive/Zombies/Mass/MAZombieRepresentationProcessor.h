@@ -135,6 +135,13 @@ public:
 	/** Reads the actor back into the entity and returns it to the pool. False when the entity has no actor. */
 	bool DemoteEntity(FMassEntityManager& EntityManager, FMassEntityHandle Entity);
 
+	/**
+	 * Demotes every linked actor (DemoteEntity each: the live actor state is read back into the entity first, then the
+	 * actor goes back to the pool) and returns how many. The DEV zombies-off cheat uses it so no link is left pointing at
+	 * a parked actor (FLASH-05). Authority only.
+	 */
+	int32 DemoteAllActors(FMassEntityManager& EntityManager);
+
 	/** Actor -> entity: feet position, rotation, velocity, health, wounds (limbs, crawler), armour, anger, death. */
 	static void SyncEntityFromActor(const AMAZombieCharacter& Zombie, FTransformFragment& Transform, FMassVelocityFragment& Velocity, FMAZombieCombatFragment& Combat, FMAZombieAngerFragment& Anger);
 

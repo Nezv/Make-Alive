@@ -369,6 +369,21 @@ bool UMAZombieRepresentationProcessor::DemoteEntity(FMassEntityManager& EntityMa
 	return true;
 }
 
+int32 UMAZombieRepresentationProcessor::DemoteAllActors(FMassEntityManager& EntityManager)
+{
+	TArray<FMassEntityHandle> Linked;
+	Links.GetKeys(Linked); // copied: DemoteEntity removes from Links
+	int32 Count = 0;
+	for (const FMassEntityHandle Entity : Linked)
+	{
+		if (DemoteEntity(EntityManager, Entity))
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Entities without a body
 
