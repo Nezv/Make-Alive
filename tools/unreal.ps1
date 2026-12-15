@@ -17,13 +17,15 @@
 #                              Desktop shortcut "Make Alive". The old one is replaced only if everything passes
 #   tools\unreal.ps1 -Dice     the new-game screen's content (S104): clothes sewn on the MetaHuman woman, hairstyles,
 #                              dirt; the man's too (S117; -DiceWho male|female for one). After -Hero, in the editor kept open; about 15 min the first time
+#   tools\unreal.ps1 -CityLib  the building library (P287) into /Game/CityLib from models\library and the UMACityLibrary
+#                              data asset; needs -Compile first (tools\unreal\city_library.py)
 # Unreal is $env:UNREAL (the engine's folder) or the Epic Games default for 5.8.
 #   tools\unreal.ps1 -Hero     the hero woman (S099) built from tools\unreal\characters\hero_female.json, no window. Needs the Epic sign-in below
 #              -HeroRender  with -HeroScript pool_sheet.py: the pictures of S100's generated people (needs the editor's ticks)
 #              -HeroScript <file>  runs another script of tools\unreal\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
 #   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
 #   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
-param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both', [switch]$CleanAll, [switch]$City)
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both', [switch]$CleanAll, [switch]$City, [switch]$CityLib)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
@@ -41,7 +43,7 @@ function Invoke-Unreal([string[]]$more, [string]$proof) {
     $null = $p.Handle
     $p.WaitForExit() # not -Wait: that also waits for helpers Unreal leaves running (its cache server)
     $lines = Get-Content $log
-    $lines | Where-Object { $_ -match 'PROPS |STREET |TREES |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+    $lines | Where-Object { $_ -match 'PROPS |STREET |TREES |SURVIVOR |HERO |MANNY |SHOT |NG |GUNSOUND|MAPLACE|RAINASSETS|NGBUILD|GW assets|CITYLIB |LogPython: Error|Fatal error' } | ForEach-Object { $_ -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
     if (-not ($lines -match $proof)) { throw "Unreal run failed (exit $($p.ExitCode)); log: $log" }
 }
 
@@ -100,6 +102,13 @@ if ($Compile) {
     $lock = @(Clear-StaleEditor)
     & (Join-Path $engine 'Engine\Build\BatchFiles\Build.bat') MakeAliveEditor Win64 Development "-Project=$project" -WaitMutex -NoUBA @lock   # UBA opens a port to the network: Windows would ask
     if ($LASTEXITCODE) { throw "Compile failed ($LASTEXITCODE)" }
+}
+if ($CityLib) {
+    # P287: the baked building library into /Game/CityLib (models\library); the folder is remade from scratch.
+    $content = Join-Path $root 'unreal\Content\CityLib'
+    if (Test-Path $content) { Remove-Item -LiteralPath $content -Recurse -Force }
+    $script = (Join-Path $PSScriptRoot 'unreal\city_library.py') -replace '\\', '/'
+    Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'CITYLIB built'
 }
 if (($Build -or $Night) -and $City) {
     # Validate furniture against exported rooms before replacing any existing map assets.
