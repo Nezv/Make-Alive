@@ -296,6 +296,22 @@ float UMAHordeDirectorSubsystem::GetHeatAt(const FVector& LocationCm) const
 	return Cell ? Cell->Heat : 0.f;
 }
 
+void UMAHordeDirectorSubsystem::RegisterTurnedZombie(FMassEntityHandle Entity)
+{
+	if (!Entity.IsValid())
+	{
+		return;
+	}
+	for (const FTracked& Entry : Tracked)
+	{
+		if (Entry.Entity == Entity)
+		{
+			return;
+		}
+	}
+	Tracked.Add({ Entity, INDEX_NONE, false, EMAZombieAngerState::Dormant, 0.f });
+}
+
 bool UMAHordeDirectorSubsystem::GetHottestHeat(float& OutHeat, FVector& OutOriginCm) const
 {
 	OutHeat = 0.f;

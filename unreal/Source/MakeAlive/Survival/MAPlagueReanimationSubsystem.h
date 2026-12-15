@@ -12,10 +12,11 @@
 //      A cure that reaches the attributes by any other path (ApplyPlagueCure from P106) is spotted in
 //      OnVitalChanged and ends the fever the same way, so the drain can never be stranded.
 //   2. The rising. A survivor who dies of the fever, or of a zombie bite, rises ReanimationDelaySeconds
-//      (12 s) after the collapse as a unique pooled zombie at the corpse: pool AcquireZombie +
-//      ActivateFromPool (the representation processor's standalone path), a deterministic zombie index
-//      (base + a counter, in death order; no random stream anywhere in this file), carrying a snapshot of
-//      the dead survivor's whole inventory and their whole rolled profile. The turned zombie is NOT
+//      (12 s) after the collapse as a unique Mass-backed zombie at the corpse: a FMAZombieMassTag entity
+//      built with the zombie fragments and promoted through the representation processor (pool actor,
+//      State Tree controller, anger/sight/hearing), counted by the horde director, with a deterministic
+//      zombie index (base + a counter, in death order; no random stream anywhere in this file), carrying a
+//      snapshot of the dead survivor's whole inventory and their whole rolled profile. The turned zombie is NOT
 //      recycled while it carries gear: CanRecycleTurnedZombie says so, ReleaseTurnedZombie refuses, and if
 //      anything releases it anyway the gear is rescued into the dropped-gear list at the OnZombieReleased
 //      broadcast (which fires before the pool parks the actor), so gear can never be lost to the pool.
@@ -33,6 +34,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Mass/EntityHandle.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "../Dice.h"
 #include "../Data/MAZombieData.h"
@@ -44,6 +46,7 @@ class AMAZombieCharacter;
 class ASurvivorCharacter;
 class UAbilitySystemComponent;
 class UMASurvivorAttributeSet;
+class UMAZombieRepresentationProcessor;
 
 /** What killed the survivor, for the rising: only Fever and Bite rise (the plan, P107). */
 UENUM(BlueprintType)
@@ -315,11 +318,13 @@ private:
 		FMAPlagueTurnedInfo Info;
 		double DueTimeSeconds = 0.0;
 		bool bLoggedPoolMiss = false;
+		bool bLoggedPoolEmpty = false;
 	};
 
 	struct FTurnedRecord
 	{
 		TWeakObjectPtr<AMAZombieCharacter> Zombie;
+		FMassEntityHandle Entity;
 		FMAPlagueTurnedInfo Info;
 		bool bGearDropped = false;
 	};
@@ -357,6 +362,9 @@ private:
 
 	void BindToPoolIfNeeded(UWorld* World);
 	void ScanSurvivors(UWorld* World);
+	UMAZombieRepresentationProcessor* FindRepresentation();
+	/** Re-binds each turned record to the actor the representation processor currently gives its entity (or clears it after a demotion). */
+	void SyncTurnedActorBindings();
 
 	TArray<FSurvivorRecord> Records;
 	TArray<FPendingRising> PendingRising;
@@ -364,6 +372,7 @@ private:
 	TArray<FMAPlagueDroppedGear> DroppedGear;
 
 	TWeakObjectPtr<class UMAZombiePoolSubsystem> BoundPool;
+	TWeakObjectPtr<UMAZombieRepresentationProcessor> Representation;
 	FDelegateHandle PoolReleasedHandle;
 	double NextScanTime = 0.0;
 	int32 NextTurnedZombieIndex = 0;

@@ -4,12 +4,22 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "MassCommonFragments.h"
+#include "MassEntityBuilder.h"
+#include "MassEntityManager.h"
+#include "MassEntityUtils.h"
+#include "MassMovementFragments.h"
+#include "UObject/UObjectIterator.h"
 #include "../MASurvivorAttributes.h"
 #include "../MASurvivorCharacter.h"
 #include "../Physics/MARagdollComponent.h"
 #include "../Zombies/AI/MAAcousticSubsystem.h"
+#include "../Zombies/AI/MAHordeDirectorSubsystem.h"
 #include "../Zombies/MAZombieCharacter.h"
 #include "../Zombies/MAZombiePoolSubsystem.h"
+#include "../Zombies/Mass/MAZombieMassFragments.h"
+#include "../Zombies/Mass/MAZombieMassTrait.h"
+#include "../Zombies/Mass/MAZombieRepresentationProcessor.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAPlague, Log, All);
 
@@ -496,19 +506,28 @@ bool UMAPlagueReanimationSubsystem::RisePending(FPendingRising& Pending)
 	const int32 ZombieIndex = TurnedZombieIndexBase + NextTurnedZombieIndex;
 	const FRotator Facing(0.f, Pending.Info.CorpseRotation.Yaw, 0.f);
 	AActor* Acquired = Pool->AcquireZombie(FTransform(Facing, Pending.Info.CorpseLocation), ZombieIndex);
+	if (!Acquired)
+	{
+		// FLASH-04: an exhausted actor pool is transient: keep the rise queued and the gear on the corpse,
+		// and do not spend a deterministic index on it.
+		if (!Pending.bLoggedPoolEmpty)
+		{
+			Pending.bLoggedPoolEmpty = true;
+			UE_LOG(LogMAPlague, Warning, TEXT("PLAGUE RISE waiting: actor pool is empty (%d misses); gear held at corpse %s"),
+				Pool->GetActorPoolMisses(), *Pending.Info.CorpseLocation.ToString());
+		}
+		Pending.DueTimeSeconds = Now + 1.0;
+		return false;
+	}
 	AMAZombieCharacter* Zombie = Cast<AMAZombieCharacter>(Acquired);
 	FMAPlagueTurnedInfo Info = Pending.Info;
 	Info.TurnedZombieIndex = ZombieIndex;
-	++NextTurnedZombieIndex;
-
 	if (!Zombie)
 	{
-		if (Acquired)
-		{
-			Pool->ReleaseZombie(Acquired); // pooled, but not a zombie pawn: put it back unused
-		}
+		Pool->ReleaseZombie(Acquired); // pooled, but not a zombie pawn: put it back unused
+		++NextTurnedZombieIndex;
 		UE_LOG(LogMAPlague, Error, TEXT("PLAGUE RISE %d: pool actor %s is not an AMAZombieCharacter; gear dropped at corpse instead"),
-			ZombieIndex, Acquired ? *Acquired->GetName() : TEXT("(none)"));
+			ZombieIndex, *Acquired->GetName());
 		if (Info.Inventory.Num() > 0)
 		{
 			FMAPlagueDroppedGear Drop;
@@ -520,26 +539,88 @@ bool UMAPlagueReanimationSubsystem::RisePending(FPendingRising& Pending)
 		return true;
 	}
 
-	FMAZombieSpawnSpec Spec;
+	// The rise is Mass-backed (FLASH-03): one zombie entity at the corpse, then the representation processor
+	// promotes it onto a pooled actor (ActivateFromPool, controller, anger/sight/hearing, movement). The actor
+	// acquired above only checks the pool has one and gives the corpse's standing half-height; put it back so
+	// PromoteEntity can take an actor of the entity's variant.
+	const float HalfHeight = Zombie->StandHalfHeightCm;
+	Pool->ReleaseZombie(Zombie);
+
+	FMassEntityManager* Manager = UE::Mass::Utils::GetEntityManager(World);
+	UMAZombieRepresentationProcessor* Rep = FindRepresentation();
+	if (!Manager || !Rep)
+	{
+		if (!Pending.bLoggedPoolMiss)
+		{
+			Pending.bLoggedPoolMiss = true;
+			UE_LOG(LogMAPlague, Warning, TEXT("PLAGUE RISE waiting: %s; gear held at corpse %s"),
+				!Manager ? TEXT("Mass entity manager missing") : TEXT("zombie representation processor missing"),
+				*Pending.Info.CorpseLocation.ToString());
+		}
+		Pending.DueTimeSeconds = Now + 1.0;
+		return false;
+	}
+
 	const int32 VariantIndex = Pool->VariantIndexForZombie(ZombieIndex);
-	Spec.VariantSeed = static_cast<uint16>(VariantIndex);
-	Spec.Archetype = TurnedArchetype;
-	// The variant mesh AcquireZombie put on carries this occupation's look: match it, so body and spec agree.
-	Spec.Occupation = static_cast<uint8>(Pool->GetVariant(VariantIndex).Occupation);
-	Spec.SeveredLimbsMask = 0;
-	Spec.ArmorMask = 0;
-	Zombie->ActivateFromPool(Spec);
+	const FMAZombieVariant& Variant = Pool->GetVariant(VariantIndex);
+	UMAZombieMassTrait* Trait = NewObject<UMAZombieMassTrait>(this);
+	Trait->ZombieClass = TurnedArchetype;
+	const FMAZombieMassParameters Params = Trait->MakeParameters();
+
+	FMAZombieCombatFragment CombatInit;
+	CombatInit.Health = Params.MaxHealth;
+	CombatInit.PoolVariantIdx = static_cast<uint16>(VariantIndex);
+	CombatInit.ArchetypeIdx = static_cast<uint8>(TurnedArchetype);
+	// The variant mesh closed over this deterministic turned index carries the occupation look.
+	CombatInit.Occupation = static_cast<uint8>(Variant.Occupation);
+	CombatInit.SeveredLimbsMask = 0;
+	CombatInit.ArmorMask = 0;
+	CombatInit.bIsCrawler = (TurnedArchetype == EMAZombieClass::Crawler);
+	CombatInit.bDead = false;
+
+	const FVector FeetCm = Pending.Info.CorpseLocation - FVector(0.0, 0.0, HalfHeight);
+	const FMAZombieAngerFragment AngerInit; // Dormant at Anger 0: hearing and sight wake it like any pooled zombie
+	const FMassEntityHandle Entity = Manager->MakeEntityBuilder()
+		.Add<FTransformFragment>(FTransform(Facing, FeetCm))
+		.Add<FMassVelocityFragment>()
+		.Add<FMAZombieMassTag>()
+		.Add<FMAZombieCombatFragment>(CombatInit)
+		.Add<FMAZombieAngerFragment>(AngerInit)
+		.Add<FMAZombieMassParameters>(Params)
+		.Commit();
+	if (!Manager->IsEntityValid(Entity) || !Rep->PromoteEntity(*Manager, Entity, EMAZombieLod::High))
+	{
+		if (Manager->IsEntityValid(Entity))
+		{
+			Manager->DestroyEntity(Entity);
+		}
+		Pending.DueTimeSeconds = Now + 1.0;
+		return false;
+	}
+	AMAZombieCharacter* Promoted = Rep->GetActorOf(Entity);
+	if (!Promoted)
+	{
+		Manager->DestroyEntity(Entity);
+		Pending.DueTimeSeconds = Now + 1.0;
+		return false;
+	}
 
 	FTurnedRecord& Record = Turned.AddDefaulted_GetRef();
-	Record.Zombie = Zombie;
+	Record.Zombie = Promoted;
+	Record.Entity = Entity;
 	Record.Info = Info;
 	Record.bGearDropped = false;
-	Zombie->OnDied.AddUniqueDynamic(this, &UMAPlagueReanimationSubsystem::HandleTurnedZombieDied);
+	Promoted->OnDied.AddUniqueDynamic(this, &UMAPlagueReanimationSubsystem::HandleTurnedZombieDied);
+	++NextTurnedZombieIndex;
+	if (UMAHordeDirectorSubsystem* Director = UMAHordeDirectorSubsystem::Get(World))
+	{
+		Director->RegisterTurnedZombie(Entity);
+	}
 
 	UE_LOG(LogMAPlague, Display, TEXT("PLAGUE RISE %d: %s stands at %s carrying %d stacks (%s)"),
-		ZombieIndex, *Zombie->GetName(), *Info.CorpseLocation.ToString(), Info.Inventory.Num(),
+		ZombieIndex, *Promoted->GetName(), *Info.CorpseLocation.ToString(), Info.Inventory.Num(),
 		Info.DeathCause == EMAPlagueDeathCause::Fever ? TEXT("fever") : TEXT("bite"));
-	OnTurnedRisen.Broadcast(Zombie, Info);
+	OnTurnedRisen.Broadcast(Promoted, Info);
 	return true;
 }
 
@@ -584,6 +665,7 @@ bool UMAPlagueReanimationSubsystem::ReleaseTurnedZombie(AMAZombieCharacter* Zomb
 	{
 		return false;
 	}
+	const FMassEntityHandle Entity = Record->Entity;
 	Zombie->OnDied.RemoveAll(this);
 	for (int32 i = 0; i < Turned.Num(); ++i)
 	{
@@ -591,6 +673,16 @@ bool UMAPlagueReanimationSubsystem::ReleaseTurnedZombie(AMAZombieCharacter* Zomb
 		{
 			Turned.RemoveAtSwap(i);
 			break;
+		}
+	}
+	if (Entity.IsValid())
+	{
+		if (FMassEntityManager* Manager = UE::Mass::Utils::GetEntityManager(GetWorld()))
+		{
+			if (Manager->IsEntityValid(Entity))
+			{
+				Manager->DestroyEntity(Entity);
+			}
 		}
 	}
 	if (Zombie->IsActivated())
@@ -739,6 +831,27 @@ void UMAPlagueReanimationSubsystem::HandlePoolZombieReleased(AActor* Actor)
 	{
 		return;
 	}
+	// A Mass-backed turned zombie's actor is only its representation: when the LOD pass demotes a living one,
+	// the entity keeps the zombie and its gear, and a later promotion binds a fresh actor (SyncTurnedActorBindings).
+	if (Record->Entity.IsValid())
+	{
+		if (const FMassEntityManager* Manager = UE::Mass::Utils::GetEntityManager(GetWorld()))
+		{
+			if (Manager->IsEntityValid(Record->Entity))
+			{
+				const FMAZombieCombatFragment* Combat = Manager->GetFragmentDataPtr<FMAZombieCombatFragment>(Record->Entity);
+				if (Combat && !Combat->bDead)
+				{
+					if (AMAZombieCharacter* TurnedActor = Cast<AMAZombieCharacter>(Actor))
+					{
+						TurnedActor->OnDied.RemoveAll(this);
+					}
+					Record->Zombie = nullptr;
+					return;
+				}
+			}
+		}
+	}
 	UE_LOG(LogMAPlague, Warning, TEXT("PLAGUE GEAR rescued from pool release of %s (still carrying)"), *Actor->GetName());
 	DropTurnedGear(*Record, Actor->GetActorLocation());
 }
@@ -755,6 +868,67 @@ void UMAPlagueReanimationSubsystem::BindToPoolIfNeeded(UWorld* World)
 	{
 		PoolReleasedHandle = Pool->OnZombieReleased.AddUObject(this, &UMAPlagueReanimationSubsystem::HandlePoolZombieReleased);
 		BoundPool = Pool;
+	}
+}
+
+UMAZombieRepresentationProcessor* UMAPlagueReanimationSubsystem::FindRepresentation()
+{
+	if (UMAZombieRepresentationProcessor* Rep = Representation.Get())
+	{
+		return Rep;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	for (TObjectIterator<UMAZombieRepresentationProcessor> It; It; ++It)
+	{
+		if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World)
+		{
+			Representation = *It;
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+void UMAPlagueReanimationSubsystem::SyncTurnedActorBindings()
+{
+	if (Turned.IsEmpty())
+	{
+		return;
+	}
+	UMAZombieRepresentationProcessor* Rep = FindRepresentation();
+	if (!Rep)
+	{
+		return;
+	}
+	for (int32 i = 0; i < Turned.Num(); ++i)
+	{
+		FTurnedRecord& Record = Turned[i];
+		if (!Record.Entity.IsValid())
+		{
+			continue;
+		}
+		AMAZombieCharacter* Actor = Rep->GetActorOf(Record.Entity);
+		AMAZombieCharacter* Current = Record.Zombie.Get();
+		if (Actor != Current)
+		{
+			if (Current)
+			{
+				Current->OnDied.RemoveAll(this);
+			}
+			Record.Zombie = Actor;
+			if (Actor)
+			{
+				Actor->OnDied.AddUniqueDynamic(this, &UMAPlagueReanimationSubsystem::HandleTurnedZombieDied);
+			}
+		}
+		if (Actor && !Record.bGearDropped && Actor->IsDead())
+		{
+			DropTurnedGear(Record, Actor->GetActorLocation()); // catches a death whose OnDied fired before the bind
+		}
 	}
 }
 
@@ -826,6 +1000,7 @@ void UMAPlagueReanimationSubsystem::Tick(float DeltaTime)
 	}
 	UWorld* World = GetWorld();
 	BindToPoolIfNeeded(World);
+	SyncTurnedActorBindings();
 
 	// Fever steps, over a snapshot of pawn pointers (a broadcast below may reallocate Records; each step re-finds its record).
 	TArray<TWeakObjectPtr<ASurvivorCharacter>> FeverPawns;

@@ -45,12 +45,11 @@ class FlashSpawnContracts(unittest.TestCase):
         self.assertRegex(body, r"return false\s*;")
         self.assertIn("DueTimeSeconds", body)
 
-    @unittest.expectedFailure
     def test_reanimation_retries_when_actor_pool_is_empty(self):
         """FLASH-04: AcquireZombie() returns null on an exhausted actor pool; the header says retry in 1 s.
 
-        Current RisePending conflates Acquired == nullptr with 'pool actor is not an AMAZombieCharacter',
-        drops the gear, consumes NextTurnedZombieIndex and returns true (pending removed).
+        RisePending must keep the pending rise and the gear on the corpse instead of treating the empty
+        pool result as a non-zombie actor class.
         """
         cpp = read(SOURCE / "Survival/MAPlagueReanimationSubsystem.cpp")
         body = function_body(cpp, "bool UMAPlagueReanimationSubsystem::RisePending", "// ---- turned zombies")
@@ -60,13 +59,11 @@ class FlashSpawnContracts(unittest.TestCase):
             "RisePending does not separately handle an empty pool (Acquired == nullptr)",
         )
 
-    @unittest.expectedFailure
     def test_turned_survivors_enter_the_ai_loop(self):
         """FLASH-03: a risen survivor must be able to hear/see, not be a standalone Anger=0 pawn.
 
-        Today RisePending only calls AcquireZombie + ActivateFromPool: no Mass entity with the
-        FMAZombieMassTag is built, and AMAZombieAIController's standalone branch reads the pawn's
-        Anger attribute, which no acoustic/sight processor ever raises (only a Screamer shriek does).
+        RisePending builds a Mass entity with the zombie fragments/tag and promotes it through the
+        representation processor, so the normal anger processor, perception and State Tree brain run it.
         """
         rise_cpp = read(SOURCE / "Survival/MAPlagueReanimationSubsystem.cpp")
         rise = function_body(rise_cpp, "bool UMAPlagueReanimationSubsystem::RisePending", "// ---- turned zombies")

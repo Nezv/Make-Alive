@@ -103,6 +103,8 @@ public:
 	int32 GetActiveCap() const;
 	/** Heat of the cell containing LocationCm (0 when cold). */
 	float GetHeatAt(const FVector& LocationCm) const;
+	/** P283: adds an externally risen zombie entity (a turned survivor) to the tracked population. Idempotent. */
+	void RegisterTurnedZombie(FMassEntityHandle Entity);
 	/** The hottest cell's heat and its last loud origin. False when every cell is cold/removed. */
 	bool GetHottestHeat(float& OutHeat, FVector& OutOriginCm) const;
 
