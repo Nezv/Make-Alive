@@ -22,7 +22,8 @@ def running_titles():
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | "
           "Where-Object { $_.CommandLine -match 'opencode run' } | ForEach-Object { $_.CommandLine }")
     out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout
-    return [line for line in out.splitlines() if line.strip()]
+    # only real runs: this query's own command line also contains 'opencode run'
+    return [line for line in out.splitlines() if "--title" in line and "Get-CimInstance" not in line]
 
 
 def launch(pid):
@@ -58,6 +59,11 @@ def main():
         return (WEEKLY / f"{pid}_oc_report.md").exists()
 
     note(f"start, cap {cap}, {len(queue)} items")
+    for t in running_titles():  # a restart adopts the runs already going
+        for q in queue:
+            if f"'{q['id']} OpenCode'" in t:
+                state[q["id"]] = "running"
+                note(f"{q['id']} already running")
     while True:
         titles = running_titles()
         for q in queue:
