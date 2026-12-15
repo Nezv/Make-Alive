@@ -406,5 +406,13 @@
  "P297": [
   "partial",
   "batch 34 (P297_04) done: 12 props modelled, check.py clean (14 models, 0 faults; full library 176 models 0 faults); official Eevee sheet pending (nvogl crash as batches 32-33), painter preview at library/gated/P168/batch34_oc_preview.png; batches 35-61 left"
+ ],
+ "P298": [
+  "running",
+  "Sonnet sub"
+ ],
+ "P299": [
+  "running",
+  "Sonnet sub"
  ]
 }
