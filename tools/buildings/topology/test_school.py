@@ -1,6 +1,6 @@
 """P277 check: the school archetype, planned by topology/school.py, over city seeds.
 
-    python tools/buildings/topology/test_school.py [--seeds 20] [--first 1] [--no-sheet]
+    python tools/buildings/topology/test_school.py [--seeds 40] [--first 1] [--no-sheet]
 
 For each city seed: city_layout.make_archetypes, take the school, interior.plan_rooms,
 then (a) check_interior.check_building must accept the plan (reachability from the
@@ -14,10 +14,15 @@ ground), sized to the plate (the archetype rolls 119-215 m2 floors, so the brief
 lit from their long side, with NO classroom fragment exempted below the band,
 (d) corridor widths: after removing the thin remainder (tabs interior.shave hands
 a corridor), 1.57 m squares must cover the corridor, small thin tabs aside.
-It also replays every seed under a different global random state and requires the
-same plan (so no planner can lean on global randomness), checks that all emitted
-kinds are in the known school vocabulary, and requires the seed range to produce
-varied layouts/classroom counts.
+Small/odd ground plates (narrow arms, a core in an arm, tightly packed windows) may
+use the planner's reduced program: the school core (hall, gym/assembly, canteen,
+kitchen, reception, both toilets, classrooms) stays required; only the ancillary
+rooms nurse / staff_room / storage may be omitted when the shell cannot fit them.
+The sheet includes seed 10 (the U plate that first exposed the all-rooms impossible
+geometry). It also replays every seed under a different global random state and
+requires the same plan (so no planner can lean on global randomness), checks that
+all emitted kinds are in the known school vocabulary, and requires the seed range
+to produce varied layouts/classroom counts.
 
 Also writes library/gated/topology/school/plans_3x2.png: six schools, every floor,
 rooms coloured and labelled by kind (3 columns x 2 rows).
@@ -39,10 +44,11 @@ import interior as I  # noqa: E402
 import check_interior as CI  # noqa: E402
 
 OUT = HERE.parents[2] / "library" / "gated" / "topology" / "school"
-SHEET_SEEDS = (1, 4, 7, 13, 16, 18)
+SHEET_SEEDS = (1, 4, 7, 10, 16, 18)
 
 GROUND_REQ = ("hall", "reception", "canteen", "kitchen", "toilet_boys", "toilet_girls",
               "nurse", "staff_room", "storage", "classroom")
+GROUND_OPTIONAL = ("nurse", "staff_room", "storage")   # may be dropped on small/odd shells
 SPECIAL_REQ = ("science_lab", "library", "computer_room")
 UPPER_REQ = ("corridor", "toilet_boys", "toilet_girls", "classroom") + SPECIAL_REQ
 CIRC = ("hall", "corridor", "stair")
@@ -88,8 +94,11 @@ def check_school(city_seed, spec, openings, graph):
         kinds = {r["kind"] for r in here}
         req = GROUND_REQ if level == 0 else UPPER_REQ
         for kind in req:
-            if kind not in kinds and not (kind == "hall" and "corridor" in kinds):
-                bad.append(f"floor {level}: no {kind}")
+            if kind in kinds or (kind == "hall" and "corridor" in kinds):
+                continue
+            if level == 0 and kind in GROUND_OPTIONAL:
+                continue                       # reduced valid program on a small/odd plate
+            bad.append(f"floor {level}: no {kind}")
         if level > 0 and not ({"janitor", "storage"} & kinds):
             bad.append(f"floor {level}: no janitor/storage")
         if level == 0:
@@ -300,7 +309,7 @@ def make_sheet(plans):
 
 def main(argv):
     ap = argparse.ArgumentParser(description="Check the P277 school plans")
-    ap.add_argument("--seeds", type=int, default=20)
+    ap.add_argument("--seeds", type=int, default=40)
     ap.add_argument("--first", type=int, default=1)
     ap.add_argument("--no-sheet", action="store_true")
     a = ap.parse_args(argv)

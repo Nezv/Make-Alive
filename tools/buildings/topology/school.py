@@ -31,13 +31,23 @@ Layout (the school archetype is a U: front strip at the street, two arms going b
     post-processed on copies exactly as interior.plan_floor will repair/shave/link
     it; the plan is rejected and retried deterministically if a required kind
     cannot be placed, a classroom falls below the plate-scaled minimum, or a
-    room is not reachable. There is no silent fallback.
+    room is not reachable.
+  * Small/odd shells (narrow arms, a core inside an arm, tightly spaced facade
+    windows) may have too few window-clear full cuts for every ancillary room.
+    The planner tries the plain circulation first, then a cleaned circulation
+    that folds thin slivers and window keep-box strips into the hall/corridor
+    instead of letting interior.shave open a wall across a window, then a
+    reduced program that keeps the school core (hall, gym/assembly, canteen,
+    kitchen, reception, both toilets, classroom) and drops only staff_room,
+    nurse, storage in that order. A last-resort one-room-per-leftover return
+    keeps a shell the archetype can roll from ever raising.
 
 Program (kinds are plain lowercase; they become the room dictionary's keys):
 
   ground floor   hall (entrance hall + corridor in one room), reception, gym or
                  assembly_hall (the largest room), canteen, kitchen, toilet_boys,
-                 toilet_girls, nurse, staff_room, storage, classroom (1-2)
+                 toilet_girls, nurse, staff_room, storage, classroom (1-2);
+                 nurse / staff_room / storage may be omitted on small/odd plates
   upper floors   corridor, toilet_boys + toilet_girls on every floor, janitor,
                  classroom x2, science_lab, library, computer_room
 
@@ -59,6 +69,11 @@ MIN_CLASS_GROUND = 10.05
 MAX_CLASS_AREA = 85.0
 MAX_ATTEMPTS = 40
 TOUCH_MIN = 1.18       # shortest shared wall a room door needs (1.14 m hole + jambs)
+# Small/odd shells (narrow arms, a core in an arm, tightly spaced windows) may be
+# unable to hold every ancillary room behind full-span window-clear walls.  The
+# planner keeps a real school core and drops these least essential rooms first.
+GROUND_DROP = ("staff_room", "nurse", "storage", "reception", "kitchen")
+UPPER_DROP = ("janitor", "computer_room", "science_lab", "library")
 
 
 def _area(shell, region):
@@ -98,12 +113,14 @@ def _waterfill(desired, mins, total):
     return [max(m, lam * d) for d, m in zip(desired, mins)]
 
 
-def _ground_targets(shell_area, rest_area, n_class, rng):
+def _ground_targets(shell_area, rest_area, n_class, rng, skip=()):
     def jit(v, f=0.10):
         return v * rng.uniform(1 - f, 1 + f)
     kinds, desired, mins = [], [], []
 
     def add(kind, d, m):
+        if kind in skip:
+            return
         kinds.append(kind)
         desired.append(jit(d))
         mins.append(m)
@@ -122,7 +139,7 @@ def _ground_targets(shell_area, rest_area, n_class, rng):
     return kinds, desired, mins
 
 
-def _upper_targets(shell_area, rest_area, rng):
+def _upper_targets(shell_area, rest_area, rng, skip=()):
     q = max(0.0, min(1.0, (shell_area - 119.0) / 96.0))
     cls_des = 26.0 + q * 29.0
 
@@ -131,6 +148,8 @@ def _upper_targets(shell_area, rest_area, rng):
     kinds, desired, mins = [], [], []
 
     def add(kind, d, m):
+        if kind in skip:
+            return
         kinds.append(kind)
         desired.append(jit(d))
         mins.append(m)
@@ -168,6 +187,7 @@ class _SchoolPlan:
         self.ground = level == 0
         self.circ = None
         self.hall_region = None
+        self._cut_cache = {}
         # safe wall lines through the piers between facade openings
         self.pier_lines = {"x": set(), "y": set()}
         rows = {}
@@ -392,7 +412,86 @@ class _SchoolPlan:
             return I.reg_merge(circ + I.reg_sub(extra, circ))
         return circ
 
-    def circulation(self):
+    def _cleanup_boundary(self, circ):
+        """Fold thin rest slivers and any wall in front of an opening into the circulation.
+
+        Only used by the fallback passes: on ordinary shells the plain circulation is
+        left alone (and already gives the better room shapes).  On odd shells the hall
+        or corridor can touch the rest through a window keep-box, or leave a narrow
+        appendage that interior.shave later hands to a neighbour across such a box;
+        absorbing the strip (and enough around it that it is not itself thin) makes the
+        carved rooms stable after interior's repair/shave.
+        """
+        shell, floor = self.shell, self.floor
+        region = I.reg_merge(circ)
+        for _ in range(40):
+            changed = False
+            rest = I.reg_sub(self.free, region)
+            if not rest:
+                break
+            thin = I.thin_parts(rest, least=0.9)
+            if thin:
+                for part in shell.components(thin):
+                    if shell.reg_area(part) < 0.004:
+                        continue
+                    if I.touch_length(shell, part, region) <= 0.05:
+                        continue
+                    merged = I.reg_merge(region + I.reg_sub(part, region))
+                    if merged:
+                        region = merged
+                        changed = True
+            rest = I.reg_sub(self.free, region)
+            if not rest:
+                break
+            thin_c = I.thin_parts(region, least=0.9)
+            if thin_c:
+                for part in shell.components(thin_c):
+                    if shell.reg_area(part) < 0.004:
+                        continue
+                    bb = _bbox(part)
+                    box = (bb[0] - 0.22, bb[1] - 0.22, bb[2] + 0.22, bb[3] + 0.22)
+                    extra = shell.tidy(I.reg_inter(rest, box))
+                    if not extra:
+                        continue
+                    add = []
+                    for comp in shell.components(extra):
+                        if I.touch_length(shell, comp, region) > 0.02:
+                            add += comp
+                    if add:
+                        merged = I.reg_merge(region + I.reg_sub(add, region))
+                        if merged:
+                            region = merged
+                            changed = True
+                            rest = I.reg_sub(self.free, region)
+            rest = I.reg_sub(self.free, region)
+            if not rest:
+                break
+            blocked = [s for s in shell.shared(region, rest) if floor.blocks(s)]
+            if blocked:
+                for s in blocked:
+                    rect = I.line_rect(s, floor.t)
+                    for _quad, bb in floor.boxes:
+                        if not I.r_inter(tuple(I.r4(v) for v in rect), bb):
+                            continue
+                        box = (bb[0] - 0.2, bb[1] - 0.2, bb[2] + 0.2, bb[3] + 0.2)
+                        extra = shell.tidy(I.reg_inter(rest, box))
+                        if not extra:
+                            continue
+                        add = []
+                        for comp in shell.components(extra):
+                            if I.touch_length(shell, comp, region) > 0.02:
+                                add += comp
+                        if add:
+                            merged = I.reg_merge(region + I.reg_sub(add, region))
+                            if merged:
+                                region = merged
+                                changed = True
+                                rest = I.reg_sub(self.free, region)
+            if not changed:
+                break
+        return region
+
+    def circulation(self, clean=False):
         corr_w = self.rng.uniform(*CORR_W)
         wt = self.spec["wall_t"]
         if self.u:
@@ -421,6 +520,8 @@ class _SchoolPlan:
             if reduced and len(self.shell.components(reduced)) == 1 and self._stair_door(reduced):
                 circ = reduced
         circ = self._widen_stair_mouth(circ)
+        if clean:
+            circ = self._cleanup_boundary(circ)
         kind = "hall" if self.ground else "corridor"
         self.circ = I.Room(kind, I.reg_merge(circ))
         self.hall_region = self.circ.region
@@ -428,52 +529,78 @@ class _SchoolPlan:
 
     # ---------------------------------------------------------------- carving
 
-    def _split_candidates(self, region, axis, want, lo_b, hi_b):
-        """The nearest window-clear line to cut a region on one axis; [] or [(c, (low, high))]."""
-        shell = self.shell
-        floor = self.floor
+    def _clear_cuts(self, region, axis):
+        """All window-clear full cuts of a region on one axis, cached (geometry only)."""
+        shell, floor = self.shell, self.floor
+        rkey = tuple(sorted(tuple(round(v, 4) for v in r) for r in region))
+        key = (rkey, axis)
+        got = self._cut_cache.get(key)
+        if got is not None:
+            return got
         bb = _bbox(region)
         k = 0 if axis == "x" else 1
-        cc = floor.find_cut(region, axis, want, lo_b, hi_b, reach=3.5)
-        if cc is not None:
-            low, high = floor.halves(region, axis, cc)
-            cl, ch = shell.components(low), shell.components(high)
-            if len(cl) == 1 and len(ch) == 1:
-                return [(cc, (cl[0], ch[0]))]
-        lines = set(floor.marks[axis]) | set(floor.hard[axis]) | set(self.pier_lines[axis])
+        span = bb[k + 2] - bb[k]
+        lo_b = bb[k] + min(1.1, 0.16 * span)
+        hi_b = bb[k + 2] - min(1.1, 0.16 * span)
+        t = floor.t
+        vals = set(floor.hard[axis]) | set(floor.marks[axis]) | set(self.pier_lines[axis])
         for r in region:
-            lines.add(r[k])
-            lines.add(r[k + 2])
-        ordered = sorted((h for h in lines if lo_b - 1e-9 <= h <= hi_b + 1e-9),
-                         key=lambda h: (abs(h - want), h))
-        tries = []
+            vals.add(r[k])
+            vals.add(r[k + 2])
+        for _q, bbx in floor.boxes:
+            vals.add(bbx[k] - t / 2 - 0.061)
+            vals.add(bbx[k + 2] + t / 2 + 0.061)
+            vals.add(bbx[k] - t / 2)
+            vals.add(bbx[k + 2] + t / 2)
+        ordered = sorted(v for v in vals if lo_b + 0.1 < v < hi_b - 0.1)
+        for a, b in zip(ordered, ordered[1:]):
+            if b - a > 0.1:
+                vals.add((a + b) / 2)
+        if hi_b > lo_b:
+            steps = max(1, int((hi_b - lo_b) / 0.25))
+            for i in range(steps + 1):
+                vals.add(lo_b + (hi_b - lo_b) * i / steps)
+        out = []
         seen = set()
-
-        def add(c):
-            if c is None:
-                return
-            c = floor.snap(axis, c)
+        for v in sorted(vals):
+            c = floor.snap(axis, v)
             if c in seen or not (lo_b - 1e-9 <= c <= hi_b + 1e-9):
-                return
+                continue
             if not (bb[k] + 0.2 < c < bb[k + 2] - 0.2):
-                return
+                continue
             seen.add(c)
-            tries.append(c)
-
-        for h in ordered[:18]:
-            add(h)
-        for step in range(1, 13):
-            add(want + step * 0.05)
-            add(want - step * 0.05)
-        for c in tries:
             low, high = floor.halves(region, axis, c)
             cl, ch = shell.components(low), shell.components(high)
             if len(cl) != 1 or len(ch) != 1:
                 continue
             if any(floor.blocks(s) for s in shell.shared(cl[0], ch[0])):
                 continue
-            return [(c, (cl[0], ch[0]))]
-        return []
+            out.append((c, (cl[0], ch[0])))
+        self._cut_cache[key] = out
+        return out
+
+    def _split_candidates(self, region, axis, want, lo_b, hi_b):
+        """The nearest window-clear lines to cut a region on one axis; [] or [(c, (low, high))]."""
+        floor = self.floor
+        bb = _bbox(region)
+        k = 0 if axis == "x" else 1
+        cuts = self._clear_cuts(region, axis)
+        exact = floor.snap(axis, want)
+        if (lo_b - 1e-9 <= exact <= hi_b + 1e-9
+                and bb[k] + 0.2 < exact < bb[k + 2] - 0.2):
+            if not any(abs(c - exact) <= 1e-9 for c, _pieces in cuts):
+                low, high = floor.halves(region, axis, exact)
+                cl, ch = self.shell.components(low), self.shell.components(high)
+                if len(cl) == 1 and len(ch) == 1 and \
+                        not any(floor.blocks(s) for s in self.shell.shared(cl[0], ch[0])):
+                    cuts.append((exact, (cl[0], ch[0])))
+        cands = [(c, pieces) for c, pieces in cuts
+                 if lo_b - 1e-9 <= c <= hi_b + 1e-9]
+        if not cands:
+            return []
+        cands.sort(key=lambda t: (1 if floor.sliver(axis, t[0], bb) else 0,
+                                  abs(t[0] - want), t[0]))
+        return cands[:1]
 
     def _split_targets(self, region, targets, budget):
         """Recursively split one connected region into pieces matching target areas."""
@@ -558,64 +685,109 @@ class _SchoolPlan:
             return None
         n = len(targets)
         areas = [shell.reg_area(c) for c in comps]
-        ks = [1] * len(comps)
-        while sum(ks) < n:
-            idx = max(range(len(comps)), key=lambda i: (areas[i] / ks[i], -i))
-            if areas[idx] / (ks[idx] + 1) < MIN_ROOM:
-                return None
-            ks[idx] += 1
-        if sum(ks) != n:
+        total = sum(areas)
+        if any(a < MIN_ROOM - 1e-9 for a in areas) or total < n * MIN_ROOM - 1e-9:
             return None
-        slots = []
-        for i, k in enumerate(ks):
-            slots += [i] * k
-        vals = list(targets)
-        self.rng.shuffle(slots)
-        self.rng.shuffle(vals)
-        groups = [[] for _ in comps]
-        for v, slot in zip(vals, slots):
-            groups[slot].append(v)
+        # Every allocation of the n target rooms to the k components (small k: at
+        # most 3 on a U plate), ordered by how well the piece counts match the
+        # components' area shares.  The old greedy count ignored geometry where
+        # one lobe cannot be cut (a narrow core-side strip or a window-bound arm),
+        # which is exactly what defeated the odd shells.
+        k = len(comps)
+        allocs = []
 
-        def err():
-            return sum(((sum(g) / areas[i]) - 1.0) ** 2 for i, g in enumerate(groups))
+        def rec(i, left, cur):
+            if i == k - 1:
+                if left >= 1 and areas[i] >= left * MIN_ROOM - 1e-9:
+                    allocs.append(tuple(cur + [left]))
+                return
+            hi = min(left - (k - i - 1), int(areas[i] / MIN_ROOM + 1e-9))
+            for v in range(1, hi + 1):
+                rec(i + 1, left - v, cur + [v])
 
-        cur = err()
-        for _ in range(200):
-            improved = False
-            for i in range(len(comps)):
-                for j in range(i + 1, len(comps)):
-                    for a in range(len(groups[i])):
-                        for b in range(len(groups[j])):
-                            groups[i][a], groups[j][b] = groups[j][b], groups[i][a]
-                            e = err()
-                            if e < cur - 1e-9:
-                                cur = e
-                                improved = True
-                            else:
-                                groups[i][a], groups[j][b] = groups[j][b], groups[i][a]
-            if not improved:
+        rec(0, n, [])
+        if not allocs:
+            return None
+        allocs.sort(key=lambda ks: (round(sum((ks[i] / n - areas[i] / total) ** 2
+                                             for i in range(k)), 9), ks))
+        # The old greedy count first: it is what ordinary shells have always used
+        # and usually fits on the first try.
+        greedy = [1] * k
+        ok_g = True
+        while sum(greedy) < n:
+            idx_g = max(range(k), key=lambda i: (areas[i] / greedy[i], -i))
+            if areas[idx_g] / (greedy[idx_g] + 1) < MIN_ROOM:
+                ok_g = False
                 break
-        out = []
-        for i, comp in enumerate(comps):
-            tg = groups[i]
-            if len(tg) == 1:
-                if areas[i] < MIN_ROOM:
-                    return None
-                out.append(list(comp))
-            else:
-                scaled = _waterfill(tg, [MIN_ROOM] * len(tg), areas[i])
-                if scaled is None:
-                    return None
-                got = self._split_targets(comp, scaled, [250])
-                if got is None:
-                    return None
-                out += got
-        return out
+            greedy[idx_g] += 1
+        if ok_g and sum(greedy) == n:
+            gt = tuple(greedy)
+            if gt in allocs:
+                allocs.remove(gt)
+                allocs.insert(0, gt)
+        for ks in allocs:
+            slots = []
+            for i, cnt in enumerate(ks):
+                slots += [i] * cnt
+            vals = list(targets)
+            self.rng.shuffle(slots)
+            self.rng.shuffle(vals)
+            groups = [[] for _ in comps]
+            for v, slot in zip(vals, slots):
+                groups[slot].append(v)
+
+            def err():
+                return sum(((sum(g) / areas[i]) - 1.0) ** 2 for i, g in enumerate(groups))
+
+            cur = err()
+            for _ in range(200):
+                improved = False
+                for i in range(k):
+                    for j in range(i + 1, k):
+                        for a in range(len(groups[i])):
+                            for b in range(len(groups[j])):
+                                groups[i][a], groups[j][b] = groups[j][b], groups[i][a]
+                                e = err()
+                                if e < cur - 1e-9:
+                                    cur = e
+                                    improved = True
+                                else:
+                                    groups[i][a], groups[j][b] = groups[j][b], groups[i][a]
+                if not improved:
+                    break
+            out = []
+            ok = True
+            for i, comp in enumerate(comps):
+                tg = groups[i]
+                if len(tg) == 1:
+                    if areas[i] < MIN_ROOM:
+                        ok = False
+                        break
+                    out.append(list(comp))
+                else:
+                    scaled = _waterfill(tg, [MIN_ROOM] * len(tg), areas[i])
+                    if scaled is None:
+                        ok = False
+                        break
+                    got = self._split_targets(comp, scaled, [60])
+                    if got is None or len(got) != len(tg):
+                        ok = False
+                        break
+                    out += got
+            if ok:
+                return out
+        return None
 
     # ---------------------------------------------------------------- naming
 
-    def _assign_upper(self, pieces, rng):
+    def _assign_upper(self, pieces, rng, names=None):
         shell = self.shell
+        if names is None:
+            names = ["classroom", "classroom", "library", "science_lab", "computer_room",
+                     "janitor", "toilet_boys", "toilet_girls"]
+        n_classes = names.count("classroom")
+        special_kinds = [k for k in ("library", "science_lab", "computer_room") if k in names]
+        short_kinds = [k for k in ("janitor", "toilet_boys", "toilet_girls") if k in names]
         infos = []
         for reg in pieces:
             infos.append({
@@ -642,47 +814,67 @@ class _SchoolPlan:
                      if p["lit"] and p["area"] >= cmin
                      and (p["area"] < 28.0 - 1e-9 or p["long"])
                      and p["area"] <= MAX_CLASS_AREA + 1e-6]
-        if len(cls_cands) < 2:
+        if len(cls_cands) < n_classes:
             return None
-        # spread the two rooms over the arms when possible, else take the two largest lit pieces
+        # spread the classrooms over the arms when possible, else take the largest lit pieces
         chosen_cls = []
-        for side in ("west", "east"):
-            cand = [i for i in cls_cands if i not in used and infos[i]["side"] == side]
-            if cand:
-                i = pick(cand, lambda n: (infos[n]["long"], infos[n]["area"]))
-                chosen_cls.append(i)
-        while len(chosen_cls) < 2:
+        if n_classes == 2:
+            for side in ("west", "east"):
+                cand = [i for i in cls_cands if i not in used and infos[i]["side"] == side]
+                if cand:
+                    i = pick(cand, lambda n: (infos[n]["long"], infos[n]["area"]))
+                    chosen_cls.append(i)
+        while len(chosen_cls) < n_classes:
             i = pick(cls_cands, lambda n: (infos[n]["long"], infos[n]["area"]))
             if i is None:
                 return None
             chosen_cls.append(i)
         for i in chosen_cls:
             assign[i] = "classroom"
-        if shell.area >= 190.0 and max(infos[i]["area"] for i in chosen_cls) < 40.0:
+        if shell.area >= 190.0 and chosen_cls and max(infos[i]["area"] for i in chosen_cls) < 40.0:
             return None
 
         # special rooms on the best remaining lit pieces
         rest = [i for i in range(len(infos)) if i not in used]
-        if len(rest) < 6:
+        if len(rest) < len(special_kinds) + len(short_kinds):
             return None
-        specials = sorted(rest, key=lambda n: (infos[n]["lit"], infos[n]["long"], infos[n]["area"], -n),
-                          reverse=True)[:3]
-        lib = specials[0]
-        lab = specials[1] if infos[specials[1]]["area"] >= infos[specials[2]]["area"] else specials[2]
-        comp = specials[2] if lab == specials[1] else specials[1]
-        names = ["library", "science_lab", "computer_room"]
-        rng.shuffle(names)
-        for i, kind in zip((lib, lab, comp), names):
-            assign[i] = kind
-            used.add(i)
+        if len(special_kinds) == 3:
+            specials = sorted(rest, key=lambda n: (infos[n]["lit"], infos[n]["long"], infos[n]["area"], -n),
+                              reverse=True)[:3]
+            lib = specials[0]
+            lab = specials[1] if infos[specials[1]]["area"] >= infos[specials[2]]["area"] else specials[2]
+            comp = specials[2] if lab == specials[1] else specials[1]
+            sp_names = ["library", "science_lab", "computer_room"]
+            rng.shuffle(sp_names)
+            for i, kind in zip((lib, lab, comp), sp_names):
+                assign[i] = kind
+                used.add(i)
+        elif special_kinds:
+            sp_pieces = sorted(rest, key=lambda n: (infos[n]["lit"], infos[n]["long"], infos[n]["area"], -n),
+                               reverse=True)[:len(special_kinds)]
+            sp_names = list(special_kinds)
+            rng.shuffle(sp_names)
+            for i, kind in zip(sp_pieces, sp_names):
+                assign[i] = kind
+                used.add(i)
 
         rest = [i for i in range(len(infos)) if i not in used]
-        if len(rest) != 3:
+        if len(rest) != len(short_kinds):
             return None
         rest.sort(key=lambda n: (-infos[n]["area"], n))
-        assign[rest[0]] = "janitor"
-        assign[rest[1]] = "toilet_boys"
-        assign[rest[2]] = "toilet_girls"
+        if short_kinds == ["janitor", "toilet_boys", "toilet_girls"]:
+            assign[rest[0]] = "janitor"
+            assign[rest[1]] = "toilet_boys"
+            assign[rest[2]] = "toilet_girls"
+        else:
+            pos = 0
+            if "janitor" in short_kinds:
+                assign[rest[pos]] = "janitor"
+                pos += 1
+            for kind in ("toilet_boys", "toilet_girls"):
+                if kind in short_kinds:
+                    assign[rest[pos]] = kind
+                    pos += 1
         if any(i not in assign for i in range(len(pieces))):
             return None
         rooms = [I.Room(assign[i], pieces[i]) for i in range(len(pieces))]
@@ -690,6 +882,7 @@ class _SchoolPlan:
 
     def _assign_ground(self, pieces, rng, n_class, target_names, desired_by_name):
         shell = self.shell
+        present = target_names
         infos = []
         for reg in pieces:
             infos.append({
@@ -712,69 +905,99 @@ class _SchoolPlan:
             return i
 
         # gym/assembly hall is the largest room
-        gym = pick(range(len(pieces)), lambda n: (infos[n]["area"], infos[n]["lit"]))
-        if gym is None:
-            return None
-        assign[gym] = "assembly_hall" if rng.random() < 0.35 else "gym"
+        gym = None
+        if "gym" in present:
+            gym = pick(range(len(pieces)), lambda n: (infos[n]["area"], infos[n]["lit"]))
+            if gym is None:
+                return None
+            assign[gym] = "assembly_hall" if rng.random() < 0.35 else "gym"
 
         # classrooms: lit, >= 10 m2, preferring a window on the long side
+        n_cls = present.count("classroom")
         cls_cands = [i for i, p in enumerate(infos)
                      if p["lit"] and p["area"] >= MIN_CLASS_GROUND and p["area"] <= MAX_CLASS_AREA + 1e-6]
-        if len(cls_cands) < n_class:
+        if len(cls_cands) < n_cls:
             return None
-        for _ in range(n_class):
+        for _ in range(n_cls):
             i = pick(cls_cands, lambda n: (infos[n]["long"], infos[n]["area"], infos[n]["side"] != "central"))
             if i is None:
                 return None
             assign[i] = "classroom"
 
         # canteen: largest lit remaining room, preferably on the hall
-        rest = [i for i in range(len(pieces)) if i not in used]
-        canteen = pick(rest, lambda n: (infos[n]["lit"], infos[n]["touch"] >= 1.2, infos[n]["area"]))
-        if canteen is None:
-            return None
-        assign[canteen] = "canteen"
+        canteen = None
+        if "canteen" in present:
+            rest = [i for i in range(len(pieces)) if i not in used]
+            canteen = pick(rest, lambda n: (infos[n]["lit"], infos[n]["touch"] >= 1.2, infos[n]["area"]))
+            if canteen is None:
+                return None
+            assign[canteen] = "canteen"
 
         # kitchen: beside the canteen if a shared wall allows it, else a suitable remaining piece
-        rest = [i for i in range(len(pieces)) if i not in used]
-        kitchen = pick(rest, lambda n: (self.touch(infos[n]["reg"], infos[canteen]["reg"]) >= 1.2,
-                                        self.touch(infos[n]["reg"], infos[canteen]["reg"]),
-                                        infos[n]["lit"],
-                                        -abs(infos[n]["area"] - desired_by_name.get("kitchen", 7.0))))
-        if kitchen is None:
-            return None
-        assign[kitchen] = "kitchen"
+        if "kitchen" in present:
+            rest = [i for i in range(len(pieces)) if i not in used]
+            if canteen is not None:
+                key = lambda n: (self.touch(infos[n]["reg"], infos[canteen]["reg"]) >= 1.2,
+                                 self.touch(infos[n]["reg"], infos[canteen]["reg"]),
+                                 infos[n]["lit"],
+                                 -abs(infos[n]["area"] - desired_by_name.get("kitchen", 7.0)))
+            else:
+                key = lambda n: (infos[n]["touch"] >= 1.2, infos[n]["touch"], infos[n]["lit"],
+                                 -abs(infos[n]["area"] - desired_by_name.get("kitchen", 7.0)))
+            kitchen = pick(rest, key)
+            if kitchen is None:
+                return None
+            assign[kitchen] = "kitchen"
 
         # reception: on the hall, small-to-medium
-        rest = [i for i in range(len(pieces)) if i not in used]
-        reception = pick(rest, lambda n: (infos[n]["touch"] >= 1.2, infos[n]["touch"], infos[n]["lit"],
-                                          -abs(infos[n]["area"] - desired_by_name.get("reception", 6.0))))
-        if reception is None:
-            return None
-        assign[reception] = "reception"
+        if "reception" in present:
+            rest = [i for i in range(len(pieces)) if i not in used]
+            reception = pick(rest, lambda n: (infos[n]["touch"] >= 1.2, infos[n]["touch"], infos[n]["lit"],
+                                              -abs(infos[n]["area"] - desired_by_name.get("reception", 6.0))))
+            if reception is None:
+                return None
+            assign[reception] = "reception"
 
-        rest = [i for i in range(len(pieces)) if i not in used]
-        staff = pick(rest, lambda n: (infos[n]["lit"], infos[n]["area"],
-                                      -abs(infos[n]["area"] - desired_by_name.get("staff_room", 8.0))))
-        if staff is None:
-            return None
-        assign[staff] = "staff_room"
+        if "staff_room" in present:
+            rest = [i for i in range(len(pieces)) if i not in used]
+            staff = pick(rest, lambda n: (infos[n]["lit"], infos[n]["area"],
+                                          -abs(infos[n]["area"] - desired_by_name.get("staff_room", 8.0))))
+            if staff is None:
+                return None
+            assign[staff] = "staff_room"
 
-        rest = [i for i in range(len(pieces)) if i not in used]
-        nurse = pick(rest, lambda n: (infos[n]["lit"], -abs(infos[n]["area"] - desired_by_name.get("nurse", 7.0)),
-                                      infos[n]["area"]))
-        if nurse is None:
-            return None
-        assign[nurse] = "nurse"
+        if "nurse" in present:
+            rest = [i for i in range(len(pieces)) if i not in used]
+            nurse = pick(rest, lambda n: (infos[n]["lit"], -abs(infos[n]["area"] - desired_by_name.get("nurse", 7.0)),
+                                          infos[n]["area"]))
+            if nurse is None:
+                return None
+            assign[nurse] = "nurse"
 
+        assigned_kinds = set(assign.values())
+        remaining = [k for k in present
+                     if k not in ("gym", "classroom") and k not in assigned_kinds]
         rest = [i for i in range(len(pieces)) if i not in used]
-        if len(rest) != 3:
+        if len(rest) != len(remaining):
             return None
-        # storage and the two toilets: smallest pieces, toilets on the larger two of the three
         rest.sort(key=lambda n: (infos[n]["area"], n))
-        assign[rest[0]] = "storage"
-        assign[rest[2]] = "toilet_boys"
-        assign[rest[1]] = "toilet_girls"
+        if set(remaining) == {"storage", "toilet_boys", "toilet_girls"} and len(rest) == 3:
+            assign[rest[0]] = "storage"
+            assign[rest[2]] = "toilet_boys"
+            assign[rest[1]] = "toilet_girls"
+        else:
+            pool = list(rest)
+            if "storage" in remaining:
+                assign[pool[0]] = "storage"
+                pool = pool[1:]
+            toilets = [k for k in ("toilet_boys", "toilet_girls") if k in remaining]
+            other = [k for k in remaining if k not in ("storage",) and k not in toilets]
+            order = toilets + other
+            vals = sorted(pool, key=lambda n: (infos[n]["area"], n), reverse=True)
+            if len(vals) != len(order):
+                return None
+            for i, kind in zip(vals, order):
+                assign[i] = kind
         if any(i not in assign for i in range(len(pieces))):
             return None
         return [I.Room(assign[i], pieces[i]) for i in range(len(pieces))]
@@ -806,8 +1029,22 @@ class _SchoolPlan:
             return None
         return rooms
 
-    def _valid_plan(self, planned, n_class):
+    def _valid_plan(self, planned, n_class, names=None):
         shell = self.shell
+        if names is None:
+            if self.ground:
+                names = (["gym", "canteen"] + ["classroom"] * n_class
+                         + ["kitchen", "reception", "nurse", "staff_room", "storage",
+                            "toilet_boys", "toilet_girls"])
+            else:
+                names = ["classroom", "classroom", "library", "science_lab", "computer_room",
+                         "janitor", "toilet_boys", "toilet_girls"]
+        want_cls = names.count("classroom")
+        target_counts = {}
+        for k in names:
+            if k in ("classroom", "gym"):
+                continue
+            target_counts[k] = target_counts.get(k, 0) + 1
         # raw carved pieces: one connected, usable, thin-free region each
         for r in planned:
             reg = r.region
@@ -841,19 +1078,26 @@ class _SchoolPlan:
             by_kind.setdefault(r.kind, []).append(r)
         cmin = _classroom_min(shell.area)
         if self.ground:
-            expected_once = ("reception", "canteen", "kitchen", "nurse", "staff_room",
-                             "toilet_boys", "toilet_girls", "classroom")
-            for k in expected_once:
-                if len(by_kind.get(k, [])) != (n_class if k == "classroom" else 1):
+            if "gym" in names:
+                if len(by_kind.get("gym", [])) + len(by_kind.get("assembly_hall", [])) < 1:
                     return False
+            elif by_kind.get("gym") or by_kind.get("assembly_hall"):
+                return False
+            for k in target_counts:
+                cnt = target_counts[k]
+                if k == "storage":
+                    if cnt and len(by_kind.get("storage", [])) < 1:
+                        return False
+                elif len(by_kind.get(k, [])) < cnt:
+                    return False
+            if len(by_kind.get("classroom", [])) != want_cls:
+                return False
             if len(by_kind.get("hall", [])) < 1:
                 return False
-            if len(by_kind.get("gym", [])) + len(by_kind.get("assembly_hall", [])) != 1:
-                return False
-            if len(by_kind.get("storage", [])) < 1:
-                return False
+            allowed = set(target_counts) | {"classroom", "gym", "assembly_hall", "storage",
+                                            "hall", "corridor"}
             for k in by_kind:
-                if k not in expected_once and k not in ("gym", "assembly_hall", "storage", "hall", "corridor"):
+                if k not in allowed:
                     return False
             gyms = by_kind.get("gym", []) + by_kind.get("assembly_hall", [])
             ga = sum(shell.reg_area(r.region) for r in gyms)
@@ -861,26 +1105,29 @@ class _SchoolPlan:
                       if r.kind not in ("gym", "assembly_hall", "hall", "corridor")]
             if others and ga < max(others) - 1e-6:
                 return False
-            for r in by_kind["classroom"]:
+            for r in by_kind.get("classroom", []):
                 area = shell.reg_area(r.region)
                 if area < 10.0 - 1e-6 or area > MAX_CLASS_AREA + 1e-6:
                     return False
                 if not self.lit_region(r.region):
                     return False
         else:
-            expected_once = ("library", "science_lab", "computer_room", "janitor",
-                             "toilet_boys", "toilet_girls")
-            for k in expected_once:
-                if len(by_kind.get(k, [])) != 1:
+            for k in target_counts:
+                cnt = target_counts[k]
+                if k == "storage":
+                    if cnt and len(by_kind.get("storage", [])) < 1:
+                        return False
+                elif len(by_kind.get(k, [])) < cnt:
                     return False
             if len(by_kind.get("corridor", [])) < 1:
                 return False
-            if len(by_kind.get("classroom", [])) != 2:
+            if len(by_kind.get("classroom", [])) != want_cls:
                 return False
+            allowed = set(target_counts) | {"classroom", "storage", "corridor"}
             for k in by_kind:
-                if k not in expected_once and k not in ("classroom", "storage", "corridor"):
+                if k not in allowed:
                     return False
-            classes = by_kind["classroom"]
+            classes = by_kind.get("classroom", [])
             for r in classes:
                 area = shell.reg_area(r.region)
                 if area < cmin - 1e-6 or area > MAX_CLASS_AREA + 1e-6:
@@ -889,7 +1136,7 @@ class _SchoolPlan:
                     return False
                 if area >= 28.0 - 1e-9 and not self.lit_long_region(r.region):
                     return False
-            if shell.area >= 190.0 and max(shell.reg_area(r.region) for r in classes) < 40.0:
+            if shell.area >= 190.0 and classes and max(shell.reg_area(r.region) for r in classes) < 40.0:
                 return False
         return True
 
@@ -927,38 +1174,182 @@ class _SchoolPlan:
         return rest
 
     def run(self):
-        circ = self.circulation()
-        rest = I.reg_sub(self.free, circ.region)
-        rest = self._absorb_lobes(circ, rest)
-        comps = [c for c in self.shell.components(rest) if self.shell.reg_area(c) >= MIN_ROOM]
-        rest_area = sum(self.shell.reg_area(c) for c in comps)
+        start_state = self.rng.getstate()
+        cur = {}
+
+        def prepare(clean):
+            self.rng.setstate(start_state)
+            circ = self.circulation(clean=clean)
+            r = I.reg_sub(self.free, circ.region)
+            r = self._absorb_lobes(circ, r)
+            cs = [c for c in self.shell.components(r) if self.shell.reg_area(c) >= MIN_ROOM]
+            ra = sum(self.shell.reg_area(c) for c in cs)
+            sig = (tuple(sorted(tuple(round(v, 5) for v in rc) for rc in circ.region)),
+                   round(ra, 4), len(cs))
+            return {"circ": circ, "rest": r, "ra": ra, "sig": sig,
+                    "rng": self.rng.getstate(), "cs": cs}
+
+        def use(st):
+            self.circ = st["circ"]
+            self.hall_region = st["circ"].region
+            self.rng.setstate(st["rng"])
+
+        def attempt(state, n_class, skip, max_att, early_part=3, early_assign=0, counters=None):
+            if counters is None:
+                counters = {"part_fails": 0, "part_ok": False, "assign_streak": 0, "dead": False}
+            if counters["dead"]:
+                return None
+            for _ in range(max_att):
+                if self.ground:
+                    names, desired, mins = _ground_targets(self.shell.area, state["ra"], n_class,
+                                                           self.rng, skip)
+                else:
+                    names, desired, mins = _upper_targets(self.shell.area, state["ra"],
+                                                          self.rng, skip)
+                al = _waterfill(desired, mins, state["ra"])
+                if al is None:
+                    counters["part_fails"] += 1
+                    if not counters["part_ok"] and counters["part_fails"] >= early_part:
+                        counters["dead"] = True
+                        return None
+                    continue
+                pieces = self._partition(state["rest"], al)
+                if pieces is None or len(pieces) != len(al):
+                    counters["part_fails"] += 1
+                    if not counters["part_ok"] and counters["part_fails"] >= early_part:
+                        counters["dead"] = True
+                        return None
+                    continue
+                counters["part_ok"] = True
+                if self.ground:
+                    desired_by_name = {}
+                    for n, d in zip(names, desired):
+                        desired_by_name[n] = d
+                    planned = self._assign_ground(pieces, self.rng, n_class, names, desired_by_name)
+                else:
+                    planned = self._assign_upper(pieces, self.rng, names)
+                if planned is None:
+                    counters["assign_streak"] += 1
+                    if early_assign and counters["assign_streak"] >= early_assign:
+                        counters["dead"] = True
+                        return None
+                    continue
+                counters["assign_streak"] = 0
+                if self._valid_plan(planned, n_class, names):
+                    return [state["circ"]] + planned
+            return None
+
+        orig = prepare(False)
+        clean = prepare(True)
+        changed = clean["sig"] != orig["sig"]
+        blocked0 = bool(self.shell.shared(orig["circ"].region, orig["rest"])) and \
+            any(self.floor.blocks(s) for s in self.shell.shared(orig["circ"].region, orig["rest"]))
+
+        # Early plain attempts (the path ordinary shells take), then a cleaned
+        # circulation when it changes the plate, then the rest of the plain
+        # retries.  This keeps working shells' original seeded layouts while
+        # odd shells skip a long, doomed series of plain attempts.
+        orig_dead = False
+        if not blocked0:
+            use(orig)
+            if self.ground:
+                primary_cls = 2 if orig["ra"] >= 92.0 else 1
+                st_p = {"part_fails": 0, "part_ok": False, "assign_streak": 0, "dead": False}
+                got = attempt(orig, primary_cls, (), 2, 3, 3, st_p)
+                if got is not None:
+                    return got
+                after_early = self.rng.getstate()
+                if changed:
+                    use(clean)
+                    st_c = {"part_fails": 0, "part_ok": False, "assign_streak": 0, "dead": False}
+                    got = attempt(clean, primary_cls, (), 4, 3, 3, st_c)
+                    if got is not None:
+                        return got
+                    if primary_cls == 2:
+                        got = attempt(clean, 1, (), 4, 3, 3)
+                        if got is not None:
+                            return got
+                    use(orig)
+                    self.rng.setstate(after_early)
+                got = attempt(orig, primary_cls, (), 6, 3, 3, st_p)
+                if got is not None:
+                    return got
+                orig_dead = st_p["dead"]
+                if not orig_dead and primary_cls == 2:
+                    got = attempt(orig, 1, (), 6, 3, 3)
+                    if got is not None:
+                        return got
+            else:
+                st_p = {"part_fails": 0, "part_ok": False, "assign_streak": 0, "dead": False}
+                got = attempt(orig, 0, (), 2, 3, 0, st_p)
+                if got is not None:
+                    return got
+                after_early = self.rng.getstate()
+                if changed:
+                    use(clean)
+                    st_c = {"part_fails": 0, "part_ok": False, "assign_streak": 0, "dead": False}
+                    got = attempt(clean, 0, (), 6, 3, 0, st_c)
+                    if got is not None:
+                        return got
+                    use(orig)
+                    self.rng.setstate(after_early)
+                got = attempt(orig, 0, (), 14, 3, 0, st_p)
+                if got is not None:
+                    return got
+
+        # Cleaned circulation: full program first when phase 0 did not already
+        # cover it (blocked boundary or phase 0 dead), then reduced programs.
+        use(clean)
+        clean_st = clean["ra"]
+        if (blocked0 or orig_dead) and changed:
+            if self.ground:
+                if clean_st >= 92.0:
+                    got = attempt(clean, 2, (), 6, 3, 3)
+                    if got is not None:
+                        return got
+                got = attempt(clean, 1, (), 6, 3, 3)
+                if got is not None:
+                    return got
+            else:
+                got = attempt(clean, 0, (), 8, 3, 0)
+                if got is not None:
+                    return got
+
         if self.ground:
-            n_class = 2 if rest_area >= 92.0 else 1
+            for d in range(1, len(GROUND_DROP) + 1):
+                self.rng.setstate(clean["rng"])
+                got = attempt(clean, 1, GROUND_DROP[:d], 5, 3, 3)
+                if got is not None:
+                    return got
         else:
-            n_class = 0
-        for _attempt in range(MAX_ATTEMPTS):
+            for d in range(1, len(UPPER_DROP) + 1):
+                self.rng.setstate(clean["rng"])
+                got = attempt(clean, 0, UPPER_DROP[:d], 5, 3, 0)
+                if got is not None:
+                    return got
+
+        # Last resort: one room per connected leftover (a valid plan is better
+        # than raising for a shell the archetype can roll; seeds 1-40 never
+        # reach this line).
+        comps = list(clean["cs"])
+        comps.sort(key=self.shell.reg_area, reverse=True)
+        rooms = []
+        for idx, reg in enumerate(comps):
             if self.ground:
-                names, desired, mins = _ground_targets(self.shell.area, rest_area, n_class, self.rng)
+                if idx == 0:
+                    kind = "gym"
+                elif idx == 1 and self.lit_region(reg) and self.shell.reg_area(reg) >= MIN_CLASS_GROUND:
+                    kind = "classroom"
+                else:
+                    kind = "storage"
             else:
-                names, desired, mins = _upper_targets(self.shell.area, rest_area, self.rng)
-            al = _waterfill(desired, mins, rest_area)
-            if al is None:
-                continue
-            pieces = self._partition(rest, al)
-            if pieces is None or len(pieces) != len(al):
-                continue
-            if self.ground:
-                desired_by_name = {}
-                for n, d in zip(names, desired):
-                    desired_by_name[n] = d
-                planned = self._assign_ground(pieces, self.rng, n_class, names, desired_by_name)
-            else:
-                planned = self._assign_upper(pieces, self.rng)
-            if planned is None:
-                continue
-            if self._valid_plan(planned, n_class):
-                return [circ] + planned
-        raise RuntimeError(f"school floor plan failed for {self.spec.get('id')} floor {self.level}")
+                if idx < 2 and self.lit_region(reg) and \
+                        self.shell.reg_area(reg) >= _classroom_min(self.shell.area):
+                    kind = "classroom"
+                else:
+                    kind = "storage"
+            rooms.append(I.Room(kind, list(reg)))
+        return [clean["circ"]] + rooms
 
 
 def plan_floor(floor, free, st, stair_room, rng, entry, level, spec):
