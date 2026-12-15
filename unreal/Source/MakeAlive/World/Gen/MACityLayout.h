@@ -29,6 +29,41 @@ struct MAKEALIVE_API FMACityDoor
 	bool bFront = false;
 };
 
+/** A sign blank above a shopfront or door (city json building.sign_blanks). */
+struct MAKEALIVE_API FMACitySignBlank
+{
+	FString Id;
+	double WidthM = 0.0;
+	double HeightM = 0.0;
+	FVector AtM = FVector::ZeroVector;
+	FVector2D Normal = FVector2D::ZeroVector;
+	bool bFront = false;
+	FString Over;
+};
+
+/** A placed door slot from world_physics.doors (P031). */
+struct MAKEALIVE_API FMACityPhysicsDoor
+{
+	/** "front", "side" or "inner". */
+	FString Kind;
+	FVector AtM = FVector::ZeroVector;
+	/** Unit direction along the doorway on the ground (x, z). */
+	FVector2D Tan = FVector2D::ZeroVector;
+	double WidthM = 0.0;
+	double HeightM = 0.0;
+	bool bFront = false;
+};
+
+/** A ground-floor window slot from world_physics.windows (P031). */
+struct MAKEALIVE_API FMACityPhysicsWindow
+{
+	FVector AtM = FVector::ZeroVector;
+	/** Outward normal on the ground (x, z). */
+	FVector2D Normal = FVector2D::ZeroVector;
+	double WidthM = 0.0;
+	double HeightM = 0.0;
+};
+
 /** One building lot: a placed copy of an archetype/library building. */
 struct MAKEALIVE_API FMACityBuilding
 {
@@ -55,6 +90,35 @@ struct MAKEALIVE_API FMACityBuilding
 	bool bMainStreet = false;
 	TArray<FMACityDoor> Doors;
 
+	// P289 additions: the rest of the city_gen building record and its P031 physics slots.
+	int32 Seed = 0;
+	FString WorldDistrict;
+	FString SettlementId;
+	FString RoadId;
+	FString Sector;
+	FString Use;
+	int32 Size = 0;
+	int32 Floors = 0;
+	FString Corner;
+	FString Shape;
+	FString Roof;
+	/** Lot-space placement (city json building.placement): x, y and rot in degrees. */
+	FVector Placement = FVector::ZeroVector;
+	/** Core rectangle corners in city metres (x, z). */
+	TArray<FVector2D> Core;
+	/** Street-front shopfronts and sign blanks (city json building.shopfronts / sign_blanks). */
+	TArray<FMACityDoor> Shopfronts;
+	TArray<FMACitySignBlank> SignBlanks;
+	/** Civic / farmstead provision block (empty role when the building has none). */
+	FString ProvisionRole;
+	FString ProvisionLabel;
+	TArray<FString> ProvisionNeeds;
+	bool bHasProvision = false;
+	bool bCheckDoor = false;
+	/** The building's world_physics doors and ground-floor windows (P031). */
+	TArray<FMACityPhysicsDoor> PhysicsDoors;
+	TArray<FMACityPhysicsWindow> Windows;
+
 	/** The mesh id the spawner looks up under /Game/CityLib/<id>/<id>. */
 	const FString& MeshId() const { return LibraryId.IsEmpty() ? Archetype : LibraryId; }
 };
@@ -76,6 +140,12 @@ struct MAKEALIVE_API FMACityRoad
 	bool bFarmTrack = false;
 	bool bMainStreet = false;
 	FString WorldClass;
+	// P289 additions: world road id, settlement / district it was laid for, military flags.
+	FString WorldRoad;
+	FString Settlement;
+	FString WorldDistrict;
+	bool bMilitaryAccess = false;
+	bool bMilitaryParade = false;
 };
 
 /** The base ground rectangle (surfaces.base). */
@@ -159,6 +229,105 @@ struct MAKEALIVE_API FMACitySpawn
 	FVector2D Facing = FVector2D(0.0, -1.0);
 };
 
+/** One wave-3 parcel kept free in a block (city json wave3_lots). P289 addition. */
+struct MAKEALIVE_API FMACityWave3Lot
+{
+	FString Id;
+	FVector2D Center = FVector2D::ZeroVector;
+	double WidthM = 0.0;
+	double DepthM = 0.0;
+	double RotYDeg = 0.0;
+	FString District;
+	FString WorldDistrict;
+	FString SettlementId;
+	int32 TargetSize = 1;
+	FString Sector;
+	FString RoadId;
+	TArray<FVector2D> Polygon;
+};
+
+/** One piece of street cover (city json world_physics.cover). P289 addition. */
+struct MAKEALIVE_API FMACityCover
+{
+	FString Model;
+	FVector AtM = FVector::ZeroVector;
+	FVector2D Dir = FVector2D(1.0, 0.0);
+	FString Site;
+};
+
+/** One loose clutter item (city json world_physics.clutter). P289 addition. */
+struct MAKEALIVE_API FMACityClutter
+{
+	FString Kind;
+	FVector AtM = FVector::ZeroVector;
+	double YawDeg = 0.0;
+	FString Where;
+	FString Building;
+};
+
+/** One district of an included settlement in the city metadata. P289 addition. */
+struct MAKEALIVE_API FMACityDistrictMeta
+{
+	FString Type;
+	FString LegacyId;
+	FVector2D Centre = FVector2D::ZeroVector;
+	int32 Cells = 0;
+	double SharePct = 0.0;
+};
+
+/** One included settlement in the city metadata. P289 addition. */
+struct MAKEALIVE_API FMACitySettlementMeta
+{
+	FString Id;
+	FString Name;
+	FString Type;
+	FVector2D Centre = FVector2D::ZeroVector;
+	bool bHasArea = false;
+	double AreaKm2 = 0.0;
+	bool bHasRadius = false;
+	double RadiusM = 0.0;
+	bool bIsLargest = false;
+	TArray<FMACityDistrictMeta> Districts;
+};
+
+/** One rolled POI in the crop in the city metadata. P289 addition. */
+struct MAKEALIVE_API FMACityPoiMeta
+{
+	FString Id;
+	FString Type;
+	FString Label;
+	FString Name;
+	FVector2D AtM = FVector2D::ZeroVector;
+	bool bHasSettlementId = false;
+	FString SettlementId;
+};
+
+/** A water polygon group (surfaces.water.waters). P289 addition. */
+struct MAKEALIVE_API FMACityWaterGroup
+{
+	FString Id;
+	FString Kind;
+	double YM = -1.60;
+	TArray<TArray<FVector2D>> Polygons;
+};
+
+/** One military wall segment (surfaces.military_walls). P289 addition. */
+struct MAKEALIVE_API FMACityWall
+{
+	FString Id;
+	FVector2D A = FVector2D::ZeroVector;
+	FVector2D B = FVector2D::ZeroVector;
+	double HeightM = 3.2;
+	double ThicknessM = 0.4;
+};
+
+/** One farm region polygon (farm_regions / farm_region_polygons). P289 addition. */
+struct MAKEALIVE_API FMACityFarmRegion
+{
+	FString Id;
+	TArray<FVector2D> Polygon;
+};
+
 /** The whole runtime city layout: one field group per city.json block. */
 struct MAKEALIVE_API FMACityLayout
 {
@@ -185,6 +354,47 @@ struct MAKEALIVE_API FMACityLayout
 	TArray<FMACityTree> Forest;
 	TArray<FMACityLamp> Lamps;
 	TArray<FMACityBarricade> Barricades;
+
+	// P289 additions: the rest of the city_gen library-mode layout (all filled by MACityGen).
+	bool bLibraryMode = false;
+	int32 SourceWorldSeed = 0;
+	FString RegionName;
+	FString TargetName;
+	FString TargetType;
+	FString Scope;
+	FVector2D CropWorldMinM = FVector2D::ZeroVector;
+	FVector2D CropWorldMaxM = FVector2D::ZeroVector;
+	FVector2D LocalOriginWorldM = FVector2D::ZeroVector;
+	int32 MaxHeightM = 0;
+	FString Generator;
+	/** Selected archetype ids in city json order (role picks, then reconciled business entries). */
+	TArray<FString> ArchetypeIds;
+	/** role -> archetype (library) id, in city json insertion order. */
+	TArray<TPair<FString, FString>> ArchetypeRoles;
+	FVector2D GroundWaterMinM = FVector2D::ZeroVector;
+	FVector2D GroundWaterMaxM = FVector2D::ZeroVector;
+	double GroundWaterCellCm = 50.0;
+	FVector2D RainCoverMinM = FVector2D::ZeroVector;
+	FVector2D RainCoverMaxM = FVector2D::ZeroVector;
+	TArray<FMACityWave3Lot> Wave3Lots;
+	TArray<FMACityCover> Cover;
+	TArray<FMACityClutter> Clutter;
+	TArray<FMACitySettlementMeta> Settlements;
+	TArray<FMACityPoiMeta> Pois;
+	TArray<FString> Gaps;
+	TArray<FString> Notes;
+	/** surfaces.water: largest water polygon, all water polygons, then the grouped waters. */
+	TArray<FVector2D> WaterPolygon;
+	TArray<TArray<FVector2D>> WaterPolygons;
+	TArray<FMACityWaterGroup> Waters;
+	TArray<TArray<FVector2D>> LandPolygons;
+	TArray<TArray<FVector2D>> UrbanPolygons;
+	TArray<FVector2D> UrbanOutline;
+	TArray<FMACityWall> MilitaryWalls;
+	FVector2D GateAtM = FVector2D::ZeroVector;
+	double GateWidthM = 12.0;
+	FVector2D GateFacing = FVector2D(1.0, 0.0);
+	TArray<FMACityFarmRegion> FarmRegions;
 
 	/** Reads a city.json (UTF-8). Returns false (and logs one warning) on a missing or unreadable file. */
 	bool LoadFromJson(const FString& Path);

@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Always name the model: without -m, `opencode run` takes the last model picked in the OpenCode app (12-14 that was the
+# paid deepseek/deepseek-flash, which ran every brief from 18:43 until its balance ran out).
 WEEKLY = ROOT / "library" / "gated" / "weekly"
 
 
@@ -27,7 +29,7 @@ def running_titles():
 
 
 def launch(pid):
-    inner = (f"Set-Location '{ROOT}'; opencode run --format json --title '{pid} OpenCode' "
+    inner = (f"Set-Location '{ROOT}'; opencode run -m opencode/muse-ember-1.1-free --format json --title '{pid} OpenCode' "
              f"(Get-Content -Raw 'library\\prompts\\weekly\\{pid}_oc_go.md') *> 'library\\gated\\weekly\\{pid}_oc.jsonl'")
     cmd = ("Start-Process -WindowStyle Hidden powershell -ArgumentList "
            f"'-NoProfile','-Command',\"{inner}\"")
