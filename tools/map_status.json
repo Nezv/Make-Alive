@@ -414,5 +414,13 @@
  "P299": [
   "running",
   "Sonnet sub"
+ ],
+ "P300": [
+  "running",
+  "Sonnet main"
+ ],
+ "P301": [
+  "running",
+  "Sonnet main"
  ]
 }
