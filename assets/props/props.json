@@ -2081,6 +2081,122 @@
   ]
  },
  {
+  "id": "exercise_ball",
+  "file": "exercise_ball.glb",
+  "group": "exercise_ball",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.65,
+   0.65,
+   0.65
+  ],
+  "triangles": 2208,
+  "slots": [
+   "enamel",
+   "plastic"
+  ]
+ },
+ {
+  "id": "gym_mat",
+  "file": "gym_mat.glb",
+  "group": "gym_mat",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.03,
+   0.6
+  ],
+  "triangles": 1100,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "plyo_box",
+  "file": "plyo_box.glb",
+  "group": "plyo_box",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.6,
+   0.5,
+   0.5
+  ],
+  "triangles": 1860,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "water_bottle",
+  "file": "water_bottle.glb",
+  "group": "water_bottle",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.08,
+   0.25,
+   0.08
+  ],
+  "triangles": 2508,
+  "slots": [
+   "enamel",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "wall_clock",
+  "file": "wall_clock.glb",
+  "group": "wall_clock",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.45,
+   0.2,
+   0.06
+  ],
+  "triangles": 1416,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "wall_sign",
+  "file": "wall_sign.glb",
+  "group": "wall_sign",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.5,
+   0.6,
+   0.03
+  ],
+  "triangles": 724,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
   "id": "sofa_corner",
   "file": "sofa_corner.glb",
   "group": "sofa_corner",
@@ -2135,6 +2251,4549 @@
    "fabric",
    "metal",
    "wood"
+  ]
+ },
+ {
+  "id": "rocking_chair",
+  "file": "rocking_chair.glb",
+  "group": "rocking_chair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.65,
+   0.95,
+   0.9
+  ],
+  "triangles": 5502,
+  "slots": [
+   "fabric",
+   "wood"
+  ]
+ },
+ {
+  "id": "side_table",
+  "file": "side_table.glb",
+  "group": "side_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.6,
+   0.5,
+   0.6
+  ],
+  "triangles": 2192,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "stool",
+  "file": "stool.glb",
+  "group": "stool",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.35,
+   0.45,
+   0.35
+  ],
+  "triangles": 1968,
+  "slots": [
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "table_round",
+  "file": "table_round.glb",
+  "group": "table_round",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.0,
+   0.76,
+   1.0
+  ],
+  "triangles": 5130,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bar_stool",
+  "file": "bar_stool.glb",
+  "group": "bar_stool",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.4,
+   0.75,
+   0.4
+  ],
+  "triangles": 1908,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "table_lamp",
+  "file": "table_lamp.glb",
+  "group": "table_lamp",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.45,
+   0.3
+  ],
+  "triangles": 3438,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "desk_lamp",
+  "file": "desk_lamp.glb",
+  "group": "desk_lamp",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.2,
+   0.45,
+   0.45
+  ],
+  "triangles": 3836,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "plant_stand",
+  "file": "plant_stand.glb",
+  "group": "plant_stand",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.35,
+   1.1,
+   0.35
+  ],
+  "triangles": 4320,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "books",
+  "file": "books.glb",
+  "group": "books",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.4,
+   0.2,
+   0.3
+  ],
+  "triangles": 1660,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cash_register_closed",
+  "file": "cash_register_closed.glb",
+  "group": "cash_register",
+  "lootable": true,
+  "state": "closed",
+  "pair": "cash_register_open",
+  "size_m": [
+   0.44,
+   0.46,
+   0.43
+  ],
+  "triangles": 5354,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "cash_register_open",
+  "file": "cash_register_open.glb",
+  "group": "cash_register",
+  "lootable": true,
+  "state": "open",
+  "pair": "cash_register_closed",
+  "size_m": [
+   0.44,
+   0.46,
+   0.43
+  ],
+  "triangles": 4954,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "computer_monitor",
+  "file": "computer_monitor.glb",
+  "group": "computer_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.54,
+   0.46,
+   0.22
+  ],
+  "triangles": 1820,
+  "slots": [
+   "enamel",
+   "fabric",
+   "plastic"
+  ]
+ },
+ {
+  "id": "fire_extinguisher",
+  "file": "fire_extinguisher.glb",
+  "group": "fire_extinguisher",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.19,
+   0.54,
+   0.17
+  ],
+  "triangles": 2296,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "hand_dryer",
+  "file": "hand_dryer.glb",
+  "group": "hand_dryer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.32,
+   0.18
+  ],
+  "triangles": 1360,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "hand_truck",
+  "file": "hand_truck.glb",
+  "group": "hand_truck",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   1.2,
+   0.44
+  ],
+  "triangles": 3324,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "locker_closed",
+  "file": "locker_closed.glb",
+  "group": "locker",
+  "lootable": true,
+  "state": "closed",
+  "pair": "locker_open",
+  "size_m": [
+   0.9,
+   1.8,
+   0.4
+  ],
+  "triangles": 8280,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "locker_open",
+  "file": "locker_open.glb",
+  "group": "locker",
+  "lootable": true,
+  "state": "open",
+  "pair": "locker_closed",
+  "size_m": [
+   0.9,
+   1.8,
+   0.4
+  ],
+  "triangles": 6972,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "magazine_rack",
+  "file": "magazine_rack.glb",
+  "group": "magazine_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.72,
+   1.08,
+   0.38
+  ],
+  "triangles": 2968,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "metal_shelving",
+  "file": "metal_shelving.glb",
+  "group": "metal_shelving",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   1.9,
+   0.45
+  ],
+  "triangles": 3284,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "mirror_cabinet_closed",
+  "file": "mirror_cabinet_closed.glb",
+  "group": "mirror_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "mirror_cabinet_open",
+  "size_m": [
+   0.6,
+   0.7,
+   0.16
+  ],
+  "triangles": 2892,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "mirror_cabinet_open",
+  "file": "mirror_cabinet_open.glb",
+  "group": "mirror_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "mirror_cabinet_closed",
+  "size_m": [
+   0.6,
+   0.7,
+   0.16
+  ],
+  "triangles": 1288,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "mop_bucket",
+  "file": "mop_bucket.glb",
+  "group": "mop_bucket",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.44,
+   0.68,
+   0.58
+  ],
+  "triangles": 3648,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "notice_board",
+  "file": "notice_board.glb",
+  "group": "notice_board",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.9,
+   0.06
+  ],
+  "triangles": 3184,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "plastic_tote",
+  "file": "plastic_tote.glb",
+  "group": "plastic_tote",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.6,
+   0.32,
+   0.4
+  ],
+  "triangles": 3464,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "printer",
+  "file": "printer.glb",
+  "group": "printer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.42,
+   0.26,
+   0.38
+  ],
+  "triangles": 7904,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "staff_noticeboard",
+  "file": "staff_noticeboard.glb",
+  "group": "staff_noticeboard",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   0.6,
+   0.04
+  ],
+  "triangles": 1740,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "stepladder",
+  "file": "stepladder.glb",
+  "group": "stepladder",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   1.12,
+   0.72
+  ],
+  "triangles": 2736,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "telephone",
+  "file": "telephone.glb",
+  "group": "telephone",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.23,
+   0.13,
+   0.27
+  ],
+  "triangles": 9180,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "towel_dispenser",
+  "file": "towel_dispenser.glb",
+  "group": "towel_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.28,
+   0.42,
+   0.15
+  ],
+  "triangles": 568,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "waiting_bench",
+  "file": "waiting_bench.glb",
+  "group": "waiting_bench",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   0.88,
+   0.58
+  ],
+  "triangles": 6788,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "whiteboard",
+  "file": "whiteboard.glb",
+  "group": "whiteboard",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.9,
+   0.09
+  ],
+  "triangles": 2020,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bench",
+  "file": "bench.glb",
+  "group": "bench",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.5,
+   0.45,
+   0.4
+  ],
+  "triangles": 4216,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "conference_phone",
+  "file": "conference_phone.glb",
+  "group": "conference_phone",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.07,
+   0.24
+  ],
+  "triangles": 2588,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "dish_rack",
+  "file": "dish_rack.glb",
+  "group": "dish_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.44,
+   0.26,
+   0.32
+  ],
+  "triangles": 3370,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "projector_screen",
+  "file": "projector_screen.glb",
+  "group": "projector_screen",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.44,
+   0.09
+  ],
+  "triangles": 1288,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "range_hood",
+  "file": "range_hood.glb",
+  "group": "range_hood",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   0.75,
+   0.57
+  ],
+  "triangles": 1436,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "safe_closed",
+  "file": "safe_closed.glb",
+  "group": "safe",
+  "lootable": true,
+  "state": "closed",
+  "pair": "safe_open",
+  "size_m": [
+   0.6,
+   0.95,
+   0.6
+  ],
+  "triangles": 3818,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "safe_open",
+  "file": "safe_open.glb",
+  "group": "safe",
+  "lootable": true,
+  "state": "open",
+  "pair": "safe_closed",
+  "size_m": [
+   0.6,
+   0.95,
+   0.6
+  ],
+  "triangles": 3050,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "soap_dispenser",
+  "file": "soap_dispenser.glb",
+  "group": "soap_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.19,
+   0.31,
+   0.14
+  ],
+  "triangles": 1824,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "toilet_brush",
+  "file": "toilet_brush.glb",
+  "group": "toilet_brush",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.15,
+   0.44,
+   0.15
+  ],
+  "triangles": 1182,
+  "slots": [
+   "enamel",
+   "fabric",
+   "plastic"
+  ]
+ },
+ {
+  "id": "toilet_stall",
+  "file": "toilet_stall.glb",
+  "group": "toilet_stall",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.95,
+   1.86,
+   1.15
+  ],
+  "triangles": 3436,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "coat_rack",
+  "file": "coat_rack.glb",
+  "group": "coat_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   1.82,
+   0.48
+  ],
+  "triangles": 2150,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "doormat",
+  "file": "doormat.glb",
+  "group": "doormat",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   0.02,
+   0.6
+  ],
+  "triangles": 2220,
+  "slots": [
+   "fabric",
+   "plastic"
+  ]
+ },
+ {
+  "id": "security_camera",
+  "file": "security_camera.glb",
+  "group": "security_camera",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.16,
+   0.34,
+   0.44
+  ],
+  "triangles": 2348,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "mail_boxes",
+  "file": "mail_boxes.glb",
+  "group": "mail_boxes",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   1.32,
+   0.4
+  ],
+  "triangles": 10944,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "anesthesia_machine",
+  "file": "anesthesia_machine.glb",
+  "group": "anesthesia_machine",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.0,
+   1.3,
+   0.66
+  ],
+  "triangles": 10710,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "archive_shelving_closed",
+  "file": "archive_shelving_closed.glb",
+  "group": "archive_shelving",
+  "lootable": true,
+  "state": "closed",
+  "pair": "archive_shelving_open",
+  "size_m": [
+   1.0,
+   2.0,
+   0.4
+  ],
+  "triangles": 2596,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "archive_shelving_open",
+  "file": "archive_shelving_open.glb",
+  "group": "archive_shelving",
+  "lootable": true,
+  "state": "open",
+  "pair": "archive_shelving_closed",
+  "size_m": [
+   1.0,
+   2.0,
+   0.4
+  ],
+  "triangles": 1188,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bedside_cabinet_closed",
+  "file": "bedside_cabinet_closed.glb",
+  "group": "bedside_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "bedside_cabinet_open",
+  "size_m": [
+   0.48,
+   0.8,
+   0.44
+  ],
+  "triangles": 4374,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bedside_cabinet_open",
+  "file": "bedside_cabinet_open.glb",
+  "group": "bedside_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "bedside_cabinet_closed",
+  "size_m": [
+   0.48,
+   0.8,
+   0.44
+  ],
+  "triangles": 3692,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "body_freezer",
+  "file": "body_freezer.glb",
+  "group": "body_freezer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.3,
+   2.0,
+   0.9
+  ],
+  "triangles": 11016,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "body_trolley",
+  "file": "body_trolley.glb",
+  "group": "body_trolley",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.0,
+   0.9,
+   0.65
+  ],
+  "triangles": 6626,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "boiler",
+  "file": "boiler.glb",
+  "group": "boiler",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   1.85,
+   0.93
+  ],
+  "triangles": 8146,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "brochure_rack",
+  "file": "brochure_rack.glb",
+  "group": "brochure_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   1.2,
+   0.12
+  ],
+  "triangles": 1748,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "cctv_monitor",
+  "file": "cctv_monitor.glb",
+  "group": "cctv_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.98,
+   0.68,
+   0.26
+  ],
+  "triangles": 1304,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "cold_storage_rack_closed",
+  "file": "cold_storage_rack_closed.glb",
+  "group": "cold_storage_rack",
+  "lootable": true,
+  "state": "closed",
+  "pair": "cold_storage_rack_open",
+  "size_m": [
+   2.2,
+   1.9,
+   0.82
+  ],
+  "triangles": 14700,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "cold_storage_rack_open",
+  "file": "cold_storage_rack_open.glb",
+  "group": "cold_storage_rack",
+  "lootable": true,
+  "state": "open",
+  "pair": "cold_storage_rack_closed",
+  "size_m": [
+   2.2,
+   1.9,
+   0.82
+  ],
+  "triangles": 9840,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "control_console",
+  "file": "control_console.glb",
+  "group": "control_console",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.45,
+   0.8
+  ],
+  "triangles": 6218,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "controlled_drugs_safe_closed",
+  "file": "controlled_drugs_safe_closed.glb",
+  "group": "controlled_drugs_safe",
+  "lootable": true,
+  "state": "closed",
+  "pair": "controlled_drugs_safe_open",
+  "size_m": [
+   0.82,
+   1.12,
+   0.36
+  ],
+  "triangles": 12840,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "controlled_drugs_safe_open",
+  "file": "controlled_drugs_safe_open.glb",
+  "group": "controlled_drugs_safe",
+  "lootable": true,
+  "state": "open",
+  "pair": "controlled_drugs_safe_closed",
+  "size_m": [
+   0.82,
+   1.12,
+   0.36
+  ],
+  "triangles": 5028,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "document_shredder",
+  "file": "document_shredder.glb",
+  "group": "document_shredder",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.46,
+   0.88,
+   0.36
+  ],
+  "triangles": 2312,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "electrical_panel",
+  "file": "electrical_panel.glb",
+  "group": "electrical_panel",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   1.85,
+   0.24
+  ],
+  "triangles": 3384,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "exam_bed",
+  "file": "exam_bed.glb",
+  "group": "exam_bed",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.76,
+   1.05,
+   1.95
+  ],
+  "triangles": 5372,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "folding_table",
+  "file": "folding_table.glb",
+  "group": "folding_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   0.75,
+   0.76
+  ],
+  "triangles": 2920,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "fuse_box",
+  "file": "fuse_box.glb",
+  "group": "fuse_box",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   0.78,
+   0.2
+  ],
+  "triangles": 4832,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "generator",
+  "file": "generator.glb",
+  "group": "generator",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.2,
+   1.45,
+   0.95
+  ],
+  "triangles": 3864,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "glove_box_dispenser",
+  "file": "glove_box_dispenser.glb",
+  "group": "glove_box_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.8,
+   0.26,
+   0.13
+  ],
+  "triangles": 1388,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "grab_rail",
+  "file": "grab_rail.glb",
+  "group": "grab_rail",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.6,
+   0.14,
+   0.1
+  ],
+  "triangles": 1124,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "hand_sanitizer_station",
+  "file": "hand_sanitizer_station.glb",
+  "group": "hand_sanitizer_station",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.46,
+   1.28,
+   0.36
+  ],
+  "triangles": 2706,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "hospital_bed",
+  "file": "hospital_bed.glb",
+  "group": "hospital_bed",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.98,
+   1.18,
+   2.1
+  ],
+  "triangles": 13200,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "imaging_monitor",
+  "file": "imaging_monitor.glb",
+  "group": "imaging_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.7,
+   0.59,
+   0.24
+  ],
+  "triangles": 1852,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "infusion_pump",
+  "file": "infusion_pump.glb",
+  "group": "infusion_pump",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.58,
+   1.65,
+   0.58
+  ],
+  "triangles": 4524,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "instrument_tray",
+  "file": "instrument_tray.glb",
+  "group": "instrument_tray",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.62,
+   0.98,
+   0.48
+  ],
+  "triangles": 6828,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "iv_stand",
+  "file": "iv_stand.glb",
+  "group": "iv_stand",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   1.98,
+   0.56
+  ],
+  "triangles": 6100,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "janitor_cart",
+  "file": "janitor_cart.glb",
+  "group": "janitor_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.12,
+   1.02,
+   0.56
+  ],
+  "triangles": 11068,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "key_cabinet_closed",
+  "file": "key_cabinet_closed.glb",
+  "group": "key_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "key_cabinet_open",
+  "size_m": [
+   0.62,
+   0.62,
+   0.15
+  ],
+  "triangles": 7220,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "key_cabinet_open",
+  "file": "key_cabinet_open.glb",
+  "group": "key_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "key_cabinet_closed",
+  "size_m": [
+   0.62,
+   0.62,
+   0.15
+  ],
+  "triangles": 3908,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "label_printer",
+  "file": "label_printer.glb",
+  "group": "label_printer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.22,
+   0.2,
+   0.3
+  ],
+  "triangles": 1792,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "laundry_bin",
+  "file": "laundry_bin.glb",
+  "group": "laundry_bin",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.95,
+   1.02,
+   0.6
+  ],
+  "triangles": 8484,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "lead_apron_rack",
+  "file": "lead_apron_rack.glb",
+  "group": "lead_apron_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.0,
+   1.72,
+   0.57
+  ],
+  "triangles": 6452,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "linen_cart",
+  "file": "linen_cart.glb",
+  "group": "linen_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.05,
+   1.06,
+   0.65
+  ],
+  "triangles": 10040,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "linen_chute",
+  "file": "linen_chute.glb",
+  "group": "linen_chute",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.7,
+   1.15,
+   0.48
+  ],
+  "triangles": 2240,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "loading_bay_door",
+  "file": "loading_bay_door.glb",
+  "group": "loading_bay_door",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.8,
+   2.5,
+   0.24
+  ],
+  "triangles": 7652,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "med_cart",
+  "file": "med_cart.glb",
+  "group": "med_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.0,
+   1.1,
+   0.58
+  ],
+  "triangles": 9280,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "medical_cabinet_closed",
+  "file": "medical_cabinet_closed.glb",
+  "group": "medical_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "medical_cabinet_open",
+  "size_m": [
+   1.0,
+   0.9,
+   0.28
+  ],
+  "triangles": 10572,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medical_cabinet_open",
+  "file": "medical_cabinet_open.glb",
+  "group": "medical_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "medical_cabinet_closed",
+  "size_m": [
+   1.0,
+   0.9,
+   0.28
+  ],
+  "triangles": 3496,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medication_fridge_closed",
+  "file": "medication_fridge_closed.glb",
+  "group": "medication_fridge",
+  "lootable": true,
+  "state": "closed",
+  "pair": "medication_fridge_open",
+  "size_m": [
+   0.62,
+   0.9,
+   0.58
+  ],
+  "triangles": 16448,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medication_fridge_open",
+  "file": "medication_fridge_open.glb",
+  "group": "medication_fridge",
+  "lootable": true,
+  "state": "open",
+  "pair": "medication_fridge_closed",
+  "size_m": [
+   0.62,
+   0.9,
+   0.58
+  ],
+  "triangles": 3676,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medicine_fridge_closed",
+  "file": "medicine_fridge_closed.glb",
+  "group": "medicine_fridge",
+  "lootable": true,
+  "state": "closed",
+  "pair": "medicine_fridge_open",
+  "size_m": [
+   0.75,
+   1.85,
+   0.68
+  ],
+  "triangles": 15044,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medicine_fridge_open",
+  "file": "medicine_fridge_open.glb",
+  "group": "medicine_fridge",
+  "lootable": true,
+  "state": "open",
+  "pair": "medicine_fridge_closed",
+  "size_m": [
+   0.75,
+   1.85,
+   0.68
+  ],
+  "triangles": 3628,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "morgue_tray",
+  "file": "morgue_tray.glb",
+  "group": "morgue_tray",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.1,
+   0.16,
+   0.7
+  ],
+  "triangles": 2966,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "nurse_call_button",
+  "file": "nurse_call_button.glb",
+  "group": "nurse_call_button",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.24,
+   0.3,
+   0.08
+  ],
+  "triangles": 2296,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "nurse_counter",
+  "file": "nurse_counter.glb",
+  "group": "nurse_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.4,
+   1.14,
+   0.7
+  ],
+  "triangles": 6286,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "office_phone",
+  "file": "office_phone.glb",
+  "group": "office_phone",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.25,
+   0.145,
+   0.26
+  ],
+  "triangles": 8588,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "operating_table",
+  "file": "operating_table.glb",
+  "group": "operating_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   1.04,
+   2.14
+  ],
+  "triangles": 10800,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "otoscope",
+  "file": "otoscope.glb",
+  "group": "otoscope",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.24,
+   0.38,
+   0.18
+  ],
+  "triangles": 2424,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "overbed_table",
+  "file": "overbed_table.glb",
+  "group": "overbed_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   1.1,
+   0.42
+  ],
+  "triangles": 3282,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "oxygen_outlet",
+  "file": "oxygen_outlet.glb",
+  "group": "oxygen_outlet",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.74,
+   0.22,
+   0.12
+  ],
+  "triangles": 2984,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "packing_table",
+  "file": "packing_table.glb",
+  "group": "packing_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.33,
+   0.8
+  ],
+  "triangles": 4212,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "pallet_jack",
+  "file": "pallet_jack.glb",
+  "group": "pallet_jack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.52,
+   1.34,
+   1.78
+  ],
+  "triangles": 3492,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "pharmacy_counter",
+  "file": "pharmacy_counter.glb",
+  "group": "pharmacy_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.0,
+   1.46,
+   0.7
+  ],
+  "triangles": 9560,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "pill_counter",
+  "file": "pill_counter.glb",
+  "group": "pill_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.44,
+   0.44
+  ],
+  "triangles": 5568,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "pipe_manifold",
+  "file": "pipe_manifold.glb",
+  "group": "pipe_manifold",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.7,
+   1.4,
+   0.36
+  ],
+  "triangles": 12036,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "privacy_curtain",
+  "file": "privacy_curtain.glb",
+  "group": "privacy_curtain",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.2,
+   2.34,
+   0.3
+  ],
+  "triangles": 9892,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "privacy_screen",
+  "file": "privacy_screen.glb",
+  "group": "privacy_screen",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.66,
+   1.78,
+   0.68
+  ],
+  "triangles": 5792,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "queue_sign",
+  "file": "queue_sign.glb",
+  "group": "queue_sign",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   1.56,
+   0.4
+  ],
+  "triangles": 3000,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "radiation_shield",
+  "file": "radiation_shield.glb",
+  "group": "radiation_shield",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   1.78,
+   0.56
+  ],
+  "triangles": 4512,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "radio_charger",
+  "file": "radio_charger.glb",
+  "group": "radio_charger",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.43,
+   0.37,
+   0.27
+  ],
+  "triangles": 4948,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "reception_counter",
+  "file": "reception_counter.glb",
+  "group": "reception_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.4,
+   1.135,
+   0.75
+  ],
+  "triangles": 7058,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "recovery_stretcher",
+  "file": "recovery_stretcher.glb",
+  "group": "recovery_stretcher",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.78,
+   1.58,
+   2.12
+  ],
+  "triangles": 12512,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "scanner",
+  "file": "scanner.glb",
+  "group": "scanner",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.46,
+   0.135,
+   0.38
+  ],
+  "triangles": 2692,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "scrub_sink",
+  "file": "scrub_sink.glb",
+  "group": "scrub_sink",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.5,
+   1.42,
+   0.56
+  ],
+  "triangles": 4604,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "scrub_station",
+  "file": "scrub_station.glb",
+  "group": "scrub_station",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.6,
+   1.38,
+   0.62
+  ],
+  "triangles": 6700,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "security_desk",
+  "file": "security_desk.glb",
+  "group": "security_desk",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.6,
+   1.095,
+   0.8
+  ],
+  "triangles": 5328,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "shower",
+  "file": "shower.glb",
+  "group": "shower",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.95,
+   2.1,
+   0.95
+  ],
+  "triangles": 5280,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "shower_stall",
+  "file": "shower_stall.glb",
+  "group": "shower_stall",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.95,
+   2.0,
+   0.95
+  ],
+  "triangles": 5732,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "step_stool",
+  "file": "step_stool.glb",
+  "group": "step_stool",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.48,
+   0.38
+  ],
+  "triangles": 1848,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "sterile_towel_dispenser",
+  "file": "sterile_towel_dispenser.glb",
+  "group": "sterile_towel_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.6,
+   0.18
+  ],
+  "triangles": 1280,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "surgical_light",
+  "file": "surgical_light.glb",
+  "group": "surgical_light",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.74,
+   1.92,
+   0.86
+  ],
+  "triangles": 6274,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "surgical_monitor",
+  "file": "surgical_monitor.glb",
+  "group": "surgical_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   1.78,
+   0.64
+  ],
+  "triangles": 5348,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "toolbox_closed",
+  "file": "toolbox_closed.glb",
+  "group": "toolbox",
+  "lootable": true,
+  "state": "closed",
+  "pair": "toolbox_open",
+  "size_m": [
+   0.56,
+   0.3,
+   0.3
+  ],
+  "triangles": 2544,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "toolbox_open",
+  "file": "toolbox_open.glb",
+  "group": "toolbox",
+  "lootable": true,
+  "state": "open",
+  "pair": "toolbox_closed",
+  "size_m": [
+   0.56,
+   0.3,
+   0.3
+  ],
+  "triangles": 1672,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "vending_machine",
+  "file": "vending_machine.glb",
+  "group": "vending_machine",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.02,
+   1.86,
+   0.72
+  ],
+  "triangles": 8628,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ventilator",
+  "file": "ventilator.glb",
+  "group": "ventilator",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.68,
+   1.42,
+   0.62
+  ],
+  "triangles": 5804,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "vital_signs_monitor",
+  "file": "vital_signs_monitor.glb",
+  "group": "vital_signs_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.39,
+   0.21
+  ],
+  "triangles": 2196,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "waiting_chair",
+  "file": "waiting_chair.glb",
+  "group": "waiting_chair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   0.88,
+   0.6
+  ],
+  "triangles": 3140,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "washdown_sink",
+  "file": "washdown_sink.glb",
+  "group": "washdown_sink",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   1.42,
+   0.62
+  ],
+  "triangles": 4512,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "weapon_locker_closed",
+  "file": "weapon_locker_closed.glb",
+  "group": "weapon_locker",
+  "lootable": true,
+  "state": "closed",
+  "pair": "weapon_locker_open",
+  "size_m": [
+   0.94,
+   1.82,
+   0.56
+  ],
+  "triangles": 7144,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "weapon_locker_open",
+  "file": "weapon_locker_open.glb",
+  "group": "weapon_locker",
+  "lootable": true,
+  "state": "open",
+  "pair": "weapon_locker_closed",
+  "size_m": [
+   0.94,
+   1.82,
+   0.56
+  ],
+  "triangles": 4936,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "weighing_scale",
+  "file": "weighing_scale.glb",
+  "group": "weighing_scale",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   1.92,
+   0.52
+  ],
+  "triangles": 3256,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "wheelchair",
+  "file": "wheelchair.glb",
+  "group": "wheelchair",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.72,
+   0.98,
+   1.1
+  ],
+  "triangles": 6480,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "workbench",
+  "file": "workbench.glb",
+  "group": "workbench",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   0.955,
+   0.77
+  ],
+  "triangles": 4510,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "xray_machine",
+  "file": "xray_machine.glb",
+  "group": "xray_machine",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.75,
+   1.75,
+   0.95
+  ],
+  "triangles": 5696,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "xray_table",
+  "file": "xray_table.glb",
+  "group": "xray_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.772,
+   0.824,
+   2.0
+  ],
+  "triangles": 4620,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ammo_cabinet_closed",
+  "file": "ammo_cabinet_closed.glb",
+  "group": "ammo_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "ammo_cabinet_open",
+  "size_m": [
+   1.0,
+   1.85,
+   0.504
+  ],
+  "triangles": 6268,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ammo_cabinet_open",
+  "file": "ammo_cabinet_open.glb",
+  "group": "ammo_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "ammo_cabinet_closed",
+  "size_m": [
+   1.0,
+   1.85,
+   0.504
+  ],
+  "triangles": 4828,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ammo_crate",
+  "file": "ammo_crate.glb",
+  "group": "ammo_crate",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.924,
+   0.38,
+   0.496
+  ],
+  "triangles": 2024,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "ammo_shelf_closed",
+  "file": "ammo_shelf_closed.glb",
+  "group": "ammo_shelf",
+  "lootable": true,
+  "state": "closed",
+  "pair": "ammo_shelf_open",
+  "size_m": [
+   1.6,
+   1.2,
+   0.464
+  ],
+  "triangles": 4996,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ammo_shelf_open",
+  "file": "ammo_shelf_open.glb",
+  "group": "ammo_shelf",
+  "lootable": true,
+  "state": "open",
+  "pair": "ammo_shelf_closed",
+  "size_m": [
+   1.6,
+   1.2,
+   0.464
+  ],
+  "triangles": 3556,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "armor_stand",
+  "file": "armor_stand.glb",
+  "group": "armor_stand",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.66,
+   1.6,
+   0.46
+  ],
+  "triangles": 3156,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bedside_lamp",
+  "file": "bedside_lamp.glb",
+  "group": "bedside_lamp",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.26,
+   0.47,
+   0.26
+  ],
+  "triangles": 3086,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bench_mat",
+  "file": "bench_mat.glb",
+  "group": "bench_mat",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.046,
+   0.4
+  ],
+  "triangles": 2416,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "bench_seating",
+  "file": "bench_seating.glb",
+  "group": "bench_seating",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   0.9,
+   0.5
+  ],
+  "triangles": 3352,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bench_vice",
+  "file": "bench_vice.glb",
+  "group": "bench_vice",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.404,
+   0.26,
+   0.44
+  ],
+  "triangles": 4292,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "briefing_table",
+  "file": "briefing_table.glb",
+  "group": "briefing_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.4,
+   0.795,
+   1.1
+  ],
+  "triangles": 3368,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "bunk_bed",
+  "file": "bunk_bed.glb",
+  "group": "bunk_bed",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   1.68,
+   2.06
+  ],
+  "triangles": 6548,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cable_reel",
+  "file": "cable_reel.glb",
+  "group": "cable_reel",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.92,
+   0.82,
+   0.72
+  ],
+  "triangles": 3668,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "changing_bench",
+  "file": "changing_bench.glb",
+  "group": "changing_bench",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.95,
+   0.98,
+   0.6
+  ],
+  "triangles": 2564,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "clothes_rack",
+  "file": "clothes_rack.glb",
+  "group": "clothes_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.5,
+   1.7,
+   0.57
+  ],
+  "triangles": 4028,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "coat_hooks",
+  "file": "coat_hooks.glb",
+  "group": "coat_hooks",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.24,
+   0.16
+  ],
+  "triangles": 2112,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "deep_fryer",
+  "file": "deep_fryer.glb",
+  "group": "deep_fryer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.52,
+   1.07,
+   0.76
+  ],
+  "triangles": 5312,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "desk_microphone",
+  "file": "desk_microphone.glb",
+  "group": "desk_microphone",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.18,
+   0.44,
+   0.28
+  ],
+  "triangles": 1276,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "detergent_shelf",
+  "file": "detergent_shelf.glb",
+  "group": "detergent_shelf",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.75,
+   0.3
+  ],
+  "triangles": 3294,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "drain_grate",
+  "file": "drain_grate.glb",
+  "group": "drain_grate",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.32,
+   0.025,
+   0.32
+  ],
+  "triangles": 660,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "drying_rack",
+  "file": "drying_rack.glb",
+  "group": "drying_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.96,
+   1.14,
+   0.68
+  ],
+  "triangles": 3296,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "duty_roster_board",
+  "file": "duty_roster_board.glb",
+  "group": "duty_roster_board",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.4,
+   1.0,
+   0.06
+  ],
+  "triangles": 2896,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "encryption_rack",
+  "file": "encryption_rack.glb",
+  "group": "encryption_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.62,
+   1.9,
+   0.62
+  ],
+  "triangles": 5500,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "exam_table",
+  "file": "exam_table.glb",
+  "group": "exam_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.9,
+   1.06,
+   0.72
+  ],
+  "triangles": 4402,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "explosives_locker_closed",
+  "file": "explosives_locker_closed.glb",
+  "group": "explosives_locker",
+  "lootable": true,
+  "state": "closed",
+  "pair": "explosives_locker_open",
+  "size_m": [
+   1.2,
+   1.7,
+   0.58
+  ],
+  "triangles": 14764,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "explosives_locker_open",
+  "file": "explosives_locker_open.glb",
+  "group": "explosives_locker",
+  "lootable": true,
+  "state": "open",
+  "pair": "explosives_locker_closed",
+  "size_m": [
+   1.2,
+   1.7,
+   0.58
+  ],
+  "triangles": 12956,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "footlocker_closed",
+  "file": "footlocker_closed.glb",
+  "group": "footlocker",
+  "lootable": true,
+  "state": "closed",
+  "pair": "footlocker_open",
+  "size_m": [
+   0.94,
+   0.43,
+   0.46
+  ],
+  "triangles": 4556,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "footlocker_open",
+  "file": "footlocker_open.glb",
+  "group": "footlocker",
+  "lootable": true,
+  "state": "open",
+  "pair": "footlocker_closed",
+  "size_m": [
+   0.94,
+   0.43,
+   0.46
+  ],
+  "triangles": 3236,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "gear_locker_closed",
+  "file": "gear_locker_closed.glb",
+  "group": "gear_locker",
+  "lootable": true,
+  "state": "closed",
+  "pair": "gear_locker_open",
+  "size_m": [
+   1.1,
+   1.9,
+   0.58
+  ],
+  "triangles": 9812,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "gear_locker_open",
+  "file": "gear_locker_open.glb",
+  "group": "gear_locker",
+  "lootable": true,
+  "state": "open",
+  "pair": "gear_locker_closed",
+  "size_m": [
+   1.1,
+   1.9,
+   0.58
+  ],
+  "triangles": 6108,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "grinder",
+  "file": "grinder.glb",
+  "group": "grinder",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.74,
+   1.28,
+   0.46
+  ],
+  "triangles": 7324,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "gun_safe_closed",
+  "file": "gun_safe_closed.glb",
+  "group": "gun_safe",
+  "lootable": true,
+  "state": "closed",
+  "pair": "gun_safe_open",
+  "size_m": [
+   1.05,
+   1.6,
+   0.66
+  ],
+  "triangles": 11660,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "gun_safe_open",
+  "file": "gun_safe_open.glb",
+  "group": "gun_safe",
+  "lootable": true,
+  "state": "open",
+  "pair": "gun_safe_closed",
+  "size_m": [
+   1.05,
+   1.6,
+   0.66
+  ],
+  "triangles": 9364,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "hazard_bin",
+  "file": "hazard_bin.glb",
+  "group": "hazard_bin",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.68,
+   0.82,
+   0.5
+  ],
+  "triangles": 4312,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ironing_board",
+  "file": "ironing_board.glb",
+  "group": "ironing_board",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.48,
+   0.89,
+   0.52
+  ],
+  "triangles": 4832,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "issue_terminal",
+  "file": "issue_terminal.glb",
+  "group": "issue_terminal",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.72,
+   1.42,
+   0.55
+  ],
+  "triangles": 5104,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "laundry_basket",
+  "file": "laundry_basket.glb",
+  "group": "laundry_basket",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.7,
+   0.52,
+   0.5
+  ],
+  "triangles": 4012,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "laundry_cart",
+  "file": "laundry_cart.glb",
+  "group": "laundry_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.18,
+   1.02,
+   0.64
+  ],
+  "triangles": 7568,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "map_board",
+  "file": "map_board.glb",
+  "group": "map_board",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.25,
+   0.11
+  ],
+  "triangles": 3448,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "map_table",
+  "file": "map_table.glb",
+  "group": "map_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   0.945,
+   1.1
+  ],
+  "triangles": 5806,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "medicine_shelf_closed",
+  "file": "medicine_shelf_closed.glb",
+  "group": "medicine_shelf",
+  "lootable": true,
+  "state": "closed",
+  "pair": "medicine_shelf_open",
+  "size_m": [
+   1.1,
+   0.95,
+   0.24
+  ],
+  "triangles": 15828,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "medicine_shelf_open",
+  "file": "medicine_shelf_open.glb",
+  "group": "medicine_shelf",
+  "lootable": true,
+  "state": "open",
+  "pair": "medicine_shelf_closed",
+  "size_m": [
+   1.1,
+   0.95,
+   0.24
+  ],
+  "triangles": 2760,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper"
+  ]
+ },
+ {
+  "id": "oxygen_tank",
+  "file": "oxygen_tank.glb",
+  "group": "oxygen_tank",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.32,
+   1.42,
+   0.32
+  ],
+  "triangles": 3006,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "pantry_cabinet_closed",
+  "file": "pantry_cabinet_closed.glb",
+  "group": "pantry_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "pantry_cabinet_open",
+  "size_m": [
+   1.2,
+   2.0,
+   0.55
+  ],
+  "triangles": 18344,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "pantry_cabinet_open",
+  "file": "pantry_cabinet_open.glb",
+  "group": "pantry_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "pantry_cabinet_closed",
+  "size_m": [
+   1.2,
+   2.0,
+   0.55
+  ],
+  "triangles": 4528,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "partition_screen",
+  "file": "partition_screen.glb",
+  "group": "partition_screen",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.88,
+   1.8,
+   0.78
+  ],
+  "triangles": 3210,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "parts_bin",
+  "file": "parts_bin.glb",
+  "group": "parts_bin",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.0,
+   1.1,
+   0.44
+  ],
+  "triangles": 7620,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "podium",
+  "file": "podium.glb",
+  "group": "podium",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.68,
+   1.53,
+   0.55
+  ],
+  "triangles": 1336,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "prep_table",
+  "file": "prep_table.glb",
+  "group": "prep_table",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.13,
+   0.75
+  ],
+  "triangles": 7714,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "radiator",
+  "file": "radiator.glb",
+  "group": "radiator",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.7,
+   0.72,
+   0.22
+  ],
+  "triangles": 7704,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "radio_console",
+  "file": "radio_console.glb",
+  "group": "radio_console",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.62,
+   0.78
+  ],
+  "triangles": 9674,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "rifle_cabinet_closed",
+  "file": "rifle_cabinet_closed.glb",
+  "group": "rifle_cabinet",
+  "lootable": true,
+  "state": "closed",
+  "pair": "rifle_cabinet_open",
+  "size_m": [
+   1.1,
+   1.95,
+   0.52
+  ],
+  "triangles": 5760,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "rifle_cabinet_open",
+  "file": "rifle_cabinet_open.glb",
+  "group": "rifle_cabinet",
+  "lootable": true,
+  "state": "open",
+  "pair": "rifle_cabinet_closed",
+  "size_m": [
+   1.1,
+   1.95,
+   0.52
+  ],
+  "triangles": 3204,
+  "slots": [
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "rifle_rack",
+  "file": "rifle_rack.glb",
+  "group": "rifle_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.85,
+   0.48
+  ],
+  "triangles": 7236,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "rug",
+  "file": "rug.glb",
+  "group": "rug",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.6,
+   0.018,
+   2.34
+  ],
+  "triangles": 4224,
+  "slots": [
+   "fabric",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "sealed_ammo_tin_closed",
+  "file": "sealed_ammo_tin_closed.glb",
+  "group": "sealed_ammo_tin",
+  "lootable": true,
+  "state": "closed",
+  "pair": "sealed_ammo_tin_open",
+  "size_m": [
+   0.42,
+   0.244,
+   0.26
+  ],
+  "triangles": 3392,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "sealed_ammo_tin_open",
+  "file": "sealed_ammo_tin_open.glb",
+  "group": "sealed_ammo_tin",
+  "lootable": true,
+  "state": "open",
+  "pair": "sealed_ammo_tin_closed",
+  "size_m": [
+   0.42,
+   0.244,
+   0.26
+  ],
+  "triangles": 2864,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "sealed_crate_closed",
+  "file": "sealed_crate_closed.glb",
+  "group": "sealed_crate",
+  "lootable": true,
+  "state": "closed",
+  "pair": "sealed_crate_open",
+  "size_m": [
+   0.89,
+   0.46,
+   0.58
+  ],
+  "triangles": 5312,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "sealed_crate_open",
+  "file": "sealed_crate_open.glb",
+  "group": "sealed_crate",
+  "lootable": true,
+  "state": "open",
+  "pair": "sealed_crate_closed",
+  "size_m": [
+   0.89,
+   0.46,
+   0.58
+  ],
+  "triangles": 4916,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "security_cage",
+  "file": "security_cage.glb",
+  "group": "security_cage",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.87,
+   2.05,
+   0.92
+  ],
+  "triangles": 4860,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "security_grille",
+  "file": "security_grille.glb",
+  "group": "security_grille",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.3,
+   1.5,
+   0.098
+  ],
+  "triangles": 4760,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "service_window",
+  "file": "service_window.glb",
+  "group": "service_window",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.4,
+   1.1,
+   0.24
+  ],
+  "triangles": 3772,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "serving_counter",
+  "file": "serving_counter.glb",
+  "group": "serving_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.4,
+   1.37,
+   0.78
+  ],
+  "triangles": 10264,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "shower_head",
+  "file": "shower_head.glb",
+  "group": "shower_head",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.2,
+   0.96,
+   0.36
+  ],
+  "triangles": 3340,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "shredder",
+  "file": "shredder.glb",
+  "group": "shredder",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.66,
+   1.07,
+   0.56
+  ],
+  "triangles": 3984,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "sign_in_sheet",
+  "file": "sign_in_sheet.glb",
+  "group": "sign_in_sheet",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.36,
+   0.52,
+   0.036
+  ],
+  "triangles": 1988,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "signal_equipment",
+  "file": "signal_equipment.glb",
+  "group": "signal_equipment",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   2.75,
+   0.9
+  ],
+  "triangles": 11772,
+  "slots": [
+   "enamel",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "tool_wall",
+  "file": "tool_wall.glb",
+  "group": "tool_wall",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.2,
+   0.1
+  ],
+  "triangles": 7544,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "tray_rack",
+  "file": "tray_rack.glb",
+  "group": "tray_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.7,
+   1.3,
+   0.5
+  ],
+  "triangles": 8676,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "utility_sink",
+  "file": "utility_sink.glb",
+  "group": "utility_sink",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.72,
+   1.06,
+   0.58
+  ],
+  "triangles": 2892,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "vault_door",
+  "file": "vault_door.glb",
+  "group": "vault_door",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.7,
+   2.15,
+   0.58
+  ],
+  "triangles": 11560,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "walk_in_cooler",
+  "file": "walk_in_cooler.glb",
+  "group": "walk_in_cooler",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.2,
+   2.3,
+   1.76
+  ],
+  "triangles": 4900,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "wall_hook",
+  "file": "wall_hook.glb",
+  "group": "wall_hook",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.24,
+   0.34,
+   0.2
+  ],
+  "triangles": 1704,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "wall_map",
+  "file": "wall_map.glb",
+  "group": "wall_map",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.7,
+   1.15,
+   0.05
+  ],
+  "triangles": 3236,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "water_dispenser",
+  "file": "water_dispenser.glb",
+  "group": "water_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.46,
+   1.08,
+   0.38
+  ],
+  "triangles": 5488,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "weapon_rack",
+  "file": "weapon_rack.glb",
+  "group": "weapon_rack",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.9,
+   1.58,
+   0.44
+  ],
+  "triangles": 13212,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "welding_mask",
+  "file": "welding_mask.glb",
+  "group": "welding_mask",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.34,
+   0.32
+  ],
+  "triangles": 3032,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "work_stool",
+  "file": "work_stool.glb",
+  "group": "work_stool",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.44,
+   0.64,
+   0.44
+  ],
+  "triangles": 2572,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ball_cart",
+  "file": "ball_cart.glb",
+  "group": "ball_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.02,
+   0.92,
+   0.68
+  ],
+  "triangles": 16296,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "basketball_hoop",
+  "file": "basketball_hoop.glb",
+  "group": "basketball_hoop",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.83,
+   1.5,
+   0.95
+  ],
+  "triangles": 2556,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "book_cart",
+  "file": "book_cart.glb",
+  "group": "book_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.98,
+   1.07,
+   0.44
+  ],
+  "triangles": 11084,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "broom",
+  "file": "broom.glb",
+  "group": "broom",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.42,
+   1.42,
+   0.36
+  ],
+  "triangles": 1462,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "chalkboard",
+  "file": "chalkboard.glb",
+  "group": "chalkboard",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   2.4,
+   1.2,
+   0.09
+  ],
+  "triangles": 3516,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "cleaning_cart",
+  "file": "cleaning_cart.glb",
+  "group": "cleaning_cart",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.98,
+   1.05,
+   0.46
+  ],
+  "triangles": 11166,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "cleaning_supplies",
+  "file": "cleaning_supplies.glb",
+  "group": "cleaning_supplies",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.88,
+   0.46,
+   0.42
+  ],
+  "triangles": 5356,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "climbing_frame",
+  "file": "climbing_frame.glb",
+  "group": "climbing_frame",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.6,
+   1.49,
+   0.7
+  ],
+  "triangles": 4164,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "commercial_fryer",
+  "file": "commercial_fryer.glb",
+  "group": "commercial_fryer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.84,
+   1.1,
+   0.78
+  ],
+  "triangles": 7992,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "computer_tower",
+  "file": "computer_tower.glb",
+  "group": "computer_tower",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.23,
+   0.462,
+   0.477
+  ],
+  "triangles": 2660,
+  "slots": [
+   "enamel",
+   "fabric",
+   "plastic"
+  ]
+ },
+ {
+  "id": "curtain_screen",
+  "file": "curtain_screen.glb",
+  "group": "curtain_screen",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.84,
+   1.82,
+   0.56
+  ],
+  "triangles": 10404,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "curtains",
+  "file": "curtains.glb",
+  "group": "curtains",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.58,
+   0.2
+  ],
+  "triangles": 9920,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "drinking_fountain",
+  "file": "drinking_fountain.glb",
+  "group": "drinking_fountain",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.56,
+   0.98,
+   0.52
+  ],
+  "triangles": 3146,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "examination_couch",
+  "file": "examination_couch.glb",
+  "group": "examination_couch",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.9,
+   1.02,
+   0.72
+  ],
+  "triangles": 11408,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
   ]
  }
 ]
