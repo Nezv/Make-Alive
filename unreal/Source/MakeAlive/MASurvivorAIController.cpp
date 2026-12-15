@@ -44,6 +44,15 @@ namespace
 	constexpr float DoorScanSeconds = 0.5f;
 	constexpr float AvoidClearSeconds = 0.75f; // buffer must stay clear this long before resuming the order
 
+	// P281 follow timing and speeds:
+	constexpr float MoveRepathSeconds = 0.5f;      // re-issue the move at least this often while away from the slot
+	constexpr float LeaderStoppedSpeedCmS = 60.f;  // below this the leader is standing still
+	constexpr float SettledFollowCm = 240.f;       // when the leader stops, close in to this radius (within 3 m -> P187 talk 3.2 m)
+	constexpr float SettledArrivalRadiusCm = 55.f; // ... parked within 240 + 55 = 295 cm of the leader
+	constexpr float RunDistCm = 800.f;             // run when the leader is more than 8 m away (or faster than a walk)
+	constexpr float CatchUpSprintCmS = 1000.f;     // a little faster than the leader's 800 sprint so a real gap closes
+	constexpr float CombatLostSightSeconds = 3.0f; // P281: drop combat after 3 s with no line of sight to the target
+
 	// P186 combat constants (engagement geometry and cadences, not balance):
 	constexpr float MeleeStopCm = 115.f;          // centre distance a fighter closes to before swinging (blade tip reaches past it)
 	constexpr float GunStandoffCm = 500.f;        // a shooter stops this far from its target (no claw range) and fires
@@ -64,15 +73,25 @@ namespace
 		return ZombieAI && ZombieAI->GetBrainSnapshot().AngerState == EMAZombieAngerState::Frenzied;
 	}
 
+	bool IsZombieTargetable(const AMAZombieCharacter* Zombie)
+	{
+		// P281: pooled/dormant zombies are not targets: ReturnToPool clears IsActivated and the pool parks
+		// the actor hidden with its collision off (P272 guessed a pooled zombie could stay a combat target).
+		return Zombie && !Zombie->IsDead() && Zombie->IsActivated() && !Zombie->IsHidden() && Zombie->GetActorEnableCollision();
+	}
+
 	int32 GCompanionEnabled = 1;
 	float GCompanionSpacingScale = 1.f;
 	int32 GCompanionDebug = 0;
+	int32 GDebugCompanions = 0;
 	FAutoConsoleVariableRef CVarCompanionEnabled(TEXT("MA.Companion.Enabled"), GCompanionEnabled,
 		TEXT("1 = companions run their AI (P185, the default); 0 = every companion stands still (the safety switch)."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarCompanionSpacing(TEXT("MA.Companion.SpacingScale"), GCompanionSpacingScale,
 		TEXT("Scales the formation slot distance (clamped to the 2.8-4.5 m band)."), ECVF_Cheat);
 	FAutoConsoleVariableRef CVarCompanionDebug(TEXT("MA.Companion.Debug"), GCompanionDebug,
 		TEXT("1 = draw each companion's order/state and target spot."), ECVF_Cheat);
+	FAutoConsoleVariableRef CVarDebugCompanions(TEXT("MA.Debug.Companions"), GDebugCompanions,
+		TEXT("1 = log one MA.Debug.Companions line per companion (twice a second): leader distance, state, target."), ECVF_Cheat);
 
 	float Truthy01(float Value)
 	{
@@ -113,14 +132,29 @@ void AMASurvivorAIController::OnPossess(APawn* InPawn)
 	bCrouchApplied = SurvivorPawn.IsValid() ? SurvivorPawn->IsCrouched() : false;
 	ThreatDistCm = -1.f;
 	ThreatClearSinceSeconds = -1.0;
+	ThreatZombie.Reset();
+	LeaderThreatZombie.Reset();
+	LeaderThreatDistCm = -1.f;
+	LeaderThreatLocationCm = FVector::ZeroVector;
+	NearbyZombieCount = 0;
+	FrenziedNearbyCount = 0;
+	CloseZombieCount = 0;
+	NextThreatScanSeconds = 0.0;
+	NextDoorScanSeconds = 0.0;
 	// P186: a fresh possession scores combat from scratch (the evaluators' inputs are rebuilt each tick).
 	CombatTarget.Reset();
 	LastCombatDecision = FMACompanionCombatDecision();
+	CombatSightTarget.Reset();
+	CombatTargetUnseenSinceSeconds = -1.0;
+	NextDebugCompanionsLogSeconds = 0.0;
 	BandageStartSeconds = -1.0;
 	bBandagedForInjury = false;
 	bBleedingLastTick = false;
 	bGunTriggerHeld = false;
 	bGunAimHeld = false;
+	NextTriggerOffSeconds = 0.0;
+	NextStruggleTapSeconds = 0.0;
+	LastLeaderLoudShotSeconds = -1000.0;
 	BindGunEvents();
 	bFidgetReady = false;
 	ProgressAnchorCm = TargetSpotCm;
@@ -171,6 +205,9 @@ void AMASurvivorAIController::OnUnPossess()
 	bMoveIssued = false;
 	bCrouchApplied = false;
 	bAtTarget = false;
+	CombatTarget.Reset();
+	CombatSightTarget.Reset();
+	CombatTargetUnseenSinceSeconds = -1.0;
 	Super::OnUnPossess();
 }
 
@@ -186,7 +223,26 @@ void AMASurvivorAIController::BeginFollowAfterHandover(ASurvivorCharacter* NewLe
 	Order = EMACompanionOrder::FollowLeader;
 	Leader = NewLeader;
 	State = EMACompanionBrainState::Following;
+	bRoamPaused = false;
+	bBrainSuspended = false;
+	bTalking = false;
 	bMoveIssued = false; // the first tick walks to the slot, from the stride it was already in
+	CombatTarget.Reset(); // P281: a hand-over starts following at once, never a stale fight
+	LastCombatDecision = FMACompanionCombatDecision();
+	CombatSightTarget.Reset();
+	CombatTargetUnseenSinceSeconds = -1.0;
+	BandageStartSeconds = -1.0;
+	ThreatDistCm = -1.f;
+	ThreatClearSinceSeconds = -1.0;
+	ThreatZombie.Reset();
+	LeaderThreatZombie.Reset();
+	LeaderThreatDistCm = -1.f;
+	NearbyZombieCount = 0;
+	FrenziedNearbyCount = 0;
+	CloseZombieCount = 0;
+	NextThreatScanSeconds = 0.0;
+	ReleaseGunTrigger();
+	PassThroughLeader(NewLeader); // P272/P281: the old player body and the new leader never body-block each other
 	TargetSpotCm = ComputeFormationSlot(NewLeader);
 
 	// Mid-stride: HandlePossessionLost stopped the pawn for the hand-over; give its velocity back
@@ -605,6 +661,7 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 		StopMovement(); // a corpse, or on a fire-escape route the pawn drives itself (no AI climb in P185)
 		bMoveIssued = false;
 		ReleaseGunTrigger(); // P186
+		LogCompanionDebugLine(Companion);
 		return;
 	}
 	if (UMASurvivorGrappleComponent* Grapple = Companion->GetGrapple())
@@ -612,12 +669,14 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 		if (Grapple->IsGrappled())
 		{
 			StopMovement(); // held by a zombie: stand and struggle (P186: counted taps, authority only here)
+			bMoveIssued = false;
 			ReleaseGunTrigger();
 			if (Now >= NextStruggleTapSeconds)
 			{
 				NextStruggleTapSeconds = Now + StruggleTapSeconds;
 				Grapple->ProcessStruggleTap(); // spends stamina / refuses while Exhausted, inside the component
 			}
+			LogCompanionDebugLine(Companion);
 			return;
 		}
 	}
@@ -626,7 +685,9 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 		if (Stress->IsFrozen())
 		{
 			StopMovement(); // P217 regression at the peak: frozen in place, no fidgets either
+			bMoveIssued = false;
 			ReleaseGunTrigger(); // P186
+			LogCompanionDebugLine(Companion);
 			return;
 		}
 	}
@@ -665,6 +726,43 @@ void AMASurvivorAIController::UpdateBrain(float DeltaSeconds)
 	FMACompanionCombatInputs CombatInputs;
 	BuildCombatInputs(Companion, LeaderChar, Now, CombatInputs);
 	LastCombatDecision = CombatEvaluator.Get() ? CombatEvaluator->Evaluate(CombatInputs) : FMACompanionCombatDecision();
+
+	// P281: drop a fight whose target has not been in sight for 3 s (an unreachable/occluded zombie,
+	// or a target the order states should leave behind), and let the order state run again.
+	AActor* DecisionTarget = LastCombatDecision.TargetZombie.Get();
+	const bool bTargetedAction = DecisionTarget && LastCombatDecision.Action != EMACompanionCombatAction::None
+		&& LastCombatDecision.Action != EMACompanionCombatAction::BandageSelf;
+	if (bTargetedAction)
+	{
+		if (CombatSightTarget.Get() != DecisionTarget)
+		{
+			CombatSightTarget = DecisionTarget;
+			CombatTargetUnseenSinceSeconds = -1.0;
+		}
+		if (IsTargetInSight(Companion, DecisionTarget))
+		{
+			CombatTargetUnseenSinceSeconds = -1.0;
+		}
+		else
+		{
+			if (CombatTargetUnseenSinceSeconds < 0.0)
+			{
+				CombatTargetUnseenSinceSeconds = Now;
+			}
+			else if (Now - CombatTargetUnseenSinceSeconds >= CombatLostSightSeconds)
+			{
+				// Keep the unseen clock for this actor: every tick the evaluator picks it again it
+				// stays dropped, until it is back in sight or the evaluator picks another target.
+				LastCombatDecision = FMACompanionCombatDecision();
+				LastCombatDecision.Reason = TEXT("LostSight");
+			}
+		}
+	}
+	else if (!CombatSightTarget.IsValid())
+	{
+		CombatTargetUnseenSinceSeconds = -1.0;
+	}
+
 	CombatTarget = LastCombatDecision.TargetZombie;
 	const EMACompanionCombatAction CombatAction = LastCombatDecision.Action;
 	if (CombatAction != EMACompanionCombatAction::BandageSelf)
@@ -783,25 +881,50 @@ void AMASurvivorAIController::UpdateFollowing(float DeltaSeconds)
 	State = EMACompanionBrainState::Following;
 
 	PassThroughLeader(LeaderChar); // P272: never body-block the leader (the check's stairs, 12-14)
-	const FVector SlotCm = ComputeFormationSlot(LeaderChar);
+
+	const FVector PawnLocation = Companion->GetActorLocation();
+	const FVector LeaderLocation = LeaderChar->GetActorLocation();
+	const float DistToLeaderCm = static_cast<float>(FVector::Dist2D(PawnLocation, LeaderLocation));
+	const UCharacterMovementComponent* LeaderMovement = LeaderChar->GetCharacterMovement();
+	const float LeaderSpeedCmS = LeaderMovement ? LeaderMovement->Velocity.Size2D() : 0.f;
+	const bool bLeaderMoving = LeaderSpeedCmS > LeaderStoppedSpeedCmS;
+
+	// P281: in formation while moving (2.8-4.5 m); when the leader stands still, close in to ~2.4 m
+	// so T / right-click talk (3.2 m) reaches and the companions stay in sight beside the leader.
+	FVector SlotCm = ComputeFormationSlot(LeaderChar);
+	if (!bLeaderMoving)
+	{
+		FVector OffsetCm = SlotCm - LeaderLocation;
+		OffsetCm.Z = 0.f;
+		const float OffsetLenCm = OffsetCm.Size();
+		if (OffsetLenCm > SettledFollowCm)
+		{
+			SlotCm = LeaderLocation + OffsetCm * (SettledFollowCm / OffsetLenCm);
+			SlotCm.Z = LeaderLocation.Z;
+		}
+	}
 	TargetSpotCm = SlotCm;
 
 	// Mirror the leader: crouch when they crouch, run when they run.
 	const bool bLeaderCrouched = LeaderChar->IsCrouched();
 	SetCrouchDesired(Companion, bLeaderCrouched);
 
-	const FVector PawnLocation = Companion->GetActorLocation();
 	const float DistToSlotCm = static_cast<float>(FVector::Dist2D(PawnLocation, SlotCm));
-	bAtTarget = DistToSlotCm <= ArrivalRadiusCm;
+	const float ArrivalCm = bLeaderMoving ? ArrivalRadiusCm : SettledArrivalRadiusCm;
+	bAtTarget = DistToSlotCm <= ArrivalCm;
 
 	float StandSpeed = WalkSpeedCmS;
 	if (!bLeaderCrouched)
 	{
-		const UCharacterMovementComponent* LeaderMovement = LeaderChar->GetCharacterMovement();
-		const float LeaderSpeedCmS = LeaderMovement ? LeaderMovement->Velocity.Size2D() : 0.f;
-		if (LeaderSpeedCmS > LeaderSprintCmS || DistToSlotCm > 700.f)
+		const bool bLeaderRunning = LeaderSpeedCmS > LeaderSprintCmS;
+		const bool bFarBehind = DistToLeaderCm > RunDistCm || DistToSlotCm > RunDistCm;
+		if (bFarBehind)
 		{
-			StandSpeed = SprintSpeedCmS; // running with them, or catching back up to the slot
+			StandSpeed = CatchUpSprintCmS; // more than 8 m back: run harder than the leader so the gap closes
+		}
+		else if (bLeaderRunning)
+		{
+			StandSpeed = SprintSpeedCmS; // running with them
 		}
 	}
 	ApplyDesiredSpeed(Companion, StandSpeed, bLeaderCrouched);
@@ -817,7 +940,7 @@ void AMASurvivorAIController::UpdateFollowing(float DeltaSeconds)
 	{
 		GoalCm = ProjectedCm;
 	}
-	DriveTo(GoalCm, ArrivalRadiusCm);
+	DriveTo(GoalCm, ArrivalCm);
 	TryCatchUpTeleport(Companion, SlotCm);
 }
 
@@ -919,6 +1042,7 @@ void AMASurvivorAIController::UpdateRoaming(float DeltaSeconds)
 		if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
 		{
 			StopMovement();
+			bMoveIssued = false;
 		}
 		FacePoint(Companion, RoamFacePointCm, DeltaSeconds); // eyes on whoever the group is holding for
 		return;
@@ -1040,6 +1164,7 @@ void AMASurvivorAIController::UpdateTalking(float DeltaSeconds)
 	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
 	{
 		StopMovement();
+		bMoveIssued = false;
 	}
 	FacePoint(Companion, Speaker->GetActorLocation(), DeltaSeconds);
 }
@@ -1065,11 +1190,12 @@ void AMASurvivorAIController::UpdateFighting(float DeltaSeconds)
 {
 	ASurvivorCharacter* Companion = GetSurvivorPawn();
 	AMAZombieCharacter* Target = Cast<AMAZombieCharacter>(LastCombatDecision.TargetZombie.Get());
-	if (!Companion || !Target || Target->IsDead() || !Target->IsActivated())
+	if (!Companion || !IsZombieTargetable(Target))
 	{
 		if (Companion)
 		{
 			StopMovement(); // the target died/went: next tick's evaluation re-decides
+			bMoveIssued = false;
 		}
 		return;
 	}
@@ -1092,11 +1218,12 @@ void AMASurvivorAIController::UpdateRescuing(float DeltaSeconds)
 {
 	ASurvivorCharacter* Companion = GetSurvivorPawn();
 	AMAZombieCharacter* Grappler = Cast<AMAZombieCharacter>(LastCombatDecision.TargetZombie.Get());
-	if (!Companion || !Grappler || Grappler->IsDead() || !Grappler->IsActivated())
+	if (!Companion || !IsZombieTargetable(Grappler))
 	{
 		if (Companion)
 		{
 			StopMovement(); // the hold ended (or the grappler died): next tick resumes the order
+			bMoveIssued = false;
 		}
 		return;
 	}
@@ -1192,6 +1319,7 @@ void AMASurvivorAIController::EngageMeleeTarget(ASurvivorCharacter* Companion, A
 	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
 	{
 		StopMovement();
+		bMoveIssued = false;
 	}
 	FacePoint(Companion, TargetLocationCm, DeltaSeconds);
 
@@ -1289,6 +1417,7 @@ bool AMASurvivorAIController::TryShootTarget(ASurvivorCharacter* Companion, AAct
 	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
 	{
 		StopMovement();
+		bMoveIssued = false;
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1454,7 +1583,7 @@ void AMASurvivorAIController::DriveTo(const FVector& GoalCm, float AcceptanceRad
 
 	const bool bNeedReissue = !bMoveIssued
 		|| static_cast<float>(FVector::Dist2D(LastIssuedGoalCm, GoalCm)) > 90.f
-		|| Now - LastMoveIssuedSeconds > 1.5;
+		|| Now - LastMoveIssuedSeconds > MoveRepathSeconds;
 	bool bPathFailed = false;
 	if (bNeedReissue)
 	{
@@ -1466,22 +1595,45 @@ void AMASurvivorAIController::DriveTo(const FVector& GoalCm, float AcceptanceRad
 	}
 	if (bPathFailed)
 	{
-		// No path (no navmesh in this map, or the goal is unreachable): steer straight at it when the
-		// way is visibly clear, else stand (the re-issue above retries every 1.5 s).
+		// No path (no navmesh in this map, or the goal is unreachable): steer at it when the way is
+		// visibly clear, trying a shallow side-step around a blocking obstacle; retried every 0.5 s.
 		FVector ToGoalCm = GoalCm - PawnLocation;
 		ToGoalCm.Z = 0.f;
 		const float DistCm = ToGoalCm.Size();
-		if (DistCm > AcceptanceRadiusCm)
+		const FVector ForwardCm = ToGoalCm.GetSafeNormal();
+		if (DistCm > AcceptanceRadiusCm && !ForwardCm.IsNearlyZero())
 		{
 			const FVector StartCm = PawnLocation + FVector(0.f, 0.f, 80.f);
-			const FVector EndCm = GoalCm + FVector(0.f, 0.f, 80.f);
-			FHitResult Hit;
-			FCollisionQueryParams Params(SCENE_QUERY_STAT(MACompanionSteer), false, Companion);
-			const bool bBlocked = World->LineTraceSingleByChannel(Hit, StartCm, EndCm, ECC_WorldStatic, Params)
-				&& static_cast<float>(FVector::Dist(StartCm, Hit.Location)) < DistCm - 20.f;
-			if (!bBlocked)
+			const float TraceLenCm = FMath::Min(DistCm, 400.f);
+			auto IsClear = [&](const FVector& DirectionCm) -> bool
 			{
-				Companion->AddMovementInput(ToGoalCm.GetSafeNormal(), 1.f);
+				const FVector EndCm = StartCm + DirectionCm * TraceLenCm;
+				FHitResult Hit;
+				FCollisionQueryParams Params(SCENE_QUERY_STAT(MACompanionSteer), false, Companion);
+				return !World->LineTraceSingleByChannel(Hit, StartCm, EndCm, ECC_WorldStatic, Params)
+					|| static_cast<float>(FVector::Dist(StartCm, Hit.Location)) >= TraceLenCm - 20.f;
+			};
+			FVector SteerCm = ForwardCm;
+			if (!IsClear(SteerCm))
+			{
+				const FVector LeftCm = ForwardCm.RotateAngleAxis(40.f, FVector::UpVector);
+				const FVector RightCm = ForwardCm.RotateAngleAxis(-40.f, FVector::UpVector);
+				if (IsClear(LeftCm))
+				{
+					SteerCm = LeftCm;
+				}
+				else if (IsClear(RightCm))
+				{
+					SteerCm = RightCm;
+				}
+				else
+				{
+					SteerCm = FVector::ZeroVector;
+				}
+			}
+			if (!SteerCm.IsNearlyZero())
+			{
+				Companion->AddMovementInput(SteerCm, 1.f);
 			}
 		}
 	}
@@ -1498,6 +1650,7 @@ void AMASurvivorAIController::IdleAtSpot(float DeltaSeconds, bool bGuardSweep)
 	if (Companion->GetCharacterMovement() && Companion->GetCharacterMovement()->Velocity.Size2D() > 10.f)
 	{
 		StopMovement(); // arrived: brake out, then stand like a person, not a statue
+		bMoveIssued = false; // P281: the next move request must not wait for the old path's re-path clock
 	}
 
 	const double Now = World->GetTimeSeconds();
@@ -1853,6 +2006,9 @@ void AMASurvivorAIController::BuildCombatInputs(ASurvivorCharacter* Companion, A
 	{
 		OutInputs.LeaderLocationCm = LeaderChar->GetActorLocation();
 		OutInputs.bLeaderCrouched = LeaderChar->IsCrouched();
+		OutInputs.LeaderDistanceCm = static_cast<float>(FVector::Dist2D(PawnLocationCm, OutInputs.LeaderLocationCm));
+		// P281: only a FollowLeader companion leashes ordinary combat to the leader's distance.
+		OutInputs.bLeashCombatToLeader = Order == EMACompanionOrder::FollowLeader;
 		if (const UMASurvivorGrappleComponent* LeaderGrapple = LeaderChar->GetGrapple())
 		{
 			OutInputs.bLeaderGrappled = LeaderGrapple->IsGrappled();
@@ -1902,9 +2058,9 @@ void AMASurvivorAIController::RefreshThreatScan(ASurvivorCharacter* Companion, d
 	for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
 	{
 		AMAZombieCharacter* Zombie = *It;
-		if (!Zombie || Zombie->IsDead() || !Zombie->IsActivated())
+		if (!IsZombieTargetable(Zombie))
 		{
-			continue;
+			continue; // pooled/dormant/hidden zombies are never combat targets (P281)
 		}
 		const FVector ZombieLocationCm = Zombie->GetActorLocation();
 		const float DistCm = static_cast<float>(FVector::Dist(PawnLocationCm, ZombieLocationCm));
@@ -1941,9 +2097,62 @@ void AMASurvivorAIController::RefreshThreatScan(ASurvivorCharacter* Companion, d
 	}
 }
 
-void AMASurvivorAIController::DrawCompanionDebug(ASurvivorCharacter* Companion) const
+bool AMASurvivorAIController::IsTargetInSight(const ASurvivorCharacter* Companion, const AActor* Target) const
 {
-	if (GCompanionDebug == 0 || !Companion)
+	// P281: the zombie must be reachable by eye (walls/buildings block); ignored actors: self and target.
+	UWorld* World = GetWorld();
+	if (!World || !Companion || !Target || !IsValid(Target))
+	{
+		return false;
+	}
+	const FVector EyeCm = Companion->GetActorLocation() + FVector(0.f, 0.f, 120.f);
+	const FVector ChestCm = Target->GetActorLocation() + FVector(0.f, 0.f, 100.f);
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(MACompanionSight), false, Companion);
+	Params.AddIgnoredActor(Target);
+	return !World->LineTraceSingleByChannel(Hit, EyeCm, ChestCm, ECC_Visibility, Params);
+}
+
+void AMASurvivorAIController::LogCompanionDebugLine(const ASurvivorCharacter* Companion)
+{
+	if (GDebugCompanions == 0 || !Companion)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextDebugCompanionsLogSeconds)
+	{
+		return;
+	}
+	NextDebugCompanionsLogSeconds = Now + 0.5;
+
+	const FVector PawnLocationCm = Companion->GetActorLocation();
+	const ASurvivorCharacter* LeaderPawn = Leader.Get();
+	const float LeaderDistM = LeaderPawn ? static_cast<float>(FVector::Dist(PawnLocationCm, LeaderPawn->GetActorLocation())) / 100.f : -1.f;
+	const AActor* TargetActor = CombatTarget.Get();
+	const FString TargetName = TargetActor ? TargetActor->GetName() : FString(TEXT("none"));
+	const float TargetDistM = TargetActor ? static_cast<float>(FVector::Dist(PawnLocationCm, TargetActor->GetActorLocation())) / 100.f : -1.f;
+	const float SpotDistM = static_cast<float>(FVector::Dist2D(PawnLocationCm, TargetSpotCm)) / 100.f;
+	UE_LOG(LogMACompanion, Display,
+		TEXT("MA.Debug.Companions %s (%s): leader=%s dist=%.1fm state=%s order=%s target=%s targetDist=%.1fm spot=%.1fm action=%s(%s)"),
+		*GetName(), *Companion->GetName(), LeaderPawn ? *LeaderPawn->GetName() : TEXT("none"),
+		LeaderDistM, *StateWord(State), *OrderWord(Order), *TargetName, TargetDistM, SpotDistM,
+		*UMACompanionCombatEvaluator::ActionWord(LastCombatDecision.Action), *LastCombatDecision.Reason.ToString());
+}
+
+void AMASurvivorAIController::DrawCompanionDebug(ASurvivorCharacter* Companion)
+{
+	if (!Companion)
+	{
+		return;
+	}
+	LogCompanionDebugLine(Companion);
+	if (GCompanionDebug == 0)
 	{
 		return;
 	}

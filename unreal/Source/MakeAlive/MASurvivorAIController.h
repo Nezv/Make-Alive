@@ -280,8 +280,12 @@ private:
 
 	/** The throttled nearest-living-zombie scan (ThreatDistCm -1 when none, ThreatLocationCm its place). */
 	void RefreshThreatScan(ASurvivorCharacter* Companion, double NowSeconds);
+	/** P281: true when nothing solid blocks the line from the companion's eyes to the target's chest. */
+	bool IsTargetInSight(const ASurvivorCharacter* Companion, const AActor* Target) const;
+	/** P281: the MA.Debug.Companions status line (throttled): distance to leader, state, target. */
+	void LogCompanionDebugLine(const ASurvivorCharacter* Companion);
 	/** MA.Companion.Debug 1: the state string over the pawn, a marker at the target spot, a line between. */
-	void DrawCompanionDebug(ASurvivorCharacter* Companion) const;
+	void DrawCompanionDebug(ASurvivorCharacter* Companion);
 
 	EMACompanionOrder Order = EMACompanionOrder::FollowLeader;
 	EMACompanionBrainState State = EMACompanionBrainState::WaitingForLeader;
@@ -333,6 +337,10 @@ private:
 	TObjectPtr<UMACompanionCombatEvaluator> CombatEvaluator = nullptr;
 	FMACompanionCombatDecision LastCombatDecision;
 	TWeakObjectPtr<AActor> CombatTarget; // the decision's target (the debug draw's orange sphere)
+	// P281: combat target sight (combat drops after 3 s with the target out of sight).
+	TWeakObjectPtr<AActor> CombatSightTarget;
+	double CombatTargetUnseenSinceSeconds = -1.0;
+	double NextDebugCompanionsLogSeconds = 0.0;
 
 	// P186: bandaging (one attempt per injury; the flag clears on recovery or a fresh bleed).
 	double BandageStartSeconds = -1.0; // world time this bandage started (-1: not bandaging)

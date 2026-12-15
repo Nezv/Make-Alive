@@ -74,6 +74,14 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 		return Out;
 	}
 
+	// P281: a follower that has fallen far behind its leader drops ordinary combat/avoidance and lets
+	// the order state (follow) catch up; rescue above still wins and bandaging had its turn.
+	if (In.bLeashCombatToLeader && In.LeaderDistanceCm > CombatLeashCm)
+	{
+		Out.Reason = TEXT("Leash");
+		return Out;
+	}
+
 	// Pick the target: the nearest zombie, unless one is on the leader (inside the buffer of them)
 	// and this companion can step in on it: help kill nearby zombies (SPECS 2.7).
 	AActor* Target = In.NearestZombie.Get();

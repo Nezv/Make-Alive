@@ -70,6 +70,10 @@ struct MAKEALIVE_API FMACompanionCombatInputs
 	FVector LeaderLocationCm = FVector::ZeroVector;
 	bool bLeaderCrouched = false;         // stealth mirroring (P185): melee unless a shot is suppressed
 	bool bLeaderFiredLoudRecently = false;
+	// P281: FollowLeader leash: when the companion has fallen far behind the leader, drop ordinary
+	// combat and catch up instead of fighting every zombie it passes (rescue and bandaging still win).
+	float LeaderDistanceCm = 0.f;
+	bool bLeashCombatToLeader = false;
 
 	// Zombies (actor zombies only, the same limit as P185's threat scan; Mass entities have no actor).
 	TWeakObjectPtr<AActor> NearestZombie;
@@ -131,6 +135,8 @@ public:
 	static constexpr float HurtAvoidShare = 0.35f;
 	/** Frenzied zombies nearby that justify loud fire on their own (the plan's 4). */
 	static constexpr int32 FrenziedShootCount = 4;
+	/** P281: far behind the leader while following, ordinary combat is dropped so the companion catches up. */
+	static constexpr float CombatLeashCm = 1200.f;
 
 	/** The decision for one tick's inputs. Pure: reads In, writes only the returned decision. */
 	FMACompanionCombatDecision Evaluate(const FMACompanionCombatInputs& In) const;
