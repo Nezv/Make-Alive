@@ -405,7 +405,7 @@
  ],
  "P297": [
   "done",
-  "batch 45 (P297_15): tray_rack, utility_sink, vault_door, walk_in_cooler, wall_hook, wall_map, water_dispenser, weapon_rack, welding_mask, work_stool, ball_cart, basketball_hoop modelled; check clean, Cycles sheet library/gated/P168/batch45_sheet.png; left: Eevee re-check when GPU path works, room wiring in P301"
+  "batch 46 (P297_16): book_cart broom chalkboard cleaning_cart cleaning_supplies climbing_frame commercial_fryer computer_tower curtain_screen curtains drinking_fountain examination_couch modelled, check.py clean 12/0, Cycles CPU sheet library/gated/P168/batch46_sheet.png (Eevee nvogl crash)"
  ],
  "P298": [
   "done",
@@ -416,8 +416,8 @@
   "Props batches 21-25: 15 built (22 already), check.py clean for them, sheets + report in library/gated/P299"
  ],
  "P300": [
-  "running",
-  "Sonnet main"
+  "partial",
+  "Not played: unreal/Content/Maps has no Street/Menu (only RuntimeCity); -Build -City hung twice in Interchange import (c2611_a19, a10); report + play.py in library/gated/P300"
  ],
  "P301": [
   "partial",
@@ -434,5 +434,9 @@
  "P304": [
   "todo",
   "Stopped 13:20: Main 5h at 80%"
+ ],
+ "P305": [
+  "running",
+  "Muse"
  ]
 }
