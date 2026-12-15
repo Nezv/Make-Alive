@@ -3512,6 +3512,9 @@ namespace
 
 		struct FConfig { bool bRelaxed = false; double GapScale = 1.0; double Ratio = 0.72; };
 		Placed.Reset();
+		// FLASH-10: footprints must stay pairwise disjoint.
+		TArray<uint8> PlacedCellMask;
+		PlacedCellMask.Init(0, N);
 		for (const FPlanned& Plan : Planned)
 		{
 			const FString& Name = Plan.Name;
@@ -3646,6 +3649,19 @@ namespace
 						}
 					}
 					if (!bInside) continue;
+					// FLASH-10: nominal-radius spacing misses irregular sector
+					// arms (up to 1.22x) and the suburb-parent skip, so reject
+					// any footprint sharing a cell with a placed settlement.
+					bool bOverlapsPlaced = false;
+					for (int32 J : Cells)
+					{
+						if (PlacedCellMask[J])
+						{
+							bOverlapsPlaced = true;
+							break;
+						}
+					}
+					if (bOverlapsPlaced) continue;
 					const double LandRatio = (double)Cells.Num() / (double)Geom;
 					if (LandRatio >= CfgC.Ratio && Cells.Num() >= MinCells)
 					{
@@ -3681,6 +3697,7 @@ namespace
 			Rec.PSeq = Plan.Seq;
 			Rec.Centre = CellCentre(ChosenCand, Cols, CellM);
 			Placed.Add(MoveTemp(Rec));
+			for (int32 J : Placed.Last().Cells) PlacedCellMask[J] = 1;
 		}
 
 		if (Placed.Num() > 0)
@@ -5471,20 +5488,39 @@ namespace
 			{
 				Name = Label;
 			}
-			int32 Same = 0;
-			for (const FInternalPoi& P : Pois)
+			// FLASH-11: suffix until unused. Counting only the exact base name
+			// made the 3rd POI reuse "Name II".
+			FString Candidate = Name;
+			int32 SuffixNum = 2;
+			auto NameUsed = [&](const FString& Test) -> bool
 			{
-				if (P.Name == Name) ++Same;
-			}
-			if (Same > 0)
+				for (const FInternalPoi& P : Pois)
+				{
+					if (P.Name == Test) return true;
+				}
+				return false;
+			};
+			while (NameUsed(Candidate))
 			{
-				FString Suffix;
-				if (Same == 1) Suffix = TEXT("II");
-				else if (Same == 2) Suffix = TEXT("III");
-				else Suffix = FString::FromInt(Same + 1);
-				Name = FString::Printf(TEXT("%s %s"), *Name, *Suffix);
+				const TCHAR* Suffix = nullptr;
+				switch (SuffixNum)
+				{
+				case 2: Suffix = TEXT("II"); break;
+				case 3: Suffix = TEXT("III"); break;
+				case 4: Suffix = TEXT("IV"); break;
+				case 5: Suffix = TEXT("V"); break;
+				case 6: Suffix = TEXT("VI"); break;
+				case 7: Suffix = TEXT("VII"); break;
+				case 8: Suffix = TEXT("VIII"); break;
+				case 9: Suffix = TEXT("IX"); break;
+				case 10: Suffix = TEXT("X"); break;
+				default: break;
+				}
+				const FString SuffixStr = Suffix ? FString(Suffix) : FString::FromInt(SuffixNum);
+				Candidate = FString::Printf(TEXT("%s %s"), *Name, *SuffixStr);
+				++SuffixNum;
 			}
-			return Name;
+			return Candidate;
 		};
 		struct FExtraPoi
 		{
@@ -5526,12 +5562,18 @@ namespace
 		};
 		FExtraPoi EmptyExtra;
 
+		// FLASH-09: a bridge landing must not sit on a farm field (normal
+		// POIs already go through CanPlace, which rejects claimed fields).
+		auto BridgeOk = [&](int32 C) -> bool
+		{
+			return WaterKind[C] == TEXT('.') && !Used[C] && ClaimedField[C] < 0 && InPlayableMargin(C);
+		};
 		for (const FInternalBridge& B : Bridges)
 		{
 			int32 Cell = B.AtCell;
 			if (WaterKind[Cell] != TEXT('.'))
 			{
-				const int32 First = B.CrossesCells[0];
+				const int32 First = B.CrossesCells.Num() > 0 ? B.CrossesCells[0] : Cell;
 				Neighbours4(First, Cols, Rows, Nbs4);
 				int32 DryNb = -1;
 				for (int32 Nb : Nbs4)
@@ -5539,6 +5581,31 @@ namespace
 					if (WaterKind[Nb] == TEXT('.')) { DryNb = Nb; break; }
 				}
 				Cell = DryNb >= 0 ? DryNb : First;
+			}
+			if (!BridgeOk(Cell))
+			{
+				// Landing in a farm / used / outside the margin: nearest dry
+				// non-farm cell to the middle crossing cell, ties by cell id.
+				const int32 Anchor = B.CrossesCells.Num() > 0 ? B.CrossesCells[B.CrossesCells.Num() / 2] : Cell;
+				int32 AC = 0, AR = 0;
+				ColRow(Anchor, Cols, AC, AR);
+				struct FCand { double Dist = 0.0; int32 Cell = -1; };
+				TArray<FCand> Cands;
+				for (int32 Rr = FMath::Max(0, AR - 3); Rr < FMath::Min(Rows, AR + 4); ++Rr)
+				{
+					for (int32 Cc = FMath::Max(0, AC - 3); Cc < FMath::Min(Cols, AC + 4); ++Cc)
+					{
+						const int32 Cand = IdxOf(Cc, Rr, Cols);
+						if (BridgeOk(Cand)) Cands.Add({DistCells(Cand, Anchor, Cols), Cand});
+					}
+				}
+				if (Cands.Num() == 0) continue;
+				std::stable_sort(Cands.GetData(), Cands.GetData() + Cands.Num(), [](const FCand& A, const FCand& B2)
+				{
+					if (A.Dist != B2.Dist) return A.Dist < B2.Dist;
+					return A.Cell < B2.Cell;
+				});
+				Cell = Cands[0].Cell;
 			}
 			if (Used[Cell] || !InPlayableMargin(Cell)) continue;
 			const TArray<int32>& Crossings = B.CrossesCells;

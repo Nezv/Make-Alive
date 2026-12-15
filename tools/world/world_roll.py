@@ -1431,6 +1431,7 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
     name_rng = stream(seed, 330)
     taken_names = set()
     placed = []
+    placed_cells = set()  # FLASH-10: footprints must stay pairwise disjoint
 
     def score_cell(name, cell, new_radius_m, suburb_ctx):
         cfg = cfg_of[name]
@@ -1537,6 +1538,11 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
                         break
                 if not cells_inside:
                     continue
+                # FLASH-10: nominal-radius spacing misses irregular sector
+                # arms (up to 1.22x) and the suburb-parent skip, so reject
+                # any footprint sharing a cell with a placed settlement.
+                if placed_cells.intersection(cells):
+                    continue
                 land_ratio = len(cells) / geom
                 if land_ratio >= ratio and len(cells) >= max(5, int(expected * 0.25)):
                     chosen = (cand, cells, ci)
@@ -1559,6 +1565,7 @@ def place_settlements(seed, cols, rows, rules, rng, heights, water_kind, dist_se
             "centre": cell_centre(centre_cell, cols, cell_m),
         }
         placed.append(rec)
+        placed_cells.update(cells)
     # Size order, placed half (the guarantee): trimming keeps the cells nearest
     # each centre, so footprints stay compact discs. First every non-largest
     # settlement is capped to largest/factor; then villages are capped below
@@ -2520,10 +2527,17 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
         label = poi_cfg_all.get(ptype, {}).get("label", ptype.replace("_", " ").title())
         base = settlement if settlement is not None else nearest_settlement(cell)
         name = "%s %s" % (base["name"], label) if base else label
-        same = sum(1 for p in pois if p["name"] == name)
-        if same:
-            name = "%s %s" % (name, "II" if same == 1 else "III" if same == 2 else str(same + 1))
-        return name
+        # FLASH-11: suffix until unused. Counting only the exact base name
+        # made the 3rd POI reuse "Name II".
+        used_names = {p["name"] for p in pois}
+        roman = {2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI",
+                 7: "VII", 8: "VIII", 9: "IX", 10: "X"}
+        n = 2
+        candidate = name
+        while candidate in used_names:
+            candidate = "%s %s" % (name, roman.get(n, str(n)))
+            n += 1
+        return candidate
 
     def add_poi(ptype, cell, settlement=None, extra=None):
         rec = {"id": "poi%02d" % (len(pois) + 1), "type": ptype,
@@ -2539,13 +2553,35 @@ def build_pois(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes
         return rec
 
     # Bridges first: derived from roads, positions reserved before any rolled POI.
+    def bridge_ok(c):
+        # FLASH-09: a bridge landing must not sit on a farm field (normal
+        # POIs already go through can_place, which rejects farm_claimed).
+        return (water_kind[c] == "." and c not in used and c not in farm_claimed
+                and in_playable_margin(c))
+
     for b in bridges:
         cell = b["at_cell"]
         if water_kind[cell] != ".":
             # Step to a dry neighbour of the first crossing cell.
-            first = b["crosses_cells"][0]
+            first = b["crosses_cells"][0] if b["crosses_cells"] else cell
             dry_nb = [nb for nb in neighbours4(first, cols, rows) if water_kind[nb] == "."]
             cell = dry_nb[0] if dry_nb else first
+        if not bridge_ok(cell):
+            # Landing in a farm / used / outside the margin: nearest dry
+            # non-farm cell to the middle crossing cell, ties by cell id.
+            crossings_b = b["crosses_cells"] or [cell]
+            anchor = crossings_b[len(crossings_b) // 2]
+            ac, ar = col_row(anchor, cols)
+            cands = []
+            for rr in range(max(0, ar - 3), min(rows, ar + 4)):
+                for cc in range(max(0, ac - 3), min(cols, ac + 4)):
+                    cand = idx_of(cc, rr, cols)
+                    if bridge_ok(cand):
+                        cands.append((dist_cells(cand, anchor, cols), cand))
+            if not cands:
+                continue
+            cands.sort()
+            cell = cands[0][1]
         if cell in used or not in_playable_margin(cell):
             continue
         crossings = b["crosses_cells"]
@@ -3172,6 +3208,22 @@ def check_world(world, rules):
     for p in world["pois"]:
         if water_at(p["cell"]) != ".":
             failures.append("POI %s (%s) is in water at cell %d" % (p["name"], p["type"], p["cell"]))
+    # FLASH-11: POI display names are unique.
+    seen_poi_names = set()
+    for p in world["pois"]:
+        if p["name"] in seen_poi_names:
+            failures.append("duplicate POI name %r (%s)" % (p["name"], p["id"]))
+            break
+        seen_poi_names.add(p["name"])
+    # FLASH-09: no POI (bridge landings included) on a farm cell; farm cells
+    # vs road cells are asserted again with the farms below.
+    farm_cells_all = set()
+    for f in world["farms"]:
+        farm_cells_all.update(f.get("cells") or [])
+    for p in world["pois"]:
+        if p["cell"] in farm_cells_all:
+            failures.append("POI %s (%s) is on a farm cell %d" % (p["name"], p["type"], p["cell"]))
+            break
     # Harbour only on coast.
     for p in world["pois"]:
         if p["type"] == "harbour_port":
@@ -3403,6 +3455,18 @@ def check_world(world, rules):
                     failures.append("size order: village %s (%d cells) is not smaller than the smallest town (%d cells)"
                                     % (s["name"], n, smallest_town))
                     break
+    # FLASH-10: settlement cell sets are pairwise disjoint.
+    owner = {}
+    for s in world["settlements"]:
+        shared = None
+        for c in s["cells"]:
+            if c in owner:
+                shared = (owner[c], s["name"], c)
+                break
+            owner[c] = s["name"]
+        if shared:
+            failures.append("settlements %s and %s share cell %d" % shared)
+            break
     # Districts inside their settlement, non-empty.
     for s in world["settlements"]:
         cell_set = set(s["cells"])

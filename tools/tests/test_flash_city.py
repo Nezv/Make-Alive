@@ -33,7 +33,6 @@ class FlashCityContracts(unittest.TestCase):
         w = world(1)
         self.assertEqual(W.check_world(w, RULES), [])
 
-    @unittest.expectedFailure
     def test_settlements_are_pairwise_disjoint_seed_3(self):
         """FLASH-10: spacing tests use nominal radii; irregular footprints of a town and its suburb overlap.
 
@@ -69,8 +68,10 @@ class FlashCityContracts(unittest.TestCase):
             hits[:6], [],
             f"{len(hits)} farm cells overlap road cells, e.g. {[(farm_cells[c], road_cells[c]) for c in hits[:4]]}",
         )
+        # FLASH-09 (bridge half): no POI, bridges included, on a farm cell.
+        on_farm = [p["name"] for p in w["pois"] if p["cell"] in farm_cells]
+        self.assertEqual(on_farm, [], f"POIs on farm cells: {on_farm[:4]}")
 
-    @unittest.expectedFailure
     def test_poi_labels_are_unique_seed_2(self):
         """FLASH-11: label_for appends ' II' by counting only the exact base name, so a 3rd POI reuses 'Name II'.
 
