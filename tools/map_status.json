@@ -388,8 +388,8 @@
   "Compiles; runtime city wave 1"
  ],
  "P293": [
-  "done",
-  "civic.py: program exteriors for the 8 kinds, sign blanks with UV rects, library rebaked within budget"
+  "partial",
+  "Exteriors + C++ port done; CityLib import pending"
  ],
  "P294": [
   "partial",
@@ -405,7 +405,7 @@
  ],
  "P297": [
   "done",
-  "batch 44 (P297_14): 12 room props modelled, check clean - rug, sealed_ammo_tin, sealed_crate, security_cage, security_grille, service_window, serving_counter, shower_head, shredder, sign_in_sheet, signal_equipment, tool_wall"
+  "batch 45 (P297_15): tray_rack, utility_sink, vault_door, walk_in_cooler, wall_hook, wall_map, water_dispenser, weapon_rack, welding_mask, work_stool, ball_cart, basketball_hoop modelled; check clean, Cycles sheet library/gated/P168/batch45_sheet.png; left: Eevee re-check when GPU path works, room wiring in P301"
  ],
  "P298": [
   "done",
@@ -424,15 +424,15 @@
   "Dictionaries use props built by 09:00; rerun as Muse batches land"
  ],
  "P302": [
-  "running",
-  "Sonnet main"
+  "todo",
+  "Stopped 13:20: Main 5h at 80%"
  ],
  "P303": [
-  "running",
-  "Sonnet main"
+  "todo",
+  "Stopped 13:20: Main 5h at 80%"
  ],
  "P304": [
-  "running",
-  "Sonnet main"
+  "todo",
+  "Stopped 13:20: Main 5h at 80%"
  ]
 }
