@@ -29,7 +29,7 @@ def running_titles():
 
 
 def launch(pid):
-    inner = (f"Set-Location '{ROOT}'; opencode run -m opencode/muse-ember-1.1-free --format json --title '{pid} OpenCode' "
+    inner = (f"Set-Location '{ROOT}'; opencode run -m opencode/muse-ember-1.1-free#max --format json --title '{pid} OpenCode' "
              f"(Get-Content -Raw 'library\\prompts\\weekly\\{pid}_oc_go.md') *> 'library\\gated\\weekly\\{pid}_oc.jsonl'")
     cmd = ("Start-Process -WindowStyle Hidden powershell -ArgumentList "
            f"'-NoProfile','-Command',\"{inner}\"")
