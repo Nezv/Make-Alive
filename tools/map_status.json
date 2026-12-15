@@ -405,11 +405,11 @@
  ],
  "P297": [
   "done",
-  "batch 46 (P297_16): book_cart broom chalkboard cleaning_cart cleaning_supplies climbing_frame commercial_fryer computer_tower curtain_screen curtains drinking_fountain examination_couch modelled, check.py clean 12/0, Cycles CPU sheet library/gated/P168/batch46_sheet.png (Eevee nvogl crash)"
+  "batch 47 modelled (P297_17): 13 school props, check --only clean; Cycles sheet batch47_sheet.png (Eevee crash as batches 31-46)"
  ],
  "P298": [
   "done",
-  "Batches 31-33 black-triangle fixes (tiled layered faces, verified on painter sheets) + toilet_stall cubicle and body_freezer morgue-cooler rebuilds; check.py scoped 45 models 0 faults; official Eevee sheets still crash (nvogl)"
+  "Navmesh ready within 6 s (invoker mode)"
  ],
  "P299": [
   "done",
@@ -428,8 +428,8 @@
   "Stopped 13:20: Main 5h at 80%"
  ],
  "P303": [
-  "todo",
-  "Stopped 13:20: Main 5h at 80%"
+  "running",
+  "Sonnet main"
  ],
  "P304": [
   "todo",
@@ -437,6 +437,6 @@
  ],
  "P305": [
   "running",
-  "Muse"
+  "Sonnet main"
  ]
 }
