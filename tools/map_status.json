@@ -424,7 +424,7 @@
   "Dictionaries use props built by 09:00; rerun as Muse batches land"
  ],
  "P302": [
-  "running",
-  "Sonnet main"
+  "todo",
+  "Brief ready; spawn when watchdog allows"
  ]
 }
