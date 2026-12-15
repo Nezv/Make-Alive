@@ -9,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Gen/MACityLayout.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMACity, Log, All);
 
@@ -67,6 +68,7 @@ void UMACitySubsystem::Deinitialize()
 	Settlements.Reset();
 	Pois.Reset();
 	bLoaded = false;
+	bRuntimeCity = false;
 	Super::Deinitialize();
 }
 
@@ -111,6 +113,7 @@ bool UMACitySubsystem::LoadCityJson()
 	SourceRegion.Reset();
 	TargetSettlementId.Reset();
 	LoadedPath.Reset();
+	bRuntimeCity = false;
 	SpawnLocation = FVector::ZeroVector;
 	Settlements.Reset();
 	Pois.Reset();
@@ -250,6 +253,66 @@ bool UMACitySubsystem::LoadCityJson()
 bool UMACitySubsystem::Reload()
 {
 	return LoadCityJson();
+}
+
+bool UMACitySubsystem::SetFromRuntimeLayout(const FMACityLayout& Layout)
+{
+	CitySeed = Layout.Seed;
+	CityName = Layout.Name;
+	SourceRegion = !Layout.SourceRegion.IsEmpty() ? Layout.SourceRegion : Layout.RegionName;
+	TargetSettlementId = !Layout.TargetSettlement.IsEmpty() ? Layout.TargetSettlement : Layout.TargetName;
+	LoadedPath = FString::Printf(TEXT("runtime layout (seed %d)"), Layout.Seed);
+	bGenerated = !Layout.GeneratedBy.IsEmpty() || Layout.bLibraryMode;
+	// city metres (x east, y up, z south) -> Unreal cm (x, z, y) * 100, 1 m up like LoadCityJson.
+	SpawnLocation = FVector(Layout.Spawn.AtM.X * 100.0, Layout.Spawn.AtM.Z * 100.0, Layout.Spawn.AtM.Y * 100.0 + 100.0);
+
+	if (Layout.Settlements.Num() > 0)
+	{
+		Settlements.Reset();
+		for (const FMACitySettlementMeta& M : Layout.Settlements)
+		{
+			FMACitySettlement S;
+			S.Id = M.Id;
+			S.Name = M.Name;
+			S.Type = M.Type;
+			S.CentreM = M.Centre;
+			if (M.bHasArea) S.AreaKm2 = static_cast<float>(M.AreaKm2);
+			if (M.bHasRadius) S.RadiusM = static_cast<float>(M.RadiusM);
+			S.bLargest = M.bIsLargest;
+			for (const FMACityDistrictMeta& D : M.Districts)
+			{
+				FMACityDistrict District;
+				District.Type = FName(*D.Type);
+				District.LegacyId = FName(*D.LegacyId);
+				District.CentreM = D.Centre;
+				District.Cells = D.Cells;
+				District.SharePct = static_cast<float>(D.SharePct);
+				S.Districts.Add(MoveTemp(District));
+			}
+			Settlements.Add(MoveTemp(S));
+		}
+	}
+	if (Layout.Pois.Num() > 0)
+	{
+		Pois.Reset();
+		for (const FMACityPoiMeta& M : Layout.Pois)
+		{
+			FMACityPoi P;
+			P.Id = M.Id;
+			P.Type = M.Type;
+			P.Label = M.Label;
+			P.Name = M.Name;
+			P.AtM = M.AtM;
+			if (M.bHasSettlementId) P.SettlementId = M.SettlementId;
+			Pois.Add(MoveTemp(P));
+		}
+	}
+
+	bLoaded = true;
+	bRuntimeCity = true;
+	UE_LOG(LogMACity, Log, TEXT("CITY runtime layout fed (seed %d, %s, generated=%d, settlements=%d, pois=%d)"),
+		CitySeed, *CityName, bGenerated ? 1 : 0, Settlements.Num(), Pois.Num());
+	return true;
 }
 
 TArray<FMACityDistrict> UMACitySubsystem::GetAllDistricts() const

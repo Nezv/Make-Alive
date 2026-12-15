@@ -15,6 +15,7 @@
 #include "MACitySubsystem.generated.h"
 
 class UWorld;
+struct FMACityLayout;
 
 USTRUCT(BlueprintType)
 struct FMACityDistrict
@@ -152,6 +153,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "MakeAlive|City")
 	bool Reload();
 
+	/** P291: feed this subsystem from a runtime city layout instead of city.json. Seed, name, region,
+	 *  target settlement and spawn come from the layout; settlements and POIs come from its metadata
+	 *  when it carries any (layout metadata is otherwise left as loaded). True when fed. Plain C++:
+	 *  FMACityLayout is not a UStruct. */
+	bool SetFromRuntimeLayout(const FMACityLayout& Layout);
+
+	/** True while the loaded city came from SetFromRuntimeLayout (a Reload takes it back to city.json). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|City")
+	bool IsRuntimeCity() const { return bRuntimeCity; }
+
 	void LogSummary() const;
 
 private:
@@ -165,6 +176,7 @@ private:
 	FString SourceRegion;
 	FString TargetSettlementId;
 	FString LoadedPath;
+	bool bRuntimeCity = false;
 	FVector SpawnLocation = FVector::ZeroVector;
 	TArray<FMACitySettlement> Settlements;
 	TArray<FMACityPoi> Pois;
