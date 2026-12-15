@@ -392,8 +392,8 @@
   "Sonnet main"
  ],
  "P294": [
-  "running",
-  "Sonnet main"
+  "partial",
+  "4 s to control, played on 3 seeds; navmesh takes 1.5-3 min"
  ],
  "P295": [
   "done",
@@ -405,6 +405,6 @@
  ],
  "P297": [
   "partial",
-  "batch 32 props built (printer, staff_noticeboard, stepladder, telephone, towel_dispenser, waiting_bench, whiteboard, bench, conference_phone, dish_rack, projector_screen, range_hood); check.py passes; official sheet blocked by nvogl Eevee crash, painter preview saved"
+  "batch 34 (P297_04) done: 12 props modelled, check.py clean (14 models, 0 faults; full library 176 models 0 faults); official Eevee sheet pending (nvogl crash as batches 32-33), painter preview at library/gated/P168/batch34_oc_preview.png; batches 35-61 left"
  ]
 }
