@@ -1048,7 +1048,24 @@ def street_fronts(spec: dict, openings: list | None = None) -> dict:
             w = min(o["w"] + 0.3, 4.6)
             blanks.append({"id": o["id"], "w": _r(w), "h": 0.5, "at": street_point(spec, px + nx * 0.06, py + ny * 0.06, z_sign),
                            "normal": entry["normal"], "front": entry["front"], "over": o["kind"]})
+    if spec.get("program"):
+        blanks = program_blanks(spec, openings) or blanks
     return {"doors": doors, "shopfronts": fronts, "sign_blanks": blanks}
+
+
+def program_blanks(spec: dict, openings: list) -> list:
+    """P293: the sign blanks of a civic or business building (tools/buildings/civic.py plans them), in the
+    street's axes like street_fronts' own: id, kind, shape (rect, disc, cross), w, h, at (the bottom centre of the
+    blank on its face), normal, uv (the UV rect a later texture fills), front, over."""
+    import civic
+    pl = civic.plan(spec, openings)
+    out = []
+    for s in (pl or {}).get("signs", []):
+        x, y, z = s["at"]
+        out.append({"id": s["id"], "kind": s["kind"], "shape": s["shape"], "mount": s["mount"], "w": _r(s["w"]),
+                    "h": _r(s["h"]), "at": street_point(spec, x, y, z), "normal": street_dir(spec, *s["normal"]),
+                    "uv": s["uv"], "front": True, "over": spec["program"]})
+    return out
 
 
 def make_street(seed: int, length: float = 92.0) -> dict:

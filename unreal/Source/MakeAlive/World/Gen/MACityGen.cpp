@@ -824,6 +824,18 @@ namespace MACityGenDetail
 				}
 			}
 		}
+		{
+			const TSharedPtr<FJsonObject>* Style = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Clear = nullptr;
+			if (Sp.IsValid() && Sp->TryGetObjectField(TEXT("style"), Style) && Style && Style->IsValid()
+				&& (*Style)->TryGetArrayField(TEXT("edge_clear"), Clear) && Clear)
+			{
+				for (const TSharedPtr<FJsonValue>& V : *Clear)
+				{
+					S.EdgeClear.Add(V->AsNumber());
+				}
+			}
+		}
 		S.Sector = Str(Sp, TEXT("sector"));
 		S.Use = Str(Sp, TEXT("use"));
 		S.Size = NumI(Sp, TEXT("size"));
@@ -1055,6 +1067,267 @@ namespace MACityGenDetail
 		return FVector2D(R2(Nx * C - Ny * Sn), R2(-(Nx * Sn + Ny * C)));
 	}
 
+	/** P293: the sign blanks of a civic or business building: the port of civic.plan()'s `signs` and of
+	 *  spec.program_blanks (tools/buildings). False when the building has no program, no street edge or no door. */
+	bool ProgramSignBlanks(const FSpec& S, const TArray<FOpening>& Openings, TArray<FMACitySignBlank>& Out)
+	{
+		static const TCHAR* const Programs[] = {TEXT("hospital"), TEXT("school"), TEXT("police"), TEXT("military"),
+			TEXT("supermarket"), TEXT("pizza"), TEXT("burger"), TEXT("convenience")};
+		bool bKnown = false;
+		for (const TCHAR* P : Programs)
+		{
+			bKnown = bKnown || (S.bHasProgram && S.Program == P);
+		}
+		if (!bKnown || S.StreetEdges.Num() == 0)
+		{
+			return false;
+		}
+		const int32 E = S.StreetEdges[0];
+		const TArray<FEdge> Edges = EdgesOf(S.Footprint);
+		if (E < 0 || E >= Edges.Num())
+		{
+			return false;
+		}
+		struct FCvOp
+		{
+			double U0 = 0.0, U1 = 0.0, Z0 = 0.0, Z1 = 0.0;
+			FString Kind;
+		};
+		const FVector2D A = Edges[E].A;
+		const FVector2D B = Edges[E].B;
+		const double L = Dist(A, B);
+		const FVector2D T((B.X - A.X) / L, (B.Y - A.Y) / L);
+		const FVector2D N(T.Y, -T.X);
+		const double Clear = (E < S.EdgeClear.Num()) ? S.EdgeClear[E] : 2.5;
+		const double Gh = S.GroundH;
+		TArray<FCvOp> Ops, Upper;
+		for (const FOpening& O : Openings)
+		{
+			if (O.Edge != E)
+			{
+				continue;
+			}
+			FCvOp Op;
+			Op.Z0 = FloorBase(S, O.Floor) + O.Sill;
+			Op.Z1 = Op.Z0 + O.H;
+			Op.U0 = O.U;
+			Op.U1 = O.U + O.W;
+			Op.Kind = O.Kind;
+			(O.Floor == 0 ? Ops : Upper).Add(Op);
+		}
+		Ops.StableSort([](const FCvOp& X, const FCvOp& Y) { return X.U0 < Y.U0; });
+		Upper.StableSort([](const FCvOp& X, const FCvOp& Y) { return X.U0 < Y.U0; });
+		const FCvOp* Door = nullptr;
+		for (const FCvOp& O : Ops)
+		{
+			if (O.Kind == TEXT("door") && O.Z0 < 0.1 && (!Door || O.U1 - O.U0 > Door->U1 - Door->U0))
+			{
+				Door = &O;
+			}
+		}
+		if (!Door)
+		{
+			for (const FCvOp& O : Ops)
+			{
+				if ((O.Kind == TEXT("shopfront") || O.Kind == TEXT("garage")) && O.Z0 < 0.1
+					&& (!Door || O.U1 - O.U0 > Door->U1 - Door->U0))
+				{
+					Door = &O;
+				}
+			}
+		}
+		if (!Door)
+		{
+			return false;
+		}
+		const double Uc = (Door->U0 + Door->U1) / 2.0;
+		const double Wd = Door->U1 - Door->U0;
+		const bool bHip = S.RoofKind == TEXT("hip");
+		const double Top = FloorBase(S, S.Floors) + (bHip ? 0.07 : FMath::Max(0.35, S.ParapetH != 0.0 ? S.ParapetH : 0.9));
+		const double Lo = 0.35, Hi = L - 0.35;
+		struct FCvSign
+		{
+			FString Kind, Mount, Shape;
+			double W = 0.0, H = 0.0;
+			double At[3] = {0.0, 0.0, 0.0};
+			double Nrm[2] = {0.0, 0.0};
+		};
+		TArray<FCvSign> Signs;
+		auto Round3 = [](double V) { return RoundDec(V, 3) + 0.0; };
+		auto Clamp = [](double U0, double U1, double A0, double A1, double& Ou0, double& Ou1)
+		{
+			const double W = U1 - U0;
+			if (W > A1 - A0) { Ou0 = A0; Ou1 = A1; }
+			else if (U0 < A0) { Ou0 = A0; Ou1 = A0 + W; }
+			else if (U1 > A1) { Ou0 = A1 - W; Ou1 = A1; }
+			else { Ou0 = U0; Ou1 = U1; }
+		};
+		auto MakeSign = [&](const TCHAR* Kind, const TCHAR* Mount, const TCHAR* Shape, double U0, double U1, double Z0,
+			double Z1, double O, double Depth)
+		{
+			const double Mid = (U0 + U1) / 2.0;
+			FCvSign Sg;
+			Sg.Kind = Kind;
+			Sg.Mount = Mount;
+			Sg.Shape = Shape;
+			Sg.W = Round3(U1 - U0);
+			Sg.H = Round3(Z1 - Z0);
+			Sg.At[0] = Round3(A.X + T.X * Mid + N.X * (O + Depth));
+			Sg.At[1] = Round3(A.Y + T.Y * Mid + N.Y * (O + Depth));
+			Sg.At[2] = Round3(Z0);
+			Sg.Nrm[0] = RoundDec(N.X, 4) + 0.0;
+			Sg.Nrm[1] = RoundDec(N.Y, 4) + 0.0;
+			Signs.Add(Sg);
+		};
+		bool bVest = false;
+		double VestZ = 0.0;
+		auto Vestibule = [&]()
+		{
+			VestZ = Round3(FMath::Min(FMath::Max(Door->Z1 + 0.3, 3.1), Gh - 0.5));
+			bVest = true;
+		};
+		auto Fascia = [&](double Width, double H, const TCHAR* Kind)
+		{
+			double U0, U1;
+			Clamp(Uc - Width / 2.0, Uc + Width / 2.0, Lo, Hi, U0, U1);
+			double Head = -1.0e30, Sill = 1.0e30;
+			bool bHead = false, bSill = false;
+			for (const FCvOp& O : Ops)
+			{
+				if (O.U1 > U0 && O.U0 < U1) { Head = FMath::Max(Head, O.Z1); bHead = true; }
+			}
+			for (const FCvOp& O : Upper)
+			{
+				if (O.U1 > U0 && O.U0 < U1) { Sill = FMath::Min(Sill, O.Z0); bSill = true; }
+			}
+			if (!bHead) Head = Door->Z1;
+			if (!bSill) Sill = Gh + 0.9;
+			if (bVest) Head = FMath::Max(Head, VestZ + 0.3);
+			const double Z1 = FMath::Min(Gh + 0.4, Sill - 0.12);
+			double Z0 = FMath::Max(Head + 0.1, Z1 - H);
+			if (Z1 - Z0 < 0.45) Z0 = Z1 - 0.45;
+			MakeSign(Kind, TEXT("wall"), TEXT("rect"), U0, U1, Z0, Z1, 0.05, 0.12);
+		};
+		auto Canopy = [&](double Width, double Depth, double FasciaH)
+		{
+			Depth = FMath::Max(1.2, FMath::Min(Depth, Clear - 0.5));
+			double U0, U1;
+			Clamp(Uc - Width / 2.0, Uc + Width / 2.0, Lo, Hi, U0, U1);
+			double Under = FMath::Max(Door->Z1 + 0.15, 2.7);
+			Under = FMath::Min(Under, Gh - 0.3);
+			MakeSign(TEXT("canopy"), TEXT("canopy"), TEXT("rect"), U0 + 0.35, U1 - 0.35, Under + 0.08,
+				Under + FasciaH - 0.08, Depth, 0.1);
+		};
+		auto RoofSign = [&](const TCHAR* Kind, const TCHAR* Shape, double W, double H, double Lift) -> bool
+		{
+			if (bHip)
+			{
+				return false;
+			}
+			double U0, U1;
+			Clamp(Uc - W / 2.0, Uc + W / 2.0, Lo + 0.4, Hi - 0.4, U0, U1);
+			MakeSign(Kind, TEXT("roof"), Shape, U0, U1, Top + Lift, Top + Lift + H, -S.WallT / 2.0, 0.12);
+			return true;
+		};
+		auto Pylon = [&](double W, double H, double Z0, bool bLeft)
+		{
+			if (FMath::Abs(N.X) > 1e-6 || N.Y > -0.999)
+			{
+				return;
+			}
+			const double X = bLeft ? FMath::Max(0.9, FMath::Min(1.4, S.LotW * 0.07)) : S.LotW - 1.2;
+			const double Y = 0.30 + 0.65;
+			FCvSign Sg;
+			Sg.Kind = TEXT("pylon");
+			Sg.Mount = TEXT("pole");
+			Sg.Shape = TEXT("rect");
+			Sg.W = W;
+			Sg.H = H;
+			Sg.At[0] = Round3(X);
+			Sg.At[1] = Round3(Y);
+			Sg.At[2] = Z0;
+			Sg.Nrm[0] = RoundDec(N.X, 4) + 0.0;
+			Sg.Nrm[1] = RoundDec(N.Y, 4) + 0.0;
+			Signs.Add(Sg);
+		};
+		const FString& Prog = S.Program;
+		if (Prog == TEXT("hospital"))
+		{
+			Canopy(FMath::Max(7.0, Wd + 4.2), 3.4, 0.55);
+			Vestibule();
+			RoofSign(TEXT("cross"), TEXT("cross"), 2.6, 2.6, 0.9);
+		}
+		else if (Prog == TEXT("military"))
+		{
+			const double GateW = 4.6;
+			const double XDoor = A.X + T.X * Uc;
+			const double Gx = FMath::Max(GateW / 2.0 + 1.2, FMath::Min(S.LotW - GateW / 2.0 - 3.3, XDoor));
+			const double Fy = 1.0;
+			FCvSign Sg;
+			Sg.Kind = TEXT("gate");
+			Sg.Mount = TEXT("pole");
+			Sg.Shape = TEXT("rect");
+			Sg.W = Round3(GateW);
+			Sg.H = 0.64;
+			Sg.At[0] = Round3(Gx);
+			Sg.At[1] = Round3(Fy - 0.304);
+			Sg.At[2] = Round3(-0.30 + 2.98);
+			Sg.Nrm[0] = 0.0;
+			Sg.Nrm[1] = -1.0;
+			Signs.Add(Sg);
+		}
+		else if (Prog == TEXT("school"))
+		{
+			Canopy(Wd + 2.6, 2.4, 0.5);
+			if (!RoofSign(TEXT("clock"), TEXT("disc"), 1.5, 1.5, 1.0))
+			{
+				Fascia(3.6, 0.6, TEXT("clock"));
+			}
+		}
+		else if (Prog == TEXT("police"))
+		{
+			Canopy(Wd + 1.8, 2.0, 0.5);
+			Fascia(FMath::Min(6.2, FMath::Max(4.6, Wd + 3.6)), 0.8, TEXT("station"));
+		}
+		else if (Prog == TEXT("supermarket"))
+		{
+			Vestibule();
+			Fascia(FMath::Min(10.0, FMath::Max(6.0, Wd + 4.0)), 1.1, TEXT("fascia"));
+			Pylon(1.5, 2.2, 5.0, true);
+		}
+		else if (Prog == TEXT("pizza"))
+		{
+			Fascia(FMath::Min(5.6, FMath::Max(4.2, Wd + 2.4)), 0.8, TEXT("fascia"));
+			RoofSign(TEXT("pizza"), TEXT("disc"), 1.8, 1.8, 0.9);
+		}
+		else if (Prog == TEXT("burger"))
+		{
+			Fascia(FMath::Min(6.4, FMath::Max(4.8, Wd + 3.0)), 0.9, TEXT("fascia"));
+			Pylon(1.7, 2.6, 4.6, false);
+		}
+		else if (Prog == TEXT("convenience"))
+		{
+			Fascia(FMath::Min(6.0, FMath::Max(4.4, Wd + 2.6)), 0.8, TEXT("fascia"));
+			Pylon(1.3, 1.9, 4.0, true);
+		}
+		for (const FCvSign& Sg : Signs)
+		{
+			FMACitySignBlank Blank;
+			Blank.Id = Sg.Kind;
+			Blank.Kind = Sg.Kind;
+			Blank.Shape = Sg.Shape;
+			Blank.Mount = Sg.Mount;
+			Blank.WidthM = R2(Sg.W);
+			Blank.HeightM = R2(Sg.H);
+			Blank.AtM = StreetPoint(S, Sg.At[0], Sg.At[1], Sg.At[2]);
+			Blank.Normal = StreetDir(S, Sg.Nrm[0], Sg.Nrm[1]);
+			Blank.bFront = true;
+			Blank.Over = Prog;
+			Out.Add(Blank);
+		}
+		return Out.Num() > 0;
+	}
+
 	FFrFronts StreetFronts(const FSpec& S, const TArray<FOpening>& Openings)
 	{
 		FFrFronts Out;
@@ -1113,6 +1386,14 @@ namespace MACityGenDetail
 				Blank.bFront = Entry.bFront;
 				Blank.Over = O.Kind;
 				Out.SignBlanks.Add(Blank);
+			}
+		}
+		if (S.bHasProgram && !S.Program.IsEmpty())
+		{
+			TArray<FMACitySignBlank> Program;
+			if (ProgramSignBlanks(S, Openings, Program))
+			{
+				Out.SignBlanks = Program;
 			}
 		}
 		return Out;

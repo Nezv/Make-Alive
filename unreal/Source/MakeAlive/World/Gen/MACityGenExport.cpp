@@ -284,6 +284,15 @@ namespace MACityGen
 						Bo->SetField(TEXT("normal"), Point2(S.Normal));
 						Bo->SetField(TEXT("front"), Bool(S.bFront));
 						Bo->SetField(TEXT("over"), Str(S.Over));
+						if (!S.Kind.IsEmpty())
+						{
+							Bo->SetField(TEXT("kind"), Str(S.Kind));
+							Bo->SetField(TEXT("shape"), Str(S.Shape));
+							Bo->SetField(TEXT("mount"), Str(S.Mount));
+							TArray<FVal> Uv;
+							for (int32 K = 0; K < 4; ++K) Uv.Add(Num(S.Uv[K]));
+							Bo->SetField(TEXT("uv"), MakeShared<FJsonValueArray>(Uv));
+						}
 						Blanks.Add(MakeShared<FJsonValueObject>(Bo));
 					}
 					O->SetField(TEXT("doors"), MakeShared<FJsonValueArray>(Doors));

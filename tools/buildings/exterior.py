@@ -16,6 +16,8 @@ What it makes, from the spec, its style dict (S007's spec.py) and the openings (
   metal   parapet rails, fire escapes (landings, railings, stairs, drop and roof ladders), balconies, drain
           pipes, wall AC units, sign brackets
   glass   curtain-wall panes and lamp globes (own object, `glass` slot)
+  civic   (P293, program buildings only: civic.py) canopy, glazed porch, fences, gates, blast walls, awnings,
+          tables, grilles, shutter cassettes, rooftop plant; `signs` holds the sign blanks (UV 0..1, slot trim)
   lot     (props) pavement apron with curb, steps or ramps to every street door, lamps, bins, grates, bench
 Material slots by name only (clay): wall wall_alt trim frame glass roof metal ground interior_wall.
 
@@ -219,6 +221,7 @@ class Geo:
 
     def __init__(self):
         self.verts, self.faces, self.mats, self.smooth = [], [], [], []
+        self.uvs = []        # per face: a (u, v) per corner, or None (only P293's sign blanks carry UVs)
         self.index = {}
 
     def part(self):
@@ -233,7 +236,7 @@ class Geo:
             self.verts.append((float(p[0]), float(p[1]), float(p[2])))
         return i
 
-    def face(self, pts, mat, smooth=False):
+    def face(self, pts, mat, smooth=False, uv=None):
         idx = []
         for p in pts:
             i = self.v(p)
@@ -249,12 +252,14 @@ class Geo:
         self.faces.append(idx)
         self.mats.append(mat)
         self.smooth.append(smooth)
+        self.uvs.append(list(uv) if uv is not None and len(uv) == len(idx) else None)
 
-    def face_out(self, pts, direction, mat, smooth=False):
+    def face_out(self, pts, direction, mat, smooth=False, uv=None):
         n = _newell(pts)
         if _dot(n, direction) < 0:
             pts = list(reversed(pts))
-        self.face(pts, mat, smooth)
+            uv = list(reversed(uv)) if uv is not None else None
+        self.face(pts, mat, smooth, uv)
 
     # -- primitives
     def obox(self, c, ax, ay, az, mat, skip=()):
@@ -526,6 +531,9 @@ def _style(spec):
     s.setdefault("ac_units", 0.0)
     s.setdefault("roof_clutter", [])
     s.setdefault("bay_w", 3.0)
+    civic = _module("civic")
+    if civic is not None and spec.get("program") in civic.PROGRAMS:
+        s["sign"], s["awnings"] = "none", False       # P293: civic.py draws the sign blanks, awnings and canopies
     return s
 
 
@@ -551,6 +559,9 @@ class Building:
         self.use = spec.get("use", "mixed")
         self.size = int(spec.get("size", 3))
         self.style = _style(spec)
+        civic = _module("civic")
+        self.program = spec.get("program") if civic is not None and spec.get("program") in civic.PROGRAMS else None
+        self.civic_taken = []                         # lot-space rects the street furniture keeps off
         self.lot_w, self.lot_d = float(spec["lot"]["w"]), float(spec["lot"]["d"])
         self.street = [i for i in spec.get("street_edges", [0]) if 0 <= i < self.n]
         clear = self.style.get("edge_clear")
@@ -2067,6 +2078,8 @@ def wall_ac(b, G):
 
 
 def awnings_and_signs(b, G):
+    if b.program:
+        return
     st = b.style
     gt, g = G["trim"], G["metal"]
     sign = st.get("sign", "none")
@@ -2234,7 +2247,7 @@ def _street_furniture(b, G, sides):
                 p0, p1 = fr.p(o["u0"], 0, 0), fr.p(o["u1"], 0, 0)
                 door_x.append((min(p0[0], p1[0]) - 1.0, max(p0[0], p1[0]) + 1.0,
                                min(p0[1], p1[1]) - 1.0, max(p0[1], p1[1]) + 1.0))
-    taken = list(door_x)
+    taken = list(door_x) + list(b.civic_taken)
 
     def free_xy(x, y, r=0.5):
         if not (r < x < w - r and r < y < d - r):
@@ -2454,6 +2467,11 @@ def _object(geo, name, coll, spec, place):
     idx = {s: i for i, s in enumerate(slots)}
     me.polygons.foreach_set("material_index", [idx[m] for m in geo.mats])
     me.polygons.foreach_set("use_smooth", geo.smooth)
+    if any(u is not None for u in geo.uvs):          # P293 sign blanks: UV (0,0)-(1,1) over the blank
+        layer = me.uv_layers.new(name="UVMap")
+        for poly, uv in zip(me.polygons, geo.uvs):
+            for k, li in enumerate(poly.loop_indices):
+                layer.data[li].uv = uv[k] if uv is not None else (0.0, 0.0)
     me.update()
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
@@ -2471,7 +2489,7 @@ def build_exterior(spec, openings, collection, place=True):
     `exterior` collection itself. place: give the objects the spec's placement as their transform.
     Returns {"objects", "tris", "holes", "warnings", "pavement_z", "road_z"}."""
     b = Building(spec, openings)
-    G = {k: Geo() for k in ("walls", "trim", "roof", "metal", "glass", "lot", "street")}
+    G = {k: Geo() for k in ("walls", "trim", "roof", "metal", "glass", "lot", "street", "civic", "signs")}
     shell(b, G)
     plinth(b, G)
     string_courses(b, G)
@@ -2483,6 +2501,8 @@ def build_exterior(spec, openings, collection, place=True):
     # extras claim their wall space before the relief is laid between them
     fire_escapes(b, G)
     balconies(b, G)
+    if b.program:
+        _module("civic").build(b, G)      # P293: the program's canopy, fences, sign blanks (before the lot's furniture)
     lot(b, G)
     awnings_and_signs(b, G)
     drain_pipes(b, G)
@@ -2491,10 +2511,11 @@ def build_exterior(spec, openings, collection, place=True):
     ext, props = _collections(collection, b.id)
     objs = {}
     for key, coll in (("walls", ext), ("trim", ext), ("roof", ext), ("metal", ext), ("glass", ext),
-                      ("lot", props), ("street", props)):
+                      ("civic", ext), ("signs", ext), ("lot", props), ("street", props)):
         ob = _object(G[key], f"{b.id}_{key}", coll, spec, place)
         if ob is not None:
             objs[key] = ob
     holes = [{"edge": e, "u0": h[0], "u1": h[1], "z0": h[2], "z1": h[3]} for e in range(b.n) for h in b.holes[e]]
     return {"objects": objs, "tris": {k: G[k].tris() for k in G}, "holes": holes, "warnings": b.warnings,
-            "pavement_z": PAVEMENT_Z, "road_z": ROAD_Z, "wall_top": b.wall_top, "roof_z": b.roof_z}
+            "pavement_z": PAVEMENT_Z, "road_z": ROAD_Z, "wall_top": b.wall_top, "roof_z": b.roof_z,
+            "civic": getattr(b, "civic_plan", None)}

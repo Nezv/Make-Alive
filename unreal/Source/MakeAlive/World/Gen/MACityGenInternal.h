@@ -137,6 +137,8 @@ namespace MACityGenDetail
 		FString Corner;
 		FString Program;
 		bool bHasProgram = false;
+		/** style.edge_clear (free metres in front of each edge); empty = 2.5 everywhere (civic plan). */
+		TArray<double> EdgeClear;
 	};
 
 	struct FOpening

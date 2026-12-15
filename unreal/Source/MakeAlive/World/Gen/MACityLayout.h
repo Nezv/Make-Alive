@@ -39,6 +39,12 @@ struct MAKEALIVE_API FMACitySignBlank
 	FVector2D Normal = FVector2D::ZeroVector;
 	bool bFront = false;
 	FString Over;
+	/** P293: a civic or business building's blank also names what it is: kind, shape (rect, disc, cross), mount
+	 *  (wall, canopy, roof, pole) and the UV rect a later texture fills. Empty Kind = a plain shopfront blank. */
+	FString Kind;
+	FString Shape;
+	FString Mount;
+	double Uv[4] = {0.0, 0.0, 1.0, 1.0};
 };
 
 /** A placed door slot from world_physics.doors (P031). */
