@@ -388,8 +388,8 @@
   "Compiles; runtime city wave 1"
  ],
  "P293": [
-  "running",
-  "Sonnet main"
+  "done",
+  "civic.py: program exteriors for the 8 kinds, sign blanks with UV rects, library rebaked within budget"
  ],
  "P294": [
   "partial",
@@ -400,12 +400,12 @@
   "FLASH-04/05/06/12 closed, compiles, tests pass"
  ],
  "P296": [
-  "running",
-  "Muse queue"
+  "done",
+  "FLASH-09/10/11 fixed, parity kept"
  ],
  "P297": [
   "partial",
-  "batch 34 (P297_04) done: 12 props modelled, check.py clean (14 models, 0 faults; full library 176 models 0 faults); official Eevee sheet pending (nvogl crash as batches 32-33), painter preview at library/gated/P168/batch34_oc_preview.png; batches 35-61 left"
+  "batch 35 (P297_05) done: 12 props modelled, check.py clean (13 models, 0 faults); official EEVEE sheet pending (nvogl crash as batches 31-34), painter preview at library/gated/P168/batch35_oc_preview.png; batches 36-61 left"
  ],
  "P298": [
   "running",
