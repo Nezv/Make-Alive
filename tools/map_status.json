@@ -404,8 +404,8 @@
   "FLASH-09/10/11 fixed, parity kept"
  ],
  "P297": [
-  "partial",
-  "batches 31-42 modelled and check-clean (batch 42: exam table, explosives/foot/gear lockers, grinder, gun safe, hazard bin, ironing board, issue terminal, laundry basket/cart, map board); batches 43-61 still to model; batch 42 official Eevee sheet pending (nvogl crash), painter preview at library/gated/P168/batch42_oc_preview.png"
+  "done",
+  "batch 43 (P297_13): 12 room props modelled, check clean - map_table, medicine_shelf, oxygen_tank, pantry_cabinet, partition_screen, parts_bin, podium, prep_table, radiator, radio_console, rifle_cabinet, rifle_rack"
  ],
  "P298": [
   "done",
@@ -424,7 +424,7 @@
   "Dictionaries use props built by 09:00; rerun as Muse batches land"
  ],
  "P302": [
-  "todo",
-  "Brief ready; spawn when watchdog allows"
+  "running",
+  "Sonnet main"
  ]
 }
