@@ -86,8 +86,8 @@ def book(p, x, yc, side, thick, high, deep, slot, band_slot):
 
 def books(p):
     # front shelves fuller, back shelves sparser; a leaning book closes each row
-    front_rows = ((-0.360, 9), (-0.345, 8), (-0.355, 10))
-    back_rows = ((-0.330, 5), (-0.300, 7), (-0.340, 6))
+    front_rows = ((-0.390, 15), (-0.385, 14), (-0.390, 16))
+    back_rows = ((-0.380, 9), (-0.360, 12), (-0.370, 11))
     k = 0
     for ti, yc in enumerate(TIERS):
         for side, rows in ((1, front_rows), (-1, back_rows)):

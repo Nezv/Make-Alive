@@ -4,7 +4,7 @@ Wall-hung in the school classroom, flat backed, so the origin is at its own bott
 tray's), like the whiteboard it replaces on the wall. A wide dark writing face in matching tiles over a
 backing board (single big panels paint diagonal triangles across each other), a timber frame standing proud
 of the face, a chalk tray underneath on brackets holding chalk sticks and a felt eraser, and a few erased
-chalk smudges and ruled lines under a millimetre proud. Darker and wider than `whiteboard`, with a wooden
+chalk strokes and ruled lines under a millimetre proud. Darker and wider than `whiteboard`, with a wooden
 frame, not aluminium."""
 import math
 
@@ -30,18 +30,16 @@ def board(p):
         p.add("body", c.box(x0, x1, 0.0, H, BACK, 0.024, slot="wood", bev=0.004))
     for ya, yb in ((0.0, FACE_Y0), (FACE_Y1, H)):
         p.add("body", c.box(-FACE_X, FACE_X, ya, yb, BACK, 0.024, slot="wood", bev=0.004))
-    # mitred corner blocks where the frame bars meet
+    # mitred corner blocks where the frame bars meet, inset 2 mm so no face is coplanar with a bar's
     for sx in (-1, 1):
         for ya in (0.0, H):
-            cx, cy = sx * (HW - 0.030), ya + (0.030 if ya == 0 else -0.030)
-            p.add("body", c.box(cx - 0.030, cx + 0.030, cy - 0.030, cy + 0.030, 0.022, 0.028, slot="wood",
-                                bev=0.003, seg=1))
-    # erased chalk: soft smudge patches and faint ruled lines, no writing
-    for cx, cy, w, h in ((-0.620, 0.880, 0.520, 0.180), (0.420, 0.520, 0.660, 0.220), (-0.180, 0.280, 0.440, 0.140)):
-        sm = c.soft_box((w, h, 0.004), 0.002, flat=(8, 3, 1), round_=1, slot="fabric")
-        p.add("body", sm.move(cx, cy, 0.013))
+            cx, cy = sx * (HW - 0.032), ya + (0.030 if ya == 0 else -0.030)
+            p.add("body", c.box(cx - 0.028, cx + 0.028, cy - 0.028, cy + 0.028, 0.022, 0.028, slot="wood",
+                                bev=0, seg=1))
+    # erased chalk: thin strokes and ruled lines only (filled patches read as stickers at any distance)
     for i, (y, x0, x1) in enumerate(((0.960, -0.980, -0.420), (0.860, -0.980, -0.150), (0.760, -0.980, -0.560),
-                                     (0.420, 0.180, 0.820), (0.350, 0.180, 0.640))):
+                                     (0.420, 0.180, 0.820), (0.350, 0.180, 0.640), (0.900, -0.760, -0.300),
+                                     (0.560, -0.300, 0.240))):
         line = c.box(x0, x1, y - 0.005, y + 0.005, 0.012, 0.0145, slot="enamel", bev=0, seg=1)
         p.add("body", line.rot("Z", math.radians(1.2 if i % 2 else -0.8), ((x0 + x1) / 2, y, 0.0)))
 

@@ -22,10 +22,10 @@ def drape_deform(side):
     def deform(p):
         x, y, z = p.x, p.y, p.z
         t = (HEAD_Y - (y + (HEAD_Y + HEM_Y) / 2)) / (HEAD_Y - HEM_Y)   # 0 at top, 1 at hem, local coords
-        flare = 1.0 + 0.30 * max(0.0, t)
+        flare = 1.0 + 0.16 * max(0.0, t)
         z += 0.038 * math.sin(x * 42.0) * (0.55 + 0.45 * t)
-        # pull in at the tie band (about a third down from the top)
-        cinch = 1.0 - 0.22 * math.exp(-((t - 0.34) / 0.07) ** 2)
+        # pull in gently at the tie band (about a third down from the top)
+        cinch = 1.0 - 0.10 * math.exp(-((t - 0.34) / 0.07) ** 2)
         return (x * flare * cinch, y, z)
     return deform
 
@@ -39,7 +39,7 @@ def drape(p, side):
     head = c.soft_box((0.300, 0.130, 0.086), 0.018, deform=drape_deform(side), flat=(8, 2, 3), round_=2,
                       slot="fabric")
     p.add("body", head.move(cx, HEAD_Y - 0.065, 0.020))
-    hem = c.soft_box((0.500, 0.110, 0.086), 0.018, deform=drape_deform(side), flat=(14, 2, 3), round_=2,
+    hem = c.soft_box((0.440, 0.110, 0.086), 0.018, deform=drape_deform(side), flat=(14, 2, 3), round_=2,
                      slot="fabric")
     p.add("body", hem.move(cx, HEM_Y + 0.055, 0.020))
     # the tie band cinching the drape, angled across its front
