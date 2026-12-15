@@ -7,15 +7,22 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
+#include "NavMesh/RecastNavMesh.h"
 #include "NavigationSystem.h"
 #include "UObject/UnrealType.h"
+
+#include "../../Zombies/MAZombieCharacter.h"
 
 #include <cmath>
 
@@ -27,6 +34,26 @@ namespace
 		1,
 		TEXT("P286: 1 (default) MA.City.SpawnFromJson tunes the RecastNavMesh to Dynamic and calls a bounded rebuild over the spawned city; 0 leaves navigation untouched."),
 		ECVF_Default);
+
+	/** P298: 1 (default) the runtime navmesh is generated only around invokers (survivors, active zombies), near the player first; 0 builds the whole city (P294). -MANavMode=<n> on the command line wins. */
+	TAutoConsoleVariable<int32> CVarNavMode(
+		TEXT("MA.City.NavMode"),
+		1,
+		TEXT("P298: 1 (default) runtime city navmesh built only around navigation invokers on the survivors and the active zombies; 0 builds every tile of the city bounds (P294 behaviour)."),
+		ECVF_Default);
+	TAutoConsoleVariable<float> CVarNavSurvivorRadiusM(TEXT("MA.City.NavSurvivorRadiusM"), 40.f,
+		TEXT("P298: metres round each survivor in which navmesh tiles are generated (removed beyond 1.5x)."), ECVF_Default);
+	TAutoConsoleVariable<float> CVarNavZombieRadiusM(TEXT("MA.City.NavZombieRadiusM"), 15.f,
+		TEXT("P298: metres round each active zombie in which navmesh tiles are generated (removed beyond 1.6x)."), ECVF_Default);
+	TAutoConsoleVariable<float> CVarNavTickSec(TEXT("MA.City.NavInvokerTickSec"), 0.5f,
+		TEXT("P298: seconds between two refreshes of the invoker set (and the navigation system's own active tiles update)."), ECVF_Default);
+
+	bool WantsInvokerMode()
+	{
+		int32 Mode = CVarNavMode.GetValueOnAnyThread();
+		FParse::Value(FCommandLine::Get(), TEXT("MANavMode="), Mode);
+		return Mode != 0;
+	}
 
 	const double NavCellM = 40.0;
 	const double NavPadM = 15.0;
@@ -453,6 +480,10 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	Layout = InLayout;
 	Stats = FMACitySpawnStats();
 	bSpawned = false;
+	if (CVarRuntimeNav.GetValueOnGameThread() != 0 && WantsInvokerMode())
+	{
+		EnterNavInvokerMode(); // before the geometry: the nav octree then gathers it lazily, per tile, instead of per actor
+	}
 
 	const double TotalStart = FPlatformTime::Seconds();
 	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME spawn %s"), *Layout.Summary());
@@ -482,6 +513,7 @@ void UMACityRuntimeSubsystem::Clear()
 		}
 	}
 	SpawnedActors.Reset();
+	LeaveNavInvokerMode();
 	if (Stats.bNavMeshConfigured)
 	{
 		if (UWorld* World = GetWorld())
@@ -1232,6 +1264,13 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 	{
 		NavSys->RequestRegistrationDeferred(*NavData);
 	}
+	if (bNavInvokerMode)
+	{
+		NavData->RestrictBuildingToActiveTiles(true);
+		TickNavInvokers(0.f);
+		NavInvokerTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UMACityRuntimeSubsystem::TickNavInvokers),
+			FMath::Max(0.1f, CVarNavTickSec.GetValueOnGameThread()));
+	}
 
 	TArray<FNavBox> Boxes;
 	BuildNavBoxes(Layout, Boxes);
@@ -1291,9 +1330,129 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 		Stats.bNavMeshConfigured = true;
 	}
 	Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: mode=%s boxes=%d configured=%s %.1f ms"),
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: mode=%s tiles=%s boxes=%d configured=%s %.1f ms"),
 		NavData->GetRuntimeGenerationMode() == ERuntimeGenerationType::Dynamic ? TEXT("Dynamic") : TEXT("other"),
+		bNavInvokerMode ? TEXT("invokers") : TEXT("whole city"),
 		Stats.NavBounds, Stats.bNavMeshConfigured ? TEXT("yes") : TEXT("no"), Stats.NavmeshMs);
+}
+
+// ---- P298: navmesh tiles only around invokers ------------------------------------------------------------------------
+// The whole-city build (P294) made zombies wait 1.5-3 min for tiles nobody stood near, and it competed with the door
+// streaming. UNavigationSystemV1's own setting bGenerateNavigationOnlyAroundNavigationInvokers is a project-wide config
+// (it would also switch the baked Street map's saved tiles to invoker removal), so it is turned on here, in this world only,
+// by property reflection (the member is protected), and back off in Clear. Survivors and active zombies are registered as
+// invokers every NavInvokerTickSec; the engine builds the tiles in its radius, nearest the survivors first, on worker threads.
+
+void UMACityRuntimeSubsystem::EnterNavInvokerMode()
+{
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = World ? UNavigationSystemV1::GetCurrent(World) : nullptr;
+	if (!NavSys || bNavInvokerMode)
+	{
+		return;
+	}
+	FBoolProperty* Flag = FindFProperty<FBoolProperty>(UNavigationSystemV1::StaticClass(), TEXT("bGenerateNavigationOnlyAroundNavigationInvokers"));
+	if (!Flag)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME navmesh: bGenerateNavigationOnlyAroundNavigationInvokers not found, building the whole city"));
+		return;
+	}
+	bSavedInvokerFlag = Flag->GetPropertyValue_InContainer(NavSys);
+	Flag->SetPropertyValue_InContainer(NavSys, true);
+	if (FFloatProperty* Interval = FindFProperty<FFloatProperty>(UNavigationSystemV1::StaticClass(), TEXT("ActiveTilesUpdateInterval")))
+	{
+		SavedActiveTilesInterval = Interval->GetPropertyValue_InContainer(NavSys);
+		Interval->SetPropertyValue_InContainer(NavSys, 0.5f);
+	}
+	NavSys->SetGeometryGatheringMode(ENavDataGatheringModeConfig::Lazy);
+	bNavInvokerMode = true;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME navmesh: tiles only around invokers (survivors %.0f m, active zombies %.0f m)"),
+		CVarNavSurvivorRadiusM.GetValueOnGameThread(), CVarNavZombieRadiusM.GetValueOnGameThread());
+}
+
+void UMACityRuntimeSubsystem::LeaveNavInvokerMode()
+{
+	if (NavInvokerTicker.IsValid())
+	{
+		FTSTicker::GetCoreTicker().RemoveTicker(NavInvokerTicker);
+		NavInvokerTicker.Reset();
+	}
+	if (!bNavInvokerMode)
+	{
+		return;
+	}
+	bNavInvokerMode = false;
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = World ? UNavigationSystemV1::GetCurrent(World) : nullptr;
+	if (NavSys)
+	{
+		for (const TWeakObjectPtr<AActor>& Weak : NavInvokerActors)
+		{
+			if (AActor* Actor = Weak.Get())
+			{
+				NavSys->UnregisterInvoker(*Actor);
+			}
+		}
+		if (FBoolProperty* Flag = FindFProperty<FBoolProperty>(UNavigationSystemV1::StaticClass(), TEXT("bGenerateNavigationOnlyAroundNavigationInvokers")))
+		{
+			Flag->SetPropertyValue_InContainer(NavSys, bSavedInvokerFlag);
+		}
+		if (FFloatProperty* Interval = FindFProperty<FFloatProperty>(UNavigationSystemV1::StaticClass(), TEXT("ActiveTilesUpdateInterval")))
+		{
+			Interval->SetPropertyValue_InContainer(NavSys, SavedActiveTilesInterval);
+		}
+		NavSys->SetGeometryGatheringMode(ENavDataGatheringModeConfig::Instant);
+		if (ANavigationData* NavData = NavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate))
+		{
+			NavData->RestrictBuildingToActiveTiles(bSavedInvokerFlag);
+		}
+	}
+	NavInvokerActors.Reset();
+}
+
+bool UMACityRuntimeSubsystem::TickNavInvokers(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = World ? UNavigationSystemV1::GetCurrent(World) : nullptr;
+	if (!NavSys || !bNavInvokerMode)
+	{
+		return true;
+	}
+	const float SurvivorGen = FMath::Max(10.f, CVarNavSurvivorRadiusM.GetValueOnGameThread()) * 100.f;
+	const float ZombieGen = FMath::Max(5.f, CVarNavZombieRadiusM.GetValueOnGameThread()) * 100.f;
+	TSet<TWeakObjectPtr<AActor>> Now;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APlayerController* PC = It->Get())
+		{
+			if (AActor* Pawn = PC->GetPawn())
+			{
+				NavSys->RegisterInvoker(*Pawn, SurvivorGen, SurvivorGen * 1.5f, FNavAgentSelector(), ENavigationInvokerPriority::VeryHigh);
+				Now.Add(Pawn);
+			}
+		}
+	}
+	for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
+	{
+		AMAZombieCharacter* Zombie = *It;
+		if (Zombie && Zombie->IsActivated() && !Zombie->IsHidden())
+		{
+			NavSys->RegisterInvoker(*Zombie, ZombieGen, ZombieGen * 1.6f, FNavAgentSelector(), ENavigationInvokerPriority::Default);
+			Now.Add(Zombie);
+		}
+	}
+	for (const TWeakObjectPtr<AActor>& Weak : NavInvokerActors)
+	{
+		if (!Now.Contains(Weak))
+		{
+			if (AActor* Gone = Weak.Get())
+			{
+				NavSys->UnregisterInvoker(*Gone);
+			}
+		}
+	}
+	NavInvokerActors = MoveTemp(Now);
+	return true;
 }
 
 namespace

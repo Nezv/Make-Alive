@@ -26,6 +26,7 @@
 
 #include "CoreMinimal.h"
 #include "Commandlets/Commandlet.h"
+#include "Containers/Ticker.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "../Gen/MACityLayout.h"
 #include "MACityRuntime.generated.h"
@@ -117,12 +118,25 @@ private:
 	void SpawnBarricades();
 	void ConfigureRuntimeNavmesh();
 
+	/** P298: navigation generated only around invokers (the survivors and the active zombies), see MACityRuntime.cpp. */
+	void EnterNavInvokerMode();
+	void LeaveNavInvokerMode();
+	bool TickNavInvokers(float DeltaTime);
+
 	FMACityLayout Layout;
 	FMACitySpawnStats Stats;
 	bool bSpawned = false;
 
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> SpawnedActors;
+
+	// P298
+	bool bNavInvokerMode = false;
+	bool bSavedInvokerFlag = false;
+	float SavedActiveTilesInterval = 1.f;
+	uint8 SavedGatheringMode = 0;
+	FTSTicker::FDelegateHandle NavInvokerTicker;
+	TSet<TWeakObjectPtr<AActor>> NavInvokerActors;
 };
 
 /** -run=MACitySpawnCheck [-in=models/city/city.json] [-nav=0|1]: spawns a city.json into a transient world. */
