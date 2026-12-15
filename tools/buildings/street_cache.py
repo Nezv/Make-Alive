@@ -24,7 +24,9 @@ KEEP = 3
 BUDGET = {"triangles": 1_600_000, "collision": 400_000}
 # The city (S132): models/city/city.json carries "archetypes", the unique buildings built once and instanced on its
 # lots. The budget is on the unique archetypes; the instanced sum is printed beside it.
-CITY_BUDGET = {"triangles": 1_400_000, "collision": 400_000}
+# 12-14: collision 400k -> 450k, the four businesses and the civic floor plans (P277-P280) add inner walls: 438k for
+# seed 2611. Revisit with the city performance pass (gated until Nez asks).
+CITY_BUDGET = {"triangles": 1_400_000, "collision": 450_000}
 
 
 def modules() -> list[Path]:
