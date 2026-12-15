@@ -405,7 +405,7 @@
  ],
  "P297": [
   "done",
-  "batch 43 (P297_13): 12 room props modelled, check clean - map_table, medicine_shelf, oxygen_tank, pantry_cabinet, partition_screen, parts_bin, podium, prep_table, radiator, radio_console, rifle_cabinet, rifle_rack"
+  "batch 44 (P297_14): 12 room props modelled, check clean - rug, sealed_ammo_tin, sealed_crate, security_cage, security_grille, service_window, serving_counter, shower_head, shredder, sign_in_sheet, signal_equipment, tool_wall"
  ],
  "P298": [
   "done",
@@ -424,6 +424,14 @@
   "Dictionaries use props built by 09:00; rerun as Muse batches land"
  ],
  "P302": [
+  "running",
+  "Sonnet main"
+ ],
+ "P303": [
+  "running",
+  "Sonnet main"
+ ],
+ "P304": [
   "running",
   "Sonnet main"
  ]
