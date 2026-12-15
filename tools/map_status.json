@@ -405,22 +405,22 @@
  ],
  "P297": [
   "partial",
-  "batch 35 (P297_05) done: 12 props modelled, check.py clean (13 models, 0 faults); official EEVEE sheet pending (nvogl crash as batches 31-34), painter preview at library/gated/P168/batch35_oc_preview.png; batches 36-61 left"
+  "batches 31-42 modelled and check-clean (batch 42: exam table, explosives/foot/gear lockers, grinder, gun safe, hazard bin, ironing board, issue terminal, laundry basket/cart, map board); batches 43-61 still to model; batch 42 official Eevee sheet pending (nvogl crash), painter preview at library/gated/P168/batch42_oc_preview.png"
  ],
  "P298": [
-  "running",
-  "Sonnet sub"
+  "done",
+  "Batches 31-33 black-triangle fixes (tiled layered faces, verified on painter sheets) + toilet_stall cubicle and body_freezer morgue-cooler rebuilds; check.py scoped 45 models 0 faults; official Eevee sheets still crash (nvogl)"
  ],
  "P299": [
-  "running",
-  "Sonnet sub"
+  "done",
+  "Props batches 21-25: 15 built (22 already), check.py clean for them, sheets + report in library/gated/P299"
  ],
  "P300": [
   "running",
   "Sonnet main"
  ],
  "P301": [
-  "running",
-  "Sonnet main"
+  "partial",
+  "Dictionaries use props built by 09:00; rerun as Muse batches land"
  ]
 }
