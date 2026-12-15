@@ -69,25 +69,30 @@ def draw(js: dict, out: Path) -> Path:
     for f in surf["farms"]:
         pts = f["polygon"]
         poly(pts, fill=FARM[f["kind"]], outline=(140, 160, 100))
-        xs, zs = [p[0] for p in pts], [p[1] for p in pts]
+        angle = math.radians(f.get("row_angle_deg", -45.0))
+        dx, dz = math.cos(angle), math.sin(angle)
+        across = [z * dx - x * dz for x, z in pts]
         step = 6.0 if f["kind"] == "crop" else 11.0
-        k = min(xs) + min(zs)
-        lo, hi = min(xs) + min(zs), max(xs) + max(zs)
-        c = lo + step
-        while c < hi:  # lines x + z = c, clipped to the plot
+        c = min(across) + step / 2
+        while c < max(across):
             hits = []
-            for i in range(len(pts)):
-                a, b = pts[i], pts[(i + 1) % len(pts)]
-                sa, sb = a[0] + a[1] - c, b[0] + b[1] - c
-                if sa * sb < 0:
-                    t = sa / (sa - sb)
-                    hits.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
-            if len(hits) >= 2:
-                d.line([P(*hits[0]), P(*hits[1])], fill=(150, 170, 110), width=1)
+            for i, (ax, az) in enumerate(pts):
+                j = (i + 1) % len(pts)
+                if (across[i] <= c) != (across[j] <= c):
+                    t = (c - across[i]) / (across[j] - across[i])
+                    bx, bz = pts[j]
+                    hits.append((ax + (bx - ax) * t, az + (bz - az) * t))
+            hits.sort(key=lambda p: p[0] * dx + p[1] * dz)
+            for start, end in zip(hits[::2], hits[1::2]):
+                d.line([P(*start), P(*end)], fill=(150, 170, 110), width=1)
             c += step
-        del k
     # the bay, seawalls, piers
-    poly(surf["water"]["polygon"], fill=WATER)
+    if "waters" in surf:
+        for water in surf["waters"]:
+            for ring in water["polygons"]:
+                poly(ring, fill=WATER)
+    else:
+        poly(surf["water"]["polygon"], fill=WATER)
     for sw in surf["seawalls"]:
         d.line([P(*sw["a"]), P(*sw["b"])], fill=(90, 86, 80), width=4)
     # forest
@@ -99,7 +104,7 @@ def draw(js: dict, out: Path) -> Path:
         d.ellipse([cx - r, cz - r, cx + r, cz + r], fill=SPECIES_FILL[t["species"]])
     # plazas
     for pl in surf["plazas"]:
-        col = {"greensward": (170, 200, 140), "school_yard": (210, 206, 190), "military_pad": (200, 196, 176)}[pl["kind"]]
+        col = {"town_square": (206, 196, 177), "greensward": (170, 200, 140), "school_yard": (210, 206, 190), "military_pad": (200, 196, 176)}[pl["kind"]]
         poly(pl["polygon"], fill=col, outline=(120, 120, 110))
     # roads: curbs first, then asphalt, joints rounded
     roads = sorted(surf["roads"], key=lambda r: -r["tier"])
@@ -123,9 +128,10 @@ def draw(js: dict, out: Path) -> Path:
     # military walls and gate
     for w in surf["military_walls"]:
         d.line([P(*w["a"]), P(*w["b"])], fill=(120, 30, 30), width=5)
-    g = surf["military_gate"]
-    gx, gz = P(*g["at"])
-    d.text((gx - 44, gz - 22), "gate", fill=(120, 30, 30), font=f_s)
+    if surf["military_walls"]:
+        g = surf["military_gate"]
+        gx, gz = P(*g["at"])
+        d.text((gx - 44, gz - 22), "gate", fill=(120, 30, 30), font=f_s)
     # wave 3 parcels: dashed outlines
     for p in js["wave3_lots"]:
         pts = p["polygon"] + [p["polygon"][0]]
@@ -171,7 +177,6 @@ def draw(js: dict, out: Path) -> Path:
         w = d.textlength(lab, font=f_b)
         d.rectangle([px - w / 2 - 3, pz - 34, px + w / 2 + 3, pz - 13], fill=(255, 255, 255), outline=(60, 60, 60))
         d.text((px - w / 2, pz - 33), lab, fill=(150, 20, 20), font=f_b)
-    mx, mz = js["surfaces"]["plazas"][0]["polygon"][0]
     mil = [b for b in js["buildings"] if b.get("provision", {}).get("role") == "military"]
     if mil:
         cx = sum(b["placed"]["origin"][0] for b in mil) / len(mil)
@@ -207,7 +212,7 @@ def draw(js: dict, out: Path) -> Path:
         d.text((bx + m * PX - 4, bz - 20), lab, fill=(20, 20, 20), font=f_m)
     # title
     bs = js["buildings"]
-    d.text((left, 18), f"Barkhead, seed {js['seed']}: {len(bs)} Wave 2 buildings from {len(js['archetypes'])} archetypes, "
+    d.text((left, 18), f"{js.get('name', 'Barkhead')}, seed {js['seed']}: {len(bs)} Wave 2 buildings from {len(js['archetypes'])} archetypes, "
                        f"{len(js['wave3_lots'])} Wave 3 lots, {len(surf['farms'])} farm plots, {len(js['forest'])} trees "
                        f"(S132, top down, north up, {js['scale_m_per_px']} m a map pixel)", fill=(20, 20, 20), font=f_t)
     # legend
@@ -236,7 +241,7 @@ def draw(js: dict, out: Path) -> Path:
     ly += 10
     d.text((lx, ly), "Surfaces and marks", fill=(20, 20, 20), font=f_b)
     ly += 26
-    for col, lab, kind in ((WATER, "Barkhead Bay", "box"), ((90, 86, 80), "seawall", "line"),
+    for col, lab, kind in ((WATER, "Water", "box"), ((90, 86, 80), "seawall", "line"),
                            ((150, 120, 86), "pier", "box"), (FARM["crop"], "farm plot: crop", "box"),
                            (FARM["pasture"], "farm plot: pasture", "box"), ((170, 200, 140), "Greensward", "box"),
                            ((210, 206, 190), "school yard", "box"), ((200, 196, 176), "military pad", "box"),

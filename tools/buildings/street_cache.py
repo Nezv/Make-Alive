@@ -29,13 +29,14 @@ CITY_BUDGET = {"triangles": 1_400_000, "collision": 400_000}
 
 def modules() -> list[Path]:
     skip = ("check_", "street_cache", "street_plan", "city_")  # city_layout/city_plan write the specs, not meshes
-    return [p for p in sorted(HERE.glob("*.py")) if not p.name.startswith(skip) and not p.stem.endswith("_sheet")]
+    sources = list(HERE.glob("*.py")) + list((HERE / "topology").glob("*.py"))
+    return [p for p in sorted(sources) if not p.name.startswith(skip + ("test_",)) and not p.stem.endswith("_sheet")]
 
 
 def source_hash(blender: str) -> str:
     h = hashlib.sha256()
     for p in modules():
-        h.update(p.name.encode() + b"\0" + p.read_bytes() + b"\0")
+        h.update(p.relative_to(HERE).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
     exe = Path(blender)
     h.update(f"{exe}|{exe.stat().st_size}".encode())
     return h.hexdigest()

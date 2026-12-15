@@ -13,7 +13,8 @@ Jersey blocks and sandbag walls use /Game/Street/Cover when place_world_physics 
 else has no model yet and gets a simple blockout from the engine's Cube/Cylinder, sized from the item's
 `size_m`: a fallen tree is a horizontal cylinder (its trunk), razor wire a fat one, a checkpoint gate a thin
 arm at 1 m, furniture and crates scaled cubes. A vehicle whose mesh is not imported yet falls back to a cube
-of its size and is logged, so the script still runs before the vehicles are imported.
+of its size and is diagnosed (per missing asset path, with item counts and the exact import hint) at the end of
+apply(), so the script still runs before the vehicles are imported. Blockout-only kinds are logged separately.
 Every actor is tagged MABarricade (plus MABarricade_<kind>) and labelled MABarricade_<cluster>_<item>.
 """
 import json
@@ -42,6 +43,8 @@ counts = {}
 _mesh_cache = {}
 _front_sign = [None]
 _missing_logged = set()
+_missing = {}
+_blockout_only = {}
 
 # grey blockout colours by item kind (the game is grey-modelled for now, SPECS 6.1)
 KIND_GREY = {
@@ -54,6 +57,26 @@ COVER_MODELS = {"jersey_block": "jersey_barrier", "sandbag_wall": "sandbag_wall"
 
 def log(text):
     unreal.log(f"BARRICADE {text}")
+
+
+def warn(text):
+    fn = getattr(unreal, "log_warning", None)
+    if callable(fn):
+        fn(f"BARRICADE {text}")
+    else:
+        unreal.log(f"BARRICADE WARNING {text}")
+
+
+def asset_hint(path):
+    if path.startswith(f"{VEHICLE_PKG}/"):
+        stem = path.rsplit("/", 1)[-1]
+        model = stem.rsplit("_", 1)[0] if "_" in stem else stem
+        return f"run tools/unreal/vehicles/import_vehicles.py FAMILY={model}, then rebuild the Street map"
+    if path.startswith(f"{COVER_PKG}/"):
+        return "import street cover with tools/unreal/physics/place_world_physics.py (cover), then rebuild the Street map"
+    if path.startswith("/Engine/BasicShapes/"):
+        return "Unreal's Engine/BasicShapes content is missing; check the engine installation"
+    return "import the asset first"
 
 
 def place(x, y, z):
@@ -83,14 +106,61 @@ def grey(name, value):
 
 
 def load_mesh(path, what):
-    """A static mesh by asset path, or None (logged once) when it has not been imported yet."""
+    """A static mesh by asset path, or None (diagnosed once per asset path) when it has not been imported yet."""
     if path not in _mesh_cache:
-        mesh = assets.load_asset(path) if path and assets.does_asset_exist(path) else None
-        if mesh is None and what not in _missing_logged:
-            _missing_logged.add(what)
-            log(f"no mesh at {path} ({what}): blockout fallback - run the import first")
-        _mesh_cache[path] = mesh if isinstance(mesh, unreal.StaticMesh) else None
+        mesh = None
+        reason = "empty asset path"
+        if path:
+            if not assets.does_asset_exist(path):
+                reason = "asset does not exist"
+            else:
+                candidate = assets.load_asset(path)
+                if isinstance(candidate, unreal.StaticMesh):
+                    mesh = candidate
+                else:
+                    reason = f"asset is not a StaticMesh ({type(candidate).__name__})"
+        _mesh_cache[path] = mesh
+        if mesh is None:
+            rec = {"path": path, "what": what, "reason": reason, "uses": 0, "samples": [],
+                   "hint": asset_hint(path or "")}
+            _missing[path] = rec
+            if path not in _missing_logged:
+                _missing_logged.add(path)
+                warn(f"no mesh at {path} ({what}): {reason}; using blockout fallback - {rec['hint']}")
     return _mesh_cache[path]
+
+
+def record_missing_use(path, item):
+    rec = _missing.get(path)
+    if rec is None:
+        return
+    rec["uses"] += 1
+    iid = str(item.get("id", "?"))
+    if len(rec["samples"]) < 6:
+        rec["samples"].append(iid)
+
+
+def note_blockout(kind):
+    _blockout_only[kind] = _blockout_only.get(kind, 0) + 1
+
+
+def report_missing():
+    if not _missing:
+        log("missing mesh diagnostics: none")
+    else:
+        recs = [_missing[p] for p in sorted(_missing)]
+        used = sum(r["uses"] for r in recs)
+        warn(f"missing mesh summary: {len(recs)} asset(s) missing, {used} item(s) used blockout fallback")
+        for rec in recs:
+            sample = ", ".join(rec["samples"])
+            if rec["uses"] > len(rec["samples"]):
+                sample += f", +{rec['uses'] - len(rec['samples'])} more"
+            detail = f" ({rec['what']}): {rec['reason']}; {rec['uses']} item(s)"
+            if sample:
+                detail += f" [{sample}]"
+            warn(f"  missing {rec['path']}{detail} -> blockout fallback; {rec['hint']}")
+    if _blockout_only:
+        log("blockout-only kinds: " + ", ".join(f"{k} {v}" for k, v in sorted(_blockout_only.items())))
 
 
 def long_axis(mesh):
@@ -160,6 +230,8 @@ def blockout_cube(item, kind, material, centre_y=None):
     dx, dz = item["dir"]
     cy = (y + h / 2.0) if centre_y is None else centre_y
     cube = load_mesh("/Engine/BasicShapes/Cube", "blockout cube")
+    if cube is None:
+        raise RuntimeError(f"cannot place {item.get('id')}: blockout cube /Engine/BasicShapes/Cube is missing")
     return spawn(cube, place(x, cy, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw_of(dx, dz)),
                  f"{TAG}_{item['id']}", kind, kind, scale=(ln, w, h), material=material)
 
@@ -170,6 +242,8 @@ def blockout_cylinder(item, kind, material, diameter):
     _w, ln, _h = item["size_m"]
     dx, dz = item["dir"]
     cylinder = load_mesh("/Engine/BasicShapes/Cylinder", "blockout cylinder")
+    if cylinder is None:
+        raise RuntimeError(f"cannot place {item.get('id')}: blockout cylinder /Engine/BasicShapes/Cylinder is missing")
     return spawn(cylinder, place(x, y + diameter / 2.0, z),
                  unreal.Rotator(roll=0.0, pitch=90.0, yaw=yaw_of(dx, dz)),
                  f"{TAG}_{item['id']}", kind, kind, scale=(diameter, diameter, ln), material=material)
@@ -179,27 +253,36 @@ def place_item(item, cluster_kind, materials):
     kind = item["kind"]
     x, y, z = item["at"]
     dx, dz = item["dir"]
+    material = materials.get(kind)
+    if material is None:
+        warn(f"unknown barricade kind {kind!r} for {item.get('id')}: grey cube fallback")
+        material = materials.setdefault(kind, grey(f"M_Barricade_{kind}", KIND_GREY.get(kind, (0.40, 0.40, 0.40))))
     if kind == "vehicle":
-        mesh = load_mesh(f"{VEHICLE_PKG}/{item['model']}", f"vehicle {item['model']}")
+        path = f"{VEHICLE_PKG}/{item['model']}"
+        mesh = load_mesh(path, f"vehicle {item['model']}")
         if mesh is not None:
             return spawn(mesh, place(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=vehicle_yaw(mesh, dx, dz)),
                          f"{TAG}_{item['id']}", cluster_kind, kind)
-        return blockout_cube(item, kind, materials[kind])
+        record_missing_use(path, item)
+        return blockout_cube(item, kind, material)
     if kind in COVER_MODELS:
         stem = COVER_MODELS[kind]
-        mesh = load_mesh(f"{COVER_PKG}/{stem}/{stem}", f"cover {stem}")
+        path = f"{COVER_PKG}/{stem}/{stem}"
+        mesh = load_mesh(path, f"cover {stem}")
         if mesh is not None:
             return spawn(mesh, place(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=axis_yaw(mesh, dx, dz)),
                          f"{TAG}_{item['id']}", cluster_kind, kind)
-        return blockout_cube(item, kind, materials[kind])
+        record_missing_use(path, item)
+        return blockout_cube(item, kind, material)
+    note_blockout(kind)
     if kind == "fallen_tree":
-        return blockout_cylinder(item, kind, materials[kind], diameter=0.55)
+        return blockout_cylinder(item, kind, material, diameter=0.55)
     if kind == "razor_wire":
-        return blockout_cylinder(item, kind, materials[kind], diameter=item["size_m"][0])
+        return blockout_cylinder(item, kind, material, diameter=item["size_m"][0])
     if kind == "checkpoint_gate":
         # the arm hangs at 1 m over the jersey row it passes above
-        return blockout_cube(item, kind, materials[kind], centre_y=y + 1.05)
-    return blockout_cube(item, kind, materials[kind])
+        return blockout_cube(item, kind, material, centre_y=y + 1.05)
+    return blockout_cube(item, kind, material)
 
 
 def apply(street):
@@ -207,8 +290,11 @@ def apply(street):
     if "barricades" not in street:
         log("no barricades in the city data: run tools/buildings.ps1 -City (city_layout.py) first; nothing placed")
         return
+    counts.clear()
     _mesh_cache.clear()
     _missing_logged.clear()
+    _missing.clear()
+    _blockout_only.clear()
     _front_sign[0] = None
     remove_previous()
     assets.make_directory(MATERIALS)
@@ -217,6 +303,7 @@ def apply(street):
     for item in street["barricades"].get("items", []):
         place_item(item, cluster_kind.get(item.get("cluster", ""), "barricade"), materials)
     log("placed " + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
+    report_missing()
 
 
 def main():

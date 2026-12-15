@@ -101,6 +101,11 @@ if ($Compile) {
     & (Join-Path $engine 'Engine\Build\BatchFiles\Build.bat') MakeAliveEditor Win64 Development "-Project=$project" -WaitMutex -NoUBA @lock   # UBA opens a port to the network: Windows would ask
     if ($LASTEXITCODE) { throw "Compile failed ($LASTEXITCODE)" }
 }
+if (($Build -or $Night) -and $City) {
+    # Validate furniture against exported rooms before replacing any existing map assets.
+    python (Join-Path $PSScriptRoot 'buildings/check_population.py') $streetJson (Join-Path $root 'unreal/Saved/CityFurniture.json') --generate --built (Join-Path $streetDir 'street_build.json')
+    if ($LASTEXITCODE) { throw 'City furniture validation failed' }
+}
 if ($Build) {
     # checked before anything is deleted
     $remake = "tools\buildings.ps1 $(if ($City) { '-City' } else { '-Street' })"
@@ -195,7 +200,7 @@ if ($Build -or $Night) {
         if ($City -and -not ((Get-Content $log) -match 'TREES placed')) { throw "The city has no forest; log: $log" }
     }
     if (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap')) {
-        # The furniture in one flat: living room, bedroom, kitchen (S107, S111)
+        # The generated city manifest or the original demonstration flat.
         $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
         & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\props_join.py') -- (Join-Path $root 'assets\props') (Join-Path $root 'unreal\Source_models\props') | Select-String '^JOIN |Error'
         $script = (Join-Path $PSScriptRoot 'unreal\rooms.py') -replace '\\', '/'

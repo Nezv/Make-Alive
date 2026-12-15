@@ -50,6 +50,26 @@ def grey(name, value):
     lib = unreal.MaterialEditingLibrary
     colour = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -350, 0)
     colour.set_editor_property("constant", unreal.LinearColor(r, g, b, 1.0))
+    if name == "M_FarmCrop":
+        # UV.y measures metres across rows, including along clipped field edges.
+        def node(kind, x, y):
+            return lib.create_material_expression(mat, kind, x, y)
+        uv = node(unreal.MaterialExpressionTextureCoordinate, -1100, -200)
+        cross = node(unreal.MaterialExpressionComponentMask, -900, -200)
+        for channel in ("r", "g", "b", "a"):
+            cross.set_editor_property(channel, channel == "g")
+        wave = node(unreal.MaterialExpressionSine, -700, -200)
+        wave.set_editor_property("period", 1.2)
+        shade = node(unreal.MaterialExpressionMultiply, -500, -200)
+        shade.set_editor_property("const_b", 0.28)
+        offset = node(unreal.MaterialExpressionAdd, -300, -200)
+        offset.set_editor_property("const_b", 1.0)
+        tint = node(unreal.MaterialExpressionMultiply, -130, 0)
+        for src, dest, pin in ((uv, cross, ""), (cross, wave, ""), (wave, shade, "A"),
+                               (shade, offset, "A"), (offset, tint, "A"), (colour, tint, "B")):
+            if not lib.connect_material_expressions(src, "", dest, pin):
+                raise RuntimeError("Crop material connection failed")
+        colour = tint
     lib.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 200)
     rough.set_editor_property("r", 0.85)
@@ -349,9 +369,11 @@ def add_mesh_component(actor):
     return found[0]
 
 
-def polygon_mesh(label, pts_xz, top_y, material, folder, collision=True, down_to=None, more=()):
+def polygon_mesh(label, pts_xz, top_y, material, folder, collision=True, down_to=None, more=(), row_angle_deg=0.0):
     """A flat polygon of (x, z) at the height top_y (and more of them in the same mesh), and with down_to its
     sides down to that height."""
+    angle = math.radians(row_angle_deg)
+    cs, sn = math.cos(angle), math.sin(angle)
     vertices, triangles, normals, uvs = [], [], [], []
 
     def triangle(corners, normal):
@@ -366,7 +388,7 @@ def polygon_mesh(label, pts_xz, top_y, material, folder, collision=True, down_to
             triangles.append(len(vertices))
             vertices.append(unreal.Vector(*p))
             normals.append(unreal.Vector(*normal))
-            uvs.append(unreal.Vector2D(p[0] / 100.0, p[1] / 100.0))
+            uvs.append(unreal.Vector2D((cs * p[0] + sn * p[1]) / 100.0, (cs * p[1] - sn * p[0]) / 100.0))
 
     def at(p, y):
         return (p[0] * 100.0, p[1] * 100.0, y * 100.0)
@@ -445,7 +467,7 @@ def off_segment(p, a, b):
     return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz)
 
 
-def roads(surfaces, coast, materials):
+def roads(surfaces, coast, materials, wet=None):
     """Every road's stretch, lengthened into the joints so no wedge is left open at a bend, and pavements along
     the asphalt ones, broken where another road crosses them. -> (roads, pavement slabs)"""
     ways = surfaces["roads"]
@@ -464,6 +486,22 @@ def roads(surfaces, coast, materials):
         (ax, az), (bx, bz) = r["ends"]
         oriented_slab(f"Road_{r['id']}", ax, az, bx, bz, r["road_w"], DIRT_Y if dirt else 0.0, 0.2,
                       materials["M_DirtTrack" if dirt else "M_Road"], "Ground/Roads")
+    # Spatial hash so each pavement mark only tests nearby roads (a generated city has many long highways).
+    grid = {}
+    grid_cell = 120.0
+
+    def mark_cells(box, item):
+        for ix in range(math.floor(box[0] / grid_cell), math.floor(box[2] / grid_cell) + 1):
+            for iz in range(math.floor(box[1] / grid_cell), math.floor(box[3] / grid_cell) + 1):
+                grid.setdefault((ix, iz), []).append(item)
+
+    for o in ways:
+        e0, e1 = o["ends"]
+        mark_cells((min(e0[0], e1[0]) - 20.0, min(e0[1], e1[1]) - 20.0,
+                    max(e0[0], e1[0]) + 20.0, max(e0[1], e1[1]) + 20.0), o)
+
+    def near_ways(p):
+        return grid.get((math.floor(p[0] / grid_cell), math.floor(p[1] / grid_cell)), ())
     curbs = 0
     for r in ways:
         if r["kind"] != "asphalt" or r["tier"] > 4:
@@ -478,10 +516,12 @@ def roads(surfaces, coast, materials):
 
             def free(s):
                 p = at(s)
-                if p[1] > coast_z(coast, p[0]):
+                if coast is not None and p[1] > coast_z(coast, p[0]):
+                    return False
+                if wet is not None and wet(p):
                     return False
                 return not any(o is not r and off_segment(p, *o["ends"]) < o["road_w"] / 2 + wide / 2 - 0.05
-                               for o in ways)
+                               for o in near_ways(p))
 
             steps = max(1, int(math.ceil((length + wide) / 0.5)))
             marks = [-wide / 2 + (length + wide) * i / steps for i in range(steps + 1)]
@@ -516,12 +556,26 @@ def horizon_rects(base, coast):
     ]
 
 
-def horizon(base, coast, materials):
+def horizon_generic_rects(base):
+    """Land skirt round any generated map (no assumed south bay): four land slabs from the map edge out."""
+    (west, north), (east, south) = base["min"], base["max"]
+    far = max(abs(west), abs(east), abs(north), abs(south)) + HORIZON_M
+    land = (HORIZON_LAND_Y, "M_ForestFloor")
+    return [
+        ("North", -far, far, -far, north, *land),
+        ("West", -far, west, north, south, *land),
+        ("East", east, far, north, south, *land),
+        ("South", -far, far, south, far, *land),
+    ]
+
+
+def horizon(base, coast, materials, rects=None):
     """So that no view ends in black. Only to be seen: nothing collides (no railing or wall at the water either:
     whoever walks off the quay is in it), and nothing this big goes into the shadows or the distance fields."""
     # Cube slabs scaled to 20-40 km drew no pixel at all; tiles of at most HORIZON_TILE_M in one procedural mesh per
     # surface (land, sea) draw like Base and Water_bay do.
-    rects = horizon_rects(base, coast)
+    if rects is None:
+        rects = horizon_rects(base, coast)
     tiles = {}
     for name, x0, x1, z0, z1, top, material in rects:
         nx, nz = max(1, math.ceil((x1 - x0) / HORIZON_TILE_M)), max(1, math.ceil((z1 - z0) / HORIZON_TILE_M))
@@ -539,48 +593,120 @@ def horizon(base, coast, materials):
     return len(rects)
 
 
+def point_in_polys(p, polys):
+    return any(point_in_poly(p, poly) for poly in polys)
+
+
+def point_in_poly(p, poly):
+    hit = False
+    x, z = p
+    for (ax, az), (bx, bz) in zip(poly, poly[-1:] + poly[:-1]):
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            hit = not hit
+    return hit
+
+
+def wet_test(polys):
+    """Point-in-water check on a coarse grid (pavements ask for every 50 cm mark)."""
+    cell = 100.0
+    grid = {}
+    for poly in polys:
+        if len(poly) < 3:
+            continue
+        xs = [q[0] for q in poly]
+        zs = [q[1] for q in poly]
+        x0, z0, x1, z1 = min(xs), min(zs), max(xs), max(zs)
+        for ix in range(math.floor(x0 / cell), math.floor(x1 / cell) + 1):
+            for iz in range(math.floor(z0 / cell), math.floor(z1 / cell) + 1):
+                grid.setdefault((ix, iz), []).append((x0, z0, x1, z1, poly))
+    def inside(p):
+        x, z = p
+        for x0, z0, x1, z1, poly in grid.get((math.floor(x / cell), math.floor(z / cell)), ()):
+            if x0 <= x <= x1 and z0 <= z <= z1 and point_in_poly(p, poly):
+                return True
+        return False
+    return inside
+
+
 def city_ground(materials):
-    """Barkhead's surfaces. -> the numbers for the log"""
+    """Barkhead's surfaces, or a generated city's (land/water polygons + multiple water bodies). -> log numbers"""
     surfaces = STREET["surfaces"]
     base, water = surfaces["base"], surfaces["water"]
-    coast = [(float(p[0]), float(p[1])) for p in water["polygon"]]  # west to east; both ends on the south edge
     (west, north), (east, south) = base["min"], base["max"]
-    if any(b[0] <= a[0] for a, b in zip(coast, coast[1:])) or abs(coast[0][1] - south) > 0.01 \
-            or abs(coast[-1][1] - south) > 0.01:
-        raise RuntimeError("the bay's outline is not west to east, from the south edge back to it")
-    # the land: the whole rectangle with the bay cut out of it
-    land = [(west, north), (east, north), (east, south)] + coast[::-1] + [(west, south)]
-    polygon_mesh("Base", land, base["y"], materials["M_ForestFloor"], "Ground", down_to=SEA_BED_Y)
-    polygon_mesh("SeaBed", coast, SEA_BED_Y, materials["M_ForestFloor"], "Ground/Water")
-    polygon_mesh("Water_bay", coast, water["y"], materials["M_WaterPlaceholder"], "Ground/Water", collision=False)
-    pads = on_land(STREET["urban_outline"], coast)
-    polygon_mesh("UrbanPad", pads[0], PAD_Y, materials["M_UrbanPad"], "Ground/Urban", more=pads[1:])
+    generic = ("land_polygons" in surfaces) or ("waters" in surfaces) or bool(STREET.get("generated_by"))
+    coast = None
+    wet = None
+    if not generic:
+        coast = [(float(p[0]), float(p[1])) for p in water["polygon"]]  # west to east; both ends on the south edge
+        if any(b[0] <= a[0] for a, b in zip(coast, coast[1:])) or abs(coast[0][1] - south) > 0.01 \
+                or abs(coast[-1][1] - south) > 0.01:
+            raise RuntimeError("the bay's outline is not west to east, from the south edge back to it")
+        # the land: the whole rectangle with the bay cut out of it
+        land = [(west, north), (east, north), (east, south)] + coast[::-1] + [(west, south)]
+        polygon_mesh("Base", land, base["y"], materials["M_ForestFloor"], "Ground", down_to=SEA_BED_Y)
+        polygon_mesh("SeaBed", coast, SEA_BED_Y, materials["M_ForestFloor"], "Ground/Water")
+        polygon_mesh("Water_bay", coast, water["y"], materials["M_WaterPlaceholder"], "Ground/Water", collision=False)
+    else:
+        # generated city: dry cell rectangles as land, each water kind drawn from its polygons, no coast assumption
+        sea_rect = [(west, north), (east, north), (east, south), (west, south)]
+        polygon_mesh("SeaBed", sea_rect, SEA_BED_Y, materials["M_ForestFloor"], "Ground/Water")
+        lands = surfaces.get("land_polygons") or [sea_rect]
+        polygon_mesh("Base", lands[0], base["y"], materials["M_ForestFloor"], "Ground", more=lands[1:])
+        waters = surfaces.get("waters") or []
+        water_polys = []
+        for widx, w in enumerate(waters):
+            polys = w.get("polygons") or ([w["polygon"]] if w.get("polygon") else [])
+            polys = [p for p in polys if len(p) >= 3]
+            if not polys:
+                continue
+            water_polys.extend(polys)
+            polygon_mesh(f"Water_{w.get('kind', widx)}", polys[0], w.get("y", SEA_BED_Y + 1.0),
+                         materials["M_WaterPlaceholder"], "Ground/Water", collision=False, more=polys[1:])
+        if not waters and water.get("polygon"):
+            polygon_mesh("Water_bay", water["polygon"], water["y"], materials["M_WaterPlaceholder"],
+                         "Ground/Water", collision=False)
+            water_polys.append(water["polygon"])
+        wet = wet_test(water_polys)
+
+    if generic and surfaces.get("urban_polygons"):
+        up = [p for p in surfaces["urban_polygons"] if len(p) >= 3]
+        if up:
+            polygon_mesh("UrbanPad", up[0], PAD_Y, materials["M_UrbanPad"], "Ground/Urban", more=up[1:])
+    else:
+        pads = on_land(STREET["urban_outline"], coast)
+        polygon_mesh("UrbanPad", pads[0], PAD_Y, materials["M_UrbanPad"], "Ground/Urban", more=pads[1:])
     for farm in surfaces["farms"]:
         material = materials["M_FarmCrop" if farm["kind"] == "crop" else "M_FarmPasture"]
-        polygon_mesh(f"Farm_{farm['id']}", farm["polygon"], FARM_Y, material, "Ground/Farms")
+        polygon_mesh(f"Farm_{farm['id']}", farm["polygon"], FARM_Y, material, "Ground/Farms",
+                     row_angle_deg=farm.get("row_angle_deg", 0.0))
     for plaza in surfaces["plazas"]:
         polygon_mesh(f"Plaza_{plaza['id']}", plaza["polygon"], plaza["y"], materials["M_Pavement"], "Ground/Plazas",
                      down_to=base["y"])
     # Each building's lot paved at the pavements' height: its door steps and fire escape ladders end there.
     lots = [b["lot"] for b in STREET["buildings"]]
-    polygon_mesh("LotPads", lots[0], CURB_Y, materials["M_Pavement"], "Ground/Lots", down_to=base["y"], more=lots[1:])
-    ways, curbs = roads(surfaces, coast, materials)
-    for w in surfaces["seawalls"]:
+    if lots:
+        polygon_mesh("LotPads", lots[0], CURB_Y, materials["M_Pavement"], "Ground/Lots", down_to=base["y"], more=lots[1:])
+    ways, curbs = roads(surfaces, coast, materials, wet=wet)
+    for w in surfaces.get("seawalls", []):
         oriented_slab(f"Seawall_{w['id']}", *w["a"], *w["b"], 0.8, w["top_y"], w["top_y"] - SEA_BED_Y,
                       materials["M_Building"], "Ground/Seawalls")
-    for pier in surfaces["piers"]:
+    for pier in surfaces.get("piers", []):
         oriented_slab(f"Pier_{pier['id']}", *pier["a"], *pier["b"], pier["w"], pier["y"], 0.35,
                       materials["M_PierWood"], "Ground/Piers")
-    for w in surfaces["military_walls"]:
+    for w in surfaces.get("military_walls", []):
         (ax, az), (bx, bz) = w["a"], w["b"]
         length = math.hypot(bx - ax, bz - az)
+        if length < 1e-6:
+            continue
         gx, gz = (bx - ax) / length * w["t"] / 2, (bz - az) / length * w["t"] / 2  # closes the corners
         oriented_slab(f"MilitaryWall_{w['id']}", ax - gx, az - gz, bx + gx, bz + gz, w["t"], w["h"], w["h"] + 0.05,
                       materials["M_MilitaryWall"], "Walls")
-    skirts = horizon(base, coast, materials)
+    skirts = horizon(base, coast, materials,
+                     rects=horizon_generic_rects(base) if generic else None)
     return (f"{ways} roads, {curbs} pavements, {len(lots)} lot pads, the urban pad, {len(surfaces['farms'])} farms, "
-            f"{len(surfaces['plazas'])} plazas, {len(surfaces['seawalls'])} seawalls, {len(surfaces['piers'])} piers, "
-            f"{len(surfaces['military_walls'])} outpost walls, the bay, {skirts} horizon slabs")
+            f"{len(surfaces['plazas'])} plazas, {len(surfaces.get('seawalls', []))} seawalls, "
+            f"{len(surfaces.get('piers', []))} piers, {len(surfaces.get('military_walls', []))} outpost walls, "
+            f"{'generated waters' if generic else 'the bay'}, {skirts} horizon slabs")
 
 
 def ground_water():
@@ -790,9 +916,17 @@ def main():
     sky()
     if CITY:
         world_physics()
+        if STREET.get("barricades"):
+            import runpy
+            placer = runpy.run_path(str(ROOT / "tools/unreal/place_barricades.py"))
+            placer["apply"](STREET)
         navigation()
-    start = actors.spawn_actor_from_class(unreal.PlayerStart, place(0.0, 1.0, 3.2),
-                                          unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
+    spawn = STREET.get("spawn") or {"at": [0.0, 0.0, 3.2], "facing": [0.0, -1.0]}
+    sx, sy, sz = (spawn.get("at") or [0.0, 0.0, 3.2])[:3]
+    facing = spawn.get("facing") or [0.0, -1.0]
+    spawn_yaw = math.degrees(math.atan2(facing[1], facing[0])) if len(facing) >= 2 else -90.0
+    start = actors.spawn_actor_from_class(unreal.PlayerStart, place(sx, max(sy, 0.0) + 1.0, sz),
+                                          unreal.Rotator(roll=0.0, pitch=0.0, yaw=spawn_yaw))
     start.set_actor_label("Spawn")
     in_map = len(actors.get_all_level_actors())
     level.save_current_level()

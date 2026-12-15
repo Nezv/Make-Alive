@@ -1598,7 +1598,7 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
                 others = [o for o in entries if o is not side]
                 entry = others[0] if others else side
         rooms = shop_floor(floor, free, st, stair_room, rng, entry, side)
-    elif topology.planner(spec.get("program")) is not None:   # school, hospital, police, military: topology/
+    elif (level == 0 or spec.get("program") not in topology.SHOPS) and topology.planner(spec.get("program")) is not None:
         plan = topology.planner(spec["program"])
         rooms = plan(floor, free, st, stair_room, rng, entry if level == 0 else None, level, spec)
     elif use == "commercial":
@@ -1710,9 +1710,11 @@ def plan_rooms(spec, openings):
     stairs = []
     for level in range(spec["floors"]):
         here = sorted(by_floor.get(level, []), key=lambda o: (o["edge"], o["u"]))
-        key = (level == 0, tuple((o["kind"], o["edge"], round(o["u"], 2), round(o["w"], 2)) for o in here))
+        # Programmed floors can serve different functions behind identical windows.
+        floor_key = level if spec.get("program") in ("hospital", "police", "military") else level == 0
+        key = (floor_key, tuple((o["kind"], o["edge"], round(o["u"], 2), round(o["w"], 2)) for o in here))
         if key not in cache:
-            # floors with the same openings get the same plan, so their walls stack
+            # Standard upper floors reuse plans so their walls stack.
             rng = random.Random(f"interior:{spec['seed']}:{'ground' if level == 0 else 'upper'}")
             mine = []
             cache[key] = plan_floor(spec, shell, st, here, level, rng, mine)
@@ -1727,7 +1729,11 @@ def plan_rooms(spec, openings):
                 ids.append(f"r{level}_{count}")
                 count += 1
         for r, rid in zip(plan["rooms"], ids):
-            graph["rooms"].append(room_record(shell, rid, level, r))
+            record = room_record(shell, rid, level, r)
+            if spec.get("program") == "military":
+                from topology.military import room_flags
+                record.update(room_flags(r.kind))
+            graph["rooms"].append(record)
             if r.kind == "stair":
                 stairs.append(rid)
         for i, j in plan["pairs"]:

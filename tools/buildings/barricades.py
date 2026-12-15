@@ -28,6 +28,10 @@ Rules (all enforced while placing, and rechecked by tools/buildings/test_barrica
   1.8 m of a fire-escape edge, nothing through a building footprint, the water, a pier or a military wall;
 - cars follow their lane (a few are skewed, pile-up leads more), densities follow the district/tier tables below.
 
+Rolled city_gen cities use their generated `world_district` labels (mapped to the legacy district ids) and
+settlement zone rules; the fixed Barkhead coordinate polygons stay only as the fallback for legacy cities.
+A military line accepted in place of a checkpoint is tagged `military_barricade`, never `military_checkpoint`.
+
 Same seed, same barricades, on any PC: every choice comes from a `random.Random` seeded from the city seed,
 candidates are enumerated in sorted order, and no set/dict iteration order decides anything.
 """
@@ -131,6 +135,14 @@ COVER_SIZE = {"sedan_wreck": (1.94, 4.8), "pickup_wreck": (2.174, 5.62), "jersey
 DEFENDED_ROLES = ("police", "hospital", "castle_townhall", "military")
 STORY_TAGS = ("storm_fall", "abandoned", "breakdown", "crash", "evacuation_jam", "checkpoint",
               "checkpoint_overrun", "roadblock", "makeshift_barricade", "defended_barricade")
+# city_gen's rolled world districts -> the legacy district ids used by COUNTS["district_density"] and the output
+WORLD_TO_LEGACY_DISTRICT = {
+    "downtown": "centre", "old_town": "old_town", "residential": "northway",
+    "suburbs": "west_district", "industrial": "charforge", "harbour": "pear_harbour",
+    "commercial_strip": "centre", "civic": "northway", "park": "the_star",
+}
+CITY_GEN_MID_DISTRICTS = frozenset(("old_town", "residential", "industrial", "harbour",
+                                    "commercial_strip", "civic", "park"))
 
 
 # ------------------------------------------------------------------ small geometry (x, z) on the ground
@@ -261,6 +273,42 @@ def _angle_deg(d):
     return _r(math.degrees(math.atan2(d[1], d[0])))
 
 
+def _legacy_district_name(value):
+    """A rolled city_gen district type as the legacy district id (or the legacy id itself)."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    return WORLD_TO_LEGACY_DISTRICT.get(text, text)
+
+
+def _water_polygons(water):
+    """Every water polygon in either the legacy {'polygon': ...} or city_gen {'polygons'/'waters'} shape."""
+    out = []
+
+    def add(poly):
+        pts = _poly2(poly) if poly else []
+        if len(pts) >= 3:
+            key = tuple((round(p[0], 4), round(p[1], 4)) for p in pts)
+            if key not in seen:
+                seen.add(key)
+                out.append(pts)
+
+    seen = set()
+    if isinstance(water, dict):
+        add(water.get("polygon", []))
+        for poly in water.get("polygons", []) or []:
+            add(poly)
+        for item in water.get("waters", []) or []:
+            if isinstance(item, dict):
+                for poly in item.get("polygons", []) or []:
+                    add(poly)
+    elif water:
+        add(water)
+    return out
+
+
 # ------------------------------------------------------------------ the city, normalised
 
 def _xz2(p):
@@ -279,13 +327,8 @@ class _Ctx:
     pass
 
 
-def _district_of(ctx, p):
-    """city_layout.district_of, on the normalised polygons."""
-    if ctx.military_pad and _inside(p, ctx.military_pad):
-        return "military_outpost"
-    for key in sorted(ctx.farm_regions):
-        if _inside(p, ctx.farm_regions[key]):
-            return "farm_belt"
+def _legacy_coordinate_district(p):
+    """city_layout.district_of's fixed Barkhead polygons, the fallback for cities without rolled data."""
     x, z = p
     if x < -250:
         return "west_district"
@@ -308,13 +351,69 @@ def _district_of(ctx, p):
     return "charforge"
 
 
+def _rolled_district_entry(ctx, p, road=None):
+    """(legacy district, raw world type) from a rolled city's generated labels, or None."""
+    if road is not None and road.get("_district"):
+        return road["_district"], (road.get("world_district") or None)
+    best = None
+    for kind, a, b, label, raw, ident in ctx.district_features:
+        d = _point_segment(p, a, b) if kind == 0 else math.dist(p, a)
+        key = (_r4(d), kind, ident, label)
+        if best is None or key < best[0]:
+            best = (key, label, raw)
+    if best is not None:
+        return best[1], best[2]
+    for label, raw, centre in ctx.district_centres:
+        d = math.dist(p, centre)
+        key = (_r4(d), 2, f"{label}:{_r4(centre[0])},{_r4(centre[1])}")
+        if best is None or key < best[0]:
+            best = (key, label, raw)
+    if best is not None:
+        return best[1], best[2]
+    return None
+
+
+def _district_of(ctx, p, road=None):
+    """The district id at p: rolled city_gen labels first, legacy Barkhead polygons as fallback."""
+    if ctx.military_pad and _inside(p, ctx.military_pad):
+        return "military_outpost"
+    for key in sorted(ctx.farm_regions):
+        if _inside(p, ctx.farm_regions[key]):
+            return "farm_belt"
+    if getattr(ctx, "rolled_districts", False):
+        entry = _rolled_district_entry(ctx, p, road)
+        if entry is not None and entry[0]:
+            return entry[0]
+    return _legacy_coordinate_district(p)
+
+
 def _zone_of(p):
     r = math.dist(p, CORE_CENTRE)
     return "core" if r < CORE_R else ("mid" if r < MID_R else "border")
 
 
+def _zone_for(ctx, p, road=None):
+    """Zone for a point: city_gen's rolled settlement/zone rules when available, legacy rings otherwise."""
+    centre = getattr(ctx, "rolled_zone_centre", None)
+    if getattr(ctx, "rolled_districts", False) and centre is not None:
+        entry = _rolled_district_entry(ctx, p, road)
+        raw = entry[1] if entry else None
+        radius = ctx.rolled_zone_radius
+        dist = math.dist(p, centre)
+        if raw == "downtown" or dist <= 0.25 * radius:
+            return "core"
+        if raw in ("civic", "commercial_strip") and dist <= 0.50 * radius:
+            return "core"
+        if raw in CITY_GEN_MID_DISTRICTS or dist <= 0.72 * radius:
+            return "mid"
+        return "border"
+    return _zone_of(p)
+
+
 def _build_context(city, buildings, seed, existing):
     ctx = _Ctx()
+    meta = {}
+    live_district_at = live_district_legacy = None
     if isinstance(city, dict):
         surf = city.get("surfaces", {})
         roads_raw = surf.get("roads", [])
@@ -322,10 +421,11 @@ def _build_context(city, buildings, seed, existing):
         forest_raw = city.get("forest", [])
         ctx.plazas = [{"id": p.get("id", ""), "kind": p.get("kind", ""), "polygon": _poly2(p["polygon"])}
                       for p in surf.get("plazas", [])]
+        ctx.water_polys = _water_polygons(surf.get("water", {}))
         ctx.water = _poly2(surf.get("water", {}).get("polygon", []))
         ctx.walls = [(_xz2(w["a"]), _xz2(w["b"])) for w in surf.get("military_walls", [])]
         ctx.piers = [_poly2(p["polygon"]) for p in surf.get("piers", []) if "polygon" in p]
-        ctx.gate = surf.get("military_gate", {})
+        ctx.gate = dict(surf.get("military_gate", {}) or {})
         ctx.farm_regions = {k: _poly2(v) for k, v in city.get("farm_regions", {}).items()}
         ctx.spawn = _xz3(city.get("spawn", {}).get("at", [0.0, 0.0, -2.0]))
         ctx.road_y = float(city.get("road_y", 0.0))
@@ -333,6 +433,10 @@ def _build_context(city, buildings, seed, existing):
         if existing is None:
             existing = city.get("world_physics", {})
         ctx.seed = int(city.get("seed", 0)) if seed is None else int(seed)
+        if isinstance(city.get("city_gen"), dict):
+            meta = city["city_gen"]
+        rolled_hint = bool(meta or city.get("generated_by") == "tools/world/city_gen.py"
+                           or city.get("target_settlement"))
     else:
         roads_raw = list(getattr(city, "roads", []))
         if buildings is None:
@@ -342,19 +446,39 @@ def _build_context(city, buildings, seed, existing):
         forest_raw = list(getattr(city, "forest", []))
         ctx.plazas = [{"id": p.get("id", ""), "kind": p.get("kind", ""), "polygon": _poly2(p["polygon"])}
                       for p in getattr(city, "plazas", [])]
-        ctx.water = _poly2(getattr(city, "water", []))
+        water_attr = getattr(city, "water", [])
+        water_polys = getattr(city, "water_polys", None)
+        if water_polys is not None:
+            ctx.water_polys = _water_polygons({"polygon": water_attr, "polygons": list(water_polys)})
+        else:
+            ctx.water_polys = _water_polygons(water_attr)
+        ctx.water = _poly2(water_attr) if water_attr else []
         ctx.walls = [(_xz2(w["a"]), _xz2(w["b"])) for w in getattr(city, "walls", [])]
         ctx.piers = [_poly2(p["polygon"]) for p in getattr(city, "piers", []) if "polygon" in p]
         ctx.gate = dict(getattr(city, "gate", {}) or {})
         ctx.farm_regions = {k: _poly2(v) for k, v in getattr(city, "farm_regions", {}).items()}
-        ctx.spawn = (0.0, -2.0)
-        ctx.road_y, ctx.pavement_y = 0.0, 0.12
+        spawn_raw = getattr(city, "spawn", None)
+        if isinstance(spawn_raw, dict) and spawn_raw.get("at") is not None:
+            ctx.spawn = _xz3(spawn_raw["at"])
+        elif spawn_raw:
+            ctx.spawn = _xz2(spawn_raw)
+        else:
+            ctx.spawn = (0.0, -2.0)
+        ctx.road_y = float(getattr(city, "road_y", 0.0))
+        ctx.pavement_y = float(getattr(city, "pavement_y", 0.12))
         ctx.seed = int(getattr(city, "seed", 0)) if seed is None else int(seed)
+        live_district_at = getattr(city, "district_at", None)
+        live_district_legacy = getattr(city, "district_legacy", None)
+        rolled_hint = bool(getattr(city, "cell_district", None) or callable(live_district_at)
+                           or callable(live_district_legacy))
     ctx.roads = []
     for r in roads_raw:
+        rd_world = r.get("world_district") or ""
+        rd_label = _legacy_district_name(rd_world) or _legacy_district_name(r.get("district") or "")
         ctx.roads.append({"id": r["id"], "name": r.get("name", ""), "tier": int(r.get("tier", 5)),
                           "a": _xz2(r["a"]), "b": _xz2(r["b"]), "road_w": float(r.get("road_w", 5.0)),
-                          "curb_w": float(r.get("curb_w", 1.0)), "kind": r.get("kind", "asphalt")})
+                          "curb_w": float(r.get("curb_w", 1.0)), "kind": r.get("kind", "asphalt"),
+                          "world_district": str(rd_world), "_district": rd_label})
     ctx.roads.sort(key=lambda r: (r["id"], r["a"], r["b"], r["name"]))
     _assign_uids(ctx.roads)
     ctx.road_by_id = {r["_uid"]: r for r in ctx.roads}
@@ -381,7 +505,8 @@ def _build_context(city, buildings, seed, existing):
         ctx.buildings.append({
             "id": b.get("id", ""), "footprint": _poly2(b.get("footprint", [])),
             "lot": _poly2(b.get("lot", [])), "doors": doors, "road": b.get("road", ""),
-            "provision": b.get("provision"), "district": b.get("district"),
+            "provision": b.get("provision"), "district": b.get("district") or "",
+            "world_district": b.get("world_district") or "", "zone": b.get("zone") or "",
             "fire_edges": list(style.get("fire_escape_edges") or []),
         })
     ctx.buildings.sort(key=lambda b: b["id"])
@@ -389,6 +514,63 @@ def _build_context(city, buildings, seed, existing):
         b["centre"] = (sum(p[0] for p in b["footprint"]) / len(b["footprint"]),
                        sum(p[1] for p in b["footprint"]) / len(b["footprint"])) if b["footprint"] else (0.0, 0.0)
         b["bbox"] = _bbox(b["footprint"]) if b["footprint"] else (0, 0, 0, 0)
+    # rolled city_gen district labels: roads carry world_district, buildings world_district/district
+    has_rolled_labels = any(r["_district"] for r in ctx.roads) or any(b["world_district"] for b in ctx.buildings)
+    ctx.rolled_districts = bool(rolled_hint or has_rolled_labels)
+    ctx.district_features = []
+    if ctx.rolled_districts:
+        for r in ctx.roads:
+            if r["_district"]:
+                raw = r["world_district"] if r["world_district"] in WORLD_TO_LEGACY_DISTRICT else None
+                ctx.district_features.append((0, r["a"], r["b"], r["_district"], raw, r["_uid"]))
+        for b in ctx.buildings:
+            if b["world_district"]:
+                label = _legacy_district_name(b["world_district"])
+                raw = b["world_district"] if b["world_district"] in WORLD_TO_LEGACY_DISTRICT else None
+            elif b["district"]:
+                label = _legacy_district_name(b["district"])
+                raw = b["district"] if b["district"] in WORLD_TO_LEGACY_DISTRICT else None
+            else:
+                continue
+            if label:
+                ctx.district_features.append((1, b["centre"], b["centre"], label, raw, b["id"]))
+        ctx.district_features.sort(key=lambda e: (e[0], e[5], e[3]))
+    ctx.district_centres = []
+    if ctx.rolled_districts and meta:
+        centres = []
+        for s in meta.get("settlements", []) or []:
+            for d in s.get("districts", []) or []:
+                centre = d.get("centre")
+                if not centre:
+                    continue
+                label = _legacy_district_name(d.get("legacy_id") or d.get("type"))
+                raw = d.get("type") if d.get("type") in WORLD_TO_LEGACY_DISTRICT else None
+                if label:
+                    centres.append((label, raw, _xz2(centre)))
+        centres.sort(key=lambda q: (q[0], _r4(q[2][0]), _r4(q[2][1]), q[1] or ""))
+        ctx.district_centres = centres
+    ctx.rolled_zone_centre = None
+    ctx.rolled_zone_radius = 300.0
+    if ctx.rolled_districts:
+        if isinstance(city, dict):
+            settlements = (meta.get("settlements", []) or []) if meta else []
+            target = next((s for s in settlements if s.get("id") == city.get("target_settlement")), None)
+            if target is None:
+                target = next((s for s in settlements if s.get("is_largest")), None)
+            if target is None and settlements:
+                target = settlements[0]
+            if target and target.get("centre"):
+                ctx.rolled_zone_centre = _xz2(target["centre"])
+                ctx.rolled_zone_radius = max(80.0, float(target.get("radius_m") or 300.0))
+        else:
+            target = getattr(city, "target", None)
+            if isinstance(target, dict) and target.get("centre") is not None:
+                centre = target["centre"]
+                to_local = getattr(city, "world_to_local", None)
+                if callable(to_local):
+                    centre = to_local(centre)
+                ctx.rolled_zone_centre = (_r(centre[0]), _r(centre[1]))
+                ctx.rolled_zone_radius = max(80.0, float(target.get("radius_m") or 300.0))
     ctx.forest = [{"species": t.get("species", "oak_broad"), "at": _xz3(t["at"]), "park": t.get("park")}
                   for t in forest_raw if "at" in t]
     ctx.forest.sort(key=lambda t: (t["at"][0], t["at"][1], t["species"]))
@@ -447,13 +629,30 @@ def _live_buildings(city):
     """Minimal building dicts from a live City's lots, if build_barricades is called without `buildings`."""
     out = []
     arch = getattr(city, "arch", {})
+    district_at = getattr(city, "district_at", None)
+    district_legacy = getattr(city, "district_legacy", None)
+    zone_of = getattr(city, "zone_of", None)
     for g in getattr(city, "lots", []):
         a = arch.get(g.get("arch", ""), {})
         style = (a.get("style", {}) if isinstance(a, dict) else {}) or {}
+        centre = g.get("centre")
+        if centre is None and g.get("fp_poly"):
+            fp = g["fp_poly"]
+            centre = (sum(p[0] for p in fp) / len(fp), sum(p[1] for p in fp) / len(fp))
+        world_district = g.get("world_district")
+        if world_district is None and centre is not None and callable(district_at):
+            world_district = district_at(centre) or ""
+        district = g.get("district")
+        if district is None and centre is not None and callable(district_legacy):
+            district = district_legacy(centre)
+        zone = g.get("zone")
+        if zone is None and centre is not None and callable(zone_of):
+            zone = zone_of(centre)
         out.append({"id": g.get("id", ""), "footprint": [list(p) for p in g.get("fp_poly", [])],
                     "lot": [list(p) for p in g.get("lot_poly", [])],
                     "doors": g.get("fronts", {}).get("doors", []),
                     "road": (g.get("road") or {}).get("id", ""), "provision": g.get("provision"),
+                    "world_district": world_district or "", "district": district or "", "zone": zone or "",
                     "spec": {"style": {"fire_escape_edges": style.get("fire_escape_edges", [])}}})
     return out
 
@@ -635,8 +834,9 @@ def _item_valid(ctx, item):
     poly, centre, bb = item["_poly"], item["_centre"], item["_bbox"]
     if _point_poly_distance(ctx.spawn, poly) < COUNTS["spawn_keepout_m"]:
         return False
-    if ctx.water and _bbox_meet(bb, _bbox(ctx.water), 1.0) and _poly_distance(poly, ctx.water) < 1.0:
-        return False
+    for water in ctx.water_polys:
+        if _bbox_meet(bb, _bbox(water), 1.0) and _poly_distance(poly, water) < 1.0:
+            return False
     for b in ctx.buildings:
         if not b["footprint"] or not _bbox_meet(bb, b["bbox"], 0.6):
             continue
@@ -796,13 +996,14 @@ def _candidate_points(ctx, step, min_len, keep):
                 if civic_d > 70.0:
                     civic_role = None
                 jdist = min((math.dist(p, q) for q in junction_pts), default=math.inf)
-                district = _district_of(ctx, p)
+                district = _district_of(ctx, p, road)
+                zone = _zone_for(ctx, p, road)
                 weight = (COUNTS["district_density"].get(district, 0.5)
-                          * COUNTS["zone_density"][_zone_of(p)]
+                          * COUNTS["zone_density"][zone]
                           * COUNTS["tier_density"][road["tier"]])
                 if civic_role:
                     weight *= COUNTS["civic_boost"]
-                out.append({"road": road, "t": t, "at": p, "district": district, "zone": _zone_of(p),
+                out.append({"road": road, "t": t, "at": p, "district": district, "zone": zone,
                             "civic_role": civic_role, "junction_dist": jdist, "_weight": weight})
             t += step
     return out
@@ -1095,18 +1296,21 @@ def build_barricades(city, buildings=None, *, seed=None, existing=None):
         return road, _dot((p[0] - road["a"][0], p[1] - road["a"][1]), road["u"])
 
     def anchored_checkpoint(road, stations, rng):
-        """A real checkpoint (gate and booth) at any of the stations first; a plain military line only as fallback."""
+        """A real checkpoint (gate and booth) at any of the stations first; a plain military line only as fallback.
+
+        The fallback is a military_barricade (roadblock/checkpoint_overrun), never counted as a military_checkpoint."""
         for _round in range(2):
             for t in stations:
                 items, story = checkpoint(rng, road, t)
                 if accept("military_checkpoint", story, road, items):
-                    return True
+                    return "checkpoint"
         for t in stations:
             items = military_line(rng, road, t, with_truck=True)
-            if accept("military_checkpoint", "checkpoint_overrun" if any(
-                    it.get("state") in ("crashed", "burned") for it in items) else "checkpoint", road, items):
-                return True
-        return False
+            story = "checkpoint_overrun" if any(
+                it.get("state") in ("crashed", "burned") for it in items) else "roadblock"
+            if accept("military_barricade", story, road, items):
+                return "fallback"
+        return None
 
     # the outpost gate, the hospital and the three police stations get a checkpoint
     access = road_named("Military Access")
@@ -1214,7 +1418,7 @@ def build_barricades(city, buildings=None, *, seed=None, existing=None):
         if math.dist(p, CORE_CENTRE) > 300.0 or math.dist(p, ctx.spawn) < 40.0:
             continue
         jp.append({"node": node, "at": p,
-                   "_weight": COUNTS["zone_density"][_zone_of(p)] * COUNTS["district_density"].get(_district_of(ctx, p), 0.5)
+                   "_weight": COUNTS["zone_density"][_zone_for(ctx, p)] * COUNTS["district_density"].get(_district_of(ctx, p), 0.5)
                    * len(legs)})
     got, tries = 0, 0
     while got < targets["pile_up_clusters"] and jp and tries < targets["pile_up_clusters"] * 6 + 6:
@@ -1260,7 +1464,7 @@ def build_barricades(city, buildings=None, *, seed=None, existing=None):
                 d, tree = near
                 root_side = 1 if _dot((tree["at"][0] - p[0], tree["at"][1] - p[1]), road["perp"]) >= 0 else -1
                 weight = max(0.05, 1.2 - d / 60.0) * COUNTS["tier_density"][road["tier"]] \
-                    * COUNTS["district_density"].get(_district_of(ctx, p), 0.5)
+                    * COUNTS["district_density"].get(_district_of(ctx, p, road), 0.5)
                 pool.append({"road": road, "t": t, "at": p, "species": tree["species"],
                              "root_side": root_side, "_weight": weight})
             t += COUNTS["fallen_tree_step_m"]
@@ -1327,7 +1531,7 @@ def build_barricades(city, buildings=None, *, seed=None, existing=None):
         centre = cl["centre"]
         clusters_out.append({
             "id": cid, "kind": cl["kind"], "story": cl["story"],
-            "district": _district_of(ctx, centre), "zone": _zone_of(centre),
+            "district": _district_of(ctx, centre), "zone": _zone_for(ctx, centre),
             "road": hero["id"] if hero else "", "road_name": hero["name"] if hero else "",
             "at": [_r(centre[0]), ctx.road_y, _r(centre[1])],
             "yaw_deg": _angle_deg(hero["u"]) if hero else 0.0,
@@ -1426,14 +1630,18 @@ def validate_barricades(city, barricades, buildings=None):
     """Problems with a finished barricades dict against a city (dict or live City): keep-outs and the gaps."""
     ctx = _build_context(city, buildings, barricades.get("seed") if isinstance(barricades, dict) else None, None)
     problems = []
+    blocked_so_far = set()
     for cl in _output_items_internal(barricades, ctx):
         for it in cl["items"]:
             if not _item_valid(ctx, it):
                 problems.append(f"{cl['id']}: item at {_r(it['_centre'][0])},{_r(it['_centre'][1])} breaks a keep-out")
                 break
         gap, blocked = _cross_section(ctx, cl["items"])
-        if cl["items"] and gap < COUNTS["min_gap_m"] - 1e-9 and not _graph_connected(ctx, blocked):
-            problems.append(f"{cl['id']}: full block with no way round (gap {_r(gap)} m)")
+        if cl["items"] and gap < COUNTS["min_gap_m"] - 1e-9:
+            # full blocks are cumulative: each one must keep every original road component connected
+            blocked_so_far |= blocked
+            if not _graph_connected(ctx, blocked_so_far):
+                problems.append(f"{cl['id']}: full block with no way round (gap {_r(gap)} m)")
     return problems
 
 

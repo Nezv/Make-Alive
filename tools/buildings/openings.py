@@ -230,7 +230,9 @@ _SHOP_GROUNDS = ("shopfront", "shutters", "lobby", "arcade", "loading", "garage"
 class _Planner:
     def __init__(self, spec):
         self.spec = spec
-        rng = self.rng = random.Random(f"openings:{spec.get('seed', 0)}:{spec.get('id', '')}")
+        # Storefront variants share the original street doors and window locations.
+        shell_id = spec.get("id", "").split("__store_", 1)[0]
+        rng = self.rng = random.Random(f"openings:{spec.get('seed', 0)}:{shell_id}")
         self.use = spec.get("use", "residential")
         self.sector = spec.get("sector", "centre")
         if self.sector not in _BAY:

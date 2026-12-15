@@ -310,10 +310,38 @@ def remove_previous(only=None):
     log(f"removed {removed} earlier actors")
 
 
+def exported_doors(building, plans):
+    """Use the exact ground-floor door holes exported with this archetype."""
+    original = building["world_physics"]["doors"]
+    model = plans.get(building.get("archetype"))
+    if not model:
+        return original
+    if model["spec"]["seed"] != building["seed"]:
+        raise RuntimeError(f"Outdated building model for {building['id']}")
+    x, y, z = building["placed"]["origin"]
+    angle = math.radians(building["placed"]["rot_y"])
+    cs, sn = math.cos(angle), math.sin(angle)
+    result = [d for d in original if d["kind"] != "inner"]
+    lining = 0.05  # interior.LINING
+    for door in model["rooms"]["doors"]:
+        if door["floor"] != 0:
+            continue
+        if door["axis"] == "x":
+            u, v, tangent = door["c"], door["u"], [-sn, -cs]
+        else:
+            u, v, tangent = door["u"], door["c"], [cs, -sn]
+        result.append({"kind": "inner", "at": [x + u * cs - v * sn, y, z - u * sn - v * cs],
+                       "tan": tangent, "w": door["hole_w"] - 2 * lining,
+                       "h": door["hole_h"] - lining, "front": False})
+    return result
+
+
 def place_doors(street, door_material):
     cls = _class("MADoorActor")
+    index = CITY_JSON.with_name("street_build.json")
+    plans = {v["id"]: v for v in json.loads(index.read_text(encoding="utf8"))["buildings"]} if index.exists() else {}
     for b in street["buildings"]:
-        for k, d in enumerate(b["world_physics"]["doors"]):
+        for k, d in enumerate(exported_doors(b, plans)):
             x, y, z = d["at"]
             tx, tz = d["tan"]
             w, h = d["w"], d["h"]

@@ -331,7 +331,43 @@ PROGRAM = {"hospital": "hospital", "school": "school", "police": "police",
            "military_hq": "military", "barracks": "military", "armory": "military"}
 
 
-def make_archetypes(seed: int):
+def _fits_program(role, spec, openings):
+    """Reject shells that lose their defining spaces after the shared wall and door pass."""
+    import interior
+    try:
+        graph = interior.plan_rooms(spec, openings)
+    except RuntimeError as exc:
+        if "floor plan failed" in str(exc):
+            return False
+        raise
+    floors = [[] for _ in range(spec["floors"])]
+    for room in graph["rooms"]:
+        if room["kind"] == "stair":  # includes the extra landing on the roof
+            continue
+        floors[room["floor"]].append(room["kind"])
+    ground = set(floors[0])
+    kinds = set().union(*floors)
+    if role == "school":
+        return ({"reception", "canteen", "kitchen", "nurse", "staff_room", "classroom", "storage"} <= ground
+                and bool(ground & {"gym", "assembly_hall"})
+                and {"science_lab", "library", "computer_room"} <= kinds
+                and all({"toilet_boys", "toilet_girls", "classroom"} <= set(f) for f in floors))
+    if role == "hospital":
+        return ({"triage", "waiting", "bathroom"} <= ground
+                and {"operating_room", "scrub_room", "icu"} <= set(floors[1])
+                and all(f.count("ward") >= 2 for f in floors[2:-1])
+                and "office" in floors[-1])
+    if role == "police":
+        return {"booking", "holding_corridor", "evidence", "reception"} <= ground and floors[0].count("cell") >= 3
+    if role == "barracks":
+        return ({"kitchen", "mess_hall", "locker_room", "shower_block"} <= kinds
+                and sum(f.count("dormitory") for f in floors) >= 2)
+    if role == "armory":
+        return {"weapons_vault", "ammo_store", "issue_counter"} <= kinds
+    return {"guard_room", "operations_room", "radio_room"} <= kinds
+
+
+def make_archetypes(seed: int, *, validate_programs=False):
     out, roles, ops = [], {}, {}
     for i, (key, zone, args, (f_lo, f_hi), filt) in enumerate(ARCHETYPES):
         arch_id = f"c{seed}_a{i + 1:02d}"
@@ -362,6 +398,8 @@ def make_archetypes(seed: int):
             o = plan_openings(sp)
             if not _front_door(sp, o):
                 continue
+            if validate_programs and key in PROGRAM and not _fits_program(key, sp, o):
+                continue
             found, ops[arch_id] = sp, o
             break
         if found is None:
@@ -387,7 +425,7 @@ class City:
         self.plazas, self.plaza_index = [], Index()
         self.piers, self.walls = [], []
         self.block_index = Index()                    # piers, walls: things no lot may touch
-        self.archetypes, self.roles, self.ops = make_archetypes(seed)
+        self.archetypes, self.roles, self.ops = make_archetypes(seed, validate_programs=True)
         self.arch = {a["id"]: a for a in self.archetypes}
         self.role_of = {v: k for k, v in self.roles.items()}
         self.cells = {}
@@ -469,64 +507,218 @@ class City:
             self.plaza_index.add(pl, bbox(poly))
         return pl
 
-    # ---- the farm belt: a grid per region, tracks on the cell edges
+    # ---- the farm belt: seeded road-aligned irregular fields
     def build_farm_grid(self):
-        for reg, (ox, oz, ang, cu, cv) in FARM_GRIDS.items():
-            region = self.farm_regions[reg]
+        def convex_hull(points):
+            pts = sorted(set((round(float(x), 6), round(float(y), 6)) for x, y in points))
+            if len(pts) <= 1:
+                return pts
+
+            def cross(o, a, b):
+                return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+            lo = []
+            for p in pts:
+                while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 1e-9:
+                    lo.pop()
+                lo.append(p)
+            up = []
+            for p in reversed(pts):
+                while len(up) >= 2 and cross(up[-2], up[-1], p) <= 1e-9:
+                    up.pop()
+                up.append(p)
+            return lo[:-1] + up[:-1]
+
+        def offset_out(poly, d):
+            out = []
+            n = len(poly)
+            for i in range(n):
+                a, b, c = poly[i - 1], poly[i], poly[(i + 1) % n]
+                n1, n2 = S.outward(a, b), S.outward(b, c)
+                f = 1.0 + n1[0] * n2[0] + n1[1] * n2[1]
+                out.append((b[0] + (n1[0] + n2[0]) / f * d, b[1] + (n1[1] + n2[1]) / f * d))
+            return out
+
+        def make_field_poly(cx, cz, area, ang_deg, rng):
+            aspect = rng.uniform(1.5, 2.0)
+            h = math.sqrt(area / aspect)
+            w = aspect * h
+            hw, hh = w / 2.0, h / 2.0
+            jx, jy = hw * rng.uniform(0.04, 0.08), hh * rng.uniform(0.04, 0.08)
+            corners = [
+                (-hw + rng.uniform(-jx, jx), -hh + rng.uniform(-jy, jy)),
+                (hw + rng.uniform(-jx, jx), -hh + rng.uniform(-jy, jy)),
+                (hw + rng.uniform(-jx, jx), hh + rng.uniform(-jy, jy)),
+                (-hw + rng.uniform(-jx, jx), hh + rng.uniform(-jy, jy)),
+            ]
+            pts = list(corners)
+            sides = [0, 1, 2, 3]
+            for _ in range(2):
+                side = sides.pop(rng.randrange(len(sides)))
+                a, b = corners[side], corners[(side + 1) % 4]
+                t = rng.uniform(0.28, 0.72)
+                mx, my = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                length = math.hypot(dx, dy) or 1.0
+                out_mag = rng.uniform(0.06, 0.12) * min(w, h)
+                pts.append((mx + dy / length * out_mag, my - dx / length * out_mag))
+            hp = convex_hull(pts)
+            guard = 0
+            while len(hp) < 5 and guard < 4:
+                guard += 1
+                a, b = hp[0], hp[1]
+                mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
+                gx = sum(p[0] for p in hp) / len(hp)
+                gy = sum(p[1] for p in hp) / len(hp)
+                vx, vy = mx - gx, my - gy
+                length = math.hypot(vx, vy) or 1.0
+                hp = convex_hull(hp + [(mx + vx / length * min(w, h) * 0.15,
+                                        my + vy / length * min(w, h) * 0.15)])
+            a0 = abs(S.area(hp))
+            sc = math.sqrt(area / max(a0, 1e-9))
+            gx = sum(p[0] for p in hp) / len(hp)
+            gy = sum(p[1] for p in hp) / len(hp)
+            ca, sa = math.cos(math.radians(ang_deg)), math.sin(math.radians(ang_deg))
+            return [(cx + (x - gx) * sc * ca - (y - gy) * sc * sa,
+                     cz + (x - gx) * sc * sa + (y - gy) * sc * ca) for x, y in hp]
+
+        base_roads = [r for r in self.roads if r["name"] != "Farm Track"]
+
+        def nearest_heading(px, pz):
+            best = None
+            for r in base_roads:
+                d = S.point_segment((px, pz), r["a"], r["b"])
+                if best is None or d < best[0]:
+                    a, b = r["a"], r["b"]
+                    ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180.0
+                    if ang > 90.0:
+                        ang -= 180.0
+                    best = (d, ang)
+            return best[1] if best is not None else 0.0
+
+        want_target = random.Random(f"plots:{self.seed}").randint(30, 34)
+        total_cells = want_target + len(FARMSTEADS)
+        ne_need = 2
+        n_need = max(4, int(round(total_cells * 0.17)))
+        nw_need = max(1, total_cells - ne_need - n_need)
+        target_counts = {"nw": nw_need, "n": n_need, "ne": ne_need}
+        base_area = {"nw": 4338.0, "n": 2505.0, "ne": 1331.0}
+        area_scale = (30.0 / max(want_target, 1)) ** 0.85
+        scales_seq = (1.0, 0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46, 0.40)
+        urban_bb = bbox(self.urban)
+        military_bb = bbox(self.military_pad)
+        for reg, (ox, oz, ang0, cu, cv) in FARM_GRIDS.items():
+            region = [tuple(p) for p in self.farm_regions[reg]]
+            region_edges = S.edges_of(region)
             rng = random.Random(f"farm:{self.seed}:{reg}")
-            c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-
-            def to_w(u, v):
-                return (ox + u * c - v * s, oz + u * s + v * c)
-
-            def to_l(x, z):
-                dx, dz = x - ox, z - oz
-                return (dx * c + dz * s, -dx * s + dz * c)
-
-            ls = [to_l(*p) for p in region]
-            u0, v0, u1, v1 = bbox(ls)
-            def lines(lo, hi, cell):  # grid lines spanning the region exactly, cells about `cell` wide
-                n = max(1, round((hi - lo) / cell))
-                ws = [rng.uniform(0.8, 1.2) for _ in range(n)]
-                k = (hi - lo - 1.0) / sum(ws)
-                out = [lo + 0.5]
-                for w in ws:
-                    out.append(out[-1] + w * k)
-                return out
-
-            us, vs = lines(u0, u1, cu), lines(v0, v1, cv)
-            for i in range(len(us) - 1):
-                for j in range(len(vs) - 1):
-                    quad = [to_w(us[i], vs[j]), to_w(us[i + 1], vs[j]), to_w(us[i + 1], vs[j + 1]), to_w(us[i], vs[j + 1])]
-                    inset = inset_poly(quad, 3.5)
-                    if not all(S.inside(p, region) for p in quad):
-                        continue
-                    if any(S.segments_cross(a, b, e, f) for a, b in S.edges_of(quad) for e, f in S.edges_of(region)):
-                        continue
-                    if any(poly_seg_dist(inset, r["a"], r["b"]) < r["road_w"] / 2 + r["curb_w"] + 1.5
-                           for r in self.roads_near(bbox(inset, 10))):
-                        continue
-                    self.cells[(reg, i, j)] = {"quad": quad, "plot": inset, "u": (us[i], us[i + 1])}
-        # farmyards: four cells spread over the belt, a farmstead stands in each
+            x0, z0, x1, z1 = bbox(region)
+            step = 15.0
+            cands = []
+            for i in range(int((x1 - x0) / step) + 2):
+                for j in range(int((z1 - z0) / step) + 2):
+                    px = x0 + (i + 0.5) * step + rng.uniform(-step * 0.4, step * 0.4)
+                    pz = z0 + (j + 0.5) * step + rng.uniform(-step * 0.4, step * 0.4)
+                    if S.inside((px, pz), region):
+                        cands.append((px, pz, nearest_heading(px, pz)))
+            rng.shuffle(cands)
+            need = target_counts[reg]
+            target_area = base_area[reg] * area_scale
+            made = []
+            while len(made) < need:
+                placed = None
+                for sf in scales_seq:
+                    for cx, cz, base_ang in cands:
+                        if any(S.inside((cx, cz), other_poly) for other_poly, _oa, _ob in made):
+                            continue
+                        ang = base_ang + rng.uniform(-6.0, 6.0)
+                        poly = make_field_poly(cx, cz, target_area * sf * rng.uniform(0.96, 1.04), ang, rng)
+                        if not all(S.inside(p, region) for p in poly):
+                            continue
+                        if any(S.segments_cross(a, b, e, f)
+                               for a, b in S.edges_of(poly) for e, f in region_edges):
+                            continue
+                        pbb = bbox(poly)
+                        if any(poly_seg_dist(poly, r["a"], r["b"]) < r["road_w"] / 2 + r["curb_w"] + 1.5
+                               for r in self.roads_near(bbox(poly, 20))):
+                            continue
+                        if boxes_meet(pbb, self.water_box) and poly_poly_dist(poly, self.water) < 2.5:
+                            continue
+                        if boxes_meet(bbox(poly, 2.0), urban_bb) and poly_poly_dist(poly, self.urban) < 2.0:
+                            continue
+                        if boxes_meet(bbox(poly, 2.0), military_bb) and poly_poly_dist(poly, self.military_pad) < 2.0:
+                            continue
+                        bad_block = False
+                        for kind, obj in self.block_index.near(bbox(poly, 3)):
+                            if kind == "pier" and poly_poly_dist(poly, obj["polygon"]) < 0.5:
+                                bad_block = True
+                                break
+                            if kind == "wall" and poly_seg_dist(poly, obj["a"], obj["b"]) < 1.5:
+                                bad_block = True
+                                break
+                        if bad_block:
+                            continue
+                        ok = True
+                        for other_poly, _other_ang, other_bb in made:
+                            if boxes_meet(bbox(poly, 1.2), other_bb) and poly_poly_dist(poly, other_poly) < 1.2:
+                                ok = False
+                                break
+                        if not ok:
+                            continue
+                        placed = (poly, ang, pbb)
+                        break
+                    if placed is not None:
+                        break
+                if placed is None:
+                    break
+                made.append(placed)
+            for idx, (poly, ang, _pbb) in enumerate(made):
+                poly = [(_r(x), _r(z)) for x, z in poly]
+                if S.area(poly) < 0:
+                    poly.reverse()
+                quad = [(_r(x), _r(z)) for x, z in offset_out(poly, 3.5)]
+                ang_n = float(ang) % 180.0
+                if ang_n > 90.0:
+                    ang_n -= 180.0
+                self.cells[(reg, idx, 0)] = {"polygon": poly, "plot": poly, "quad": quad,
+                                             "u": (0.0, 1.0), "angle": _r(ang_n)}
+        # tracks follow field boundaries, but only along edges that stay clear
+        # of every field plot; a farmstead cell keeps at least one such edge.
         keys = sorted(self.cells)
-        want = [("nw", lambda q: q[1] < -420), ("nw", lambda q: q[1] > -300), ("n", lambda q: True), ("ne", lambda q: True)]
-        rng = random.Random(f"farmyards:{self.seed}")
-        for reg, ok in want:
-            cand = [k for k in keys if k[0] == reg and k not in self.farmyards
-                    and ok(self._centre(self.cells[k]["quad"]))]
-            if not cand:
-                cand = [k for k in keys if k not in self.farmyards]
-            self.farmyards.append(cand[rng.randrange(len(cand))])
-        # the tracks: every edge of every kept cell, once
+        plot_bb = {key: bbox(self.cells[key]["polygon"]) for key in keys}
         seen = set()
+        cell_tracks = {key: 0 for key in keys}
         for key in keys:
             q = self.cells[key]["quad"]
             for k, (a, b) in enumerate(S.edges_of(q)):
                 tag = (round(a[0] + b[0], 1), round(a[1] + b[1], 1))
                 if tag in seen:
+                    cell_tracks[key] += 1
+                    continue
+                if any(S.inside(p, self.water) for p in (a, b)):
+                    continue
+                seg_bb = bbox([a, b], 2.8)
+                ok = True
+                for okey in keys:
+                    if boxes_meet(seg_bb, plot_bb[okey]) and poly_seg_dist(self.cells[okey]["polygon"], a, b) < 2.8:
+                        ok = False
+                        break
+                if not ok:
                     continue
                 seen.add(tag)
                 self.add_road("Farm Track", 5, [a, b], kind="dirt")
+                cell_tracks[key] += 1
+        # farmyards: four cells spread over the belt, a farmstead stands in each
+        usable = {key for key in keys if cell_tracks.get(key, 0) > 0}
+        want = [("nw", lambda q: q[1] < -420), ("nw", lambda q: q[1] > -300), ("n", lambda q: True), ("ne", lambda q: True)]
+        rng = random.Random(f"farmyards:{self.seed}")
+        for reg, ok in want:
+            cand = [k for k in keys if k[0] == reg and k not in self.farmyards and k in usable
+                    and ok(self._centre(self.cells[k]["quad"]))]
+            if not cand:
+                cand = [k for k in keys if k not in self.farmyards and k in usable]
+            if not cand:
+                cand = [k for k in keys if k not in self.farmyards]
+            self.farmyards.append(cand[rng.randrange(len(cand))])
 
     @staticmethod
     def _centre(poly):
@@ -793,44 +985,16 @@ class City:
                                        for o in self.lot_index.near(bbox(self.cells[k]["plot"], 4)))]
         rng = random.Random(f"plots:{self.seed}")
         want = rng.randint(30, 34)
-        spans = [[k] for k in keys]
-        # merge neighbours in a row (the track between them goes) until the count is right
-        guard = 0
-        while len(spans) > want and guard < 500:
-            guard += 1
-            pairs = [(i, j) for i, a in enumerate(spans) for j, b in enumerate(spans)
-                     if a[-1][0] == b[0][0] and a[-1][2] == b[0][2] and a[-1][1] + 1 == b[0][1] and len(a) + len(b) <= 3]
-            if not pairs:
-                break
-            i, j = pairs[rng.randrange(len(pairs))]
-            spans[i] = spans[i] + spans[j]
-            del spans[j]
+        if len(keys) > want:
+            keys = keys[:want]
         plots = []
-        for n, sp in enumerate(spans):
-            first, last = self.cells[sp[0]]["quad"], self.cells[sp[-1]]["quad"]
-            quad = [first[0], last[1], last[2], first[3]]
-            plot = inset_poly(quad, 3.5)
-            plots.append({"id": f"farm_{n + 1:02d}", "region": sp[0][0],
+        for n, key in enumerate(keys):
+            cell = self.cells[key]
+            plot = cell["plot"]
+            plots.append({"id": f"farm_{n + 1:02d}", "region": key[0],
                           "polygon": [[_r(p[0]), _r(p[1])] for p in plot],
-                          "kind": "crop" if rng.random() < 0.65 else "pasture", "y": FARM_Y})
-        # tracks inside merged plots are gone
-        inner = []
-        for sp in spans:
-            for a, b in zip(sp, sp[1:]):
-                q = self.cells[b]["quad"]
-                inner.append(((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2))
-        if inner:
-            keep = []
-            for r in self.roads:
-                if r["name"] == "Farm Track":
-                    mid = ((r["a"][0] + r["b"][0]) / 2, (r["a"][1] + r["b"][1]) / 2)
-                    if any(math.dist(mid, p) < 0.5 for p in inner):
-                        continue
-                keep.append(r)
-            self.roads = keep
-            self.road_index = Index()
-            for r in self.roads:
-                self.road_index.add(r, bbox([r["a"], r["b"]], r["road_w"] / 2 + r["curb_w"]))
+                          "kind": "crop" if rng.random() < 0.65 else "pasture", "y": FARM_Y,
+                          "row_angle_deg": _r(cell.get("angle", 0.0))})
         self.farms = plots
         self.farm_index = Index()
         for f in plots:
@@ -1502,6 +1666,8 @@ def make_city(seed: int) -> dict:
     c.build_wave3()
     c.build_forest()
     c.build_lamps()
+    import storefronts
+    storefronts.assign(c)
     buildings = [building_json(c, g) for g in c.lots]
     world_physics = build_world_cover(c, buildings)
     # door checks: Main Street, the first lot of every archetype, the civic lots

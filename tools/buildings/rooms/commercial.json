@@ -1,0 +1,131 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "hall": {
+    "props": [
+      {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
+      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "floor_lamp", "count": [0, 1]},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["mail_boxes", "notice_board", "fire_extinguisher", "doormat"]
+  },
+  "shop": {
+    "props": [
+      {"model": "shop_shelf_closed", "count": [2, 6], "against": "wall", "need": true},
+      {"model": "gondola_closed", "count": [1, 4], "need": true},
+      {"model": "checkout_counter_closed", "count": [1, 1], "need": true},
+      {"model": "endcap_stand_closed", "count": [0, 2], "against": "wall"},
+      {"model": "display_fridge_closed", "count": [0, 2], "against": "wall"},
+      {"model": "drink_cooler_closed", "count": [0, 2], "against": "wall"},
+      {"model": "ice_chest_closed", "count": [0, 1]},
+      {"model": "produce_stand_closed", "count": [0, 2]},
+      {"model": "bin_counter_closed", "count": [0, 1]},
+      {"model": "scale_stand_closed", "count": [0, 1], "against": "wall"},
+      {"model": "shopping_cart_closed", "count": [0, 2], "against": "wall"},
+      {"model": "shopping_basket_closed", "count": [0, 2], "against": "wall"}
+    ],
+    "clutter": ["grocery_bag_closed"],
+    "loot": "Default",
+    "missing": ["cash_register", "price_sign", "security_camera", "doormat"]
+  },
+  "back_room": {
+    "props": [
+      {"model": "desk_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [1, 1]},
+      {"model": "shelf_full", "count": [1, 3], "against": "wall", "need": true},
+      {"model": "shop_shelf_closed", "count": [0, 2], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 2], "against": "wall"},
+      {"model": "filing_cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "drawers_closed", "count": [0, 1], "against": "wall"},
+      {"model": "pallet_load_closed", "count": [0, 1]},
+      {"model": "crate_legs_closed", "count": [0, 2]},
+      {"model": "crate_wheels_closed", "count": [0, 1]},
+      {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "file_box_closed"],
+    "loot": "Default",
+    "missing": ["locker", "hand_truck", "staff_noticeboard", "coat_rack"]
+  },
+  "storage": {
+    "props": [
+      {"model": "shelf_full", "count": [1, 3], "against": "wall", "need": true},
+      {"model": "shop_shelf_closed", "count": [0, 2], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 2], "against": "wall"},
+      {"model": "pallet", "count": [0, 2]},
+      {"model": "pallet_load_closed", "count": [1, 3]},
+      {"model": "crate_legs_closed", "count": [0, 2]},
+      {"model": "crate_wheels_closed", "count": [0, 2]},
+      {"model": "chest_freezer_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "file_box_closed"],
+    "loot": "Default",
+    "missing": ["metal_shelving", "hand_truck", "stepladder", "plastic_tote"]
+  },
+  "bathroom": {
+    "props": [
+      {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "washbasin_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "bathroom_shelves_closed", "count": [0, 1], "against": "wall"},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["mirror_cabinet", "towel_dispenser", "hand_dryer", "toilet_brush"]
+  },
+  "office_open": {
+    "props": [
+      {"model": "desk_closed", "count": [2, 6], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [2, 6]},
+      {"model": "filing_cabinet_closed", "count": [1, 3], "against": "wall"},
+      {"model": "shelf_full", "count": [1, 3], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 2], "against": "wall"},
+      {"model": "drawers_closed", "count": [0, 2], "against": "wall"},
+      {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
+      {"model": "pedal_bin_closed", "count": [0, 2], "against": "wall"},
+      {"model": "floor_lamp", "count": [0, 2]},
+      {"model": "sofa", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["file_box_closed", "cardboard_box_closed"],
+    "loot": "Office",
+    "missing": ["printer", "whiteboard", "water_cooler", "desk_lamp"]
+  },
+  "office": {
+    "props": [
+      {"model": "desk_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [1, 1], "need": true},
+      {"model": "filing_cabinet_closed", "count": [1, 2], "against": "wall"},
+      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "drawers_closed", "count": [0, 1], "against": "wall"},
+      {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
+      {"model": "floor_lamp", "count": [0, 1]},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["file_box_closed", "cardboard_box_closed"],
+    "loot": "Office",
+    "missing": ["computer_monitor", "printer", "desk_lamp", "whiteboard"]
+  },
+  "meeting": {
+    "props": [
+      {"model": "dining_table", "count": [1, 1], "need": true},
+      {"model": "dining_chair", "count": [4, 6]},
+      {"model": "sideboard_closed", "count": [0, 1], "against": "wall"},
+      {"model": "cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
+      {"model": "filing_cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "floor_lamp", "count": [0, 1]}
+    ],
+    "clutter": ["file_box_closed"],
+    "loot": "Office",
+    "missing": ["conference_table", "whiteboard", "projector_screen", "conference_phone"]
+  }
+}

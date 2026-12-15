@@ -118,7 +118,7 @@ def fire_escape_hulls(b):
 
 def write_collision(stem):
     v = built[stem]
-    manifest = collision.plan_boxes(v["spec"], v["openings"])
+    manifest = collision.plan_boxes(v["spec"], v["openings"], graph=v.get("rooms"))
     hulls = [{"group": h["group"], "kind": h["kind"], "level": h["level"], "walk": h["walk"],
               "verts": [ue_cm(p) for p in h["verts"]]} for h in manifest["hulls"]]
     fire = fire_escape_hulls(X.Building(v["spec"], v["openings"]))

@@ -26,7 +26,8 @@ def run(script, full):
 def main(argv):
     full = "--full" in argv
     scripts = [p for p in sorted((HERE / "buildings").glob("check_*.py"))
-               if "import bpy" not in p.read_text(encoding="utf-8")]
+               if "import bpy" not in p.read_text(encoding="utf-8")
+               and p.name != "check_population.py"]  # needs a city and its manifest: the build runs it before an import
     started = time.time()
     failed = 0
     with ThreadPoolExecutor(len(scripts) or 1) as pool:

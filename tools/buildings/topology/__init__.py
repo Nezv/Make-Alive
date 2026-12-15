@@ -11,7 +11,8 @@ shaves and links them as for any building. Same seed, same plan: use only `rng`,
 """
 import importlib
 
-USES = ("school", "hospital", "police", "military")
+SHOPS = ("pizza", "burger", "supermarket", "convenience")
+USES = ("school", "hospital", "police", "military") + SHOPS
 
 
 def planner(use):
@@ -20,5 +21,7 @@ def planner(use):
         return None
     try:
         return importlib.import_module(f"topology.{use}").plan_floor
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if exc.name != f"topology.{use}":
+            raise
         return None

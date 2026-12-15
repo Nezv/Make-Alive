@@ -1977,8 +1977,162 @@ def build_roads(placed, heights, water_kind, cols, rows, rules, cell_m, river_ce
 
 # ------------------------------------------------------------------ farms
 
+def _farm_poly_area(pts):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2.0
+
+
+def _farm_poly_bbox(poly):
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _farm_point_in_poly(p, poly):
+    px, py = p
+    hit = False
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        if (a[1] > py) != (b[1] > py) and px < a[0] + (py - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            hit = not hit
+    return hit
+
+
+def _farm_point_seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy or 1.0)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def _farm_segments_cross(a, b, c, d):
+    def side(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return 0 if abs(v) < 1e-9 else (1 if v > 0 else -1)
+
+    def within(p, q, r):
+        return (min(p[0], q[0]) - 1e-9 <= r[0] <= max(p[0], q[0]) + 1e-9
+                and min(p[1], q[1]) - 1e-9 <= r[1] <= max(p[1], q[1]) + 1e-9)
+
+    s1, s2, s3, s4 = side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b)
+    if s1 * s2 < 0 and s3 * s4 < 0:
+        return True
+    return ((s1 == 0 and within(a, b, c)) or (s2 == 0 and within(a, b, d))
+            or (s3 == 0 and within(c, d, a)) or (s4 == 0 and within(c, d, b)))
+
+
+def _farm_seg_dist(a, b, c, d):
+    if _farm_segments_cross(a, b, c, d):
+        return 0.0
+    return min(_farm_point_seg_dist(a, c, d), _farm_point_seg_dist(b, c, d),
+               _farm_point_seg_dist(c, a, b), _farm_point_seg_dist(d, a, b))
+
+
+def _farm_poly_seg_dist(poly, a, b):
+    if _farm_point_in_poly(a, poly) or _farm_point_in_poly(b, poly):
+        return 0.0
+    return min(_farm_seg_dist(p, q, a, b) for p, q in zip(poly, poly[1:] + poly[:1]))
+
+
+def _farm_poly_poly_dist(pa, pb):
+    if _farm_point_in_poly(pa[0], pb) or _farm_point_in_poly(pb[0], pa):
+        return 0.0
+    return min(_farm_seg_dist(a, b, c, d)
+               for a, b in zip(pa, pa[1:] + pa[:1])
+               for c, d in zip(pb, pb[1:] + pb[:1]))
+
+
+def _farm_poly_rect_overlap(poly, x0, y0, x1, y1):
+    for p in poly:
+        if x0 + 1e-9 < p[0] < x1 - 1e-9 and y0 + 1e-9 < p[1] < y1 - 1e-9:
+            return True
+    corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if any(_farm_point_in_poly(c, poly) for c in corners):
+        return True
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        for c, d in zip(corners, corners[1:] + corners[:1]):
+            if _farm_segments_cross(a, b, c, d):
+                return True
+    return False
+
+
+def _farm_convex_hull(points):
+    pts = sorted(set((round(float(x), 6), round(float(y), 6)) for x, y in points))
+    if len(pts) <= 1:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower = []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 1e-9:
+            lower.pop()
+        lower.append(p)
+    upper = []
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 1e-9:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def _farm_norm_angle(deg):
+    a = float(deg)
+    while a <= -90.0:
+        a += 180.0
+    while a > 90.0:
+        a -= 180.0
+    return a
+
+
+def _farm_field_shape(w, h, angle_deg, rng):
+    """Seeded irregular convex field outline in local coords around (0, 0).
+
+    The long axis follows angle_deg (from +x toward +y/+z). Corners jitter and
+    two road-parallel edges get an outward bulge, then the hull is scaled back
+    to the rolled w*h area so field size/coverage stays calibrated.
+    """
+    hw, hh = float(w) / 2.0, float(h) / 2.0
+    jx, jy = hw * rng.uniform(0.05, 0.13), hh * rng.uniform(0.05, 0.13)
+    corners = [
+        (-hw + rng.uniform(-jx, jx), -hh + rng.uniform(-jy, jy)),
+        (hw + rng.uniform(-jx, jx), -hh + rng.uniform(-jy, jy)),
+        (hw + rng.uniform(-jx, jx), hh + rng.uniform(-jy, jy)),
+        (-hw + rng.uniform(-jx, jx), hh + rng.uniform(-jy, jy)),
+    ]
+    pts = list(corners)
+    sides = [0, 1, 2, 3]
+    for _ in range(2):
+        side = sides.pop(rng.randrange(len(sides)))
+        a, b = corners[side], corners[(side + 1) % 4]
+        t = rng.uniform(0.28, 0.72)
+        mx, my = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy) or 1.0
+        out_mag = rng.uniform(0.05, 0.12) * min(w, h)
+        pts.append((mx + dy / length * out_mag, my - dx / length * out_mag))
+    hull = _farm_convex_hull(pts)
+    if len(hull) < 5:
+        cx0 = sum(p[0] for p in hull) / max(len(hull), 1)
+        cy0 = sum(p[1] for p in hull) / max(len(hull), 1)
+        a, b = hull[0], hull[1]
+        mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
+        vx, vy = mx - cx0, my - cy0
+        length = math.hypot(vx, vy) or 1.0
+        hull = _farm_convex_hull(hull + [(mx + vx / length * min(w, h) * 0.15,
+                                          my + vy / length * min(w, h) * 0.15)])
+    area = abs(_farm_poly_area(hull))
+    scale = math.sqrt(max(float(w) * float(h), 1.0) / max(area, 1e-9))
+    gx = sum(p[0] for p in hull) / len(hull)
+    gy = sum(p[1] for p in hull) / len(hull)
+    ca, sa = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+    return [((x - gx) * scale * ca - (y - gy) * scale * sa,
+             (x - gx) * scale * sa + (y - gy) * scale * ca) for x, y in hull]
+
+
 def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slopes,
-                dist_settlement, dist_road, settlement_cells, cell_m, clamped, mountains=None):
+                dist_settlement, dist_road, settlement_cells, cell_m, clamped, mountains=None,
+                roads=None):
     fcfg = rules["farms"]
     n = cols * rows
     eligible = []
@@ -2030,6 +2184,50 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
     desired_map_pct = target / max(n, 1) * 100.0
     claimed = {}
     fields = []
+    # Road geometry: every field's long axis follows its nearest road segment
+    # and its polygon stays clear of all road corridors, water and settlements.
+    road_cells = set()
+    road_segs = []
+    if roads is None:
+        road_cells.update(i for i, d in enumerate(dist_road) if d == 0)
+    else:
+        for rd in roads:
+            road_cells.update(rd.get("_cells", []))
+            pts = rd.get("polyline") or []
+            width = float(rd.get("width_m", 14.0))
+            clearance = max(width / 2.0 + 3.0, 5.0)
+            for a, b in zip(pts, pts[1:]):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                if math.hypot(dx, dy) < 1e-6:
+                    continue
+                road_segs.append((float(a[0]), float(a[1]), float(b[0]), float(b[1]),
+                                  math.degrees(math.atan2(dy, dx)), clearance,
+                                  min(a[0], b[0]), min(a[1], b[1]),
+                                  max(a[0], b[0]), max(a[1], b[1]),
+                                  rd.get("class") != "local"))
+    heading_segs = [seg for seg in road_segs if seg[10]] or road_segs
+    hard_cell = [(water_kind[i] != "." or i in settlement_cells or i in road_cells)
+                 for i in range(n)]
+    square_bad = [(water_kind[i] != "." or i in settlement_cells) for i in range(n)]
+
+    def nearest_road_seg(px, py, segs=None):
+        best = None
+        for seg in (road_segs if segs is None else segs):
+            d = _farm_point_seg_dist((px, py), (seg[0], seg[1]), (seg[2], seg[3]))
+            if best is None or d < best[0] - 1e-12:
+                best = (d, seg)
+        return best
+
+    def poly_clear_of_roads(poly):
+        minx, miny, maxx, maxy = _farm_poly_bbox(poly)
+        for seg in road_segs:
+            lim = seg[5]
+            if (seg[6] > maxx + lim or seg[8] < minx - lim
+                    or seg[7] > maxy + lim or seg[9] < miny - lim):
+                continue
+            if _farm_poly_seg_dist(poly, (seg[0], seg[1]), (seg[2], seg[3])) < lim - 1e-9:
+                return False
+        return True
     # Farmstead anchors first: eligible cells beside a road (with jitter),
     # greedily spaced apart. Field clusters are then planted around each
     # anchor in turn, so fields form belts at farmsteads along roads instead
@@ -2057,6 +2255,8 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
     def try_fields(start_list, size_lo, size_hi, stop_fraction=1.0, anchor="center", min_eligible_frac=1.0,
                    max_fields=None, cluster_id=None, max_forest_frac=None):
         placed_here = 0
+        jitter_deg = float(fcfg.get("row_jitter_deg", 6.0))
+        gap_m = float(fcfg.get("field_gap_m", 50))
         for start in start_list:
             if len(claimed) >= target * stop_fraction:
                 break
@@ -2066,66 +2266,130 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
                 continue
             wm = rng.uniform(size_lo, size_hi)
             hm = clamp(rng.uniform(size_lo, size_hi), wm * 0.6, wm * 1.4)
-            wc = clamp(int(round(wm / cell_m)), 2, 12)
-            hc = clamp(int(round(hm / cell_m)), 2, 12)
             sc, sr = col_row(start, cols)
+            start_x, start_y = (sc + 0.5) * cell_m, (sr + 0.5) * cell_m
+            near = nearest_road_seg(start_x, start_y, heading_segs)
             if anchor == "corner":
-                c0, r0 = sc, sr
+                wc = clamp(int(round(wm / cell_m)), 2, 12)
+                hc = clamp(int(round(hm / cell_m)), 2, 12)
+                base_x = start_x + (wc / 2.0 - 0.5) * cell_m
+                base_y = start_y + (hc / 2.0 - 0.5) * cell_m
             else:
-                c0, r0 = sc - wc // 2, sr - hc // 2
-            c1, r1 = c0 + wc - 1, r0 + hc - 1
-            if c0 < 0 or r0 < 0 or c1 >= cols or r1 >= rows:
-                continue
-            cells = []
-            ok = True
-            n_eligible = 0
-            n_forest = 0
-            for r in range(r0, r1 + 1):
-                for c in range(c0, c1 + 1):
-                    j = idx_of(c, r, cols)
-                    # Hard exclusions in every pass: claimed cells, water, settlements,
-                    # and the playable margin around the map edge.
-                    if j in claimed or water_kind[j] != "." or j in settlement_cells:
-                        ok = False
+                base_x, base_y = start_x, start_y
+            centers = [(base_x, base_y)]
+            if near is not None:
+                seg = near[1]
+                ax, ay, bx, by = seg[0], seg[1], seg[2], seg[3]
+                length = math.hypot(bx - ax, by - ay) or 1.0
+                nx, ny = -(by - ay) / length, (bx - ax) / length
+                t = clamp(((start_x - ax) * (bx - ax) + (start_y - ay) * (by - ay)) / (length * length), 0.0, 1.0)
+                qx, qy = ax + (bx - ax) * t, ay + (by - ay) * t
+                side_val = (start_x - qx) * nx + (start_y - qy) * ny
+                sides = [1.0 if side_val >= 0 else -1.0] if abs(side_val) > 1e-6 else [1.0, -1.0]
+                seg_rad = math.radians(seg[4])
+                ux, uy = math.cos(seg_rad), math.sin(seg_rad)
+                vx, vy = -uy, ux
+                ext = 0.5 * (abs(nx * ux + ny * uy) * wm + abs(nx * vx + ny * vy) * hm) * 1.12
+                for side in sides:
+                    dist_c = seg[5] + ext + 1.0
+                    for extra in (0.0, 0.35 * min(wm, hm)):
+                        cx_c = qx + nx * side * (dist_c + extra)
+                        cy_c = qy + ny * side * (dist_c + extra)
+                        if all(math.hypot(cx_c - px, cy_c - py) > 0.5 for px, py in centers):
+                            centers.append((cx_c, cy_c))
+            placed = False
+            for cx_c, cy_c in centers:
+                near_c = nearest_road_seg(cx_c, cy_c, heading_segs)
+                if near_c is not None:
+                    angle_deg = _farm_norm_angle(near_c[1][4] + rng.uniform(-jitter_deg, jitter_deg))
+                else:
+                    angle_deg = _farm_norm_angle(rng.uniform(-90.0, 90.0))
+                shape = _farm_field_shape(wm, hm, angle_deg, rng)
+                poly = [(cx_c + px, cy_c + py) for px, py in shape]
+                minx, miny, maxx, maxy = _farm_poly_bbox(poly)
+                if (minx < playable_margin - 1e-9 or maxx > cols * cell_m - playable_margin + 1e-9
+                        or miny < playable_margin - 1e-9 or maxy > rows * cell_m - playable_margin + 1e-9):
+                    continue
+                if road_segs and not poly_clear_of_roads(poly):
+                    continue
+                pc0 = max(0, int(math.floor(minx / cell_m)))
+                pc1 = min(cols - 1, int(math.floor(maxx / cell_m)))
+                pr0 = max(0, int(math.floor(miny / cell_m)))
+                pr1 = min(rows - 1, int(math.floor(maxy / cell_m)))
+                bad = False
+                for r0 in range(pr0, pr1 + 1):
+                    for c0 in range(pc0, pc1 + 1):
+                        j0 = idx_of(c0, r0, cols)
+                        if square_bad[j0]:
+                            pad = 10.0 if j0 in settlement_cells else 0.25
+                            if _farm_poly_rect_overlap(
+                                    poly, c0 * cell_m - pad, r0 * cell_m - pad,
+                                    (c0 + 1) * cell_m + pad, (r0 + 1) * cell_m + pad):
+                                bad = True
+                                break
+                    if bad:
                         break
-                    if min((c + 0.5) * cell_m, (cols - c - 0.5) * cell_m,
-                           (r + 0.5) * cell_m, (rows - r - 0.5) * cell_m) < playable_margin:
-                        ok = False
+                if bad:
+                    continue
+                cells = []
+                n_eligible = 0
+                n_forest = 0
+                for r0 in range(pr0, pr1 + 1):
+                    for c0 in range(pc0, pc1 + 1):
+                        j0 = idx_of(c0, r0, cols)
+                        if not _farm_point_in_poly(((c0 + 0.5) * cell_m, (r0 + 0.5) * cell_m), poly):
+                            continue
+                        # Hard exclusions in every pass: claimed cells, water,
+                        # settlements, road cells and the playable margin.
+                        if j0 in claimed or hard_cell[j0]:
+                            bad = True
+                            break
+                        if min((c0 + 0.5) * cell_m, (cols - c0 - 0.5) * cell_m,
+                               (r0 + 0.5) * cell_m, (rows - r0 - 0.5) * cell_m) < playable_margin:
+                            bad = True
+                            break
+                        cells.append(j0)
+                        if j0 in eligible_set:
+                            n_eligible += 1
+                        if forest[j0]:
+                            n_forest += 1
+                    if bad:
                         break
-                    if j in eligible_set:
-                        n_eligible += 1
-                    if forest[j]:
-                        n_forest += 1
-                    cells.append(j)
-                if not ok:
-                    break
-            if not ok or n_eligible / max(len(cells), 1) < min_eligible_frac:
-                continue
-            forest_cap = float(fcfg.get("max_field_forest_frac", 0.35)) if max_forest_frac is None else max_forest_frac
-            if n_forest / max(len(cells), 1) > forest_cap:
-                continue
-            # Field gap: keep field_gap_m of clear ground to any claimed cell,
-            # so fields never tile into one straight-edged super-block.
-            gap_cells = max(0, int(round(float(fcfg.get("field_gap_m", 50)) / cell_m)))
-            if gap_cells and claimed:
+                if bad or len(cells) < 4:
+                    continue
+                if n_eligible / max(len(cells), 1) < min_eligible_frac:
+                    continue
+                forest_cap = float(fcfg.get("max_field_forest_frac", 0.35)) if max_forest_frac is None else max_forest_frac
+                if n_forest / max(len(cells), 1) > forest_cap:
+                    continue
                 gap_ok = True
-                for r in range(max(0, r0 - gap_cells), min(rows - 1, r1 + gap_cells) + 1):
-                    for c in range(max(0, c0 - gap_cells), min(cols - 1, c1 + gap_cells) + 1):
-                        if idx_of(c, r, cols) in claimed:
+                if fields and gap_m > 0:
+                    for other in fields:
+                        ox0, oy0, ox1, oy1 = _farm_poly_bbox(other["polygon"])
+                        if (maxx + gap_m < ox0 or minx - gap_m > ox1
+                                or maxy + gap_m < oy0 or miny - gap_m > oy1):
+                            continue
+                        if _farm_poly_poly_dist(poly, other["polygon"]) < gap_m - 1e-9:
                             gap_ok = False
                             break
-                    if not gap_ok:
-                        break
                 if not gap_ok:
                     continue
-            if len(claimed) + len(cells) > target and len(claimed) >= target * 0.85:
+                if len(claimed) + len(cells) > target and len(claimed) >= target * 0.85:
+                    continue
+                cs = [col_row(j0, cols) for j0 in cells]
+                rect = [min(c for c, _r0 in cs), min(r for _c, r in cs),
+                        max(c for c, _r0 in cs), max(r for _c, r in cs)]
+                fi = len(fields)
+                for j0 in cells:
+                    claimed[j0] = fi
+                fields.append({"rect": rect, "_cells": cells, "cluster": cluster_id,
+                               "kind": "crop" if rng.random() < float(fcfg["crop_chance"]) else "pasture",
+                               "polygon": poly, "row_angle_deg": _farm_norm_angle(angle_deg)})
+                placed_here += 1
+                placed = True
+                break
+            if placed:
                 continue
-            fi = len(fields)
-            for j in cells:
-                claimed[j] = fi
-            fields.append({"rect": [c0, r0, c1, r1], "_cells": cells, "cluster": cluster_id,
-                           "kind": "crop" if rng.random() < float(fcfg["crop_chance"]) else "pasture"})
-            placed_here += 1
 
     cluster_radius = max(float(fcfg.get("farmstead_anchor_spacing_m", 800)), 900.0) / cell_m
     for ci, anch in enumerate(anchors):
@@ -2136,7 +2400,7 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
             key=lambda i: (dist_cells(i, anch, cols), dist_road[i], i))
         try_fields(local_starts, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
                    max_fields=cluster_fields, cluster_id=ci)
-    if eligible and target and len(claimed) < target * 0.9:
+    if eligible and target and len(claimed) < target * 0.98:
         # Second pass at full field size but anchored on the start cell, to fill
         # gaps the centred rectangles skipped. (Tiny filler fields were tried in
         # v1 and read as confetti squares, with absurd farmstead counts.)
@@ -2146,7 +2410,7 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
         # only mostly eligible (forest/date speckle inside the field is fine).
         try_fields(rest, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
                    anchor="corner", min_eligible_frac=0.7, max_forest_frac=0.5)
-        if len(claimed) < target * 0.9:
+        if len(claimed) < target * 0.98:
             rest = [i for i in eligible if i not in claimed]
             rest.sort(key=lambda i: (dist_road[i], dist_settlement[i], i))
             try_fields(rest, float(fcfg["field_size_m"][0]), float(fcfg["field_size_m"][1]),
@@ -2171,9 +2435,18 @@ def build_farms(seed, cols, rows, rules, rng, heights, water_kind, forest, slope
         farmstead_fields = [len(fields) // 2]
     for fi in farmstead_fields:
         f = fields[fi]
-        c0, r0, c1, r1 = f["rect"]
-        centre = idx_of((c0 + c1) // 2, (r0 + r1) // 2, cols)
-        f["farmstead_cell"] = centre
+        poly = f["polygon"]
+        cx = sum(p[0] for p in poly) / len(poly)
+        cy = sum(p[1] for p in poly) / len(poly)
+        best_j = None
+        best_d = None
+        for j0 in f["_cells"]:
+            cc, rr = col_row(j0, cols)
+            d = math.hypot((cc + 0.5) * cell_m - cx, (rr + 0.5) * cell_m - cy)
+            if best_d is None or d < best_d - 1e-12 or (abs(d - best_d) <= 1e-12 and j0 < best_j):
+                best_d = d
+                best_j = j0
+        f["farmstead_cell"] = best_j
     actual_pct = (len(claimed) / len(eligible) * 100.0) if eligible else 0.0
     actual_map_pct = len(claimed) / max(n, 1) * 100.0
     if desired_map_pct > 0 and actual_map_pct < desired_map_pct * 0.9:
@@ -2705,12 +2978,12 @@ def export_world(seed, internal, rules, cols, rows, cell_m, clamped):
         })
     farms_out = []
     for i, f in enumerate(internal["fields"]):
-        c0, r0, c1, r1 = f["rect"]
-        poly = [[c0 * cell_m, r0 * cell_m], [(c1 + 1) * cell_m, r0 * cell_m],
-                [(c1 + 1) * cell_m, (r1 + 1) * cell_m], [c0 * cell_m, (r1 + 1) * cell_m]]
+        poly = [[r2(p[0]), r2(p[1])] for p in f["polygon"]]
         farms_out.append({
             "id": "farm%02d" % (i + 1), "kind": f["kind"], "rect_cells": f["rect"],
-            "polygon": poly, "area_km2": r2(len(f["_cells"]) * cell_m * cell_m / 1e6),
+            "cells": sorted(f["_cells"]),
+            "polygon": poly, "row_angle_deg": r2(f["row_angle_deg"]),
+            "area_km2": r2(len(f["_cells"]) * cell_m * cell_m / 1e6),
             "farmstead": ({"at": cell_centre(f["farmstead_cell"], cols, cell_m),
                            "cell": f["farmstead_cell"]} if "farmstead_cell" in f else None),
         })
@@ -2824,7 +3097,8 @@ def roll_world(seed, rules):
     dist_road_main = bfs_dist(sorted(road_main_cells), cols, rows)
     fields, farm_claimed, _elig, farm_pct = build_farms(
         seed, cols, rows, rules, stream(seed, 70), heights, water_kind, forest, slopes,
-        dist_settlement, dist_road_main, settlement_cells, cell_m, clamped, mountains)
+        dist_settlement, dist_road_main, settlement_cells, cell_m, clamped, mountains,
+        roads=roads)
     for cell in farm_claimed:
         forest[cell] = False
     # Settlement and farm clearing can shave woods into sub-minimum fragments;
@@ -2976,11 +3250,55 @@ def check_world(world, rules):
                 failures.append("district %s of %s violates playable margin %.0f m (cell %d)"
                                 % (d["type"], s["name"], margin, bad))
                 break
+    farm_road_cells = set()
+    for rd in world["roads"]:
+        farm_road_cells.update(rd.get("cells", []))
+    farm_settlement_cells = set()
+    for s in world["settlements"]:
+        farm_settlement_cells.update(s.get("cells", []))
     for f in world["farms"]:
-        c0, r0, c1, r1 = f["rect_cells"]
-        bad = margin_violation(idx_of(c, r, cols) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1))
-        if bad is not None:
-            failures.append("farm %s violates playable margin %.0f m (cell %d)" % (f["id"], margin, bad))
+        poly = [tuple(p) for p in f.get("polygon", [])]
+        if len(poly) < 3:
+            failures.append("farm %s has no polygon" % f["id"])
+            continue
+        margin_ok = True
+        for p in poly:
+            if (p[0] < margin - 1e-9 or p[0] > cols * cell_m - margin + 1e-9
+                    or p[1] < margin - 1e-9 or p[1] > rows * cell_m - margin + 1e-9):
+                failures.append("farm %s violates playable margin %.0f m" % (f["id"], margin))
+                margin_ok = False
+                break
+        cells = f.get("cells")
+        if cells:
+            bad = margin_violation(cells)
+            if bad is not None and margin_ok:
+                failures.append("farm %s violates playable margin %.0f m (cell %d)" % (f["id"], margin, bad))
+            for cell in cells:
+                if water_at(cell) != ".":
+                    failures.append("farm %s covers water cell %d" % (f["id"], cell))
+                    break
+                if cell in farm_settlement_cells or cell in farm_road_cells:
+                    failures.append("farm %s covers road/settlement cell %d" % (f["id"], cell))
+                    break
+        angle = f.get("row_angle_deg")
+        if (not isinstance(angle, (int, float)) or isinstance(angle, bool) or not math.isfinite(angle)):
+            failures.append("farm %s has no numeric row_angle_deg" % f["id"])
+        if len(poly) == 4 and all(abs(a[0] - b[0]) < 1e-9 or abs(a[1] - b[1]) < 1e-9
+                                 for a, b in zip(poly, poly[1:] + poly[:1])):
+            failures.append("farm %s is still an axis-aligned rectangle" % f["id"])
+        for rd in world["roads"]:
+            pts = rd.get("polyline") or []
+            lim = float(rd.get("width_m", 0.0)) / 2.0 - 0.05
+            if lim <= 0:
+                continue
+            hit = False
+            for a, b in zip(pts, pts[1:]):
+                if _farm_poly_seg_dist(poly, a, b) < lim:
+                    failures.append("farm %s touches road %s" % (f["id"], rd["id"]))
+                    hit = True
+                    break
+            if hit:
+                break
     for p in world["pois"]:
         if margin_violation([p["cell"]]) is not None:
             failures.append("POI %s (%s) violates playable margin %.0f m" % (p["name"], p["type"], margin))
@@ -3040,10 +3358,24 @@ def check_world(world, rules):
         failures.append("straight wood edge run %.0f m exceeds %.0f m" % (frun, float(fcfg.get("max_straight_run_m", 700))))
     farm_mask = [False] * (cols * rows)
     for f in world["farms"]:
-        c0, r0, c1, r1 = f["rect_cells"]
+        if f.get("cells") is not None:
+            for j0 in f["cells"]:
+                if 0 <= j0 < cols * rows:
+                    farm_mask[j0] = True
+            continue
+        poly = [tuple(p) for p in f.get("polygon", [])]
+        if len(poly) < 3:
+            continue
+        xs = [p[0] for p in poly]
+        ys = [p[1] for p in poly]
+        c0 = max(0, int(math.floor(min(xs) / cell_m)))
+        c1 = min(cols - 1, int(math.floor(max(xs) / cell_m)))
+        r0 = max(0, int(math.floor(min(ys) / cell_m)))
+        r1 = min(rows - 1, int(math.floor(max(ys) / cell_m)))
         for r in range(r0, r1 + 1):
             for c in range(c0, c1 + 1):
-                farm_mask[idx_of(c, r, cols)] = True
+                if _farm_point_in_poly(((c + 0.5) * cell_m, (r + 0.5) * cell_m), poly):
+                    farm_mask[idx_of(c, r, cols)] = True
     farm_rect = largest_rectangle_cells(farm_mask, cols, rows) * cell_km2
     if farm_rect > float(rules["farms"].get("max_rect_km2", 0.8)):
         failures.append("largest farm rectangle %.2f km2 exceeds %.1f km2 (fields merged into a block)"
@@ -3204,7 +3536,7 @@ function cacheFor(w){
  const n=w.map.cols*w.map.rows, settle=new Int16Array(n).fill(-1), dist=new Array(n).fill(null), farm=new Int16Array(n).fill(-1);
  w.settlements.forEach((s,si)=>s.cells.forEach(c=>settle[c]=si));
  w.settlements.forEach(s=>s.districts.forEach(d=>d.cells.forEach(c=>dist[c]=d.type)));
- w.farms.forEach((f,fi)=>{const [c0,r0,c1,r1]=f.rect_cells; for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)farm[r*w.map.cols+c]=fi;});
+ w.farms.forEach((f,fi)=>{ if(Array.isArray(f.cells)){ for(const cell of f.cells) farm[cell]=fi; return; } const [c0,r0,c1,r1]=f.rect_cells; for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)farm[r*w.map.cols+c]=fi;});
  const cc={settle,dist,farm}; caches.set(w.seed,cc); return cc;
 }
 function lerpColor(a,b,t){return [Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)];}
@@ -3283,13 +3615,22 @@ function drawWorld(c,w,W,H,opts){
   }
   c.fillStyle="rgba(25,66,36,0.88)"; c.fill(fpath,'evenodd');
  }
- if(opts.farms){ for(const f of w.farms){ const [c0,r0,c1,r1]=f.rect_cells; const x=c0*cw,y=r0*ch,ww=(c1-c0+1)*cw,hh=(r1-r0+1)*ch;
-   c.save(); c.beginPath(); c.rect(x,y,ww,hh); c.clip();
-   c.fillStyle=f.kind==='crop'?"#c9c27a":"#a8c686"; c.fillRect(x,y,ww,hh);
+ if(opts.farms){ for(const f of w.farms){ const pts=f.polygon; if(!pts||pts.length<3) continue;
+   const path=new Path2D(); path.moveTo(pts[0][0]*sx,pts[0][1]*sy);
+   for(let i=1;i<pts.length;i++) path.lineTo(pts[i][0]*sx,pts[i][1]*sy);
+   path.closePath();
+   c.fillStyle=f.kind==='crop'?"#c9c27a":"#a8c686"; c.fill(path);
+   c.save(); c.clip(path);
+   const ang=(Number(f.row_angle_deg)||0)*Math.PI/180, ux=Math.cos(ang), uy=Math.sin(ang), nx=-uy, ny=ux;
+   let minN=Infinity,maxN=-Infinity,minU=Infinity,maxU=-Infinity;
+   for(const p of pts){const n0=p[0]*nx+p[1]*ny,u0=p[0]*ux+p[1]*uy; if(n0<minN)minN=n0; if(n0>maxN)maxN=n0; if(u0<minU)minU=u0; if(u0>maxU)maxU=u0;}
+   const wstep=Math.max(4,cw*1.6)/Math.max(sx,1e-6);
    c.strokeStyle=f.kind==='crop'?"rgba(120,105,40,0.55)":"rgba(70,110,55,0.55)"; c.lineWidth=1; c.beginPath();
-   const step=Math.max(4,cw*1.6); for(let d=-hh;d<ww;d+=step){c.moveTo(x+d,y+hh); c.lineTo(x+d+hh,y);}
+   for(let n0=minN+wstep*0.5;n0<maxN;n0+=wstep){
+     c.moveTo((n0*nx+minU*ux)*sx,(n0*ny+minU*uy)*sy); c.lineTo((n0*nx+maxU*ux)*sx,(n0*ny+maxU*uy)*sy);
+   }
    c.stroke(); c.restore();
-   c.strokeStyle="rgba(60,60,40,0.7)"; c.strokeRect(x,y,ww,hh);
+   c.strokeStyle="rgba(60,60,40,0.7)"; c.lineWidth=1; c.stroke(path);
    if(f.farmstead){c.fillStyle="#7a4a2b"; c.beginPath(); c.arc(f.farmstead.at[0]*sx,f.farmstead.at[1]*sy,3,0,7); c.fill();}
  }}
  if(opts.city){ for(let r=0;r<w.map.rows;r++)for(let col=0;col<w.map.cols;col++){const cell=r*w.map.cols+col; const dt=cache.dist[cell]; if(dt){c.fillStyle=DIST_COLORS[dt]||"#ccc"; c.fillRect(col*cw,r*ch,cw+1,ch+1);}}

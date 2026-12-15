@@ -1,7 +1,4 @@
-"""The furniture (S107) in one flat of the street, first floor of b2611080, where the lighting comparisons stand
-(tools/unreal/lighting): the living room r1_2, the bedroom r1_4 and the kitchen r1_1 (SPECS 6.22, 6.24). After
-props_join.py; part of tools/unreal.ps1 -Night. Safe to run again, also in the editor kept open (live.py).
-A city (MA_STREET has a city.json) has no b2611080: nothing is placed there yet."""
+"""Import and place seeded city room contents, or the original demonstration flat."""
 import os
 from pathlib import Path
 
@@ -132,14 +129,24 @@ def city_mode():
 
 
 def main():
-    if city_mode():  # the rooms' places are the one street's: here the furniture would hang in the air
-        unreal.log("PROPS built: 0 in city mode")
-        return
+    city = city_mode()
+    if city:
+        manifest = ROOT / "unreal/Saved/CityFurniture.json"
+        pieces_by_room = {}
+        for item in json.loads(manifest.read_text(encoding="utf-8")):
+            x, y, z = item["at"]
+            key = f"{item['building']}/{item['room']}"
+            pieces_by_room.setdefault(key, []).append((item["model"], x, z, item["yaw"], y,
+                                                       item.get("loot") or "Default"))
+        if not pieces_by_room:
+            raise RuntimeError("No city furniture generated")
+    else:
+        pieces_by_room = ROOMS
     # storage is placed full and shut; searching it in game shows its pair (S115, ALootContainer)
     info = json.loads((ROOT / "assets/props/props.json").read_text(encoding="utf-8"))
     looted = {e["id"]: e["pair"] for e in info if e.get("lootable") and e.get("state") in ("closed", "full")}
     container = unreal.load_class(None, "/Script/MakeAlive.LootContainer")
-    wanted = sorted({piece[0] for room in ROOMS.values() for piece in room})
+    wanted = sorted({piece[0] for room in pieces_by_room.values() for piece in room})
     wanted += sorted({looted[name] for name in wanted if name in looted} - set(wanted))
     meshes = {name: mesh_of(name) for name in wanted if (MODELS / f"{name}.glb").exists()}
     for name in wanted:
@@ -151,28 +158,52 @@ def main():
         if actor.actor_has_tag(TAG) or actor.actor_has_tag("MALivingRoom"):
             actors.destroy_actor(actor)
     placed = 0
-    for room, pieces in ROOMS.items():
+    static_groups = {}
+    for room, pieces in pieces_by_room.items():
         for name, x, z, yaw, *lift in pieces:
             if name not in meshes:
                 continue
-            at = unreal.Vector(x * 100, z * 100, (FLOOR + (lift[0] if lift else 0.0)) * 100)
+            at = unreal.Vector(x * 100, z * 100, (lift[0] if city else FLOOR + (lift[0] if lift else 0.0)) * 100)
             searchable = container is not None and looted.get(name) in meshes
-            actor = actors.spawn_actor_from_class(container if searchable else unreal.StaticMeshActor, at,
-                                                  unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+            rotation = unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw)
+            if city and not searchable:
+                transform = unreal.Transform(location=at, rotation=rotation, scale=unreal.Vector(1, 1, 1))
+                static_groups.setdefault(name, []).append(transform)
+                continue
+            actor = actors.spawn_actor_from_class(container if searchable else unreal.StaticMeshActor, at, rotation)
             if searchable:
                 actor.set_editor_property("looted_mesh", meshes[looted[name]])
-                actor.set_editor_property("loot_table_id", unreal.Name(loot_table_for(room, name)))
+                actor.set_editor_property("loot_table_id", unreal.Name(lift[1] if city else loot_table_for(room, name)))
             actor.static_mesh_component.set_static_mesh(meshes[name])
             actor.set_editor_property("tags", [unreal.Name(TAG)])
-            actor.set_actor_label(f"{room}_{name}")
+            actor.set_actor_label(f"{room}_{name}".replace("/", "_"))
             actor.set_folder_path(f"Rooms/{room}")
             placed += 1
+            if city:
+                continue
             box = meshes[name].get_bounding_box()
             unreal.log(f"PROPS {room} {name}: {box.max.x - box.min.x:.0f} x {box.max.y - box.min.y:.0f} x "
                        f"{box.max.z - box.min.z:.0f} cm, floor {box.min.z:.0f}")
-    level.save_current_level()
+    if static_groups:
+        import runpy
+        add_hism = runpy.run_path(str(ROOT / "tools/trees/place_outskirts.py"))["add_hism"]
+        host = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector())
+        host.set_actor_label("CityFurniture")
+        host.set_editor_property("tags", [unreal.Name(TAG)])
+        host.set_folder_path("Rooms")
+        for name, transforms in sorted(static_groups.items()):
+            group = add_hism(host, f"Furniture_{name}")
+            group.set_static_mesh(meshes[name])
+            group.set_collision_profile_name("BlockAll")
+            group.set_cull_distances(0, 12000)
+            group.add_instances(transforms, False, True)
+            if group.get_instance_count() != len(transforms):
+                raise RuntimeError(f"Failed to instance {name}")
+            placed += len(transforms)
+    if placed == 0 or not level.save_current_level():
+        raise RuntimeError("Unable to save populated Street map")
     found = sum(1 for a in actors.get_all_level_actors() if container and a.get_class() == container)
-    unreal.log(f"PROPS built: {placed} in {len(ROOMS)} rooms, {found} of them searchable")
+    unreal.log(f"PROPS built: {placed} in {len(pieces_by_room)} rooms, {found} of them searchable")
 
 
 if __name__ == "__main__":  # prop_room.py (S133) imports ROOMS and mesh_of without placing anything

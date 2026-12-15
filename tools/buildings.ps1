@@ -36,11 +36,18 @@ param(
     [switch]$NoRender,
     [switch]$Street,
     [switch]$City,
+    # -WorldCity -Seed 2611 builds a rolled settlement for tools/unreal.ps1 -Build -City.
+    [switch]$WorldCity,
     [string]$Only = '',
     [switch]$Fresh,
     [string[]]$Views = @()
 )
 $ErrorActionPreference = 'Stop'
+if ($WorldCity) {
+    if ($Only) { throw 'Use -City -Only to rebuild one archetype from the existing layout.' }
+    if ($Check -and -not $PSBoundParameters.ContainsKey('Seed')) { throw 'Supply -Seed to check a new world city, or use -City -Check for the current layout.' }
+    $City = $true
+}
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $PSScriptRoot 'buildings\build.py'
 $render = Join-Path $PSScriptRoot 'buildings\render.py'
@@ -96,8 +103,15 @@ if ($Street -or $City) {
     if ($keep -and $Only) { $Seed = (Get-Content $streetJson -Raw | ConvertFrom-Json).seed }
     if (-not $keep -and $City) {
         New-Item -ItemType Directory -Force (Split-Path -Parent $streetJson) | Out-Null
-        python (Join-Path $PSScriptRoot 'buildings\city_layout.py') --seed $Seed --write $streetJson
-        if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
+        if ($WorldCity) {
+            $candidate = Join-Path $work "rolled_city_$Seed.json"
+            python (Join-Path $PSScriptRoot 'world\city_gen.py') --seed $Seed --check --write $candidate
+            if ($LASTEXITCODE -ne 0) { throw 'World city validation failed' }
+            Copy-Item -LiteralPath $candidate -Destination $streetJson
+        } else {
+            python (Join-Path $PSScriptRoot 'buildings\city_layout.py') --seed $Seed --write $streetJson
+            if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
+        }
         python (Join-Path $PSScriptRoot 'buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'library\gated\new_city')
         if ($LASTEXITCODE -ne 0) { throw 'city_plan failed' }
     } elseif (-not $keep) {
