@@ -41,20 +41,17 @@ def _time_stretch(x: np.ndarray, sr: int, rate: float) -> np.ndarray:
     delta = np.angle(D[:, 1:]) - np.angle(D[:, :-1]) - expected
     delta -= 2 * np.pi * np.round(delta / (2 * np.pi))
     advance = expected + delta
-    cols = int(np.ceil(num_time / rate))
+    cols = int(np.ceil((num_time - 1) * rate)) + 1
     out = np.zeros((num_freq, cols), dtype=complex)
     phase_acc = np.angle(D[:, 0])
     mags = np.abs(D)
     for i in range(cols):
-        src = i * rate
-        idx = int(src)
-        if idx >= num_time - 1:
-            break
+        src = min(i / rate, num_time - 1)
+        idx = min(int(src), num_time - 2)
         frac = src - idx
         mag = (1 - frac) * mags[:, idx] + frac * mags[:, idx + 1]
-        if i > 0:
-            phase_acc = phase_acc + advance[:, idx]
         out[:, i] = mag * np.exp(1j * phase_acc)
+        phase_acc += advance[:, idx]
     _, y = signal.istft(out, fs=sr, window="hann", nperseg=nperseg, noverlap=nperseg - hop)
     want = int(round(len(x) * rate))
     if len(y) > want:
@@ -276,7 +273,12 @@ def build_ui(smoke: bool = False):
             self.sr = 24000
             self.processed = None
             self.controls = {}
-            oggs = sorted(SRC_DIR.glob("*.ogg"))
+            # The TikTok comparison track is reference-only, never a render source.
+            oggs = sorted(
+                (p for p in SRC_DIR.glob("*.ogg") if p.stem != "tjbeaaast_7362134348860083489"),
+                key=lambda p: (not p.name.startswith("hunger_clean_"),
+                               not p.name.startswith("hunger_"),
+                               not p.name.startswith("infected_"), p.name))
             central = QWidget()
             lay = QVBoxLayout(central)
             top = QHBoxLayout()
