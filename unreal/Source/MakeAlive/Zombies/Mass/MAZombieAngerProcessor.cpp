@@ -565,9 +565,15 @@ void UMAZombieAngerProcessor::RunStep(UWorld* World, const FMAZombieAngerTuning&
 			Anger.LastStimulusLocation = Sights[i].TargetLocationCm;
 			Anger.TargetActorWeak = Sights[i].Target;
 		}
-		else if (StimulusGain[i] > 0.05f)
+		else
 		{
-			Anger.LastStimulusLocation = StimulusLocation[i];
+			// FLASH-02: sight lost. Drop the live actor so pursuit/attack fall back to the last seen/heard place
+			// instead of following the survivor through walls.
+			Anger.TargetActorWeak.Reset();
+			if (StimulusGain[i] > 0.05f)
+			{
+				Anger.LastStimulusLocation = StimulusLocation[i];
+			}
 		}
 
 		if (!bStimulated && Anger.AngerLevel < Tuning.ForgetAnger && Anger.TimeSinceStimulus >= Tuning.ForgetDelaySeconds)

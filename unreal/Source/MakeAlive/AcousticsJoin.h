@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "AcousticsJoin.generated.h"
 
+class AActor;
 class UAudioComponent;
 class UGunSoundSubsystem;
 class USceneComponent;
@@ -51,6 +52,17 @@ private:
 	bool HasVoiceBanks();
 	void ScanVoices();
 	void PlayVoiceFallback(UMASurvivorStressComponent* Stress, FName VoiceBankId, FName LineId);
+	/** FLASH-01: keep the acoustic bus's openings in step with open/broken doors and shattered windows. */
+	void SyncAcousticOpenings();
+	void ClearAcousticOpenings();
+
+	struct FAcousticOpening
+	{
+		TWeakObjectPtr<AActor> Actor;
+		int32 Handle = 0;
+	};
+	TArray<FAcousticOpening> AcousticOpenings;
+	double NextOpeningScan = 0.0;
 
 	struct FVoiceBinding
 	{

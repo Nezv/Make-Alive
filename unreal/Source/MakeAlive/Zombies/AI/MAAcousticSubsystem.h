@@ -22,6 +22,7 @@
 #include "MAAcousticSubsystem.generated.h"
 
 class AActor;
+class AMALightingRig;
 
 /** What made the sound. Radii: GetCalibratedRadiusMeters. */
 UENUM(BlueprintType)
@@ -122,6 +123,7 @@ public:
 	// UTickableWorldSubsystem
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& World) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
@@ -130,6 +132,8 @@ private:
 	struct FOpening { FVector4 LocationRadius; int32 Handle; };
 
 	bool AnyOpeningOnSegment(const FVector& A, const FVector& B) const;
+	/** Gameplay indoor model: the lighting rig's building footprints, or a roof trace when a map has none. */
+	bool ResolveIndoor(const FVector& Location) const;
 	void Flush();
 	void DrawDebug() const;
 	const FMAAcousticEvent& HistoryAt(int32 LogicalIndex) const;
@@ -141,4 +145,6 @@ private:
 	TArray<FOpening> Openings;
 	int32 NextOpeningHandle = 1;
 	TFunction<bool(const FVector&)> IndoorResolver;
+	mutable TWeakObjectPtr<AMALightingRig> IndoorRig;
+	mutable double NextIndoorRigSearch = 0.0;
 };

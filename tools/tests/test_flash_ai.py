@@ -55,13 +55,11 @@ class FlashAIContracts(unittest.TestCase):
         body = function_body(text, "void UMAZombiePerceptionProcessor::GatherSurvivors", "bool UMAZombiePerceptionProcessor::IsSightBlocked")
         self.assertRegex(body, r"GetHealth\(\)\s*<=\s*0(?:\.0+)?f?", "GatherSurvivors should skip zero-health survivors")
 
-    @unittest.expectedFailure
     def test_target_cleared_when_sight_is_lost(self):
-        """FLASH-02: losing line of sight must clear TargetActorWeak so zombies chase the last seen place.
+        """FLASH-02 (fixed): losing line of sight clears TargetActorWeak so zombies chase the last seen place.
 
-        Today MAZombieAngerProcessor::RunStep sets TargetActorWeak only when Entry.bSees is true; the
-        pointer survives the whole Hunting/Frenzied decay (and even into Suspicious), and the movement
-        processor keeps reading Prey->GetActorLocation(), giving live wall-piercing tracking.
+        MAZombieAngerProcessor::RunStep clears the pointer on the bSees false branch, leaving
+        LastStimulusLocation as the memory the movement processor and brain fall back to.
         """
         text = read(ZOMBIES / "Mass/MAZombieAngerProcessor.cpp")
         start = text.find("if (Entry.bSees)")

@@ -3,8 +3,10 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
+#include "MALightingRig.h"
 #include "Math/UnrealMathUtility.h"
 
 namespace
@@ -57,6 +59,14 @@ void UMAAcousticSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Pending.Reserve(64);
 }
 
+void UMAAcousticSubsystem::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	// FLASH-01: install the gameplay indoor model so every emitter's IsIndoor() and the anger processor's
+	// listener side see the building shells. The lighting rig carries the placed building footprints.
+	SetIndoorResolver([this](const FVector& Location) { return ResolveIndoor(Location); });
+}
+
 void UMAAcousticSubsystem::Deinitialize()
 {
 	Pending.Empty();
@@ -65,7 +75,41 @@ void UMAAcousticSubsystem::Deinitialize()
 	HistoryHead = HistoryCount = 0;
 	OnBatch.Clear();
 	IndoorResolver = nullptr;
+	IndoorRig = nullptr;
+	NextIndoorRigSearch = 0.0;
 	Super::Deinitialize();
+}
+
+bool UMAAcousticSubsystem::ResolveIndoor(const FVector& Location) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+	AMALightingRig* Rig = IndoorRig.Get();
+	if ((!Rig || Rig->Buildings.IsEmpty()) && World->GetTimeSeconds() >= NextIndoorRigSearch)
+	{
+		NextIndoorRigSearch = World->GetTimeSeconds() + 1.0;
+		for (TActorIterator<AMALightingRig> It(World); It; ++It)
+		{
+			if (!It->Buildings.IsEmpty())
+			{
+				IndoorRig = *It;
+				Rig = *It;
+				break;
+			}
+		}
+	}
+	if (Rig && !Rig->Buildings.IsEmpty())
+	{
+		return Rig->IsIndoors(Location);
+	}
+	// No footprints (a stripped map or test world): anything under a static roof is indoors.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(MAAcousticIndoor), false);
+	FHitResult Hit;
+	return World->LineTraceSingleByObjectType(Hit, Location + FVector(0.0, 0.0, 2.0), Location + FVector(0.0, 0.0, 1000.0),
+		FCollisionObjectQueryParams(ECC_WorldStatic), Params);
 }
 
 void UMAAcousticSubsystem::Emit(const UObject* WorldContext, EMAAcousticKind Kind, const FVector& Origin, AActor* Instigator,

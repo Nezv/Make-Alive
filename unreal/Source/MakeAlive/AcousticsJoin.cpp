@@ -12,6 +12,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Combat/MAExplosionHelper.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GunSoundSubsystem.h"
 #include "Physics/MAFootstepComponent.h"
@@ -22,6 +23,8 @@
 #include "StreetAcousticsSubsystem.h"
 #include "Survival/MASurvivorStressComponent.h"
 #include "UObject/UObjectIterator.h"
+#include "World/MABreakableWindowActor.h"
+#include "World/MADoorActor.h"
 #include "Zombies/AI/MAAcousticSubsystem.h"
 #else
 #define MA_WITH_ACOUSTICS 0
@@ -479,6 +482,70 @@ void UAcousticsJoinSubsystem::PlayVoiceFallback(UMASurvivorStressComponent* Stre
 	const TArray<int16> Pcm = MakeVoicePcm(VoiceBankId, LineId, bWhisper);
 	PlayProcedural(Pcm, At, bWhisper ? 0.28f : 0.55f, Pitch, 80.f, bWhisper ? 900.f : 2800.f);
 }
+
+void UAcousticsJoinSubsystem::SyncAcousticOpenings()
+{
+	UWorld* World = GetWorld();
+	UMAAcousticSubsystem* Bus = World ? World->GetSubsystem<UMAAcousticSubsystem>() : nullptr;
+	if (!World || !Bus)
+	{
+		return;
+	}
+	// Forget sounds through actors that have gone (streamed-out or destroyed doors/windows).
+	for (int32 i = AcousticOpenings.Num() - 1; i >= 0; --i)
+	{
+		if (!AcousticOpenings[i].Actor.IsValid())
+		{
+			Bus->UnregisterOpening(AcousticOpenings[i].Handle);
+			AcousticOpenings.RemoveAtSwap(i);
+		}
+	}
+	auto Sync = [this, Bus](AActor* Actor, bool bOpen, const FVector& Location)
+	{
+		const int32 Index = AcousticOpenings.IndexOfByPredicate([Actor](const FAcousticOpening& O) { return O.Actor.Get() == Actor; });
+		if (!bOpen)
+		{
+			if (Index != INDEX_NONE)
+			{
+				Bus->UnregisterOpening(AcousticOpenings[Index].Handle);
+				AcousticOpenings.RemoveAtSwap(Index);
+			}
+			return;
+		}
+		if (Index == INDEX_NONE)
+		{
+			FAcousticOpening& Entry = AcousticOpenings.AddDefaulted_GetRef();
+			Entry.Actor = Actor;
+			Entry.Handle = Bus->RegisterOpening(Location, 120.f);
+		}
+	};
+	for (TActorIterator<AMADoorActor> It(World); It; ++It)
+	{
+		AMADoorActor* Door = *It;
+		const FVector Centre = Door->GetActorTransform().TransformPosition(FVector(Door->DoorWidth * 0.5f, 0.f, Door->DoorHeight * 0.5f));
+		Sync(Door, !Door->IsClosed(), Centre);
+	}
+	for (TActorIterator<AMABreakableWindowActor> It(World); It; ++It)
+	{
+		AMABreakableWindowActor* Window = *It;
+		Sync(Window, Window->IsShattered(), Window->GetActorLocation());
+	}
+}
+
+void UAcousticsJoinSubsystem::ClearAcousticOpenings()
+{
+	UWorld* World = GetWorld();
+	UMAAcousticSubsystem* Bus = World ? World->GetSubsystem<UMAAcousticSubsystem>() : nullptr;
+	if (Bus)
+	{
+		for (const FAcousticOpening& Entry : AcousticOpenings)
+		{
+			Bus->UnregisterOpening(Entry.Handle);
+		}
+	}
+	AcousticOpenings.Empty();
+	NextOpeningScan = 0.0;
+}
 #endif
 
 void UAcousticsJoinSubsystem::OnWorldBeginPlay(UWorld& World)
@@ -627,10 +694,19 @@ void UAcousticsJoinSubsystem::Tick(float DeltaTime)
 		Push(GAcoustics != 0);
 	}
 #if MA_WITH_ACOUSTICS
-	if (UWorld* World = GetWorld(); World && World->GetTimeSeconds() >= NextVoiceScan)
+	if (UWorld* World = GetWorld())
 	{
-		NextVoiceScan = World->GetTimeSeconds() + 0.75;
-		ScanVoices();
+		const double Now = World->GetTimeSeconds();
+		if (Now >= NextVoiceScan)
+		{
+			NextVoiceScan = Now + 0.75;
+			ScanVoices();
+		}
+		if (Now >= NextOpeningScan)
+		{
+			NextOpeningScan = Now + 0.25;
+			SyncAcousticOpenings();
+		}
 	}
 #endif
 }
@@ -653,6 +729,7 @@ void UAcousticsJoinSubsystem::Deinitialize()
 			Bus->OnBatch.Remove(BusHandle);
 		}
 	}
+	ClearAcousticOpenings();
 	for (const FVoiceBinding& Binding : VoiceBindings)
 	{
 		if (UMASurvivorStressComponent* Stress = Binding.Component.Get(); Stress && Binding.Handle.IsValid())
@@ -665,6 +742,8 @@ void UAcousticsJoinSubsystem::Deinitialize()
 	SoundHandle.Reset();
 	FootstepHandle.Reset();
 	BusHandle.Reset();
+	AcousticOpenings.Empty();
+	NextOpeningScan = 0.0;
 	VoiceBindings.Empty();
 	NextVoiceTime.Empty();
 	FootstepBankPresent.Empty();

@@ -36,14 +36,12 @@ def production_cpp() -> list[Path]:
 
 
 class FlashAudioContracts(unittest.TestCase):
-    @unittest.expectedFailure
     def test_indoor_resolver_is_installed_in_gameplay(self):
-        """FLASH-01 (expected failure): gameplay must install an indoor resolver on the acoustic bus.
+        """FLASH-01 (fixed): gameplay installs an indoor resolver on the acoustic bus.
 
-        MAAcousticSubsystem::Hear only cuts a sound's radius when Event.bIndoorOrigin != bListenerIndoor
-        (unless an opening lies between them). Every production emitter asks Bus->IsIndoor(...), which
-        returns false when no resolver is set. The only SetIndoorResolver call today is in
-        MAZombieAngerTools::RunAngerSelfTest.
+        UMAAcousticSubsystem::OnWorldBeginPlay installs the resolver (lighting-rig building footprints,
+        with a roof trace fallback), so every emitter's Bus->IsIndoor(...) and the anger processor's
+        listener side see the building shells.
         """
         offenders = []
         for path in production_cpp():
@@ -56,9 +54,8 @@ class FlashAudioContracts(unittest.TestCase):
                 offenders.append(path.relative_to(ROOT).as_posix())
         self.assertTrue(offenders, "no production SetIndoorResolver call found (wall dampening is dead in gameplay)")
 
-    @unittest.expectedFailure
     def test_openings_are_registered_in_gameplay(self):
-        """FLASH-01 (expected failure): doors/windows must register openings on the acoustic bus."""
+        """FLASH-01 (fixed): UAcousticsJoinSubsystem registers open/broken doors and shattered windows as openings."""
         callers = []
         for path in production_cpp():
             if path.name == "MAAcousticSubsystem.cpp":

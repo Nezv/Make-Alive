@@ -84,7 +84,7 @@ struct MAKEALIVE_API FMAZombieAngerFragment : public FMassFragment
 	/** Where the last stimulus came from, world cm. The zombie walks there while Suspicious. */
 	FVector LastStimulusLocation = FVector::ZeroVector;
 
-	/** Set while Hunting / Frenzied and the target is a spawned actor (a survivor). May go stale: always check. */
+	/** Set only while the target actor (a survivor) is in sight; cleared on sight loss so memory governs. May go stale: always check. */
 	TWeakObjectPtr<AActor> TargetActorWeak;
 
 	EMAZombieAngerState State = EMAZombieAngerState::Dormant;
