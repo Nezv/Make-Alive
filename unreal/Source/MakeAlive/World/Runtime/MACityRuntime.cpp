@@ -1,0 +1,1378 @@
+#include "MACityRuntime.h"
+
+#include "AI/Navigation/NavigationBounds.h"
+#include "Components/BoxComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
+#include "NavigationData.h"
+#include "NavigationSystem.h"
+#include "UObject/UnrealType.h"
+
+#include <cmath>
+
+namespace
+{
+	/** P286: runtime city navmesh. Off leaves the baked map's tiles untouched (the default map never calls the spawner). */
+	TAutoConsoleVariable<int32> CVarRuntimeNav(
+		TEXT("MA.City.RuntimeNav"),
+		1,
+		TEXT("P286: 1 (default) MA.City.SpawnFromJson tunes the RecastNavMesh to Dynamic and calls a bounded rebuild over the spawned city; 0 leaves navigation untouched."),
+		ECVF_Default);
+
+	const double NavCellM = 40.0;
+	const double NavPadM = 15.0;
+	const double TreeCullCm = 42000.0;
+
+	FVector CityToUnrealCm(const FVector& CityM)
+	{
+		return FVector(CityM.X * 100.0, CityM.Z * 100.0, CityM.Y * 100.0);
+	}
+
+	FVector PlaceCm(double X, double YUp, double Z)
+	{
+		return FVector(X * 100.0, Z * 100.0, YUp * 100.0);
+	}
+
+	UStaticMesh* LoadBasicShape(const TCHAR* Name)
+	{
+		const FString Path = FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name);
+		return LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	}
+
+	UStaticMesh* LoadMeshQuiet(const FString& PackagePath)
+	{
+		if (PackagePath.IsEmpty())
+		{
+			return nullptr;
+		}
+		FString Full = PackagePath;
+		if (!Full.Contains(TEXT(".")))
+		{
+			Full = PackagePath + TEXT(".") + FPaths::GetBaseFilename(PackagePath);
+		}
+		return LoadObject<UStaticMesh>(nullptr, *Full, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	}
+
+	/** Accepts an absolute path, or a relative path from the process, the project or the project's parent (models/city/city.json). */
+	FString ResolveCityJsonPath(const FString& In)
+	{
+		const FString Clean = In.TrimQuotes();
+		if (FPaths::FileExists(Clean))
+		{
+			return FPaths::ConvertRelativePathToFull(Clean);
+		}
+		if (!FPaths::IsRelative(Clean))
+		{
+			return FPaths::ConvertRelativePathToFull(Clean);
+		}
+		const TArray<FString> Bases = {
+			FPaths::ProjectDir(),
+			FPaths::Combine(FPaths::ProjectDir(), TEXT("../")),
+			FPaths::ProjectContentDir()
+		};
+		for (const FString& Base : Bases)
+		{
+			const FString Candidate = FPaths::ConvertRelativePathToFull(FPaths::Combine(Base, Clean));
+			if (FPaths::FileExists(Candidate))
+			{
+				return Candidate;
+			}
+		}
+		return FPaths::ConvertRelativePathToFull(Clean);
+	}
+
+	AActor* SpawnStageActor(UWorld* World)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* Actor = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Params);
+		if (!Actor)
+		{
+			return nullptr;
+		}
+		USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"));
+		Root->SetMobility(EComponentMobility::Movable);
+		Actor->SetRootComponent(Root);
+		Root->RegisterComponent();
+		Actor->Tags.Add(TEXT("MACityRuntime"));
+		return Actor;
+	}
+
+	UHierarchicalInstancedStaticMeshComponent* MakeHism(AActor* Actor, const FString& Name, UStaticMesh* Mesh,
+		const TCHAR* Profile, bool bVisible, bool bCastShadow)
+	{
+		if (!Actor || !Mesh)
+		{
+			return nullptr;
+		}
+		const FName ComponentName = MakeUniqueObjectName(Actor, UHierarchicalInstancedStaticMeshComponent::StaticClass(), FName(*Name));
+		UHierarchicalInstancedStaticMeshComponent* Comp = NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, ComponentName);
+		Actor->AddInstanceComponent(Comp);
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetCollisionProfileName(FName(Profile));
+		Comp->SetVisibility(bVisible, false);
+		Comp->SetCastShadow(bCastShadow);
+		Comp->SetupAttachment(Actor->GetRootComponent());
+		Comp->RegisterComponent();
+		return Comp;
+	}
+
+	double OffSegment(const FVector2D& P, const FVector2D& A, const FVector2D& B)
+	{
+		const double Dx = B.X - A.X;
+		const double Dz = B.Y - A.Y;
+		const double Len2 = Dx * Dx + Dz * Dz;
+		double T = 0.0;
+		if (Len2 > 1e-18)
+		{
+			T = ((P.X - A.X) * Dx + (P.Y - A.Y) * Dz) / Len2;
+			T = FMath::Clamp(T, 0.0, 1.0);
+		}
+		const double Cx = A.X + Dx * T;
+		const double Cz = A.Y + Dz * T;
+		return FMath::Sqrt((P.X - Cx) * (P.X - Cx) + (P.Y - Cz) * (P.Y - Cz));
+	}
+
+	struct FRoadEnds
+	{
+		bool bValid = false;
+		FVector2D A = FVector2D::ZeroVector;
+		FVector2D B = FVector2D::ZeroVector;
+		FVector2D Along = FVector2D(1.0, 0.0);
+		double Length = 0.0;
+		FVector2D Min = FVector2D::ZeroVector;
+		FVector2D Max = FVector2D::ZeroVector;
+	};
+
+	void ComputeRoadEnds(const FMACityLayout& Layout, TArray<FRoadEnds>& Out)
+	{
+		const TArray<FMACityRoad>& Roads = Layout.Roads;
+		Out.SetNum(Roads.Num());
+		for (int32 i = 0; i < Roads.Num(); ++i)
+		{
+			const FMACityRoad& R = Roads[i];
+			const double Dx = R.B.X - R.A.X;
+			const double Dz = R.B.Y - R.A.Y;
+			const double Len = FMath::Sqrt(Dx * Dx + Dz * Dz);
+			if (Len < 1e-6)
+			{
+				continue;
+			}
+			const FVector2D U(Dx / Len, Dz / Len);
+			FVector2D Ends[2];
+			const FVector2D Raw[2] = { R.A, R.B };
+			const double Signs[2] = { -1.0, 1.0 };
+			for (int32 EndIndex = 0; EndIndex < 2; ++EndIndex)
+			{
+				bool bJoined = false;
+				for (int32 j = 0; j < Roads.Num(); ++j)
+				{
+					if (j == i)
+					{
+						continue;
+					}
+					if (OffSegment(Raw[EndIndex], Roads[j].A, Roads[j].B) < 0.6)
+					{
+						bJoined = true;
+						break;
+					}
+				}
+				const double Grow = bJoined ? R.RoadWidthM * 0.5 : 0.0;
+				Ends[EndIndex] = FVector2D(Raw[EndIndex].X + U.X * Signs[EndIndex] * Grow,
+					Raw[EndIndex].Y + U.Y * Signs[EndIndex] * Grow);
+			}
+			FRoadEnds& E = Out[i];
+			E.bValid = true;
+			E.A = Ends[0];
+			E.B = Ends[1];
+			E.Along = U;
+			E.Length = Len;
+			E.Min = FVector2D(FMath::Min(E.A.X, E.B.X), FMath::Min(E.A.Y, E.B.Y));
+			E.Max = FVector2D(FMath::Max(E.A.X, E.B.X), FMath::Max(E.A.Y, E.B.Y));
+		}
+	}
+
+	FTransform SlabTransform(const FVector2D& A, const FVector2D& B, double WidthM, double TopM, double ThickM)
+	{
+		const double Dx = B.X - A.X;
+		const double Dz = B.Y - A.Y;
+		const double Len = FMath::Sqrt(Dx * Dx + Dz * Dz);
+		const double Yaw = std::atan2(Dz, Dx) * (180.0 / PI);
+		const FVector2D Mid((A.X + B.X) * 0.5, (A.Y + B.Y) * 0.5);
+		return FTransform(FRotator(0.0, Yaw, 0.0), FVector(Mid.X * 100.0, Mid.Y * 100.0, (TopM - ThickM * 0.5) * 100.0),
+			FVector(Len, WidthM, ThickM));
+	}
+
+	bool PolygonBounds(const TArray<FVector2D>& Points, FVector2D& Min, FVector2D& Max)
+	{
+		if (Points.Num() < 1)
+		{
+			return false;
+		}
+		Min = Max = Points[0];
+		for (const FVector2D& P : Points)
+		{
+			Min.X = FMath::Min(Min.X, P.X);
+			Min.Y = FMath::Min(Min.Y, P.Y);
+			Max.X = FMath::Max(Max.X, P.X);
+			Max.Y = FMath::Max(Max.Y, P.Y);
+		}
+		return Max.X > Min.X && Max.Y > Min.Y;
+	}
+
+	FTransform RectSlabTransform(double X0, double Z0, double X1, double Z1, double TopM, double ThickM)
+	{
+		const double W = FMath::Max(0.05, X1 - X0);
+		const double D = FMath::Max(0.05, Z1 - Z0);
+		return FTransform(FRotator::ZeroRotator,
+			FVector((X0 + X1) * 0.5 * 100.0, (Z0 + Z1) * 0.5 * 100.0, (TopM - ThickM * 0.5) * 100.0),
+			FVector(W, D, ThickM));
+	}
+
+	struct FNamedGroup
+	{
+		FString Id;
+		TArray<FTransform> Transforms;
+	};
+
+	int32 FindOrAddGroup(TArray<FNamedGroup>& Groups, TMap<FString, int32>& Lookup, const FString& Id)
+	{
+		if (const int32* Found = Lookup.Find(Id))
+		{
+			return *Found;
+		}
+		const int32 Index = Groups.AddDefaulted();
+		Groups[Index].Id = Id;
+		Lookup.Add(Id, Index);
+		return Index;
+	}
+
+	double TreeFallbackHeightM(const FString& Species)
+	{
+		if (Species == TEXT("spruce_tall")) return 14.0;
+		if (Species == TEXT("pine_tall")) return 12.0;
+		if (Species == TEXT("fir_dense")) return 12.5;
+		if (Species == TEXT("oak_broad")) return 10.0;
+		if (Species == TEXT("birch_slender")) return 9.0;
+		if (Species == TEXT("pine_sapling")) return 5.0;
+		return 10.0;
+	}
+
+	struct FNavBox
+	{
+		double X0 = 0.0;
+		double Z0 = 0.0;
+		double X1 = 0.0;
+		double Z1 = 0.0;
+	};
+
+	/** The merged 40 m cells that hold a lot, road or plaza, padded 15 m: same rule as tools/unreal/zombies/setup_navmesh.py. */
+	void BuildNavBoxes(const FMACityLayout& Layout, TArray<FNavBox>& OutBoxes)
+	{
+		TMap<int32, TArray<int32>> Rows;
+		auto Mark = [&Rows](double X0, double Z0, double X1, double Z1)
+		{
+			const int32 I0 = FMath::FloorToInt(X0 / NavCellM);
+			const int32 I1 = FMath::FloorToInt(X1 / NavCellM);
+			const int32 J0 = FMath::FloorToInt(Z0 / NavCellM);
+			const int32 J1 = FMath::FloorToInt(Z1 / NavCellM);
+			for (int32 J = J0; J <= J1; ++J)
+			{
+				TArray<int32>& Cols = Rows.FindOrAdd(J);
+				for (int32 I = I0; I <= I1; ++I)
+				{
+					Cols.AddUnique(I);
+				}
+			}
+		};
+
+		for (const FMACityBuilding& B : Layout.Buildings)
+		{
+			FVector2D Min, Max;
+			const TArray<FVector2D>& Poly = B.Lot.Num() >= 3 ? B.Lot : B.Footprint;
+			if (PolygonBounds(Poly, Min, Max))
+			{
+				Mark(Min.X - NavPadM, Min.Y - NavPadM, Max.X + NavPadM, Max.Y + NavPadM);
+			}
+		}
+		for (const FMACityRoad& R : Layout.Roads)
+		{
+			const double Dx = R.B.X - R.A.X;
+			const double Dz = R.B.Y - R.A.Y;
+			const double Len = FMath::Sqrt(Dx * Dx + Dz * Dz);
+			const double Half = R.RoadWidthM * 0.5 + R.CurbWidthM + NavPadM;
+			if (Len < 1e-6)
+			{
+				Mark(R.A.X - Half, R.A.Y - Half, R.A.X + Half, R.A.Y + Half);
+				continue;
+			}
+			const int32 N = FMath::Max(1, FMath::FloorToInt(Len / 10.0));
+			for (int32 K = 0; K <= N; ++K)
+			{
+				const double T = (double)K / (double)N;
+				const double X = R.A.X + Dx * T;
+				const double Z = R.A.Y + Dz * T;
+				Mark(X - Half, Z - Half, X + Half, Z + Half);
+			}
+		}
+		for (const FMACityPlaza& P : Layout.Plazas)
+		{
+			FVector2D Min, Max;
+			if (PolygonBounds(P.Polygon, Min, Max))
+			{
+				Mark(Min.X - NavPadM, Min.Y - NavPadM, Max.X + NavPadM, Max.Y + NavPadM);
+			}
+		}
+
+		TArray<int32> RowKeys;
+		Rows.GetKeys(RowKeys);
+		RowKeys.Sort();
+
+		struct FRun
+		{
+			int32 Start = 0;
+			int32 End = 0;
+			TArray<int32> Rows;
+		};
+		TArray<FRun> Runs;
+		TMap<uint64, int32> RunLookup;
+		for (int32 J : RowKeys)
+		{
+			TArray<int32>& Cols = Rows.FindChecked(J);
+			Cols.Sort();
+			int32 Index = 0;
+			while (Index < Cols.Num())
+			{
+				const int32 Start = Cols[Index];
+				int32 End = Start;
+				while (Index + 1 < Cols.Num() && Cols[Index + 1] == End + 1)
+				{
+					++Index;
+					End = Cols[Index];
+				}
+				const uint64 Key = ((uint64)(uint32)Start << 32) | (uint64)(uint32)End;
+				int32* Found = RunLookup.Find(Key);
+				if (!Found)
+				{
+					const int32 NewIndex = Runs.AddDefaulted();
+					Runs[NewIndex].Start = Start;
+					Runs[NewIndex].End = End;
+					RunLookup.Add(Key, NewIndex);
+					Found = RunLookup.Find(Key);
+				}
+				Runs[*Found].Rows.Add(J);
+				++Index;
+			}
+		}
+
+		for (FRun& Run : Runs)
+		{
+			Run.Rows.Sort();
+			int32 Index = 0;
+			while (Index < Run.Rows.Num())
+			{
+				const int32 First = Run.Rows[Index];
+				int32 Last = First;
+				while (Index + 1 < Run.Rows.Num() && Run.Rows[Index + 1] == Last + 1)
+				{
+					++Index;
+					Last = Run.Rows[Index];
+				}
+				FNavBox Box;
+				Box.X0 = Run.Start * NavCellM;
+				Box.Z0 = First * NavCellM;
+				Box.X1 = (Run.End + 1) * NavCellM;
+				Box.Z1 = (Last + 1) * NavCellM;
+				OutBoxes.Add(Box);
+				++Index;
+			}
+		}
+		OutBoxes.Sort([](const FNavBox& A, const FNavBox& B)
+		{
+			if (A.X0 != B.X0) return A.X0 < B.X0;
+			if (A.Z0 != B.Z0) return A.Z0 < B.Z0;
+			if (A.X1 != B.X1) return A.X1 < B.X1;
+			return A.Z1 < B.Z1;
+		});
+	}
+}
+
+bool UMACityRuntimeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE
+		|| World->WorldType == EWorldType::Editor) && Super::ShouldCreateSubsystem(Outer);
+}
+
+void UMACityRuntimeSubsystem::Deinitialize()
+{
+	Clear();
+	Super::Deinitialize();
+}
+
+void UMACityRuntimeSubsystem::TrackActor(AActor* Actor)
+{
+	if (Actor)
+	{
+		SpawnedActors.Add(Actor);
+	}
+}
+
+bool UMACityRuntimeSubsystem::SpawnFromJson(const FString& Path)
+{
+	FMACityLayout Loaded;
+	if (!Loaded.LoadFromJson(Path))
+	{
+		return false;
+	}
+	return SpawnFromLayout(Loaded);
+}
+
+bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+	Clear();
+	Layout = InLayout;
+	Stats = FMACitySpawnStats();
+	bSpawned = false;
+
+	const double TotalStart = FPlatformTime::Seconds();
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME spawn %s"), *Layout.Summary());
+	SpawnGround();
+	SpawnRoads();
+	SpawnPavements();
+	SpawnPlazas();
+	SpawnFarms();
+	SpawnBuildings();
+	SpawnForest();
+	SpawnLamps();
+	SpawnBarricades();
+	ConfigureRuntimeNavmesh();
+	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
+	bSpawned = true;
+	LogSummary();
+	return true;
+}
+
+void UMACityRuntimeSubsystem::Clear()
+{
+	for (AActor* Actor : SpawnedActors)
+	{
+		if (IsValid(Actor))
+		{
+			Actor->Destroy();
+		}
+	}
+	SpawnedActors.Reset();
+	if (Stats.bNavMeshConfigured)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(World))
+			{
+				NavSys->SetBuildBounds(FBox());
+			}
+		}
+	}
+	Layout = FMACityLayout();
+	Stats = FMACitySpawnStats();
+	bSpawned = false;
+}
+
+FVector UMACityRuntimeSubsystem::GetSpawnLocationCm() const
+{
+	return CityToUnrealCm(Layout.Spawn.AtM);
+}
+
+double UMACityRuntimeSubsystem::GetSpawnYawDegrees() const
+{
+	return std::atan2(Layout.Spawn.Facing.Y, Layout.Spawn.Facing.X) * (180.0 / PI);
+}
+
+void UMACityRuntimeSubsystem::LogSummary() const
+{
+	UE_LOG(LogTemp, Display,
+		TEXT("CITYRUNTIME summary seed=%d name=%s buildings=%d library_mesh=%d collision_mesh=%d grey_box=%d doors=%d roads=%d pavements=%d lot_pads=%d plazas=%d farms=%d farm_rows=%d trees=%d tree_fallback=%d lamps=%d barricades=%d nav_bounds=%d total=%.1f ms"),
+		Layout.Seed, *Layout.Name, Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes,
+		Stats.BuildGreyBoxes, Stats.Doors, Stats.Roads, Stats.Pavements, Stats.LotPads, Stats.Plazas,
+		Stats.Farms, Stats.FarmRows, Stats.Trees, Stats.TreeFallbacks, Stats.Lamps, Stats.Barricades,
+		Stats.NavBounds, Stats.TotalMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnGround()
+{
+	const double T0 = FPlatformTime::Seconds();
+	const FVector2D Min = Layout.Ground.MinM;
+	const FVector2D Max = Layout.Ground.MaxM;
+	if (Max.X > Min.X && Max.Y > Min.Y)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+			{
+				UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("GroundBase"), Cube, TEXT("MA_SimpleWorld"), true, true);
+				if (Comp)
+				{
+					const double BottomY = FMath::Min(-2.8, Layout.Ground.YM - 1.0);
+					const double Thick = Layout.Ground.YM - BottomY;
+					TArray<FTransform> Transforms;
+					Transforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.Ground.YM, Thick));
+					Comp->AddInstances(Transforms, false, false, true);
+					Stats.GroundSlabs = 1;
+				}
+			}
+		}
+	}
+	Stats.GroundMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: slabs=%d %.1f ms"), Stats.GroundSlabs, Stats.GroundMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnRoads()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FRoadEnds> Ends;
+	ComputeRoadEnds(Layout, Ends);
+	TArray<FTransform> Asphalt;
+	TArray<FTransform> Dirt;
+	Asphalt.Reserve(Layout.Roads.Num());
+	Dirt.Reserve(4);
+	for (int32 i = 0; i < Layout.Roads.Num(); ++i)
+	{
+		if (!Ends[i].bValid)
+		{
+			continue;
+		}
+		const FMACityRoad& R = Layout.Roads[i];
+		const bool bDirt = R.Kind == TEXT("dirt");
+		const double TopY = bDirt ? -0.008 : Layout.RoadY;
+		const FTransform T = SlabTransform(Ends[i].A, Ends[i].B, R.RoadWidthM, TopY, 0.2);
+		if (bDirt)
+		{
+			Dirt.Add(T);
+		}
+		else
+		{
+			Asphalt.Add(T);
+		}
+		++Stats.Roads;
+	}
+	if (Asphalt.Num() > 0 || Dirt.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+			{
+				if (Asphalt.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("RoadsAsphalt"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(Asphalt, false, false, true);
+					}
+				}
+				if (Dirt.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("RoadsDirt"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(Dirt, false, false, true);
+					}
+				}
+			}
+		}
+	}
+	Stats.RoadsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Roads: segments=%d (asphalt=%d dirt=%d) %.1f ms"), Stats.Roads, Asphalt.Num(), Dirt.Num(), Stats.RoadsMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnPavements()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FRoadEnds> Ends;
+	ComputeRoadEnds(Layout, Ends);
+	TArray<FTransform> PavementTransforms;
+	TArray<FTransform> LotPadTransforms;
+	const double GroundY = Layout.Ground.YM;
+	const double LotThick = FMath::Max(0.05, Layout.PavementY - GroundY);
+
+	for (int32 i = 0; i < Layout.Roads.Num(); ++i)
+	{
+		const FMACityRoad& R = Layout.Roads[i];
+		if (!Ends[i].bValid || R.Kind != TEXT("asphalt") || R.Tier > 4 || R.CurbWidthM <= 0.0)
+		{
+			continue;
+		}
+		const FVector2D A = R.A;
+		const FVector2D U = Ends[i].Along;
+		const double Len = Ends[i].Length;
+		const double Wide = R.CurbWidthM;
+		for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+		{
+			const double Side = SideIndex == 0 ? -1.0 : 1.0;
+			const double Off = Side * (R.RoadWidthM + Wide) * 0.5;
+			const FVector2D Start(A.X - U.Y * Off, A.Y + U.X * Off);
+			auto At = [&Start, &U](double S) { return FVector2D(Start.X + U.X * S, Start.Y + U.Y * S); };
+			auto Free = [&](double S)
+			{
+				const FVector2D P = At(S);
+				if (P.X < Layout.Ground.MinM.X || P.X > Layout.Ground.MaxM.X || P.Y < Layout.Ground.MinM.Y || P.Y > Layout.Ground.MaxM.Y)
+				{
+					return false;
+				}
+				for (int32 j = 0; j < Layout.Roads.Num(); ++j)
+				{
+					if (j == i || !Ends[j].bValid)
+					{
+						continue;
+					}
+					const double Margin = Layout.Roads[j].RoadWidthM * 0.5 + Wide * 0.5;
+					if (P.X < Ends[j].Min.X - Margin || P.X > Ends[j].Max.X + Margin
+						|| P.Y < Ends[j].Min.Y - Margin || P.Y > Ends[j].Max.Y + Margin)
+					{
+						continue;
+					}
+					if (OffSegment(P, Ends[j].A, Ends[j].B) < Margin - 0.05)
+					{
+						return false;
+					}
+				}
+				return true;
+			};
+
+			const double Step = 0.5;
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt((Len + Wide) / Step));
+			TArray<double> Run;
+			auto Flush = [&]()
+			{
+				if (Run.Num() >= 2 && Run.Last() - Run[0] >= 1.0)
+				{
+					const FVector2D P = At(Run[0]);
+					const FVector2D Q = At(Run.Last());
+					PavementTransforms.Add(SlabTransform(P, Q, Wide, Layout.PavementY, FMath::Max(0.05, Layout.PavementY - GroundY)));
+					++Stats.Pavements;
+				}
+				Run.Reset();
+			};
+			for (int32 K = 0; K <= Steps; ++K)
+			{
+				const double S = -Wide * 0.5 + (Len + Wide) * (double)K / (double)Steps;
+				if (Free(S))
+				{
+					Run.Add(S);
+				}
+				else
+				{
+					Flush();
+				}
+			}
+			Flush();
+		}
+	}
+
+	for (const FMACityBuilding& B : Layout.Buildings)
+	{
+		FVector2D Min, Max;
+		if (PolygonBounds(B.Lot, Min, Max))
+		{
+			LotPadTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.PavementY, LotThick));
+			++Stats.LotPads;
+		}
+	}
+
+	if (PavementTransforms.Num() > 0 || LotPadTransforms.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+			{
+				if (PavementTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Pavements"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(PavementTransforms, false, false, true);
+					}
+				}
+				if (LotPadTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LotPads"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(LotPadTransforms, false, false, true);
+					}
+				}
+			}
+		}
+	}
+	Stats.PavementsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Pavements: strips=%d lot_pads=%d %.1f ms"), Stats.Pavements, Stats.LotPads, Stats.PavementsMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnPlazas()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FTransform> Transforms;
+	for (const FMACityPlaza& P : Layout.Plazas)
+	{
+		FVector2D Min, Max;
+		if (!PolygonBounds(P.Polygon, Min, Max))
+		{
+			continue;
+		}
+		const double Thick = FMath::Max(0.05, P.YM - Layout.Ground.YM);
+		Transforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, P.YM, Thick));
+		++Stats.Plazas;
+	}
+	if (Transforms.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Plazas"), Cube, TEXT("MA_SimpleWorld"), true, true))
+				{
+					Comp->AddInstances(Transforms, false, false, true);
+				}
+			}
+		}
+	}
+	Stats.PlazasMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Plazas: count=%d %.1f ms"), Stats.Plazas, Stats.PlazasMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnFarms()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FTransform> FieldTransforms;
+	TArray<FTransform> RowTransforms;
+	const double RowSpacing = 4.0;
+	const double RowWidth = 0.6;
+	const double RowThick = 0.06;
+	FieldTransforms.Reserve(Layout.Farms.Num());
+	for (const FMACityFarm& F : Layout.Farms)
+	{
+		FVector2D Min, Max;
+		if (!PolygonBounds(F.Polygon, Min, Max))
+		{
+			continue;
+		}
+		const double FieldThick = FMath::Max(0.04, F.YM - Layout.Ground.YM + 0.02);
+		FieldTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, F.YM, FieldThick));
+		++Stats.Farms;
+
+		if (F.Polygon.Num() < 3 || F.Kind != TEXT("crop"))
+		{
+			continue;
+		}
+		const double Rad = F.RowAngleDeg * (PI / 180.0);
+		const FVector2D Along(std::cos(Rad), std::sin(Rad));
+		const FVector2D Perp(-Along.Y, Along.X);
+		double VMin = 0.0;
+		double VMax = 0.0;
+		bool bFirstV = true;
+		TArray<double> UCoord;
+		UCoord.SetNum(F.Polygon.Num());
+		TArray<double> VCoord;
+		VCoord.SetNum(F.Polygon.Num());
+		for (int32 i = 0; i < F.Polygon.Num(); ++i)
+		{
+			const FVector2D& P = F.Polygon[i];
+			UCoord[i] = P.X * Along.X + P.Y * Along.Y;
+			VCoord[i] = P.X * Perp.X + P.Y * Perp.Y;
+			if (bFirstV)
+			{
+				VMin = VMax = VCoord[i];
+				bFirstV = false;
+			}
+			else
+			{
+				VMin = FMath::Min(VMin, VCoord[i]);
+				VMax = FMath::Max(VMax, VCoord[i]);
+			}
+		}
+		const double FirstV = std::ceil(VMin / RowSpacing) * RowSpacing;
+		for (double RowV = FirstV; RowV < VMax; RowV += RowSpacing)
+		{
+			TArray<double> Cross;
+			const int32 N = F.Polygon.Num();
+			for (int32 i = 0; i < N; ++i)
+			{
+				const int32 J = (i + 1) % N;
+				const double V1 = VCoord[i];
+				const double V2 = VCoord[J];
+				if ((V1 <= RowV && V2 > RowV) || (V2 <= RowV && V1 > RowV))
+				{
+					const double T = (RowV - V1) / (V2 - V1);
+					Cross.Add(UCoord[i] + (UCoord[J] - UCoord[i]) * T);
+				}
+			}
+			Cross.Sort();
+			for (int32 K = 0; K + 1 < Cross.Num(); K += 2)
+			{
+				const double U0 = Cross[K];
+				const double U1 = Cross[K + 1];
+				if (U1 - U0 < 0.5)
+				{
+					continue;
+				}
+				const double Uc = (U0 + U1) * 0.5;
+				const double Xc = Uc * Along.X + RowV * Perp.X;
+				const double Zc = Uc * Along.Y + RowV * Perp.Y;
+				RowTransforms.Add(FTransform(FRotator(0.0, F.RowAngleDeg, 0.0),
+					FVector(Xc * 100.0, Zc * 100.0, (F.YM + RowThick) * 100.0),
+					FVector(U1 - U0, RowWidth, RowThick)));
+				++Stats.FarmRows;
+			}
+		}
+	}
+	if (FieldTransforms.Num() > 0 || RowTransforms.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+			{
+				if (FieldTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Farms"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(FieldTransforms, false, false, true);
+					}
+				}
+				if (RowTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("FarmRows"), Cube, TEXT("NoCollision"), true, true))
+					{
+						Comp->AddInstances(RowTransforms, false, false, true);
+					}
+				}
+			}
+		}
+	}
+	Stats.FarmsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Farms: fields=%d rows=%d %.1f ms"), Stats.Farms, Stats.FarmRows, Stats.FarmsMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnBuildings()
+{
+	const double T0 = FPlatformTime::Seconds();
+	struct FBuildGroup
+	{
+		FString Id;
+		TArray<FTransform> MeshTransforms;
+		TArray<FTransform> GreyTransforms;
+	};
+	TArray<FBuildGroup> Groups;
+	TMap<FString, int32> Lookup;
+	int32 Doors = 0;
+	for (const FMACityBuilding& B : Layout.Buildings)
+	{
+		const FString& Id = B.MeshId();
+		int32* Found = Lookup.Find(Id);
+		int32 Index = 0;
+		if (Found)
+		{
+			Index = *Found;
+		}
+		else
+		{
+			Index = Groups.AddDefaulted();
+			Groups[Index].Id = Id;
+			Lookup.Add(Id, Index);
+		}
+		const FTransform T(FRotator(0.0, -B.RotationYDeg, 0.0), CityToUnrealCm(B.OriginM), FVector::OneVector);
+		Groups[Index].MeshTransforms.Add(T);
+
+		FVector2D Min, Max;
+		const TArray<FVector2D>& Poly = B.Footprint.Num() >= 3 ? B.Footprint : B.Lot;
+		double W = 8.0, D = 8.0, Cx = B.OriginM.X, Cz = B.OriginM.Z;
+		if (PolygonBounds(Poly, Min, Max))
+		{
+			W = Max.X - Min.X;
+			D = Max.Y - Min.Y;
+			Cx = (Min.X + Max.X) * 0.5;
+			Cz = (Min.Y + Max.Y) * 0.5;
+		}
+		const double Height = B.HeightM > 0.0 ? B.HeightM : FMath::Max(3.0, B.TopM - B.OriginM.Y);
+		const FTransform Grey(FRotator::ZeroRotator,
+			FVector(Cx * 100.0, Cz * 100.0, (B.OriginM.Y + Height * 0.5) * 100.0),
+			FVector(W, D, Height));
+		Groups[Index].GreyTransforms.Add(Grey);
+		Doors += B.Doors.Num();
+		++Stats.Buildings;
+	}
+	Stats.Doors = Doors;
+
+	TArray<FString> MissingIds;
+	AActor* Actor = Groups.Num() > 0 ? SpawnStageActor(GetWorld()) : nullptr;
+	if (Actor)
+	{
+		TrackActor(Actor);
+		UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
+		for (const FBuildGroup& G : Groups)
+		{
+			UStaticMesh* Drawn = LoadMeshQuiet(FString::Printf(TEXT("/Game/CityLib/%s/%s"), *G.Id, *G.Id));
+			UStaticMesh* Collision = Drawn ? LoadMeshQuiet(FString::Printf(TEXT("/Game/CityLib/%s/%s_col"), *G.Id, *G.Id)) : nullptr;
+			if (Drawn)
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Drawn_%s"), *G.Id), Drawn,
+					Collision ? TEXT("NoCollision") : TEXT("MA_SimpleWorld"), true, true))
+				{
+					Comp->AddInstances(G.MeshTransforms, false, false, true);
+					Stats.BuildLibraryMeshes += G.MeshTransforms.Num();
+				}
+				if (Collision)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Col_%s"), *G.Id), Collision,
+						TEXT("MA_SimpleWorld"), false, false))
+					{
+						Comp->AddInstances(G.MeshTransforms, false, false, true);
+						Stats.BuildCollisionMeshes += G.MeshTransforms.Num();
+					}
+				}
+			}
+			else
+			{
+				MissingIds.Add(G.Id);
+				if (Cube)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Grey_%s"), *G.Id), Cube,
+						TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(G.GreyTransforms, false, false, true);
+						Stats.BuildGreyBoxes += G.GreyTransforms.Num();
+					}
+				}
+			}
+		}
+	}
+	if (MissingIds.Num() > 0)
+	{
+		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME buildings: no /Game/CityLib meshes yet for %d archetypes (first: %s): grey boxes used"),
+			MissingIds.Num(), *MissingIds[0]);
+	}
+	Stats.BuildingsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Buildings: total=%d library=%d collision=%d grey_box=%d doors=%d %.1f ms"),
+		Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes, Stats.BuildGreyBoxes, Stats.Doors, Stats.BuildingsMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnForest()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FNamedGroup> Groups;
+	TMap<FString, int32> Lookup;
+	for (const FMACityTree& Tree : Layout.Forest)
+	{
+		const int32 Index = FindOrAddGroup(Groups, Lookup, Tree.Species);
+		const FTransform T(FRotator(0.0, -Tree.YawDeg, 0.0), CityToUnrealCm(Tree.AtM), FVector(Tree.Scale));
+		Groups[Index].Transforms.Add(T);
+	}
+	AActor* Actor = Groups.Num() > 0 ? SpawnStageActor(GetWorld()) : nullptr;
+	TArray<FTransform> Fallback;
+	if (Actor)
+	{
+		TrackActor(Actor);
+		UStaticMesh* FallbackCylinder = nullptr;
+		for (const FNamedGroup& G : Groups)
+		{
+			UStaticMesh* Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Street/Trees/%s/%s"), *G.Id, *G.Id));
+			if (Mesh)
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Trees_%s"), *G.Id), Mesh, TEXT("BlockAll"), true, true))
+				{
+					Comp->SetCullDistances(0, (int32)TreeCullCm);
+					Comp->AddInstances(G.Transforms, false, false, true);
+					Stats.Trees += G.Transforms.Num();
+				}
+			}
+			else
+			{
+				if (!FallbackCylinder)
+				{
+					FallbackCylinder = LoadBasicShape(TEXT("Cylinder"));
+				}
+				const double HeightBase = TreeFallbackHeightM(G.Id);
+				for (const FTransform& T : G.Transforms)
+				{
+					const double S = T.GetScale3D().X;
+					const double HeightM = HeightBase * S;
+					const FVector Loc = T.GetLocation() + FVector(0.0, 0.0, HeightM * 50.0);
+					Fallback.Add(FTransform(FRotator(0.0, T.Rotator().Yaw, 0.0), Loc, FVector(0.55 * S, 0.55 * S, HeightM)));
+					++Stats.TreeFallbacks;
+				}
+				Stats.Trees += G.Transforms.Num();
+			}
+		}
+		if (Fallback.Num() > 0 && FallbackCylinder)
+		{
+			if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("TreesFallback"), FallbackCylinder, TEXT("BlockAll"), true, true))
+			{
+				Comp->AddInstances(Fallback, false, false, true);
+			}
+		}
+	}
+	Stats.ForestMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Forest: trees=%d fallback=%d species=%d %.1f ms"),
+		Stats.Trees, Stats.TreeFallbacks, Groups.Num(), Stats.ForestMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnLamps()
+{
+	const double T0 = FPlatformTime::Seconds();
+	if (Layout.Lamps.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
+			UStaticMesh* Cylinder = LoadBasicShape(TEXT("Cylinder"));
+			TArray<FTransform> Base;
+			TArray<FTransform> Pole;
+			TArray<FTransform> Arm;
+			TArray<FTransform> Hood;
+			TArray<FTransform> Glow;
+			Base.Reserve(Layout.Lamps.Num());
+			Pole.Reserve(Layout.Lamps.Num());
+			Arm.Reserve(Layout.Lamps.Num());
+			Hood.Reserve(Layout.Lamps.Num());
+			Glow.Reserve(Layout.Lamps.Num());
+			auto Part = [](const FVector& AtCm, const FVector& SizeCm)
+			{
+				return FTransform(FRotator::ZeroRotator, AtCm, SizeCm / 100.0);
+			};
+			for (const FMACityLamp& L : Layout.Lamps)
+			{
+				// street_data.py: a city lamp's yaw is the arm's heading from +z toward +x; Unreal yaw = 90 - yaw.
+				const FTransform Post(FRotator(0.0, 90.0 - L.YawDeg, 0.0), CityToUnrealCm(L.AtM));
+				Base.Add(Part(FVector(0.0, 0.0, 20.0), FVector(26.0, 26.0, 40.0)) * Post);
+				Pole.Add(Part(FVector(0.0, 0.0, 200.0), FVector(11.0, 11.0, 400.0)) * Post);
+				Arm.Add(Part(FVector(42.0, 0.0, 397.0), FVector(90.0, 6.0, 7.0)) * Post);
+				Hood.Add(Part(FVector(88.0, 0.0, 396.0), FVector(46.0, 30.0, 14.0)) * Post);
+				Glow.Add(Part(FVector(88.0, 0.0, 386.0), FVector(36.0, 22.0, 7.0)) * Post);
+				++Stats.Lamps;
+			}
+			if (Cylinder)
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LampBase"), Cylinder, TEXT("BlockAll"), true, true))
+				{
+					Comp->AddInstances(Base, false, false, true);
+				}
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LampPole"), Cylinder, TEXT("BlockAll"), true, true))
+				{
+					Comp->AddInstances(Pole, false, false, true);
+				}
+			}
+			if (Cube)
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LampArm"), Cube, TEXT("NoCollision"), true, true))
+				{
+					Comp->AddInstances(Arm, false, false, true);
+				}
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LampHood"), Cube, TEXT("NoCollision"), true, true))
+				{
+					Comp->AddInstances(Hood, false, false, true);
+				}
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LampGlow"), Cube, TEXT("NoCollision"), true, false))
+				{
+					Comp->AddInstances(Glow, false, false, true);
+				}
+			}
+		}
+	}
+	Stats.LampsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Lamps: posts=%d (HISM engine shapes, lights deferred) %.1f ms"), Stats.Lamps, Stats.LampsMs);
+}
+
+void UMACityRuntimeSubsystem::SpawnBarricades()
+{
+	const double T0 = FPlatformTime::Seconds();
+	TArray<FTransform> CubeTransforms;
+	TArray<FTransform> CylinderTransforms;
+	CubeTransforms.Reserve(Layout.Barricades.Num());
+	for (const FMACityBarricade& B : Layout.Barricades)
+	{
+		const double X = B.AtM.X;
+		const double Y = B.AtM.Y;
+		const double Z = B.AtM.Z;
+		const double Dx = B.Dir.X;
+		const double Dz = B.Dir.Y;
+		const double Yaw = std::atan2(Dz, Dx) * (180.0 / PI);
+		const double W = B.SizeM.X > 0.0 ? B.SizeM.X : 0.5;
+		const double L = B.SizeM.Y > 0.0 ? B.SizeM.Y : 0.5;
+		const double H = B.SizeM.Z > 0.0 ? B.SizeM.Z : 0.5;
+		if (B.Kind == TEXT("fallen_tree") || B.Kind == TEXT("razor_wire"))
+		{
+			const double Diameter = B.Kind == TEXT("fallen_tree") ? 0.55 : W;
+			CylinderTransforms.Add(FTransform(FRotator(90.0, Yaw, 0.0),
+				FVector(X * 100.0, Z * 100.0, (Y + Diameter * 0.5) * 100.0),
+				FVector(Diameter, Diameter, L)));
+		}
+		else if (B.Kind == TEXT("checkpoint_gate"))
+		{
+			CubeTransforms.Add(FTransform(FRotator(0.0, Yaw, 0.0),
+				FVector(X * 100.0, Z * 100.0, (Y + 1.05) * 100.0),
+				FVector(L, W, H)));
+		}
+		else
+		{
+			CubeTransforms.Add(FTransform(FRotator(0.0, Yaw, 0.0),
+				FVector(X * 100.0, Z * 100.0, (Y + H * 0.5) * 100.0),
+				FVector(L, W, H)));
+		}
+		++Stats.Barricades;
+	}
+	if (CubeTransforms.Num() > 0 || CylinderTransforms.Num() > 0)
+	{
+		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		{
+			TrackActor(Actor);
+			if (CubeTransforms.Num() > 0)
+			{
+				if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("BarricadesCube"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(CubeTransforms, false, false, true);
+					}
+				}
+			}
+			if (CylinderTransforms.Num() > 0)
+			{
+				if (UStaticMesh* Cylinder = LoadBasicShape(TEXT("Cylinder")))
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("BarricadesCylinder"), Cylinder, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Comp->AddInstances(CylinderTransforms, false, false, true);
+					}
+				}
+			}
+		}
+	}
+	Stats.BarricadesMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Barricades: items=%d (blockouts; models P290/P291) %.1f ms"), Stats.Barricades, Stats.BarricadesMs);
+}
+
+void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
+{
+	const double T0 = FPlatformTime::Seconds();
+	if (CVarRuntimeNav.GetValueOnGameThread() == 0)
+	{
+		Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: skipped (MA.City.RuntimeNav 0) %.1f ms"), Stats.NavmeshMs);
+		return;
+	}
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(World);
+	if (!NavSys)
+	{
+		Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: skipped (no navigation system in world) %.1f ms"), Stats.NavmeshMs);
+		return;
+	}
+	ANavigationData* NavData = NavSys->GetDefaultNavDataInstance(FNavigationSystem::Create);
+	if (!NavData)
+	{
+		Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+		UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME stage Navmesh: no default navigation data %.1f ms"), Stats.NavmeshMs);
+		return;
+	}
+	if (FEnumProperty* Prop = FindFProperty<FEnumProperty>(NavData->GetClass(), TEXT("RuntimeGeneration")))
+	{
+		Prop->GetUnderlyingProperty()->SetIntPropertyValue(Prop->ContainerPtrToValuePtr<void>(NavData), (int64)ERuntimeGenerationType::Dynamic);
+	}
+
+	TArray<FNavBox> Boxes;
+	BuildNavBoxes(Layout, Boxes);
+	double MaxTopM = 20.0;
+	for (const FMACityBuilding& B : Layout.Buildings)
+	{
+		MaxTopM = FMath::Max(MaxTopM, B.TopM + 8.0);
+	}
+	const double TopM = FMath::Max(20.0, MaxTopM);
+	const double BottomM = FMath::Min(-3.0, Layout.Ground.YM - 2.0);
+	double TotalMinX = 0.0, TotalMinZ = 0.0, TotalMaxX = 0.0, TotalMaxZ = 0.0;
+	bool bFirst = true;
+	for (int32 K = 0; K < Boxes.Num(); ++K)
+	{
+		const FNavBox& B = Boxes[K];
+		const FVector Centre((B.X0 + B.X1) * 50.0, (B.Z0 + B.Z1) * 50.0, (TopM + BottomM) * 50.0);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ANavMeshBoundsVolume* Volume = World->SpawnActor<ANavMeshBoundsVolume>(ANavMeshBoundsVolume::StaticClass(),
+			FTransform(FRotator::ZeroRotator, Centre), Params);
+		if (!Volume)
+		{
+			continue;
+		}
+		TrackActor(Volume);
+		UBoxComponent* Box = NewObject<UBoxComponent>(Volume, FName(*FString::Printf(TEXT("NavBox_%d"), K)));
+		Box->SetupAttachment(Volume->GetRootComponent());
+		Box->SetBoxExtent(FVector((B.X1 - B.X0) * 50.0, (B.Z1 - B.Z0) * 50.0, (TopM - BottomM) * 50.0));
+		Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Box->SetHiddenInGame(true);
+		Box->RegisterComponent();
+		NavSys->OnNavigationBoundsUpdated(Volume);
+		++Stats.NavBounds;
+		if (bFirst)
+		{
+			TotalMinX = B.X0;
+			TotalMinZ = B.Z0;
+			TotalMaxX = B.X1;
+			TotalMaxZ = B.Z1;
+			bFirst = false;
+		}
+		else
+		{
+			TotalMinX = FMath::Min(TotalMinX, B.X0);
+			TotalMinZ = FMath::Min(TotalMinZ, B.Z0);
+			TotalMaxX = FMath::Max(TotalMaxX, B.X1);
+			TotalMaxZ = FMath::Max(TotalMaxZ, B.Z1);
+		}
+	}
+	if (Boxes.Num() > 0)
+	{
+		const FBox BuildBounds(FVector(TotalMinX * 100.0, TotalMinZ * 100.0, BottomM * 100.0),
+			FVector(TotalMaxX * 100.0, TotalMaxZ * 100.0, TopM * 100.0));
+		NavSys->SetBuildBounds(BuildBounds);
+		NavSys->Build();
+		Stats.bNavMeshConfigured = true;
+	}
+	Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: mode=%s boxes=%d configured=%s %.1f ms"),
+		NavData->GetRuntimeGenerationMode() == ERuntimeGenerationType::Dynamic ? TEXT("Dynamic") : TEXT("other"),
+		Stats.NavBounds, Stats.bNavMeshConfigured ? TEXT("yes") : TEXT("no"), Stats.NavmeshMs);
+}
+
+namespace
+{
+	FAutoConsoleCommandWithWorldAndArgs SpawnFromJsonCommand(
+		TEXT("MA.City.SpawnFromJson"),
+		TEXT("P286: MA.City.SpawnFromJson <path>: spawn a city.json city at runtime (clears the previous runtime city)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World)
+			{
+				return;
+			}
+			UMACityRuntimeSubsystem* Runtime = UMACityRuntimeSubsystem::Get(World);
+			if (!Runtime)
+			{
+				return;
+			}
+			if (Args.Num() < 1)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME MA.City.SpawnFromJson needs a path, e.g. MA.City.SpawnFromJson models/city/city.json"));
+				return;
+			}
+			const FString Path = ResolveCityJsonPath(Args[0]);
+			if (!Runtime->SpawnFromJson(Path))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME could not spawn %s"), *Path);
+			}
+		}));
+
+	FAutoConsoleCommandWithWorld ClearCommand(
+		TEXT("MA.City.Clear"),
+		TEXT("P286: destroy the runtime city spawned by MA.City.SpawnFromJson."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (UMACityRuntimeSubsystem* Runtime = UMACityRuntimeSubsystem::Get(World))
+			{
+				Runtime->Clear();
+				UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME cleared"));
+			}
+		}));
+}
+
+UMACitySpawnCheckCommandlet::UMACitySpawnCheckCommandlet(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	LogToConsole = true;
+	UseCommandletResultAsExitCode = true;
+}
+
+int32 UMACitySpawnCheckCommandlet::Main(const FString& Params)
+{
+	FString InPath;
+	if (FParse::Value(*Params, TEXT("in="), InPath))
+	{
+		InPath = ResolveCityJsonPath(InPath);
+	}
+	else
+	{
+		InPath = ResolveCityJsonPath(TEXT("models/city/city.json"));
+	}
+
+	FString NavText;
+	const bool bHasNavArg = FParse::Value(*Params, TEXT("nav="), NavText);
+	const bool bNav = bHasNavArg && (NavText == TEXT("1") || NavText.Equals(TEXT("true"), ESearchCase::IgnoreCase));
+	if (!bNav)
+	{
+		CVarRuntimeNav.AsVariable()->Set(0);
+	}
+
+	FMACityLayout Layout;
+	if (!Layout.LoadFromJson(InPath))
+	{
+		UE_LOG(LogTemp, Error, TEXT("CITYRUNTIME FAIL cannot load %s"), *InPath);
+		return 1;
+	}
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME layout %s (%s)"), *Layout.Summary(), *InPath);
+
+	if (!GEngine)
+	{
+		UE_LOG(LogTemp, Error, TEXT("CITYRUNTIME FAIL no engine"));
+		return 1;
+	}
+	FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("MACitySpawnCheckWorld"));
+	if (!World)
+	{
+		UE_LOG(LogTemp, Error, TEXT("CITYRUNTIME FAIL could not create a transient world"));
+		return 1;
+	}
+	WorldContext.SetCurrentWorld(World);
+	World->InitializeActorsForPlay(FURL());
+	World->BeginPlay();
+
+	int32 Result = 1;
+	UMACityRuntimeSubsystem* Runtime = UMACityRuntimeSubsystem::Get(World);
+	if (!Runtime)
+	{
+		UE_LOG(LogTemp, Error, TEXT("CITYRUNTIME FAIL no runtime subsystem"));
+	}
+	else if (Runtime->SpawnFromLayout(Layout))
+	{
+		const FMACitySpawnStats& S = Runtime->GetStats();
+		UE_LOG(LogTemp, Display,
+			TEXT("CITYRUNTIME OK buildings=%d roads=%d pavements=%d trees=%d lamps=%d farms=%d rows=%d barricades=%d navbounds=%d total=%.1f ms"),
+			S.Buildings, S.Roads, S.Pavements, S.Trees, S.Lamps, S.Farms, S.FarmRows, S.Barricades, S.NavBounds, S.TotalMs);
+		Result = 0;
+	}
+
+	World->DestroyWorld(false);
+	GEngine->DestroyWorldContext(World);
+	if (!bNav)
+	{
+		CVarRuntimeNav.AsVariable()->Set(1);
+	}
+	return Result;
+}
