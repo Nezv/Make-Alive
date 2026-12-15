@@ -8,6 +8,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -26,6 +28,13 @@
 
 namespace
 {
+	TAutoConsoleVariable<float> CVarGameplayBudgetMs(TEXT("MA.City.GameplayBudgetMs"), 4.0f,
+		TEXT("P294: milliseconds per frame the runtime city spends streaming in doors, windows and loot containers (nearest the player first)."),
+		ECVF_Default);
+	TAutoConsoleVariable<float> CVarGameplayNearMs(TEXT("MA.City.GameplayNearMs"), 800.0f,
+		TEXT("P294: milliseconds spent before control streaming the buildings around the spawn (0 = none; all stream after)."),
+		ECVF_Default);
+
 	FVector CityToUnrealCm(const FVector& CityM)
 	{
 		return FVector(CityM.X * 100.0, CityM.Z * 100.0, CityM.Y * 100.0);
@@ -265,19 +274,29 @@ bool UMACityGameplaySubsystem::SpawnGameplayForLayout(const FMACityLayout& InLay
 
 	const double TotalStart = FPlatformTime::Seconds();
 	UE_LOG(LogTemp, Display, TEXT("CITYGAMEPLAY spawn %s"), *Layout.Summary());
-	PlaceDoors();
-	PlaceWindows();
+	// P294: climbs, the static furniture, vehicles and the spawn go in at once (a few hundred ms); the per-building
+	// doors, windows and searchable containers (10k+ actors) stream in nearest-the-player first, a few ms a frame.
+	BeginStreaming();
+	PlaceSpawn();
 	PlaceClimbs();
 	PlaceFurniture();
 	PlaceVehiclesAndCover();
-	PlaceSpawn();
 	if (UMACitySubsystem* City = UMACitySubsystem::Get(World))
 	{
 		City->SetFromRuntimeLayout(Layout);
 	}
-	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 	bSpawned = true;
+	static const auto* NearVar = IConsoleManager::Get().FindConsoleVariable(TEXT("MA.City.GameplayNearMs"));
+	const double NearMs = NearVar ? (double)NearVar->GetFloat() : 800.0;
+	if (NearMs > 0.0)
+	{
+		Stats.NearMs = StreamFor(NearMs * 0.001) * 1000.0;
+		++Stats.StreamTicks;
+	}
+	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 	LogSummary();
+	UE_LOG(LogTemp, Display, TEXT("CITYGAMEPLAY control-ready: gameplay stage %.1f ms (near buildings %d of %d streamed in %.1f ms, %d still streaming)"),
+		Stats.TotalMs, Stats.StreamedBuildings, Stats.Buildings, Stats.NearMs, StreamQueue.Num() + (CursorBuilding >= 0 ? 1 : 0));
 	return true;
 }
 
@@ -291,6 +310,10 @@ void UMACityGameplaySubsystem::ClearGameplay()
 		}
 	}
 	SpawnedActors.Reset();
+	StreamQueue.Reset();
+	bStreaming = false;
+	CursorBuilding = -1;
+	PropMeshes.Reset();
 	Layout = FMACityLayout();
 	Stats = FMACityGameplayStats();
 	bSpawned = false;
@@ -308,14 +331,20 @@ void UMACityGameplaySubsystem::LogSummary() const
 		Stats.CoverPlaced, Stats.CoverItems, Stats.SpawnActors, Stats.TotalMs);
 }
 
-void UMACityGameplaySubsystem::PlaceDoors()
+int32 UMACityGameplaySubsystem::DoorSlotCount(const FMACityBuilding& B) const
 {
-	const double T0 = FPlatformTime::Seconds();
-	UWorld* World = GetWorld();
-	const UMACityLibrary* Library = LibraryAsset;
+	if (const FMACityLibraryEntry* Entry = LibraryAsset ? LibraryAsset->Find(B.MeshId()) : nullptr)
+	{
+		return Entry->Doors.Num();
+	}
+	return B.PhysicsDoors.Num() > 0 ? B.PhysicsDoors.Num() : B.Doors.Num();
+}
 
+void UMACityGameplaySubsystem::SpawnDoorSlot(const FMACityBuilding& B, int32 DoorIndex)
+{
+	UWorld* World = GetWorld();
 	auto SpawnLeaves = [&](const FVector& CentreCm, const FVector& AlongWorld, float WidthCm, float HeightCm,
-		const FString& Kind, const FString& BuildingId, int32 SlotIndex)
+		const FString& Kind)
 	{
 		const bool bTwo = WidthCm > 210.f; // place_world_physics: a doorway wider than 2.1 m gets two leaves
 		const float Yaw = (float)YawDegOf(FVector2D(AlongWorld.X, AlongWorld.Y));
@@ -336,120 +365,306 @@ void UMACityGameplaySubsystem::PlaceDoors()
 			Door->DoorHeight = HeightCm;
 			Door->DoorThickness = 5.f;
 			Door->FinishSpawning(At);
-			Door->SetActorLabel(FString::Printf(TEXT("MACityDoor_%s_%s_%d_%d"), *Token(BuildingId), *Token(Kind), SlotIndex, LeafIndex));
+			// No SetActorLabel: it is editor-only work (unique-name search over every actor) and costs more than the spawn at 10k doors.
 			Door->Tags.AddUnique(TEXT("MACityGameplay"));
-			Door->Tags.AddUnique(FName(*FString::Printf(TEXT("MACityDoor_%s"), *Token(Kind))));
 			TrackActor(Door);
 			++Stats.DoorLeaves;
 		}
 	};
 
-	for (int32 BuildingIndex = 0; BuildingIndex < Layout.Buildings.Num(); ++BuildingIndex)
+	if (const FMACityLibraryEntry* Entry = LibraryAsset ? LibraryAsset->Find(B.MeshId()) : nullptr)
 	{
-		const FMACityBuilding& B = Layout.Buildings[BuildingIndex];
+		const FMACityLibraryDoor& D = Entry->Doors[DoorIndex];
+		if (D.Width < 10.f || D.Height < 10.f)
+		{
+			return;
+		}
+		const FTransform BT = BuildingTransform(B);
+		FVector AlongWorld = BT.TransformVector(FVector(D.Along.X, D.Along.Y, 0.0));
+		AlongWorld.Z = 0.0;
+		AlongWorld = AlongWorld.GetSafeNormal();
+		if (AlongWorld.IsNearlyZero())
+		{
+			return;
+		}
+		SpawnLeaves(BT.TransformPosition(D.Position), AlongWorld, D.Width, D.Height, D.Kind);
+		++Stats.DoorSlots;
+		++Stats.DoorSlotsLibrary;
+	}
+	else if (B.PhysicsDoors.Num() > 0)
+	{
+		const FMACityPhysicsDoor& D = B.PhysicsDoors[DoorIndex];
+		FVector AlongWorld(D.Tan.X, D.Tan.Y, 0.0);
+		AlongWorld = AlongWorld.GetSafeNormal();
+		const float WidthCm = (float)(D.WidthM * 100.0);
+		const float HeightCm = (float)(D.HeightM * 100.0);
+		if (AlongWorld.IsNearlyZero() || WidthCm < 10.f || HeightCm < 10.f)
+		{
+			return;
+		}
+		SpawnLeaves(CityToUnrealCm(D.AtM), AlongWorld, WidthCm, HeightCm, D.Kind);
+		++Stats.DoorSlots;
+		++Stats.DoorSlotsLayout;
+	}
+	else
+	{
+		const FMACityDoor& D = B.Doors[DoorIndex];
+		FVector AlongWorld(-D.Normal.Y, D.Normal.X, 0.0); // along the wall, perpendicular to the outward normal
+		AlongWorld = AlongWorld.GetSafeNormal();
+		const float WidthCm = (float)(D.WidthM * 100.0);
+		const float HeightCm = (float)(D.HeightM * 100.0);
+		if (AlongWorld.IsNearlyZero() || WidthCm < 10.f || HeightCm < 10.f)
+		{
+			return;
+		}
+		SpawnLeaves(CityToUnrealCm(D.AtM), AlongWorld, WidthCm, HeightCm, D.Kind);
+		++Stats.DoorSlots;
+		++Stats.DoorSlotsLayout;
+	}
+}
+
+void UMACityGameplaySubsystem::SpawnWindow(const FMACityBuilding& B, int32 WindowIndex)
+{
+	const FMACityPhysicsWindow& W = B.Windows[WindowIndex];
+	const FVector2D Normal(W.Normal.X, W.Normal.Y);
+	if (Normal.IsNearlyZero() || W.WidthM <= 0.0 || W.HeightM <= 0.0)
+	{
+		return;
+	}
+	// Pane space: actor +X is the pane's outward normal, origin the pane's centre.
+	const FTransform At(FRotator(0.0, (float)YawDegOf(Normal), 0.0), CityToUnrealCm(W.AtM));
+	AMABreakableWindowActor* Pane = AMABreakableWindowActor::SpawnPane(GetWorld(), At,
+		FVector2D((float)(W.WidthM * 100.0), (float)(W.HeightM * 100.0)));
+	if (!Pane)
+	{
+		return;
+	}
+	Pane->Tags.AddUnique(TEXT("MACityGameplay"));
+	TrackActor(Pane);
+	++Stats.Windows;
+}
+
+UStaticMesh* UMACityGameplaySubsystem::LoadPropMeshCached(const FString& Model)
+{
+	if (TObjectPtr<UStaticMesh>* Found = PropMeshes.Find(Model))
+	{
+		return Found->Get();
+	}
+	UStaticMesh* Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Props/%s/%s"), *Model, *Model));
+	if (!Mesh)
+	{
+		Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Props/%s"), *Model));
+	}
+	PropMeshes.Add(Model, Mesh);
+	return Mesh;
+}
+
+/** A searchable furniture piece as an ALootContainer. False when it is not one (no loot, or a mesh/pair is missing: the static pass places it). */
+bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 ItemIndex)
+{
+	const FMACityLibraryEntry* Entry = LibraryAsset ? LibraryAsset->Find(B.MeshId()) : nullptr;
+	if (!Entry || !Entry->Furniture.IsValidIndex(ItemIndex))
+	{
+		return false;
+	}
+	const FMACityLibraryFurniture& F = Entry->Furniture[ItemIndex];
+	if (F.Loot.IsEmpty())
+	{
+		return false;
+	}
+	UStaticMesh* Mesh = LoadPropMeshCached(F.Model);
+	UStaticMesh* PairMesh = Mesh ? LoadPropMeshCached(PairModel(F.Model)) : nullptr;
+	if (!Mesh || !PairMesh)
+	{
+		return false;
+	}
+	const FTransform WorldT = BuildingTransform(B) * FTransform(FRotator(0.0, F.Yaw, 0.0), F.At, FVector::OneVector);
+	ALootContainer* Container = GetWorld()->SpawnActorDeferred<ALootContainer>(ALootContainer::StaticClass(),
+		WorldT, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Container)
+	{
+		return false;
+	}
+	Container->LootedMesh = PairMesh;
+	Container->LootTableId = FName(*F.Loot);
+	Container->FinishSpawning(WorldT);
+	if (UStaticMeshComponent* Comp = Container->GetStaticMeshComponent())
+	{
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetStaticMesh(Mesh);
+	}
+	Container->Tags.AddUnique(TEXT("MACityGameplay"));
+	Container->Tags.AddUnique(TEXT("MARooms"));
+	TrackActor(Container);
+	++Stats.FurnitureSearchablePlaced;
+	++Stats.FurniturePlaced;
+	return true;
+}
+
+FVector UMACityGameplaySubsystem::StreamFocus() const
+{
+	if (const UWorld* World = GetWorld())
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (const APlayerController* PC = It->Get())
+			{
+				if (const APawn* Pawn = PC->GetPawn())
+				{
+					return Pawn->GetActorLocation();
+				}
+			}
+		}
+	}
+	return CityToUnrealCm(Layout.Spawn.AtM);
+}
+
+void UMACityGameplaySubsystem::BeginStreaming()
+{
+	StreamQueue.Reset();
+	for (int32 i = 0; i < Layout.Buildings.Num(); ++i)
+	{
+		StreamQueue.Add(i);
 		++Stats.Buildings;
-		const FMACityLibraryEntry* Entry = Library ? Library->Find(B.MeshId()) : nullptr;
-		if (Entry)
+		const FMACityBuilding& B = Layout.Buildings[i];
+		if (LibraryAsset && LibraryAsset->Find(B.MeshId()))
 		{
 			++Stats.BuildingsWithLibrary;
-			const FTransform BT = BuildingTransform(B);
-			for (int32 DoorIndex = 0; DoorIndex < Entry->Doors.Num(); ++DoorIndex)
-			{
-				const FMACityLibraryDoor& D = Entry->Doors[DoorIndex];
-				if (D.Width < 10.f || D.Height < 10.f)
-				{
-					continue;
-				}
-				FVector AlongWorld = BT.TransformVector(FVector(D.Along.X, D.Along.Y, 0.0));
-				AlongWorld.Z = 0.0;
-				AlongWorld = AlongWorld.GetSafeNormal();
-				if (AlongWorld.IsNearlyZero())
-				{
-					continue;
-				}
-				SpawnLeaves(BT.TransformPosition(D.Position), AlongWorld, D.Width, D.Height, D.Kind, B.Id, DoorIndex);
-				++Stats.DoorSlots;
-				++Stats.DoorSlotsLibrary;
-			}
-			continue;
 		}
-
-		++Stats.BuildingsWithoutLibrary;
-		if (B.PhysicsDoors.Num() > 0)
+		else
 		{
-			for (int32 DoorIndex = 0; DoorIndex < B.PhysicsDoors.Num(); ++DoorIndex)
+			++Stats.BuildingsWithoutLibrary;
+		}
+	}
+	CursorBuilding = -1;
+	CursorPhase = 0;
+	CursorIndex = 0;
+	bStreaming = StreamQueue.Num() > 0;
+}
+
+double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds)
+{
+	const double Start = FPlatformTime::Seconds();
+	const double Deadline = Start + BudgetSeconds;
+	const FVector Focus = StreamFocus();
+	while (bStreaming)
+	{
+		if (CursorBuilding < 0)
+		{
+			// The nearest building to the player that still waits (a linear scan: a few hundred entries).
+			int32 BestQueueIndex = INDEX_NONE;
+			double BestDist = TNumericLimits<double>::Max();
+			for (int32 q = 0; q < StreamQueue.Num(); ++q)
 			{
-				const FMACityPhysicsDoor& D = B.PhysicsDoors[DoorIndex];
-				FVector AlongWorld(D.Tan.X, D.Tan.Y, 0.0);
-				AlongWorld = AlongWorld.GetSafeNormal();
-				const float WidthCm = (float)(D.WidthM * 100.0);
-				const float HeightCm = (float)(D.HeightM * 100.0);
-				if (AlongWorld.IsNearlyZero() || WidthCm < 10.f || HeightCm < 10.f)
+				const double D = FVector::DistSquared2D(CityToUnrealCm(Layout.Buildings[StreamQueue[q]].OriginM), Focus);
+				if (D < BestDist)
 				{
-					continue;
+					BestDist = D;
+					BestQueueIndex = q;
 				}
-				SpawnLeaves(CityToUnrealCm(D.AtM), AlongWorld, WidthCm, HeightCm, D.Kind, B.Id, DoorIndex);
-				++Stats.DoorSlots;
-				++Stats.DoorSlotsLayout;
+			}
+			if (BestQueueIndex == INDEX_NONE)
+			{
+				bStreaming = false;
+				break;
+			}
+			CursorBuilding = StreamQueue[BestQueueIndex];
+			StreamQueue.RemoveAtSwap(BestQueueIndex);
+			CursorPhase = 0;
+			CursorIndex = 0;
+		}
+		const FMACityBuilding& B = Layout.Buildings[CursorBuilding];
+		bool bPhaseDone = false;
+		if (CursorPhase == 0)
+		{
+			if (CursorIndex < DoorSlotCount(B))
+			{
+				SpawnDoorSlot(B, CursorIndex++);
+			}
+			else
+			{
+				bPhaseDone = true;
+			}
+		}
+		else if (CursorPhase == 1)
+		{
+			if (CursorIndex < B.Windows.Num())
+			{
+				SpawnWindow(B, CursorIndex++);
+			}
+			else
+			{
+				bPhaseDone = true;
 			}
 		}
 		else
 		{
-			for (int32 DoorIndex = 0; DoorIndex < B.Doors.Num(); ++DoorIndex)
+			const FMACityLibraryEntry* Entry = LibraryAsset ? LibraryAsset->Find(B.MeshId()) : nullptr;
+			const int32 Count = Entry ? Entry->Furniture.Num() : 0;
+			// Skip pieces that are not containers without paying a time check for each.
+			while (CursorIndex < Count && !SpawnContainer(B, CursorIndex++))
 			{
-				const FMACityDoor& D = B.Doors[DoorIndex];
-				FVector AlongWorld(-D.Normal.Y, D.Normal.X, 0.0); // along the wall, perpendicular to the outward normal
-				AlongWorld = AlongWorld.GetSafeNormal();
-				const float WidthCm = (float)(D.WidthM * 100.0);
-				const float HeightCm = (float)(D.HeightM * 100.0);
-				if (AlongWorld.IsNearlyZero() || WidthCm < 10.f || HeightCm < 10.f)
-				{
-					continue;
-				}
-				SpawnLeaves(CityToUnrealCm(D.AtM), AlongWorld, WidthCm, HeightCm, D.Kind, B.Id, DoorIndex);
-				++Stats.DoorSlots;
-				++Stats.DoorSlotsLayout;
+			}
+			if (CursorIndex >= Count)
+			{
+				bPhaseDone = true;
 			}
 		}
+		if (bPhaseDone)
+		{
+			if (++CursorPhase > 2)
+			{
+				CursorBuilding = -1;
+				++Stats.StreamedBuildings;
+			}
+			else
+			{
+				CursorIndex = 0;
+			}
+		}
+		if (FPlatformTime::Seconds() >= Deadline)
+		{
+			break;
+		}
 	}
-
-	Stats.DoorsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYGAMEPLAY stage Doors: slots=%d leaves=%d (library=%d layout=%d) buildings=%d library=%d no_library=%d %.1f ms"),
-		Stats.DoorSlots, Stats.DoorLeaves, Stats.DoorSlotsLibrary, Stats.DoorSlotsLayout,
-		Stats.Buildings, Stats.BuildingsWithLibrary, Stats.BuildingsWithoutLibrary, Stats.DoorsMs);
+	const double Used = FPlatformTime::Seconds() - Start;
+	if (!bStreaming)
+	{
+		const FMACityGameplayStats& S = Stats;
+		UE_LOG(LogTemp, Display,
+			TEXT("CITYGAMEPLAY stream done: buildings=%d door_slots=%d door_leaves=%d windows=%d containers=%d near=%.1f ms stream=%.1f ms (%d ticks, worst %.1f ms)"),
+			S.StreamedBuildings, S.DoorSlots, S.DoorLeaves, S.Windows, S.FurnitureSearchablePlaced,
+			S.NearMs, S.StreamMs, S.StreamTicks, S.StreamWorstTickMs);
+	}
+	return Used;
 }
 
-void UMACityGameplaySubsystem::PlaceWindows()
+void UMACityGameplaySubsystem::Tick(float DeltaTime)
 {
-	const double T0 = FPlatformTime::Seconds();
-	UWorld* World = GetWorld();
-	for (int32 BuildingIndex = 0; BuildingIndex < Layout.Buildings.Num(); ++BuildingIndex)
+	Super::Tick(DeltaTime);
+	if (!bStreaming)
 	{
-		const FMACityBuilding& B = Layout.Buildings[BuildingIndex];
-		for (int32 WindowIndex = 0; WindowIndex < B.Windows.Num(); ++WindowIndex)
-		{
-			const FMACityPhysicsWindow& W = B.Windows[WindowIndex];
-			const FVector2D Normal(W.Normal.X, W.Normal.Y);
-			if (Normal.IsNearlyZero() || W.WidthM <= 0.0 || W.HeightM <= 0.0)
-			{
-				continue;
-			}
-			// Pane space: actor +X is the pane's outward normal, origin the pane's centre.
-			const FTransform At(FRotator(0.0, (float)YawDegOf(Normal), 0.0), CityToUnrealCm(W.AtM));
-			AMABreakableWindowActor* Pane = AMABreakableWindowActor::SpawnPane(World, At,
-				FVector2D((float)(W.WidthM * 100.0), (float)(W.HeightM * 100.0)));
-			if (!Pane)
-			{
-				continue;
-			}
-			Pane->SetActorLabel(FString::Printf(TEXT("MACityWindow_%s_%d"), *Token(B.Id), WindowIndex));
-			Pane->Tags.AddUnique(TEXT("MACityGameplay"));
-			TrackActor(Pane);
-			++Stats.Windows;
-		}
+		return;
 	}
-	Stats.WindowsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYGAMEPLAY stage Windows: panes=%d %.1f ms"), Stats.Windows, Stats.WindowsMs);
+	static const auto* BudgetVar = IConsoleManager::Get().FindConsoleVariable(TEXT("MA.City.GameplayBudgetMs"));
+	const double BudgetMs = BudgetVar ? (double)BudgetVar->GetFloat() : 4.0;
+	const double Used = StreamFor(BudgetMs * 0.001) * 1000.0;
+	Stats.StreamMs += Used;
+	Stats.StreamWorstTickMs = FMath::Max(Stats.StreamWorstTickMs, Used);
+	++Stats.StreamTicks;
+	Stats.DoorsMs = Stats.StreamMs;
+}
+
+TStatId UMACityGameplaySubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UMACityGameplaySubsystem, STATGROUP_Tickables);
+}
+
+void UMACityGameplaySubsystem::StreamAllNow()
+{
+	const double Used = StreamFor(1.0e9) * 1000.0;
+	Stats.StreamMs += Used;
+	++Stats.StreamTicks;
 }
 
 void UMACityGameplaySubsystem::PlaceClimbs()
@@ -565,21 +780,7 @@ void UMACityGameplaySubsystem::PlaceFurniture()
 	UWorld* World = GetWorld();
 	const UMACityLibrary* Library = LibraryAsset;
 
-	TMap<FString, UStaticMesh*> MeshCache;
-	auto LoadPropMesh = [&MeshCache](const FString& Model) -> UStaticMesh*
-	{
-		if (UStaticMesh** Found = MeshCache.Find(Model))
-		{
-			return *Found;
-		}
-		UStaticMesh* Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Props/%s/%s"), *Model, *Model));
-		if (!Mesh)
-		{
-			Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Props/%s"), *Model));
-		}
-		MeshCache.Add(Model, Mesh);
-		return Mesh;
-	};
+	auto LoadPropMesh = [this](const FString& Model) { return LoadPropMeshCached(Model); };
 
 	// Static pieces grouped per model, in first-seen order (rooms.py's HISM groups).
 	TArray<FString> ModelOrder;
@@ -622,26 +823,7 @@ void UMACityGameplaySubsystem::PlaceFurniture()
 			}
 			if (bSearchable && PairMesh)
 			{
-				ALootContainer* Container = World->SpawnActorDeferred<ALootContainer>(ALootContainer::StaticClass(),
-					WorldT, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-				if (Container)
-				{
-					Container->LootedMesh = PairMesh;
-					Container->LootTableId = FName(*F.Loot);
-					Container->FinishSpawning(WorldT);
-					if (UStaticMeshComponent* Comp = Container->GetStaticMeshComponent())
-					{
-						Comp->SetStaticMesh(Mesh);
-						Comp->SetMobility(EComponentMobility::Movable);
-					}
-					Container->SetActorLabel(FString::Printf(TEXT("MACityFurn_%s_%s_%s_%d"), *Token(B.Id), *Token(F.Room), *Token(F.Model), ItemIndex));
-					Container->Tags.AddUnique(TEXT("MACityGameplay"));
-					Container->Tags.AddUnique(TEXT("MARooms"));
-					TrackActor(Container);
-					++Stats.FurnitureSearchablePlaced;
-					++Stats.FurniturePlaced;
-					continue;
-				}
+				continue; // a streamed ALootContainer (SpawnContainer)
 			}
 			if (!Groups.Contains(F.Model))
 			{
@@ -729,8 +911,10 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 		}
 		if (UStaticMeshComponent* Comp = Actor->GetStaticMeshComponent())
 		{
+			// P294: Movable first. In a running game SetStaticMesh on a Static component is refused ("but Mobility is
+			// Static"): the wrecks were left meshless, invisible, and the loot attach found no mesh.
+			Comp->SetMobility(EComponentMobility::Movable);
 			Comp->SetStaticMesh(Mesh);
-			Comp->SetMobility(EComponentMobility::Static);
 			Comp->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
 		}
 		Actor->SetActorLabel(Label);
@@ -926,6 +1110,7 @@ int32 UMACityGameplayCheckCommandlet::Main(const FString& Params)
 	}
 	else if (Runtime->SpawnFromLayout(Layout) && Gameplay->SpawnGameplayForRuntimeCity())
 	{
+		Gameplay->StreamAllNow();
 		const FMACityGameplayStats& S = Gameplay->GetStats();
 		UE_LOG(LogTemp, Display,
 			TEXT("CITYGAMEPLAY OK buildings=%d door_slots=%d door_leaves=%d windows=%d fe_climbs=%d fe_hull_boxes=%d stair_routes=%d furniture=%d placed=%d searchable=%d/%d vehicles=%d vehicle_loot_spots=%d cover=%d/%d spawn=%d total=%.1f ms"),

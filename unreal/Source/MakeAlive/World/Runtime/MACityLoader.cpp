@@ -458,6 +458,9 @@ int32 UMACityLoadCheckCommandlet::Main(const FString& Params)
 			}
 			else
 			{
+				const double ControlMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
+				UE_LOG(LogTemp, Display, TEXT("CITYLOADCHECK control-ready seed=%d after %.1f ms (the rest streams over frames)"), Seed, ControlMs);
+				Gameplay->StreamAllNow(); // a transient world does not tick: finish the stream here for the totals
 				const double TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 				UE_LOG(LogTemp, Display,
 					TEXT("CITYLOADCHECK OK seed=%d name=%s buildings=%d roads=%d gen=%.1f ms barricades=%.1f ms runtime=%.1f ms gameplay=%.1f ms total=%.1f ms"),

@@ -45,6 +45,7 @@
 
 class AActor;
 class UMACityLibrary;
+class UStaticMesh;
 
 /** Counts and stage timings of one gameplay spawn, for logs and checks. */
 struct MAKEALIVE_API FMACityGameplayStats
@@ -82,11 +83,18 @@ struct MAKEALIVE_API FMACityGameplayStats
 	double FurnitureMs = 0.0;
 	double VehiclesMs = 0.0;
 	double SpawnMs = 0.0;
-	double TotalMs = 0.0;
+	double TotalMs = 0.0; // the stages that run before control (everything but the streamed doors/windows/containers)
+
+	// P294: the per-building pieces (doors, windows, searchable containers) stream in nearest-first.
+	int32 StreamedBuildings = 0;   // buildings fully streamed so far
+	int32 StreamTicks = 0;         // ticks (or synchronous calls) that spent time streaming
+	double NearMs = 0.0;           // spent before control, on the buildings around the spawn
+	double StreamMs = 0.0;         // spent in later ticks
+	double StreamWorstTickMs = 0.0;
 };
 
 UCLASS()
-class MAKEALIVE_API UMACityGameplaySubsystem : public UWorldSubsystem
+class MAKEALIVE_API UMACityGameplaySubsystem : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -98,6 +106,14 @@ public:
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual bool IsTickable() const override { return bStreaming; }
+
+	/** Runs the streaming stage to the end now (the commandlet check; a game lets Tick do it over frames). */
+	void StreamAllNow();
+	bool IsStreaming() const { return bStreaming; }
+	int32 StreamPending() const { return StreamQueue.Num(); }
 
 	/** Loads a city.json and places its gameplay pieces (no ground/buildings: use SpawnGameplayForRuntimeCity for a full city). */
 	UFUNCTION(BlueprintCallable, Category = "MakeAlive|CityGameplay")
@@ -119,13 +135,22 @@ public:
 
 	const FMACityGameplayStats& GetStats() const { return Stats; }
 	const FMACityLayout& GetLayout() const { return Layout; }
+	const UMACityLibrary* GetLibrary() const { return LibraryAsset; }
 
 	void LogSummary() const;
 
 private:
 	void TrackActor(AActor* Actor);
-	void PlaceDoors();
-	void PlaceWindows();
+	void BeginStreaming(); // P294: queues the per-building work (doors, windows, containers)
+	// P294: one slot at a time, so the streaming stage can stop on a time budget between any two spawns.
+	int32 DoorSlotCount(const FMACityBuilding& B) const;
+	void SpawnDoorSlot(const FMACityBuilding& B, int32 Slot);
+	void SpawnWindow(const FMACityBuilding& B, int32 WindowIndex);
+	bool SpawnContainer(const FMACityBuilding& B, int32 ItemIndex);
+	UStaticMesh* LoadPropMeshCached(const FString& Model);
+	/** Streams until BudgetSeconds is spent or the queue is empty. Returns the seconds used. */
+	double StreamFor(double BudgetSeconds);
+	FVector StreamFocus() const;
 	void PlaceClimbs();
 	void PlaceFurniture();
 	void PlaceVehiclesAndCover();
@@ -135,6 +160,16 @@ private:
 	FMACityLayout Layout;
 	FMACityGameplayStats Stats;
 	bool bSpawned = false;
+
+	// P294 streaming state: building indices still waiting, and the cursor of the one in progress.
+	bool bStreaming = false;
+	TArray<int32> StreamQueue;
+	int32 CursorBuilding = -1;
+	int32 CursorPhase = 0; // 0 doors, 1 windows, 2 containers
+	int32 CursorIndex = 0;
+
+	UPROPERTY()
+	TMap<FString, TObjectPtr<UStaticMesh>> PropMeshes;
 
 	UPROPERTY()
 	TObjectPtr<UMACityLibrary> LibraryAsset;

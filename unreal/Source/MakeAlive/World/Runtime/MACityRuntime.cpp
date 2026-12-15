@@ -1187,7 +1187,37 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Navmesh: skipped (no navigation system in world) %.1f ms"), Stats.NavmeshMs);
 		return;
 	}
-	ANavigationData* NavData = NavSys->GetDefaultNavDataInstance(FNavigationSystem::Create);
+	// P294: not GetDefaultNavDataInstance(Create): that spawns a bare ARecastNavMesh whose agent does not match
+	// SupportedAgents ("RegistrationFailed_AgentNotValid ... will be removed"), so the city had no navmesh at all.
+	// The instance is made from the supported agent, as the navigation system itself does, and dynamic.
+	ANavigationData* NavData = NavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate);
+	bool bFreshNavData = false;
+	if (!NavData)
+	{
+		const TArray<FNavDataConfig>& Agents = NavSys->GetSupportedAgents();
+		if (Agents.Num() == 0)
+		{
+			Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+			UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME stage Navmesh: no supported navigation agent %.1f ms"), Stats.NavmeshMs);
+			return;
+		}
+		// New instances copy their class defaults: make the Recast defaults dynamic for the moment of the spawn only.
+		UClass* NavClass = Agents[0].GetNavDataClass<ANavigationData>();
+		ANavigationData* Cdo = NavClass ? NavClass->GetDefaultObject<ANavigationData>() : nullptr;
+		FEnumProperty* GenProp = Cdo ? FindFProperty<FEnumProperty>(Cdo->GetClass(), TEXT("RuntimeGeneration")) : nullptr;
+		int64 OldGen = 0;
+		if (GenProp)
+		{
+			OldGen = GenProp->GetUnderlyingProperty()->GetSignedIntPropertyValue(GenProp->ContainerPtrToValuePtr<void>(Cdo));
+			GenProp->GetUnderlyingProperty()->SetIntPropertyValue(GenProp->ContainerPtrToValuePtr<void>(Cdo), (int64)ERuntimeGenerationType::Dynamic);
+		}
+		NavData = NavSys->CreateNavigationDataInstanceInLevel(Agents[0], nullptr);
+		if (GenProp)
+		{
+			GenProp->GetUnderlyingProperty()->SetIntPropertyValue(GenProp->ContainerPtrToValuePtr<void>(Cdo), OldGen);
+		}
+		bFreshNavData = NavData != nullptr;
+	}
 	if (!NavData)
 	{
 		Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
@@ -1197,6 +1227,10 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 	if (FEnumProperty* Prop = FindFProperty<FEnumProperty>(NavData->GetClass(), TEXT("RuntimeGeneration")))
 	{
 		Prop->GetUnderlyingProperty()->SetIntPropertyValue(Prop->ContainerPtrToValuePtr<void>(NavData), (int64)ERuntimeGenerationType::Dynamic);
+	}
+	if (bFreshNavData)
+	{
+		NavSys->RequestRegistrationDeferred(*NavData);
 	}
 
 	TArray<FNavBox> Boxes;
@@ -1251,8 +1285,9 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 	{
 		const FBox BuildBounds(FVector(TotalMinX * 100.0, TotalMinZ * 100.0, BottomM * 100.0),
 			FVector(TotalMaxX * 100.0, TotalMaxZ * 100.0, TopM * 100.0));
-		NavSys->SetBuildBounds(BuildBounds);
-		NavSys->Build();
+		// P294: no NavSys->Build(): it blocks until every tile is done (seconds, on a 10 cm mesh). The registered dynamic
+		// navmesh builds its tiles on worker threads over the following frames, around where the survivors stand first.
+		(void)BuildBounds;
 		Stats.bNavMeshConfigured = true;
 	}
 	Stats.NavmeshMs = (FPlatformTime::Seconds() - T0) * 1000.0;
