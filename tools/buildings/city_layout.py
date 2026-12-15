@@ -413,7 +413,7 @@ def make_archetypes(seed: int, *, validate_programs=False):
 # ------------------------------------------------------------------ the city
 
 class City:
-    def __init__(self, seed: int):
+    def __init__(self, seed: int, library=None):
         self.seed = seed
         self.rng = random.Random(f"city:{seed}")
         self.water = [P(*p) for p in BAY_PX]
@@ -425,7 +425,13 @@ class City:
         self.plazas, self.plaza_index = [], Index()
         self.piers, self.walls = [], []
         self.block_index = Index()                    # piers, walls: things no lot may touch
-        self.archetypes, self.roles, self.ops = make_archetypes(seed, validate_programs=True)
+        self.library = None
+        if library is not None:                       # P285: lots use the baked library, no new specs
+            import library as _lib
+            self.library = _lib.load_library(library) if isinstance(library, (str, Path)) else library
+            self.archetypes, self.roles, self.ops = self.library.choose_for_city(seed)
+        else:
+            self.archetypes, self.roles, self.ops = make_archetypes(seed, validate_programs=True)
         self.arch = {a["id"]: a for a in self.archetypes}
         self.role_of = {v: k for k, v in self.roles.items()}
         self.cells = {}
@@ -1650,6 +1656,8 @@ def building_json(city, g):
         **fronts,
         "main_street": bool(g.get("main_street")),
     }
+    if city.library is not None:
+        out["library"] = arch["id"]
     out["world_physics"] = world_slots(city, s, g["arch"], fronts)
     if g.get("provision"):
         out["provision"] = g["provision"]
@@ -1657,8 +1665,8 @@ def building_json(city, g):
     return out
 
 
-def make_city(seed: int) -> dict:
-    c = City(seed)
+def make_city(seed: int, library=None) -> dict:
+    c = City(seed, library=library)
     c.build_fixed()
     c.build_farm_grid()
     c.build_lots()
@@ -1668,6 +1676,8 @@ def make_city(seed: int) -> dict:
     c.build_lamps()
     import storefronts
     storefronts.assign(c)
+    if c.library is not None:
+        c.library.reconcile(c)
     buildings = [building_json(c, g) for g in c.lots]
     world_physics = build_world_cover(c, buildings)
     # door checks: Main Street, the first lot of every archetype, the civic lots
@@ -1691,6 +1701,7 @@ def make_city(seed: int) -> dict:
         "spawn": {"at": [0.0, ROAD_Y, -2.0], "facing": [0.0, -1.0]},
         "archetypes": c.archetypes,
         "archetype_roles": c.roles,
+        **({"library_mode": True} if c.library is not None else {}),
         "surfaces": {
             "base": {"min": BASE["min"], "max": BASE["max"], "y": FOREST_Y},
             "roads": c.roads,
@@ -1732,8 +1743,9 @@ def main(argv):
     ap = argparse.ArgumentParser(description="Barkhead: city.json")
     ap.add_argument("--seed", type=int, default=2611)
     ap.add_argument("--write", help="where to write city.json (models/city/city.json)")
+    ap.add_argument("--library", help="P285: take every lot's building from this library.json")
     a = ap.parse_args(argv)
-    js = make_city(a.seed)
+    js = make_city(a.seed, library=a.library)
     if a.write:
         path = Path(a.write)
         path.parent.mkdir(parents=True, exist_ok=True)

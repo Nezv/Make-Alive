@@ -25,6 +25,10 @@
 #                                              plan (library\gated\new_city), then builds only the unique
 #                                              archetypes into models\city\ (c2611_a01.glb ...), cached like -Street.
 #                                              -Check and -Only work as with -Street (-City -Only c2611_a03)
+#   tools\buildings.ps1 -Library              P285: writes models\library\library.json (library.py), bakes every
+#                                              library entry into models\library\<id>.glb with its <id>.json sidecar
+#                                              (collision, rooms, stairs, fire escape, furniture), cached like -Street.
+#                                              -Check only checks what is there; -Fresh builds all again.
 param(
     [int]$Seed = 1,
     [int]$Count = 0,
@@ -38,6 +42,8 @@ param(
     [switch]$City,
     # -WorldCity -Seed 2611 builds a rolled settlement for tools/unreal.ps1 -Build -City.
     [switch]$WorldCity,
+    # -Library builds models\library (P285).
+    [switch]$Library,
     [string]$Only = '',
     [switch]$Fresh,
     [string[]]$Views = @()
@@ -55,7 +61,7 @@ $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
 if ($Street -and $City) { throw '-Street and -City do not go together: one builds models\street, the other models\city.' }
 if ($Only) {
     if ($Check) { throw '-Only and -Check do not go together.' }
-    if (-not $City) { $Street = $true }
+    if (-not $City -and -not $Library) { $Street = $true }
 }
 $work = Join-Path $env:TEMP 'ma_buildings'
 # each worktree has a scratch folder of its own, so two of them can build at once
@@ -79,6 +85,64 @@ function Test-GlbLoads([string[]]$Files, [switch]$Collision) {
     if ($Collision) { $pre = @('--collision') }
     python (Join-Path $PSScriptRoot 'buildings\glb_load.py') @pre @Files | ForEach-Object { Write-Host $_ }
     return ($LASTEXITCODE -eq 0)
+}
+
+if ($Library) {
+    if ($Street -or $City) { throw '-Library builds models\library only: leave -Street and -City out.' }
+    $libDir = Join-Path $root 'models\library'
+    $libJson = Join-Path $libDir 'library.json'
+    $libScript = Join-Path $PSScriptRoot 'buildings\library.py'
+    $turn = Join-Path $PSScriptRoot 'night\turn.py'
+    python $libScript make --out $libJson
+    if ($LASTEXITCODE -ne 0) { throw 'library make failed' }
+    if ($Check) {
+        python $libScript check --library $libJson
+        exit $LASTEXITCODE
+    }
+    $stage = Join-Path $work 'library_stage'
+    if (Test-Path $stage) { Remove-Item $stage -Force -Recurse }
+    New-Item -ItemType Directory -Force $stage | Out-Null
+    $specs = Join-Path $stage 'library_street.json'
+    python $libScript specs --library $libJson --out $specs
+    if ($LASTEXITCODE -ne 0) { throw 'library specs failed' }
+    $cache = Join-Path $PSScriptRoot 'buildings\street_cache.py'
+    $plan = @('plan', '--street', $specs, '--work', $stage, '--blender', $blender)
+    if ($Only) { $plan += @('--only', $Only) }
+    if ($Fresh) { $plan += '--fresh' }
+    python -B $cache @plan
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+    $todo = "$(Get-Content (Join-Path $stage 'todo.txt') -Raw)".Trim()
+    $built = 0
+    if ($todo) {
+        $built = @($todo -split ',').Count
+        $largs = @('--street', $specs, '--seed', '0', '--only', $todo, '--export', $stage, '--tag', 'street_build',
+                   '--hash', (Join-Path $stage 'hash.json'))
+        $log = Join-Path $work 'library.log'
+        $ErrorActionPreference = 'Continue'
+        & python $turn -- $blender -b --factory-startup --python-exit-code 1 --python $build -- @largs |
+            Tee-Object -FilePath $log |
+            Where-Object { $_ -match '^(MODULES|BUILT|BUDGET|  NOTE|EXPORTED|HASHED|RENDERED|MODULE FAILURES|  \w+\.py on|DONE|!!|Traceback|  File |\w*Error)' } |
+            ForEach-Object { Write-Host $_ }
+        $ErrorActionPreference = 'Stop'
+        if ($LASTEXITCODE -ne 0) { throw "Blender stopped with code $LASTEXITCODE. The whole log: $log" }
+        if (Select-String -Path $log -Pattern '^!!') { throw "Blender reported failures. The whole log: $log" }
+        $loads = Test-GlbLoads @($todo -split ',' | ForEach-Object { Join-Path $stage "$_.glb" }) -Collision
+        if (-not $loads) { throw 'The library .glb files failed the check: models\library is left as it was.' }
+    }
+    python -B $libScript finish --work $stage --library $libJson --dest $libDir
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+    $silog = Join-Path $work 'library_sidecars.log'
+    $ErrorActionPreference = 'Continue'
+    & python $turn -- $blender -b --factory-startup --python-exit-code 1 --python $libScript -- sidecars --library $libJson --dest $libDir |
+        Tee-Object -FilePath $silog |
+        Where-Object { $_ -match '^(SIDECAR|SIDECARS|!!|Traceback|  File |\w*Error)' } |
+        ForEach-Object { Write-Host $_ }
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE -ne 0) { throw "Sidecars stopped with code $LASTEXITCODE. The whole log: $silog" }
+    python $libScript check --library $libJson
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+    Write-Host ("library: {0} built now, {1} entries checked" -f $built, @((Get-Content $libJson -Raw | ConvertFrom-Json).entries).Count)
+    exit 0
 }
 
 $what = @('--seed', "$Seed")
