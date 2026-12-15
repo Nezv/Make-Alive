@@ -396,15 +396,15 @@
   "Sonnet main"
  ],
  "P295": [
-  "running",
-  "Sonnet main"
+  "done",
+  "FLASH-04/05/06/12 closed, compiles, tests pass"
  ],
  "P296": [
   "running",
   "Muse queue"
  ],
  "P297": [
-  "running",
-  "Muse queue"
+  "partial",
+  "batch 32 props built (printer, staff_noticeboard, stepladder, telephone, towel_dispenser, waiting_bench, whiteboard, bench, conference_phone, dish_rack, projector_screen, range_hood); check.py passes; official sheet blocked by nvogl Eevee crash, painter preview saved"
  ]
 }
