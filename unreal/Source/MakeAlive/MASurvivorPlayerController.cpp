@@ -22,6 +22,7 @@
 #include "MASurvivorHud.h"
 #include "NightGunsComponent.h" // P187: AimAlpha decides "right-click when not aiming"
 #include "UI/MADialogueRadial.h"
+#include "Vehicles/MADrivableVehicle.h" // P273: E gets in and out of a drivable car
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -52,6 +53,24 @@ namespace
 	{
 		const UNightGunsComponent* Guns = Pawn ? Pawn->FindComponentByClass<UNightGunsComponent>() : nullptr;
 		return Guns && Guns->AimAlpha() > 0.5f;
+	}
+
+	/** P272: the crosshair's cone for a right-click talk (0.94: within ~20 degrees of the view). RMB is also how
+	 *  you raise the gun, so T's wide cone (and its point-blank "beside you" case) made every first aim near a
+	 *  companion open the card instead: at the start, where the three stand facing you 2.5 m ahead, and in a fight
+	 *  with one at your shoulder. A right-click talks only when you are really pointing at them (SPECS 2.8:
+	 *  "right click them"); T talks to anyone near you are looking towards. */
+	constexpr float TalkClickConeDot = 0.94f;
+
+	bool CrosshairOn(const AController& Player, const APawn* Held, const AActor* Candidate)
+	{
+		if (!Held || !Candidate)
+		{
+			return false;
+		}
+		const FVector EyeCm = Held->GetActorLocation() + FVector(0.f, 0.f, 150.f);
+		const FVector ChestCm = Candidate->GetActorLocation() + FVector(0.f, 0.f, 110.f);
+		return FVector::DotProduct((ChestCm - EyeCm).GetSafeNormal(), Player.GetControlRotation().Vector()) >= TalkClickConeDot;
 	}
 }
 
@@ -100,9 +119,25 @@ void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
 		const bool bTalkClick = WasInputKeyJustPressed(EKeys::RightMouseButton) && !PawnIsAiming(GetPawn());
 		if (bTalkKey || bTalkClick)
 		{
-			if (ASurvivorCharacter* Candidate = FindTalkCandidate())
+			ASurvivorCharacter* Candidate = FindTalkCandidate();
+			if (Candidate && (bTalkKey || CrosshairOn(*this, GetPawn(), Candidate))) // P272: a click needs the crosshair on them
 			{
 				TryOpenDialogue(Candidate);
+			}
+		}
+		// P273: E at a drivable car's driver door gets in; E at the wheel gets out beside the door.
+		if (WasInputKeyJustPressed(EKeys::E))
+		{
+			if (ASurvivorCharacter* Held = Cast<ASurvivorCharacter>(GetPawn()))
+			{
+				if (AMADrivableVehicle* Seat = AMADrivableVehicle::FindSeatOf(Held))
+				{
+					Server_UseVehicle(Seat, false);
+				}
+				else if (AMADrivableVehicle* Car = AMADrivableVehicle::FindEnterable(Held))
+				{
+					Server_UseVehicle(Car, true);
+				}
 			}
 		}
 	}
@@ -381,7 +416,9 @@ void AMASurvivorPlayerController::Server_SwitchToSurvivor_Implementation(ASurviv
 	{
 		return;
 	}
-	if (Current->IsClimbing() || !Current->GetCharacterMovement()->IsMovingOnGround())
+	// P273: a survivor at the wheel of a car is neither walking nor climbing: TAB leaves them parked in it
+	const bool bAtTheWheel = AMADrivableVehicle::FindSeatOf(Current) != nullptr;
+	if (!bAtTheWheel && (Current->IsClimbing() || !Current->GetCharacterMovement()->IsMovingOnGround()))
 	{
 		return;
 	}
@@ -916,5 +953,23 @@ void AMASurvivorPlayerController::ReturnToMainMenuAfterWipe()
 	if (UWorld* World = GetWorld())
 	{
 		UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/Menu"));
+	}
+}
+
+void AMASurvivorPlayerController::Server_UseVehicle_Implementation(AMADrivableVehicle* Vehicle, bool bEnter)
+{
+	// P273: the car checks the door distance, the seat and the survivor itself (Enter/Exit run on the authority)
+	ASurvivorCharacter* Held = Cast<ASurvivorCharacter>(GetPawn());
+	if (!Vehicle || !Held)
+	{
+		return;
+	}
+	if (bEnter)
+	{
+		Vehicle->Enter(Held);
+	}
+	else if (Vehicle->GetDriver() == Held)
+	{
+		Vehicle->Exit();
 	}
 }

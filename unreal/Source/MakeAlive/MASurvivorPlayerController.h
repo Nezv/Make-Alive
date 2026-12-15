@@ -40,6 +40,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SwitchToSurvivor(ASurvivorCharacter* Target);
 
+	/** P273: gets the held survivor into (bEnter) or out of a drivable car, on the server. */
+	UFUNCTION(Server, Reliable)
+	void Server_UseVehicle(class AMADrivableVehicle* Vehicle, bool bEnter);
+
 	bool Picking() const { return Menu.IsValid(); }
 	int32 Pointing() const { return Choice; }
 	int32 PlayingIndex() const;
