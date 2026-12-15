@@ -422,5 +422,9 @@
  "P301": [
   "partial",
   "Dictionaries use props built by 09:00; rerun as Muse batches land"
+ ],
+ "P302": [
+  "running",
+  "Sonnet main"
  ]
 }
