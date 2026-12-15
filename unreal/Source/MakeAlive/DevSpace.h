@@ -104,6 +104,12 @@ namespace MADevSpace
 	void SetDebugOverlay(const TCHAR* CVarName, bool bOn);
 	bool DebugOverlayOn(const TCHAR* CVarName);
 
+	// P292: the city seed typed on the Dev page for the runtime city (New Game's [MACity] bRuntimeCity).
+	/** The typed city seed (saved "DevCitySeed"); 0 while none is typed, so New Game rolls its own each roll. */
+	int32 CitySeedOverride(const UMAOptionsSubsystem* Options);
+	/** Types the next New Game's city seed; 0 clears it (the roll is in charge again). Saved when bSave. */
+	void SetCitySeed(UMAOptionsSubsystem* Options, int32 Seed, bool bSave);
+
 	/** One teleport destination for the Dev page list and MA.Dev.Teleport. Id is spawn, a district name
 	 *  (centre_downtown and friends), or stair:<n> (n-th AClimbRoute by position). */
 	struct FDevTeleportSpot

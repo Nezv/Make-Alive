@@ -539,6 +539,17 @@ namespace
 			MADevSpace::SetDebugOverlay(*Name, bOn);
 			UE_LOG(LogDevSpace, Display, TEXT("DEV %s: %s"), *Name, bOn ? TEXT("on") : TEXT("off"));
 		}));
+
+	FAutoConsoleCommandWithWorldAndArgs DevCitySeedCommand(TEXT("MA.Dev.CitySeed"), TEXT("MA.Dev.CitySeed <seed|0>: the city seed the next New Game rolls (P292, runtime city); 0 clears the typed seed"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UMAOptionsSubsystem* Options = OptionsOf(World))
+			{
+				const int32 Seed = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0;
+				MADevSpace::SetCitySeed(Options, Seed, true);
+				UE_LOG(LogDevSpace, Display, TEXT("DEV city seed: %s"), Seed > 0 ? *FString::FromInt(Seed) : TEXT("off (New Game rolls its own)"));
+			}
+		}));
 }
 
 bool MADevSpace::ShowPage()
@@ -763,6 +774,30 @@ void MADevSpace::SetTimeScale(UMAOptionsSubsystem* Options, float Scale, UWorld*
 	{
 		UGameplayStatics::SetGlobalTimeDilation(World, FMath::Clamp(Scale, 0.25f, 2.f));
 	}
+}
+
+int32 MADevSpace::CitySeedOverride(const UMAOptionsSubsystem* Options)
+{
+	if (!Options)
+	{
+		return 0;
+	}
+	const int32* Typed = Options->SavedValue(TEXT("DevCitySeed"));
+	return Typed ? *Typed : 0;
+}
+
+void MADevSpace::SetCitySeed(UMAOptionsSubsystem* Options, int32 Seed, bool bSave)
+{
+	if (!Options)
+	{
+		return;
+	}
+	if (Seed <= 0)
+	{
+		Options->Forget(TEXT("DevCitySeed")); // 0 clears: the dice screen's roll is in charge again
+		return;
+	}
+	Store(Options, TEXT("DevCitySeed"), Seed, bSave);
 }
 
 void MADevSpace::SetDebugOverlay(const TCHAR* CVarName, bool bOn)

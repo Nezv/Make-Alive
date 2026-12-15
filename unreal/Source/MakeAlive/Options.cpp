@@ -22,6 +22,7 @@
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h" // P292: the Dev page's city-seed field
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -756,6 +757,41 @@ namespace
 					[Options]() { return FText::FromString(Options.IsValid() && Options->DevNeutralLight() ? TEXT("On") : TEXT("Off")); },
 					[Options, PageWorld]() { if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetNeutralLight(Own, !Own->DevNeutralLight(), PageWorld(), true); } });
 				Note(TEXT("Neutral Light: white daylight on the new-game screen, for skin and hair. MA.Dev.Show 0 hides this page."));
+
+				// P292: the runtime city's seed, typed for the next New Game. Enter commits it (saved as
+				// DevCitySeed in DevSpace); empty or 0 clears it, and the dice screen's roll is in charge.
+				Heading(TEXT("Runtime city"));
+				List->AddSlot().AutoHeight().Padding(0, 2)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+					[
+						SNew(SBox).WidthOverride(260)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("City Seed")))
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
+							.ColorAndOpacity(Grey)
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(SBox).WidthOverride(160)
+						[
+							SNew(SEditableTextBox)
+							.Text(FText::FromString(Options.IsValid() && MADevSpace::CitySeedOverride(Options.Get()) > 0
+								? FString::FromInt(MADevSpace::CitySeedOverride(Options.Get())) : TEXT("")))
+							.OnTextCommitted_Lambda([Options](const FText& Text, ETextCommit::Type Commit)
+							{
+								if (Commit == ETextCommit::OnEnter)
+								{
+									if (UMAOptionsSubsystem* Own = Options.Get()) { MADevSpace::SetCitySeed(Own, FCString::Atoi(*Text.ToString()), true); }
+								}
+							})
+						]
+					]
+				];
+				Note(TEXT("City Seed + Enter: the seed the next New Game builds its runtime city from, while [MACity] bRuntimeCity is on in DefaultGame.ini. MA.Dev.CitySeed does the same."));
 
 				// P274: the cheats. Session only (never saved, off at launch); a DEV tag shows on the HUD while one is on.
 				Heading(TEXT("Cheats - this session only, off at launch"));

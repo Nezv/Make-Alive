@@ -27,6 +27,7 @@
 #include "Widgets/Layout/SConstraintCanvas.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/SBoxPanel.h"
+#include "World/Runtime/MACityLoader.h" // P292: the city seed's roll and the [MACity] bRuntimeCity flag
 #include "Zombies/MAZombieCharacter.h"
 #include "Zombies/MAZombiePoolSubsystem.h"
 
@@ -155,6 +156,7 @@ void AMenuMode::ShowDice()
 		.ToolTipText(FText::FromString(TEXT("Roll all three (R)")))
 		.OnClicked_Lambda([this]() { Roll(FMath::Rand()); return FReply::Handled(); })
 		[SAssignNew(Die, SBox)]);
+	At(0.5f, 1.f, FMargin(0, -72), SAssignNew(CityLine, SBox)); // P292: the city seed this roll makes (Roll fills it)
 	At(0.88f, 1.f, FMargin(0, -30), Button(TEXT("Start"), [this]() { Start(); }));
 	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowTitle(); }));
 	if (!Stage)
@@ -170,6 +172,7 @@ void AMenuMode::Roll(int32 WithSeed)
 {
 	Seed = WithSeed;
 	Group = Dice::RollGroup(Seed);
+	CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), Seed); // P292: typed on the Dev page, else this roll's own seed
 	if (Stage)
 	{
 		Stage->Show(Group);
@@ -185,7 +188,11 @@ void AMenuMode::Roll(int32 WithSeed)
 	{
 		Die->SetContent(Face(1 + static_cast<int32>(static_cast<uint32>(Seed) % 6)));
 	}
-	UE_LOG(LogMakeAlive, Display, TEXT("DICE rolled with seed %d"), Seed);
+	if (CityLine)
+	{
+		CityLine->SetContent(Words(FString::Printf(TEXT("City seed %d"), CitySeed), 16, FLinearColor::White));
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE rolled with seed %d, city seed %d"), Seed, CitySeed);
 }
 
 void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -205,8 +212,14 @@ void AMenuMode::Start()
 	if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
 	{
 		Kept->Chosen = Stage ? Group : TArray<FRolledSurvivor>();
+		Kept->CitySeed = CitySeed; // P292: carried to the runtime city (its loader reads it there)
 	}
-	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Street"));
+	// P292: [MACity] bRuntimeCity (DefaultGame.ini, default false) sends New Game to the empty
+	// RuntimeCity map, where the loader builds the rolled city before the survivors spawn.
+	const bool bRuntimeCity = MACityLoader::IsRuntimeCityEnabled();
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE start: %s (city seed %d)"),
+		bRuntimeCity ? TEXT("runtime city") : TEXT("baked street"), CitySeed);
+	UGameplayStatics::OpenLevel(this, bRuntimeCity ? TEXT("/Game/Maps/RuntimeCity") : TEXT("/Game/Maps/Street"));
 }
 
 void AMenuMode::Tick(float DeltaSeconds)

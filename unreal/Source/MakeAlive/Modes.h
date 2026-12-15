@@ -38,9 +38,11 @@ private:
 	TSharedPtr<SWidget> Menu;
 	TSharedPtr<SBox> Cards[3];
 	TSharedPtr<SBox> Die;
+	TSharedPtr<SBox> CityLine; // P292: the rolled city seed, under the die
 	UPROPERTY() TObjectPtr<ADiceStage> Stage;
 	TArray<FRolledSurvivor> Group;
 	int32 Seed = 0;
+	int32 CitySeed = 0; // P292: this roll's city seed (the Dev page may have typed it)
 	bool bDice = false;
 };
 

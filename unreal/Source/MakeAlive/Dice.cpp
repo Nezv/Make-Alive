@@ -212,6 +212,11 @@ FString FRolledSurvivor::FullName() const
 	return MANames::Compose(Culture, GivenName, FamilyName);
 }
 
+int32 Dice::RollCitySeed()
+{
+	return 1 + FMath::RandRange(0, 999998); // P292: positive like a survivor seed, from the menu's own stream
+}
+
 TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 {
 	FRandomStream Random(Seed);

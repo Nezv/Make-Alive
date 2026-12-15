@@ -155,6 +155,12 @@ class MAKEALIVE_API USurvivorGroup : public UGameInstanceSubsystem
 public:
 	UPROPERTY()
 	TArray<FRolledSurvivor> Chosen;
+
+	/** P292: the city seed New Game rolled for this game (shown on the dice screen; the Dev page can type
+	 *  one instead). Carried across the level change like Chosen; the runtime-city loader reads it there.
+	 *  0 while nobody rolled one. */
+	UPROPERTY()
+	int32 CitySeed = 0;
 };
 
 namespace Dice
@@ -172,6 +178,9 @@ namespace Dice
 
 	/** The same seed rolls the same three (S030). */
 	MAKEALIVE_API TArray<FRolledSurvivor> RollGroup(int32 Seed);
+
+	/** P292: a fresh city seed for New Game (positive, like the survivor seeds the menu rolls). */
+	MAKEALIVE_API int32 RollCitySeed();
 
 	/** P109: the summed modifiers of a rolled survivor's traits (from their preset's trait table, else the built-in 24). */
 	MAKEALIVE_API FMASurvivorTraitModifiers TraitModifiersFor(const FRolledSurvivor& Who);
