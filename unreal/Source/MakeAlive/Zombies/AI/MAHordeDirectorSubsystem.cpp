@@ -5,8 +5,10 @@
 #include "Camera/PlayerCameraManager.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
 #include "MassCommonFragments.h"
 #include "MassEntityBuilder.h"
@@ -269,8 +271,17 @@ void UMAHordeDirectorSubsystem::Deinitialize()
 	RecentSpawns.Reset();
 	HeatCells.Empty();
 	ParamsCache.Empty();
+	Representation.Reset();
+	bRepresentationSearched = false;
+	NextRepresentationSearch = 0.0;
+	LastAppliedCap = INDEX_NONE;
 	ActiveCount = 0;
 	bSeeded = false;
+	bSeedWaitLogged = false;
+	NextSeedAttempt = 0.0;
+	NextDirectorStep = 0.0;
+	NextTrickleTime = 0.0;
+	NextZombieIndex = 0;
 	Super::Deinitialize();
 }
 
@@ -479,8 +490,17 @@ bool UMAHordeDirectorSubsystem::SeedPopulation(UWorld* World, FMassEntityManager
 		return true;
 	}
 
+	Dice.Initialize(5711); // a retry after an unready navmesh starts from the same placement stream
+
 	TArray<FVector> KeepOuts;
 	KeepOuts.Add(PlayerSpawnCm);
+	for (TActorIterator<APlayerStart> It(World); It; ++It)
+	{
+		if (IsValid(*It))
+		{
+			KeepOuts.Add(It->GetActorLocation());
+		}
+	}
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		if (const APawn* Pawn = It->IsValid() ? It->Get()->GetPawn() : nullptr)
@@ -534,7 +554,7 @@ bool UMAHordeDirectorSubsystem::SeedPopulation(UWorld* World, FMassEntityManager
 					continue;
 				}
 				Placed.Add(Point);
-				Tracked.Add({ Entity, d, false });
+				Tracked.Add({ Entity, d, false, EMAZombieAngerState::Dormant, 0.f });
 				++PlacedHere;
 				bPlaced = true;
 			}
@@ -583,6 +603,7 @@ UMAZombieRepresentationProcessor* UMAHordeDirectorSubsystem::FindRepresentation(
 		{
 			Representation = *It;
 			bRepresentationSearched = true;
+			LastAppliedCap = INDEX_NONE; // a new processor needs the cap applied again, even if it equals the last one
 			return *It;
 		}
 	}
@@ -620,6 +641,8 @@ int32 UMAHordeDirectorSubsystem::PruneAndRecount(FMassEntityManager& Manager)
 		if (Entry.bDirectorActive && (Combat->bDead || Anger->State == EMAZombieAngerState::Dormant))
 		{
 			Entry.bDirectorActive = false; // cooled back down (P056 forgot it) or died: hand the token back
+			Entry.ActiveMinState = EMAZombieAngerState::Dormant;
+			Entry.ActiveAngerFloor = 0.f;
 		}
 		if (Entry.bDirectorActive)
 		{
@@ -639,7 +662,8 @@ bool UMAHordeDirectorSubsystem::TryActivate(FMassEntityManager& Manager, int32 T
 		return false;
 	}
 	FTracked& Entry = Tracked[TrackedIndex];
-	if (!Entry.bDirectorActive && ActiveCount >= GetActiveCap())
+	const bool bWasActive = Entry.bDirectorActive;
+	if (!bWasActive && ActiveCount >= GetActiveCap())
 	{
 		return false; // the cap: no path past here
 	}
@@ -648,14 +672,27 @@ bool UMAHordeDirectorSubsystem::TryActivate(FMassEntityManager& Manager, int32 T
 	{
 		return false;
 	}
-	Anger->LastStimulusLocation = GoalCm; // the goal P054 walks Suspicious (and Hunting-with-no-prey) zombies to
-	Anger->AngerLevel = FMath::Max(Anger->AngerLevel, AngerFloor);
-	Anger->TimeSinceStimulus = 0.f;
-	if (Anger->State < MinState)
+	if (!bWasActive)
 	{
-		Anger->State = MinState;
+		Entry.ActiveMinState = MinState;
+		Entry.ActiveAngerFloor = AngerFloor;
 	}
-	if (!Entry.bDirectorActive)
+	else
+	{
+		if (static_cast<int32>(MinState) > static_cast<int32>(Entry.ActiveMinState))
+		{
+			Entry.ActiveMinState = MinState;
+		}
+		Entry.ActiveAngerFloor = FMath::Max(Entry.ActiveAngerFloor, AngerFloor);
+	}
+	Anger->LastStimulusLocation = GoalCm; // the goal P054 walks Suspicious (and Hunting-with-no-prey) zombies to
+	Anger->AngerLevel = FMath::Max(Anger->AngerLevel, Entry.ActiveAngerFloor);
+	Anger->TimeSinceStimulus = 0.f;
+	if (static_cast<int32>(Anger->State) < static_cast<int32>(Entry.ActiveMinState))
+	{
+		Anger->State = Entry.ActiveMinState;
+	}
+	if (!bWasActive)
 	{
 		Entry.bDirectorActive = true;
 		++ActiveCount;
@@ -670,7 +707,8 @@ void UMAHordeDirectorSubsystem::RefreshStimulus(FMassEntityManager& Manager, int
 	{
 		return;
 	}
-	const FMassEntityHandle Entity = Tracked[TrackedIndex].Entity;
+	const FTracked& TrackedEntry = Tracked[TrackedIndex];
+	const FMassEntityHandle Entity = TrackedEntry.Entity;
 	const FMAZombieCombatFragment* Combat = Manager.GetFragmentDataPtr<FMAZombieCombatFragment>(Entity);
 	FMAZombieAngerFragment* Anger = Manager.GetFragmentDataPtr<FMAZombieAngerFragment>(Entity);
 	if (!Combat || !Anger || Combat->bDead)
@@ -681,16 +719,21 @@ void UMAHordeDirectorSubsystem::RefreshStimulus(FMassEntityManager& Manager, int
 	{
 		return; // chasing somebody it sees: sight owns it, the director does not steer prey chases
 	}
-	const float Floor = Anger->State >= EMAZombieAngerState::Hunting ? ReinforceAnger : PullAnger;
+	// Keep the reason the token was taken: a trickled reinforcement stays Hunting (floor 55), a pulled one Suspicious (floor 30).
+	const float Floor = TrackedEntry.bDirectorActive && TrackedEntry.ActiveAngerFloor > 0.f
+		? TrackedEntry.ActiveAngerFloor
+		: (Anger->State >= EMAZombieAngerState::Hunting ? ReinforceAnger : PullAnger);
+	EMAZombieAngerState MinState = TrackedEntry.bDirectorActive ? TrackedEntry.ActiveMinState : EMAZombieAngerState::Dormant;
+	if (MinState == EMAZombieAngerState::Dormant)
+	{
+		MinState = Floor >= ReinforceAnger ? EMAZombieAngerState::Hunting : EMAZombieAngerState::Suspicious;
+	}
 	Anger->LastStimulusLocation = GoalCm;
 	Anger->AngerLevel = FMath::Max(Anger->AngerLevel, Floor);
-	if (Floor >= ReinforceAnger && Anger->State < EMAZombieAngerState::Hunting)
+	Anger->TimeSinceStimulus = 0.f;
+	if (static_cast<int32>(Anger->State) < static_cast<int32>(MinState))
 	{
-		Anger->State = EMAZombieAngerState::Hunting;
-	}
-	else if (Anger->State == EMAZombieAngerState::Dormant && Anger->AngerLevel >= PullAnger)
-	{
-		Anger->State = EMAZombieAngerState::Suspicious;
+		Anger->State = MinState;
 	}
 	PushAngerToHighActor(Entity, Anger->AngerLevel, Anger->State >= EMAZombieAngerState::Hunting);
 }
@@ -725,6 +768,8 @@ void UMAHordeDirectorSubsystem::DirectorStep(UWorld* World, FMassEntityManager& 
 			if (Tracked[i].bDirectorActive)
 			{
 				Tracked[i].bDirectorActive = false; // its anger cools on P056's own clock from here
+				Tracked[i].ActiveMinState = EMAZombieAngerState::Dormant;
+				Tracked[i].ActiveAngerFloor = 0.f;
 				--ActiveCount;
 				bReleased = true;
 			}
@@ -885,6 +930,10 @@ bool UMAHordeDirectorSubsystem::IsInSpawnRing(const FVector& PointCm, const FVec
 
 bool UMAHordeDirectorSubsystem::TrickleReinforcement(UWorld* World, FMassEntityManager& Manager, UNavigationSystemV1* NavSys, const TArray<FSnapshot>& Snapshot, const FVector& HeatOriginCm)
 {
+	if (!World || ActiveCount >= GetActiveCap())
+	{
+		return false; // the spawn path refuses past the cap on its own, not only at the caller
+	}
 	const TArray<FCameraView> Views = GatherCameraViews(World);
 
 	// First choice: a dormant zombie already standing in the unseen ring, woken angry.
@@ -907,7 +956,7 @@ bool UMAHordeDirectorSubsystem::TrickleReinforcement(UWorld* World, FMassEntityM
 	}
 
 	// Nobody stands there: spawn one there (bounded by the total tracked cap on top of the active cap).
-	if (!NavSys || Tracked.Num() >= MaxTotalEntities)
+	if (!NavSys || Tracked.Num() >= MaxTotalEntities || ActiveCount >= GetActiveCap())
 	{
 		return false;
 	}
@@ -942,7 +991,7 @@ bool UMAHordeDirectorSubsystem::TrickleReinforcement(UWorld* World, FMassEntityM
 		{
 			continue;
 		}
-		Tracked.Add({ Entity, INDEX_NONE, true });
+		Tracked.Add({ Entity, INDEX_NONE, true, EMAZombieAngerState::Hunting, ReinforceAnger });
 		++ActiveCount;
 		RecentSpawns.Add({ Point, World->GetTimeSeconds() });
 		UE_LOG(LogMAHordeDirector, Verbose, TEXT("reinforcement spawned at (%.0f, %.0f, %.0f), %.0f m from the shooting"), Point.X, Point.Y, Point.Z, FlatDistanceCm(Point, HeatOriginCm) * 0.01);

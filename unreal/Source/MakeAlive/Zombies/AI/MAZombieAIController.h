@@ -32,6 +32,12 @@
 //
 // Authority only: the brain runs on the server/standalone (the pool actors are spawned there, the
 // Mass world is the authority's). On a client the snapshot stays Dormant and every task fails fast.
+//
+// Native fallback: when no StateTree is runnable (ST_ZombieBrain is absent, or the tree is not
+// running), the controller ticks itself and runs the same Dormant/Suspicious/Hunting state machine
+// natively: it refreshes the snapshot, sets Activity, bashes doors and fires the attack hook, and
+// drives standalone pawns with MoveTo. A running tree owns the brain and turns this off; a parked
+// or dead pawn does nothing; a Mass-driven pawn (bMassDriven) is never given a second MoveTo/stop.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -98,6 +104,7 @@ class MAKEALIVE_API AMAZombieAIController : public AAIController
 public:
 	AMAZombieAIController();
 
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
 
@@ -122,6 +129,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Brain")
 	bool IsBrainActive() const { return Snapshot.bBrainActive; }
+
+	/** True while the controller is running the native fallback brain because no StateTree is running. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Brain")
+	bool IsNativeFallbackActive() const { return bNativeFallbackActive; }
 
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Brain")
 	EMAZombieBrainActivity GetBrainActivity() const { return Activity; }
@@ -177,6 +188,15 @@ private:
 	AMAZombieCharacter* ResolveZombiePawn() const;
 	void ResetSnapshot();
 
+	// ---- Native fallback (no runnable StateTree): ST_ZombieBrain's states without the asset ----
+	void UpdateNativeFallback(float DeltaSeconds);
+	void TickNativeState(float DeltaSeconds);
+	void ChangeNativeState(EMAZombieBrainActivity NewState);
+	void ExitNativeState();
+	void ResetNativeFallback(bool bStopPawn);
+	void StopNativePawn();
+	void IssueNativePursuitMove();
+
 	UPROPERTY()
 	TObjectPtr<UStateTreeAIComponent> Brain;
 
@@ -192,4 +212,17 @@ private:
 	FMAZombieBrainSnapshot Snapshot;
 	EMAZombieBrainActivity Activity = EMAZombieBrainActivity::None;
 	bool bStateTreeLoadTried = false;
+
+	// Native fallback state (valid while bNativeFallbackActive; Activity is its state)
+	bool bNativeFallbackActive = false;
+	bool bNativeFallbackWasStandalone = false;
+	float NativeFallbackElapsedSeconds = 0.f;
+	float NativeFallbackDurationSeconds = 0.f;
+	float NativeFallbackCooldownSeconds = 0.f;
+	float NativeFallbackBashInSeconds = 0.f;
+	float NativeFallbackGoalCheckSeconds = 0.f;
+	float NativeFallbackBaseYawDegrees = 0.f;
+	FVector NativeFallbackGoal = FVector::ZeroVector;
+	FVector NativeFallbackLastGoal = FVector::ZeroVector;
+	bool bNativeFallbackHasGoal = false;
 };

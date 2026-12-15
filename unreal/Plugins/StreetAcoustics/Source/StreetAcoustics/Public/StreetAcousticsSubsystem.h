@@ -6,6 +6,9 @@
 
 class UAudioComponent;
 class UAudioImpulseResponse;
+class USceneComponent;
+class USoundAttenuation;
+class USoundBase;
 class USoundSubmix;
 class USubmixEffectConvolutionReverbPreset;
 
@@ -51,8 +54,9 @@ struct STREETACOUSTICS_API FAcousticOcclusion
 
 /**
  * Put the plugin in and it works: every sound with an audio component (SpawnSound2D, SpawnSoundAtLocation,
- * a component on an actor) gets the reverb of where it and the ear are, and is muffled by walls in between.
- * UI sounds are left alone. Fire-and-forget PlaySoundAtLocation has no component and stays dry.
+ * a component on an actor, or PlaySpatialSound / UAcousticsJoinSubsystem::PlaySpatialSound) is 3D spatialized,
+ * gets the reverb of where it and the ear are, and is muffled by walls in between. UI sounds are left alone.
+ * Fire-and-forget PlaySoundAtLocation has no component and stays dry; use PlaySpatialSound for world cues.
  */
 UCLASS()
 class STREETACOUSTICS_API UStreetAcousticsSubsystem : public UTickableWorldSubsystem
@@ -69,8 +73,22 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;
 
-	/** Take a sound in at once (otherwise the next tick finds it). */
+	/** Take a sound in at once (otherwise the next tick finds it). A new sound already playing gets its first acoustic
+	 *  pass here, so the very first samples are not dry. */
 	UFUNCTION(BlueprintCallable, Category = "Acoustics") void Adopt(UAudioComponent* Component);
+	/** Play a sound fixed in the world: 3D spatialized (panned and attenuated around the listener) and adopted at
+	 *  once, so it carries this place's reverb and wall muffling from its first sample. Falls back silently to
+	 *  nullptr with no sound or no audio device. */
+	UFUNCTION(BlueprintCallable, Category = "Acoustics")
+	UAudioComponent* PlaySpatialSound(USoundBase* Sound, const FVector& Location, float Volume = 1.f, float Pitch = 1.f,
+		float InnerRadiusCm = 150.f, float FalloffCm = 4000.f, bool bLooping = false);
+	/** Play a spatial sound on a moving component (a voice on a speaker, a carried radio). Same acoustics as
+	 *  PlaySpatialSound. */
+	UFUNCTION(BlueprintCallable, Category = "Acoustics")
+	UAudioComponent* PlaySpatialSoundAttached(USoundBase* Sound, USceneComponent* AttachTo, float Volume = 1.f, float Pitch = 1.f,
+		float InnerRadiusCm = 150.f, float FalloffCm = 4000.f, bool bLooping = false);
+	/** Whether an adopted sound is playing within RadiusCm of Location (used to avoid doubling an existing cue). */
+	UFUNCTION(BlueprintPure, Category = "Acoustics") bool IsSoundPlayingNear(const FVector& Location, float RadiusCm = 150.f) const;
 	UFUNCTION(BlueprintCallable, Category = "Acoustics") FAcousticProbe Probe(const FVector& At) const;
 	UFUNCTION(BlueprintCallable, Category = "Acoustics") FAcousticOcclusion Occlusion(const FVector& Ear, const FVector& Source) const;
 	/** The place the ear is in now. */
@@ -95,16 +113,22 @@ private:
 		FAcousticProbe At;
 		FAcousticOcclusion Blocked;
 		float Age = 0.f;
+		float AppliedGain = 1.f;
+		float AppliedCutoff = 20000.f;
 		bool bNew = true;
+		bool bMuffled = false;
 	};
 
 	FVector Ear() const;
 	bool Build();
 	void Apply(FHeard& Sound);
+	USoundAttenuation* AttenuationFor(float InnerRadiusCm, float FalloffCm);
 
 	UPROPERTY() TArray<TObjectPtr<USoundSubmix>> Submixes;
 	UPROPERTY() TArray<TObjectPtr<USubmixEffectConvolutionReverbPreset>> Presets;
 	UPROPERTY() TArray<TObjectPtr<UAudioImpulseResponse>> Responses;
+	UPROPERTY() TArray<TObjectPtr<USoundAttenuation>> Attenuations;
+	TArray<FVector2D> AttenuationRanges;
 
 	TArray<FHeard> Heard;
 	FAcousticProbe Listener;

@@ -97,24 +97,24 @@ namespace
 FMAZombieAngerTuning FMAZombieAngerTuning::FromCVars()
 {
 	FMAZombieAngerTuning T;
-	T.HalfLifeSeconds = GHalfLife;
-	T.SoundGain = GSoundGain;
+	T.HalfLifeSeconds = FMath::Max(GHalfLife, 0.f);
+	T.SoundGain = FMath::Max(GSoundGain, 0.f);
 	T.SoundCoreFraction = FMath::Max(GSoundCore, 0.001f);
-	T.SightGainPerSecond = GSightGain;
-	T.SightRangeCm = GSightRange;
-	T.SightFovDegrees = GSightFov;
-	T.SuspiciousAnger = GAngerSuspicious;
+	T.SightGainPerSecond = FMath::Max(GSightGain, 0.f);
+	T.SightRangeCm = FMath::Max(GSightRange, 0.f);
+	T.SightFovDegrees = FMath::Clamp(GSightFov, 0.f, 360.f);
+	T.SuspiciousAnger = FMath::Clamp(GAngerSuspicious, 0.f, 100.f);
 	// Thresholds must rise, or a state is skipped.
-	T.HuntingAnger = FMath::Max(GAngerHunting, T.SuspiciousAnger);
-	T.FrenziedAnger = FMath::Max(GAngerFrenzied, T.HuntingAnger);
-	T.ForgetAnger = FMath::Min(GAngerForget, T.SuspiciousAnger);
+	T.HuntingAnger = FMath::Clamp(FMath::Max(GAngerHunting, T.SuspiciousAnger), 0.f, 100.f);
+	T.FrenziedAnger = FMath::Clamp(FMath::Max(GAngerFrenzied, T.HuntingAnger), 0.f, 100.f);
+	T.ForgetAnger = FMath::Clamp(FMath::Min(GAngerForget, T.SuspiciousAnger), 0.f, 100.f);
 	T.ForgetDelaySeconds = FMath::Max(GForgetDelay, 0.f);
 	T.HysteresisAnger = FMath::Max(GAngerHysteresis, 0.f);
 	T.StepSeconds = FMath::Clamp(GAngerStep, 0.02f, 1.f);
 	T.GroanIntervalSeconds = FMath::Max(GGroanInterval, 0.5f);
-	T.GroanRadiusMeters = GGroanRadius;
-	T.GroanEnergy = GGroanEnergy;
-	T.GroanCapAnger = GGroanCap;
+	T.GroanRadiusMeters = FMath::Max(GGroanRadius, 0.f);
+	T.GroanEnergy = FMath::Max(GGroanEnergy, 0.f);
+	T.GroanCapAnger = FMath::Clamp(GGroanCap, 0.f, 100.f);
 	T.MaxTracesPerStep = FMath::Max(GSightTraces, 0);
 	return T;
 }
@@ -282,6 +282,10 @@ void UMAZombieAngerProcessor::QueueSounds(const FMAAcousticEvent* Events, int32 
 FMAZombieSight UMAZombieAngerProcessor::DefaultSight(UWorld* World, const FMAZombieAngerTuning& Tuning, const FVector& FeetCm, const FVector& Forward)
 {
 	FMAZombieSight Result;
+	if (TraceBudgetLeft <= 0)
+	{
+		return Result; // out of traces this step: judged blind until the cursor reaches it again
+	}
 	const FVector Eye = FeetCm + FVector(0.0, 0.0, EyeHeightCm);
 	const float RangeSq = FMath::Square(Tuning.SightRangeCm);
 	const float CosHalfFov = FMath::Cos(FMath::DegreesToRadians(Tuning.SightFovDegrees * 0.5f));
@@ -345,6 +349,15 @@ void UMAZombieAngerProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 	Accumulator = 0.f;
 	LastStepTime += DeltaSeconds;
 
+	// Drop the remembered states of entities that are gone (destroyed corpses, a rebuilt world).
+	for (auto It = LastStates.CreateIterator(); It; ++It)
+	{
+		if (!EntityManager.IsEntityValid(It.Key()))
+		{
+			It.RemoveCurrent();
+		}
+	}
+
 	Entries.Reset();
 	EntityQuery.ForEachEntityChunk(Context, [this](FMassExecutionContext& ChunkContext)
 	{
@@ -359,19 +372,28 @@ void UMAZombieAngerProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 			{
 				continue; // a corpse neither hears nor groans
 			}
+			const FMassEntityHandle Entity = ChunkContext.GetEntity(It);
 			FEntry& Entry = Entries.AddDefaulted_GetRef();
-			Entry.Entity = ChunkContext.GetEntity(It);
+			Entry.Entity = Entity;
 			Entry.Anger = &Angers[It];
 			Entry.Params = &Params;
 			Entry.FeetCm = Transforms[It].GetTransform().GetLocation();
 			Entry.Forward = Transforms[It].GetTransform().GetRotation().GetForwardVector();
-			Entry.Before = Angers[It].State;
+			const EMAZombieAngerState* LastState = LastStates.Find(Entity);
+			Entry.Before = LastState ? *LastState : Angers[It].State;
 			Entry.Index = static_cast<uint32>(Entry.Entity.Index);
 		}
 	});
 
 	RunStep(World, Tuning, DeltaSeconds, LastStepTime);
 	PushToActors(Tuning);
+	for (const FEntry& Entry : Entries)
+	{
+		if (Entry.Anger)
+		{
+			LastStates.Add(Entry.Entity, Entry.Anger->State);
+		}
+	}
 
 	if (GAngerDebug != 0)
 	{
@@ -435,27 +457,38 @@ void UMAZombieAngerProcessor::RunStep(UWorld* World, const FMAZombieAngerTuning&
 	}
 	PendingSounds.Reset();
 
-	// 2. Sight, spending at most MaxTracesPerStep traces; the starting entity moves on so nobody is starved.
-	if (Tuning.MaxTracesPerStep > 0 || SightResolver)
+	// 2. Sight. A bound resolver (P058) answers from its own cache for every zombie: no traces here.
+	//    The fallback sight spends at most MaxTracesPerStep traces and the start of the scan moves on by the
+	//    number of zombies actually visited, so a crowd larger than the budget is covered in turn.
+	const int32 SightNum = Entries.Num();
+	if (SightResolver)
 	{
-		const int32 Num = Entries.Num();
-		for (int32 k = 0; k < Num; ++k)
+		for (int32 i = 0; i < SightNum; ++i)
 		{
-			const int32 i = (TraceCursor + k) % Num;
 			FEntry& Entry = Entries[i];
-			FMAZombieSight Sight;
-			if (SightResolver)
-			{
-				Sight = SightResolver(Entry.Entity, Entry.FeetCm, Entry.Forward);
-			}
-			else
-			{
-				Sight = DefaultSight(World, Tuning, Entry.FeetCm, Entry.Forward);
-			}
-			Sights[i] = Sight;
-			Entry.bSees = Sight.bVisible;
+			Sights[i] = SightResolver(Entry.Entity, Entry.FeetCm, Entry.Forward);
+			Entry.bSees = Sights[i].bVisible;
 		}
-		TraceCursor = Num > 0 ? (TraceCursor + FMath::Max(Tuning.MaxTracesPerStep, 1)) % Num : 0;
+	}
+	else if (Tuning.MaxTracesPerStep > 0)
+	{
+		int32 Visited = 0;
+		for (int32 k = 0; k < SightNum; ++k)
+		{
+			if (TraceBudgetLeft <= 0)
+			{
+				break; // out of traces: the rest of the crowd is blind until the starting point comes round
+			}
+			const int32 i = (TraceCursor + k) % SightNum;
+			FEntry& Entry = Entries[i];
+			Sights[i] = DefaultSight(World, Tuning, Entry.FeetCm, Entry.Forward);
+			Entry.bSees = Sights[i].bVisible;
+			++Visited;
+		}
+		if (SightNum > 0)
+		{
+			TraceCursor = (TraceCursor + FMath::Max(Visited, 1)) % SightNum;
+		}
 	}
 
 	// 3. Groans of the zombies that were Frenzied: their neighbours' gain (computed before anyone's state changes this step).

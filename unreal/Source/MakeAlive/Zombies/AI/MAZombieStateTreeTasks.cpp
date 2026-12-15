@@ -91,19 +91,29 @@ namespace
 
 void FMAZombieAngerEvaluator::TreeStart(FStateTreeExecutionContext& Context) const
 {
+	FMAZombieAngerEvaluatorInstanceData& Out = Context.GetInstanceData(*this);
 	if (AMAZombieAIController* Brain = BrainOf(Context))
 	{
 		Brain->RefreshBrainSnapshot(0.f);
-		CopySnapshotToOutputs(Brain->GetBrainSnapshot(), Context.GetInstanceData(*this));
+		CopySnapshotToOutputs(Brain->GetBrainSnapshot(), Out);
+	}
+	else
+	{
+		Out = FMAZombieAngerEvaluatorInstanceData(); // no brain: no stale state from another owner
 	}
 }
 
 void FMAZombieAngerEvaluator::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
+	FMAZombieAngerEvaluatorInstanceData& Out = Context.GetInstanceData(*this);
 	if (AMAZombieAIController* Brain = BrainOf(Context))
 	{
 		Brain->RefreshBrainSnapshot(DeltaTime);
-		CopySnapshotToOutputs(Brain->GetBrainSnapshot(), Context.GetInstanceData(*this));
+		CopySnapshotToOutputs(Brain->GetBrainSnapshot(), Out);
+	}
+	else
+	{
+		Out = FMAZombieAngerEvaluatorInstanceData();
 	}
 }
 

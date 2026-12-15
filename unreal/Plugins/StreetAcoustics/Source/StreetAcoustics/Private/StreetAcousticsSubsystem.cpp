@@ -4,14 +4,19 @@
 #include "AudioDevice.h"
 #include "AudioThread.h"
 #include "Components/AudioComponent.h"
+#include "Components/SceneComponent.h"
 #include "EffectConvolutionReverb.h"
+#include "Engine/EngineTypes.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Interfaces/IPluginManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundBase.h"
 #include "Sound/SoundSubmix.h"
 #include "SubmixEffects/SubmixEffectConvolutionReverb.h"
 #include "UObject/Package.h"
@@ -174,6 +179,8 @@ void UStreetAcousticsSubsystem::Deinitialize()
 	{
 		Unroot(Leaving);
 	}
+	Attenuations.Empty();
+	AttenuationRanges.Empty();
 	Super::Deinitialize();
 }
 
@@ -353,11 +360,96 @@ FVector UStreetAcousticsSubsystem::Ear() const
 		return EarOverride.GetValue();
 	}
 	FVector Location = FVector::ZeroVector, Front, Right;
-	if (const APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	const UWorld* World = GetWorld();
+	if (const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr)
 	{
 		Player->GetAudioListenerPosition(Location, Front, Right);
 	}
 	return Location;
+}
+
+USoundAttenuation* UStreetAcousticsSubsystem::AttenuationFor(float InnerRadiusCm, float FalloffCm)
+{
+	InnerRadiusCm = FMath::Max(0.f, InnerRadiusCm);
+	FalloffCm = FMath::Max(100.f, FalloffCm);
+	for (int32 i = 0; i < Attenuations.Num(); ++i)
+	{
+		if (Attenuations[i] && AttenuationRanges.IsValidIndex(i)
+			&& FMath::IsNearlyEqual(AttenuationRanges[i].X, InnerRadiusCm) && FMath::IsNearlyEqual(AttenuationRanges[i].Y, FalloffCm))
+		{
+			return Attenuations[i];
+		}
+	}
+	// Natural 3D sound: audible inside the inner sphere, falling to -60 dB at Inner + Falloff, highs drying with distance.
+	USoundAttenuation* Attenuation = NewObject<USoundAttenuation>(this);
+	FSoundAttenuationSettings& S = Attenuation->Attenuation;
+	S.bAttenuate = true;
+	S.bSpatialize = true;
+	S.AttenuationShape = EAttenuationShape::Sphere;
+	S.AttenuationShapeExtents = FVector(InnerRadiusCm, 0.f, 0.f);
+	S.FalloffDistance = FalloffCm;
+	S.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+	S.dBAttenuationAtMax = -60.f;
+	S.bAttenuateWithLPF = true;
+	S.LPFRadiusMin = InnerRadiusCm;
+	S.LPFRadiusMax = InnerRadiusCm + FalloffCm;
+	S.LPFFrequencyAtMin = 20000.f;
+	S.LPFFrequencyAtMax = 1500.f;
+	Attenuations.Add(Attenuation);
+	AttenuationRanges.Add(FVector2D(InnerRadiusCm, FalloffCm));
+	return Attenuation;
+}
+
+UAudioComponent* UStreetAcousticsSubsystem::PlaySpatialSound(USoundBase* Sound, const FVector& Location, float Volume,
+	float Pitch, float InnerRadiusCm, float FalloffCm, bool bLooping)
+{
+	if (!Sound || !GetWorld())
+	{
+		return nullptr;
+	}
+	UAudioComponent* Component = UGameplayStatics::SpawnSoundAtLocation(this, Sound, Location, FRotator::ZeroRotator, Volume, Pitch,
+		0.f, AttenuationFor(InnerRadiusCm, FalloffCm), nullptr, !bLooping);
+	if (!Component)
+	{
+		return nullptr;
+	}
+	Component->bAllowSpatialization = true;
+	Component->bIsUISound = false;
+	Adopt(Component);
+	return Component;
+}
+
+UAudioComponent* UStreetAcousticsSubsystem::PlaySpatialSoundAttached(USoundBase* Sound, USceneComponent* AttachTo, float Volume,
+	float Pitch, float InnerRadiusCm, float FalloffCm, bool bLooping)
+{
+	if (!Sound || !AttachTo || !GetWorld())
+	{
+		return nullptr;
+	}
+	UAudioComponent* Component = UGameplayStatics::SpawnSoundAttached(Sound, AttachTo, NAME_None, FVector::ZeroVector, FRotator::ZeroRotator,
+		EAttachLocation::KeepRelativeOffset, true, Volume, Pitch, 0.f, AttenuationFor(InnerRadiusCm, FalloffCm), nullptr, !bLooping);
+	if (!Component)
+	{
+		return nullptr;
+	}
+	Component->bAllowSpatialization = true;
+	Component->bIsUISound = false;
+	Adopt(Component);
+	return Component;
+}
+
+bool UStreetAcousticsSubsystem::IsSoundPlayingNear(const FVector& Location, float RadiusCm) const
+{
+	const float RadiusSq = FMath::Square(FMath::Max(0.f, RadiusCm));
+	for (const FHeard& Sound : Heard)
+	{
+		const UAudioComponent* Component = Sound.Component.Get();
+		if (Component && Component->IsPlaying() && FVector::DistSquared(Component->GetComponentLocation(), Location) <= RadiusSq)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void UStreetAcousticsSubsystem::Adopt(UAudioComponent* Component)
@@ -368,6 +460,11 @@ void UStreetAcousticsSubsystem::Adopt(UAudioComponent* Component)
 	}
 	FHeard& Sound = Heard.AddDefaulted_GetRef();
 	Sound.Component = Component;
+	if (bBuilt)
+	{
+		// Apply now rather than on the next tick: a shot or a voice should not start dry.
+		Apply(Sound);
+	}
 }
 
 void UStreetAcousticsSubsystem::Apply(FHeard& Sound)
@@ -382,16 +479,39 @@ void UStreetAcousticsSubsystem::Apply(FHeard& Sound)
 		Sound.At = bPlaced ? Probe(Where) : Listener;
 		Sound.Age = 0.f;
 	}
-	if (bPlaced && bMuffle)
+	if (bPlaced)
 	{
-		const FAcousticOcclusion Now = Occlusion(Listening, Where);
-		const bool bWas = Sound.Blocked.Walls > 0;
-		Sound.Blocked = Now;
-		if (Now.Walls > 0 || bWas)
+		if (bMuffle)
 		{
-			Component->AdjustVolume(Sound.bNew ? 0.f : 0.12f, Now.Gain);
-			Component->SetLowPassFilterEnabled(Now.Walls > 0);
-			Component->SetLowPassFilterFrequency(Now.Cutoff);
+			const FAcousticOcclusion Now = Occlusion(Listening, Where);
+			const bool bBlocked = Now.Walls > 0;
+			const float Gain = bBlocked ? Now.Gain : 1.f;
+			const bool bChanged = bBlocked != Sound.bMuffled
+				|| (bBlocked && (Now.Walls != Sound.Blocked.Walls || !FMath::IsNearlyEqual(Gain, Sound.AppliedGain, 0.005f)
+					|| !FMath::IsNearlyEqual(Now.Cutoff, Sound.AppliedCutoff, 10.f)));
+			if (bChanged)
+			{
+				Component->AdjustVolume(Sound.bNew ? 0.f : 0.12f, Gain);
+				Component->SetLowPassFilterEnabled(bBlocked);
+				if (bBlocked)
+				{
+					Component->SetLowPassFilterFrequency(Now.Cutoff);
+				}
+				Sound.AppliedGain = Gain;
+				Sound.AppliedCutoff = Now.Cutoff;
+			}
+			Sound.bMuffled = bBlocked;
+			Sound.Blocked = Now;
+		}
+		else if (Sound.bMuffled)
+		{
+			// MA.Acoustics 0 (or bMuffle turned off): give a muffled sound back its full level and highs.
+			Component->AdjustVolume(0.08f, 1.f);
+			Component->SetLowPassFilterEnabled(false);
+			Sound.bMuffled = false;
+			Sound.Blocked = FAcousticOcclusion();
+			Sound.AppliedGain = 1.f;
+			Sound.AppliedCutoff = 20000.f;
 		}
 	}
 	// Further off, more of what arrives is the place and less the sound itself.

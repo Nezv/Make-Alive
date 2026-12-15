@@ -31,10 +31,9 @@
 //
 // Runs on the game thread, server and standalone. Subscribes to UMAAcousticSubsystem::OnBatch itself.
 //
-// Open point for the master (this file may not touch P052's): UMAZombieRepresentationProcessor::AdvanceEntity ALSO decays
-// anger of Low entities with the archetype's half-life and rewrites State with FMAZombieMassParameters thresholds (20/50/85).
-// With both running a Low zombie cools faster than the equation says, and State is rewritten by this processor straight after.
-// Set bAdvanceEntities off there (then movement integration is off too) or drop its anger lines when this processor is in.
+// P052's Medium pass rewrites State with the stateless FMAZombieMassParameters thresholds before this processor runs (its
+// decay lines are gone). The defaults now match this header's 15/45/80, and LastStates remembers the state this processor
+// wrote last step so hysteresis is preserved even when that Medium pass overwrote the fragment's State in between.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -188,6 +187,9 @@ private:
 	TArray<FVector> GroanEchoes;   // origins of our own groans on the bus: heard back, they must not count twice
 	TArray<double> GroanEchoTimes;
 	TArray<FEntry> Entries;
+	/** Last state this processor wrote for each entity. P052's Medium pass rewrites State with the stateless thresholds
+	 *  before this processor runs, so hysteresis has to remember the previous state here, not only in the fragment. */
+	TMap<FMassEntityHandle, EMAZombieAngerState> LastStates;
 	float Accumulator = 0.f;
 	double LastStepTime = 0.0; // the processor's own clock: the sum of its steps
 	int32 StepCount = 0;

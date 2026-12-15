@@ -43,8 +43,8 @@
 // Numbers to play with (console): MA.Zombie.ActiveCap, MA.Zombie.HeatHalfLife, MA.Zombie.HeatPull,
 // MA.Zombie.HeatReinforce, MA.Zombie.HordeDebug 1 (draws the heat cells, the last loud origins, the seeded
 // district rings and spawn/dormant/active points; debug only, zero cost while off beyond the grid itself).
-// P062 will add the other noise sources (doors, glass, clutter) onto this same grid: they already arrive as
-// acoustic events, so only their Kind weights / Emit calls are theirs to add.
+// P062 added the other noise sources (doors, glass, clutter, footsteps, explosions) onto this same grid: they
+// arrive as acoustic events and feed the same Kind weights; the population mix is district-themed (P062).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -119,6 +119,8 @@ private:
 		FMassEntityHandle Entity;
 		int32 DistrictIndex = INDEX_NONE; // row of the seeding table, -1 for a spawned reinforcement
 		bool bDirectorActive = false;     // holds one of the ActiveCap tokens (see the file head)
+		EMAZombieAngerState ActiveMinState = EMAZombieAngerState::Dormant; // why the token was taken: pulled vs reinforced
+		float ActiveAngerFloor = 0.f;     // anger the director keeps at least while the token is held
 	};
 
 	struct FHeatCell

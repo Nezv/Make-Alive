@@ -154,6 +154,11 @@ public:
 	/** Seconds the warm-up took, once the mesh pool is ready (for the report). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Pool") float GetMeshPoolBuildSeconds() const { return MeshPoolBuildSec; }
 
+	/** True once Configure has been accepted (the deterministic variant map and actor class are set). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Pool") bool IsConfigured() const { return bConfigured; }
+	/** True once WarmUp has been called (Configure is ignored from then on). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|Pool") bool IsWarmUpStarted() const { return bWarmUpStarted; }
+
 private:
 	/** Pure function of (Config, Index): the description of a variant. */
 	FMAZombieVariant RollVariant(int32 Index) const;
@@ -181,10 +186,14 @@ private:
 	void SpawnActorBatch();
 	void ParkActor(AActor* Actor) const;
 	void UnparkActor(AActor* Actor, const FTransform& Where) const;
+	void ApplyVariantMesh(AActor* Actor, int32 VariantIndex) const;
+	/** Re-applies the right body mesh to zombies acquired before the mesh pool finished (e.g. startup or late placeholder load). */
+	void RefreshActiveActorMeshes();
 
 	FMAZombiePoolConfig Config;
 	bool bConfigured = false;
 	bool bWarmUpStarted = false;
+	bool bDeinitialized = false;
 	bool bMeshPoolReady = false;
 	bool bSeverCacheReady = false;
 	bool bActorPoolReady = false;
@@ -210,6 +219,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> PoolActors;
 	/** The pool's actors in play (PoolActors keeps them alive). */
 	TSet<AActor*> ActiveActors;
+	/** Variant each active actor was acquired for, so a late mesh-pool completion can still dress it. */
+	TMap<TWeakObjectPtr<AActor>, int32> ActiveVariantIndices;
 	int32 RingNext = 0;
 	int32 ActorPoolMisses = 0;
 };

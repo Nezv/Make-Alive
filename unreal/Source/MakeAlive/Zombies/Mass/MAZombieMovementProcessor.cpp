@@ -217,7 +217,8 @@ void UMAZombieMovementProcessor::SolveCrowd(FCluster& Cluster, FCrowdState& Stat
 	for (const int32 Index : Members)
 	{
 		Entries[Index].Steer->bHasSlot = false;
-		Entries[Index].Steer->RingIndex = -1;
+		// Keep RingIndex and SlotAngle until the rings below are solved: the matching gives a bonus to a member
+		// whose old slot on the same ring is still there, so a settled crowd does not reshuffle every solve.
 	}
 
 	const int32 NumMembers = Members.Num();
@@ -408,6 +409,13 @@ void UMAZombieMovementProcessor::SolveCrowd(FCluster& Cluster, FCrowdState& Stat
 		}
 	}
 	LastUnslotted += NumMembers - Cursor;
+	for (const int32 Index : Members)
+	{
+		if (!Entries[Index].Steer->bHasSlot)
+		{
+			Entries[Index].Steer->RingIndex = -1;
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -559,6 +567,12 @@ void UMAZombieMovementProcessor::Steer(FEntry& Entry, int32 Index, float DeltaSe
 			// walls took the slots) waits outside the rings instead of squeezing in among the others.
 			ArriveRadius = Steer.bEngaged ? RingOuterCm + (RingOuterCm - RingInnerCm) * 0.5f : RingInnerCm;
 		}
+	}
+	else if (State == EMAZombieAngerState::Hunting || State == EMAZombieAngerState::Frenzied)
+	{
+		// Angry but no prey and no last stimulus to walk to: hold this spot until sight or hearing gives a
+		// goal (or the anger cools), instead of drifting off on a calm wander as if it were Dormant.
+		Mode = EMAZombieSteerMode::Idle;
 	}
 	else if (State == EMAZombieAngerState::Suspicious && Entry.bHasTarget)
 	{
@@ -857,6 +871,17 @@ void UMAZombieMovementProcessor::Execute(FMassEntityManager& EntityManager, FMas
 	if (!PassNavSys || !PassNavData)
 	{
 		UE_LOG(LogMAZombieSteer, VeryVerbose, TEXT("No navigation data in this world: the zombies stand"));
+		for (FEntry& Entry : Entries)
+		{
+			Entry.Velocity->Value = FVector::ZeroVector;
+			if (Entry.Actor)
+			{
+				if (UCharacterMovementComponent* Movement = Entry.Actor->GetCharacterMovement())
+				{
+					Movement->StopMovementImmediately();
+				}
+			}
+		}
 		return;
 	}
 

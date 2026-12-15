@@ -11,6 +11,7 @@
 #include "MassExecutionContext.h"
 #include "UObject/UObjectIterator.h"
 #include "../../MASurvivorCharacter.h"
+#include "../../MASurvivorAttributes.h"
 #include "../../Physics/MAPhysicsTypes.h"
 #include "../Mass/MAZombieRepresentationProcessor.h"
 #include "MALightingRig.h"
@@ -243,9 +244,16 @@ void UMAZombiePerceptionProcessor::GatherSurvivors(UWorld* World)
 	for (TActorIterator<ASurvivorCharacter> It(World); It; ++It)
 	{
 		ASurvivorCharacter* Survivor = *It;
-		if (!Survivor)
+		if (!Survivor || Survivor->IsActorBeingDestroyed())
 		{
 			continue;
+		}
+		if (const UMASurvivorAttributeSet* Attributes = Survivor->GetAttributes())
+		{
+			if (Attributes->GetHealth() <= 0.f)
+			{
+				continue; // a corpse is not a target: zombies do not keep staring at or chasing the dead
+			}
 		}
 		FSurvivorInfo& Info = Survivors.AddDefaulted_GetRef();
 		Info.Survivor = Survivor;
@@ -391,6 +399,7 @@ void UMAZombiePerceptionProcessor::Execute(FMassEntityManager& EntityManager, FM
 				const FSurvivorInfo& Info = Survivors[Candidate.SurvivorIndex];
 				bool bVisible = false;
 				bool bBeamHit = false;
+				bool bBeamCheckSkipped = false;
 				if (Candidate.bInConeOrPeripheral)
 				{
 					if (TracesLeft <= 0)
@@ -400,25 +409,26 @@ void UMAZombiePerceptionProcessor::Execute(FMassEntityManager& EntityManager, FM
 					}
 					bVisible = !IsSightBlocked(World, Eye, Info.AimPointCm, Info.Survivor.Get(), TracesLeft);
 				}
-				if (bVisible && Candidate.bBeamOnFace)
+				if (Candidate.bBeamOnFace)
 				{
-					// The spike needs the beam's own line to the face clear; without budget it waits for the
-					// next check (bBeamOnFace stays false, so the edge still fires then).
-					if (TracesLeft > 0)
-					{
-						bBeamHit = !IsSightBlocked(World, Info.BeamOriginCm, Eye, Info.Survivor.Get(), TracesLeft);
-					}
-				}
-				else if (!bVisible && Candidate.bBeamOnFace && !Candidate.bInConeOrPeripheral)
-				{
-					// Seen only by its own torch in the face: the beam trace is the visibility test.
 					if (TracesLeft <= 0)
 					{
-						bDeferred = true;
-						break;
+						if (!bVisible)
+						{
+							bDeferred = true; // the beam trace is the only way to see this one: retry later
+							break;
+						}
+						// It is already seen by the cone/peripheral range. The spike's own trace waits for the next
+						// check; keep the old edge state so a beam that stays on the face does not fire twice.
+						bBeamCheckSkipped = true;
 					}
-					bBeamHit = !IsSightBlocked(World, Info.BeamOriginCm, Eye, Info.Survivor.Get(), TracesLeft);
-					bVisible = bBeamHit;
+					else
+					{
+						// Test the beam's own line to the face whether or not the cone trace saw the survivor: the
+						// beam is the visibility test when the cone was blocked (light in the face gives it away).
+						bBeamHit = !IsSightBlocked(World, Info.BeamOriginCm, Eye, Info.Survivor.Get(), TracesLeft);
+						bVisible = bVisible || bBeamHit;
+					}
 				}
 				if (!bVisible)
 				{
@@ -436,7 +446,7 @@ void UMAZombiePerceptionProcessor::Execute(FMassEntityManager& EntityManager, FM
 					const float Spike = BeamSpikeAnger * (Entry.Params ? Entry.Params->AngerGainScale : 1.f);
 					Entry.Anger->AngerLevel = FMath::Clamp(Entry.Anger->AngerLevel + Spike, 0.f, 100.f);
 				}
-				State.bBeamOnFace = bBeamHit;
+				State.bBeamOnFace = bBeamCheckSkipped ? State.bBeamOnFace : bBeamHit;
 				break;
 			}
 			if (bFound)

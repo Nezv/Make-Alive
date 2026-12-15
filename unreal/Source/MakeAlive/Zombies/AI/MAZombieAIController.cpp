@@ -1,5 +1,6 @@
 #include "MAZombieAIController.h"
 
+#include "AI/Navigation/NavigationTypes.h"
 #include "Components/StateTreeAIComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -9,6 +10,7 @@
 #include "MassEntityManager.h"
 #include "MassEntityUtils.h"
 #include "MassRequirements.h"
+#include "NavigationSystem.h"
 #include "StateTree.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
@@ -22,18 +24,54 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAZombieAI, Log, All);
 
+namespace
+{
+	bool IsZombieLaidDown(const AMAZombieCharacter* Zombie)
+	{
+		return Zombie && (Zombie->IsKnockedDown() || Zombie->IsGettingUp());
+	}
+
+	float ZombieFlatDist(const FVector& A, const FVector& B)
+	{
+		return static_cast<float>(FVector::Dist2D(A, B));
+	}
+
+	bool IsDormantActivity(EMAZombieBrainActivity InActivity)
+	{
+		return InActivity == EMAZombieBrainActivity::IdleTwitch
+			|| InActivity == EMAZombieBrainActivity::Feeding
+			|| InActivity == EMAZombieBrainActivity::Wandering;
+	}
+
+	bool IsSuspiciousActivity(EMAZombieBrainActivity InActivity)
+	{
+		return InActivity == EMAZombieBrainActivity::Investigating
+			|| InActivity == EMAZombieBrainActivity::LookingAround;
+	}
+
+	bool IsHuntingActivity(EMAZombieBrainActivity InActivity)
+	{
+		return InActivity == EMAZombieBrainActivity::Pursuing
+			|| InActivity == EMAZombieBrainActivity::BashingDoor
+			|| InActivity == EMAZombieBrainActivity::Attacking;
+	}
+}
+
 AMAZombieAIController::AMAZombieAIController()
 {
+	PrimaryActorTick.bCanEverTick = true; // native fallback: no StateTree asset to tick the brain for us
+	PrimaryActorTick.bStartWithTickEnabled = true;
 	bWantsPlayerState = false;
 	bAttachToPawn = false;
 
 	Brain = CreateDefaultSubobject<UStateTreeAIComponent>(TEXT("ZombieBrain"));
 
 	// P063 authors this asset (tools/unreal/zombies/build_zombie_statetree.py); until it exists the brain
-	// simply has no tree to run (null-safe: SetStateTree is skipped, the tasks never tick). Load it quietly:
-	// FObjectFinder logged a CDO-constructor error for the missing asset at every start (P242), and with no
-	// tree the component's own auto-start validation would log an error per zombie, so auto-start stays off
-	// until a tree is actually set (OnPossess, for an asset authored after this class loaded).
+	// has no tree to run (null-safe: SetStateTree is skipped, the tasks never tick, and Tick runs the native
+	// fallback states instead). Load it quietly: FObjectFinder logged a CDO-constructor error for the missing
+	// asset at every start (P242), and with no tree the component's own auto-start validation would log an
+	// error per zombie, so auto-start stays off until a tree is actually set (OnPossess, for an asset
+	// authored after this class loaded).
 	static UStateTree* DefaultTree = LoadObject<UStateTree>(nullptr, TEXT("/Game/Authored/AI/ST_ZombieBrain.ST_ZombieBrain"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (DefaultTree)
 	{
@@ -62,6 +100,7 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 	}
 
 	ResetSnapshot();
+	ResetNativeFallback(false);
 	Activity = EMAZombieBrainActivity::None;
 	MassEntity = FMassEntityHandle();
 	bChasingByBrain = false;
@@ -87,13 +126,13 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 	if (!StateTreeAsset)
 	{
 		// One warning for the whole process, not one per zombie (P242): name the manual step and what runs
-		// without the tree -- promoted zombies keep their Mass behaviour (P054 movement, P056 anger/chasing),
-		// standalone pawns get no MoveTo, door-bash or attack tasks, and the brain activity stays None.
+		// without the tree -- the controller's native fallback runs the Dormant/Suspicious/Hunting states
+		// for active zombies; promoted zombies still keep their Mass movement (P054) and anger sync (P056).
 		static bool bMissingTreeWarned = false;
 		if (!bMissingTreeWarned)
 		{
 			bMissingTreeWarned = true;
-			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/unreal/zombies/build_zombie_statetree.py (manual editor step, P063). Until then promoted zombies keep Mass behaviour only (P054 movement, P056 anger/chasing); standalone pawns idle without the brain's MoveTo, door-bash and attack tasks."),
+			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/unreal/zombies/build_zombie_statetree.py (manual editor step, P063). Until then the native fallback runs the zombie states for active zombies (standalone pawns move, doors bash, the attack hook fires; Mass-promoted pawns keep P054 movement and P056 anger/chasing)."),
 				*GetName());
 		}
 	}
@@ -101,6 +140,7 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 
 void AMAZombieAIController::OnUnPossess()
 {
+	ResetNativeFallback(true);
 	if (GetPawn())
 	{
 		StopMovement();
@@ -248,14 +288,19 @@ bool AMAZombieAIController::ReadMassFragment()
 		Snapshot.bIsMedium = Rep->GetLodOf(MassEntity) == EMAZombieLod::Medium;
 	}
 
-	// The ring slot P054 solved for this zombie (the fragment exists from its first pass on).
+	// The ring slot P054 solved for this zombie (the fragment exists from its first pass on). Only a hunting
+	// zombie has a ring goal; P054 clears the slot on its next pass after the anger leaves Hunting/Frenzied,
+	// so do not expose a stale slot to the brain in between.
 	Snapshot.bHasRingSlot = false;
-	if (const FMAZombieSteerFragment* Steer = Manager->GetFragmentDataPtr<FMAZombieSteerFragment>(MassEntity))
+	if (Anger->State >= EMAZombieAngerState::Hunting)
 	{
-		if (Steer->bHasSlot)
+		if (const FMAZombieSteerFragment* Steer = Manager->GetFragmentDataPtr<FMAZombieSteerFragment>(MassEntity))
 		{
-			Snapshot.bHasRingSlot = true;
-			Snapshot.RingSlotLocation = FVector(Steer->SlotCm);
+			if (Steer->bHasSlot)
+			{
+				Snapshot.bHasRingSlot = true;
+				Snapshot.RingSlotLocation = FVector(Steer->SlotCm);
+			}
 		}
 	}
 	return true;
@@ -270,16 +315,17 @@ void AMAZombieAIController::RefreshBrainSnapshot(float DeltaTime)
 	const EMAZombieAngerState PreviousState = Snapshot.AngerState; // for the fallback path's hysteresis
 	const TWeakObjectPtr<AMADoorActor> PreviousDoor = Snapshot.BlockingDoor; // kept between throttled searches
 	ResetSnapshot();
-	Snapshot.BlockingDoor = PreviousDoor;
 
 	AMAZombieCharacter* Zombie = GetZombiePawn();
 	UWorld* World = GetWorld();
 	if (!Zombie || !World || !HasAuthority() || !Zombie->IsActivated() || Zombie->IsDead())
 	{
 		bChasingByBrain = false;
+		Snapshot.BlockingDoor.Reset(); // parked/dead: never leave a stale door in the inactive snapshot
 		return;
 	}
 	Snapshot.bBrainActive = true;
+	Snapshot.BlockingDoor = PreviousDoor;
 
 	ResolveMassEntity();
 	const bool bFromFragment = ReadMassFragment();
@@ -306,9 +352,12 @@ void AMAZombieAIController::RefreshBrainSnapshot(float DeltaTime)
 	AActor* Target = Snapshot.TargetActor.Get();
 	if (Target && Target != Zombie)
 	{
-		const float Dist = static_cast<float>(FVector::Dist2D(PawnLocation, Target->GetActorLocation()));
+		const FVector TargetLocation = Target->GetActorLocation();
+		const float Dist = static_cast<float>(FVector::Dist2D(PawnLocation, TargetLocation));
+		const float VerticalCm = static_cast<float>(FMath::Abs(PawnLocation.Z - TargetLocation.Z));
 		Snapshot.TargetDistanceCm = Dist;
-		Snapshot.bTargetInAttackRange = Dist <= AttackRangeCm;
+		// Reach is not through a floor or a ceiling: the target must also be on roughly the same level.
+		Snapshot.bTargetInAttackRange = Dist <= AttackRangeCm && VerticalCm <= AttackRangeCm;
 	}
 	else
 	{
@@ -354,6 +403,479 @@ void AMAZombieAIController::RefreshBrainSnapshot(float DeltaTime)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Native fallback (no runnable StateTree): the ST_ZombieBrain states without the asset
+
+void AMAZombieAIController::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!HasAuthority() || DeltaSeconds <= 0.f)
+	{
+		return;
+	}
+
+	// A running tree owns the snapshot, the tasks and the pawn's movement: never run both brains.
+	if (Brain && Brain->IsRunning())
+	{
+		if (bNativeFallbackActive)
+		{
+			ResetNativeFallback(true);
+		}
+		return;
+	}
+
+	// No runnable tree: tick the snapshot ourselves (there is no evaluator) and run the native states.
+	RefreshBrainSnapshot(DeltaSeconds);
+	if (!Snapshot.bBrainActive)
+	{
+		// Parked/dead/non-authority pawn: no activity, no MoveTo, no StopMovement.
+		if (bNativeFallbackActive)
+		{
+			ResetNativeFallback(true);
+		}
+		else
+		{
+			Activity = EMAZombieBrainActivity::None;
+		}
+		return;
+	}
+
+	bNativeFallbackActive = true;
+	bNativeFallbackWasStandalone = !Snapshot.bMassDriven;
+	UpdateNativeFallback(DeltaSeconds);
+}
+
+void AMAZombieAIController::UpdateNativeFallback(float DeltaSeconds)
+{
+	AMAZombieCharacter* Zombie = GetZombiePawn();
+	if (!Zombie || !Snapshot.bBrainActive)
+	{
+		return;
+	}
+
+	// Root transitions read the same snapshot the StateTree's transitions do: anger state only.
+	if (Snapshot.AngerState == EMAZombieAngerState::Dormant)
+	{
+		if (!IsDormantActivity(Activity))
+		{
+			ChangeNativeState(EMAZombieBrainActivity::IdleTwitch);
+		}
+	}
+	else if (Snapshot.AngerState == EMAZombieAngerState::Suspicious)
+	{
+		if (!IsSuspiciousActivity(Activity))
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Investigating);
+		}
+	}
+	else if (Snapshot.AngerState == EMAZombieAngerState::Hunting || Snapshot.AngerState == EMAZombieAngerState::Frenzied)
+	{
+		if (!IsHuntingActivity(Activity))
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+		}
+	}
+
+	TickNativeState(DeltaSeconds);
+}
+
+void AMAZombieAIController::TickNativeState(float DeltaSeconds)
+{
+	AMAZombieCharacter* Zombie = GetZombiePawn();
+	if (!Zombie || !Snapshot.bBrainActive)
+	{
+		return;
+	}
+
+	switch (Activity)
+	{
+	case EMAZombieBrainActivity::IdleTwitch:
+	{
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (NativeFallbackElapsedSeconds >= NativeFallbackDurationSeconds)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Feeding);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::Feeding:
+	{
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (NativeFallbackElapsedSeconds >= NativeFallbackDurationSeconds)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Wandering);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::Wandering:
+	{
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (Snapshot.bMassDriven)
+		{
+			// P054 wanders the Mass pawn; the native state only times the slice, as the tree task does.
+			if (NativeFallbackElapsedSeconds >= 10.f)
+			{
+				ChangeNativeState(EMAZombieBrainActivity::IdleTwitch);
+			}
+		}
+		else if ((bNativeFallbackHasGoal && ZombieFlatDist(Zombie->GetActorLocation(), NativeFallbackGoal) <= 60.f + 20.f)
+			|| NativeFallbackElapsedSeconds >= 25.f)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::IdleTwitch);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::Investigating:
+	{
+		if (!Snapshot.bHasStimulus)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::LookingAround);
+			break;
+		}
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (ZombieFlatDist(Zombie->GetActorLocation(), Snapshot.LastStimulusLocation) <= 150.f)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::LookingAround);
+			break;
+		}
+		if (!Snapshot.bMassDriven && ZombieFlatDist(NativeFallbackLastGoal, Snapshot.LastStimulusLocation) > 150.f)
+		{
+			NativeFallbackLastGoal = Snapshot.LastStimulusLocation; // a newer sound: go there instead
+			MoveToLocation(NativeFallbackLastGoal, 150.f);
+		}
+		if (NativeFallbackElapsedSeconds >= 30.f)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::LookingAround);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::LookingAround:
+	{
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (NativeFallbackElapsedSeconds >= NativeFallbackDurationSeconds)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Investigating);
+			break;
+		}
+		// A Medium pawn's rotation is its entity's (P052); the sweep runs where the brain owns facing.
+		if (!Snapshot.bMassDriven || !Snapshot.bIsMedium)
+		{
+			const float Phase = FMath::DegreesToRadians(45.f) * NativeFallbackElapsedSeconds;
+			const float Yaw = NativeFallbackBaseYawDegrees + FMath::Sin(Phase) * 70.f;
+			const FRotator Wanted(0.f, Yaw, 0.f);
+			const FRotator Turned = FMath::RInterpTo(Zombie->GetActorRotation(), Wanted, DeltaSeconds, 6.f);
+			Zombie->SetActorRotation(Turned);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::Pursuing:
+	{
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		// Attack takes priority over a blocking door, as the tree's high-priority transition does.
+		if (Snapshot.bTargetInAttackRange)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Attacking);
+			break;
+		}
+		if (Snapshot.BlockingDoor.IsValid())
+		{
+			ChangeNativeState(EMAZombieBrainActivity::BashingDoor);
+			break;
+		}
+		if (!Snapshot.bMassDriven)
+		{
+			NativeFallbackGoalCheckSeconds -= DeltaSeconds;
+			if (NativeFallbackGoalCheckSeconds <= 0.f)
+			{
+				NativeFallbackGoalCheckSeconds = 0.5f;
+				if (Snapshot.bHasPursuitGoal && ZombieFlatDist(NativeFallbackLastGoal, Snapshot.PursuitGoal) > 120.f)
+				{
+					NativeFallbackLastGoal = Snapshot.PursuitGoal; // the prey (or its slot) moved: walk after it
+					IssueNativePursuitMove();
+				}
+				else if (!Snapshot.bHasPursuitGoal)
+				{
+					StopNativePawn(); // angry with nothing to chase: stand until the anger cools
+				}
+			}
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::BashingDoor:
+	{
+		AMADoorActor* Door = Snapshot.BlockingDoor.Get();
+		if (!Door || !Door->IsClosed())
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+			break;
+		}
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		if (!Snapshot.bMassDriven)
+		{
+			const FVector LeafCentre = Door->GetActorTransform().TransformPosition(FVector(Door->DoorWidth * 0.5f, 0.f, Door->DoorHeight * 0.5f));
+			FaceToward(LeafCentre, 240.f, DeltaSeconds);
+		}
+		NativeFallbackBashInSeconds -= DeltaSeconds;
+		if (NativeFallbackBashInSeconds <= 0.f)
+		{
+			if (BashDoorNow(Door))
+			{
+				ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+				break;
+			}
+			NativeFallbackBashInSeconds = FMath::Max(Door->BashInterval, 0.1f);
+		}
+		break;
+	}
+	case EMAZombieBrainActivity::Attacking:
+	{
+		AActor* Target = Snapshot.TargetActor.Get();
+		if (!Target || !Snapshot.bTargetInAttackRange)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+			break;
+		}
+		if (IsZombieLaidDown(Zombie))
+		{
+			return;
+		}
+		NativeFallbackElapsedSeconds += DeltaSeconds;
+		FaceToward(Target->GetActorLocation(), 300.f, DeltaSeconds);
+		NativeFallbackCooldownSeconds -= DeltaSeconds;
+		if (NativeFallbackCooldownSeconds <= 0.f)
+		{
+			NotifyAttackInRange(Target);
+			NativeFallbackCooldownSeconds = FMath::Max(AttackCooldownSeconds, 0.05f);
+		}
+		break;
+	}
+	default:
+		break;
+	}
+}
+
+void AMAZombieAIController::ChangeNativeState(EMAZombieBrainActivity NewState)
+{
+	if (Activity == NewState)
+	{
+		return;
+	}
+	ExitNativeState();
+	Activity = NewState;
+
+	NativeFallbackElapsedSeconds = 0.f;
+	NativeFallbackDurationSeconds = 0.f;
+	NativeFallbackCooldownSeconds = 0.f;
+	NativeFallbackBashInSeconds = 0.f;
+	NativeFallbackGoalCheckSeconds = 0.f;
+	NativeFallbackBaseYawDegrees = 0.f;
+	NativeFallbackGoal = FVector::ZeroVector;
+	NativeFallbackLastGoal = FVector::ZeroVector;
+	bNativeFallbackHasGoal = false;
+
+	AMAZombieCharacter* Zombie = GetZombiePawn();
+	if (!Zombie)
+	{
+		Activity = EMAZombieBrainActivity::None;
+		return;
+	}
+
+	switch (NewState)
+	{
+	case EMAZombieBrainActivity::IdleTwitch:
+		NativeFallbackDurationSeconds = FMath::FRandRange(2.f, 4.f);
+		if (!Snapshot.bMassDriven)
+		{
+			StopNativePawn();
+		}
+		break;
+	case EMAZombieBrainActivity::Feeding:
+		NativeFallbackDurationSeconds = FMath::FRandRange(3.f, 6.f);
+		if (!Snapshot.bMassDriven)
+		{
+			StopNativePawn();
+		}
+		break;
+	case EMAZombieBrainActivity::Wandering:
+		if (!Snapshot.bMassDriven)
+		{
+			UWorld* World = Zombie->GetWorld();
+			UNavigationSystemV1* NavSys = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
+			FNavLocation NavLocation;
+			if (!NavSys || !NavSys->GetRandomReachablePointInRadius(Zombie->GetActorLocation(), 1500.f, NavLocation))
+			{
+				ChangeNativeState(EMAZombieBrainActivity::IdleTwitch);
+				return;
+			}
+			NativeFallbackGoal = NavLocation.Location;
+			bNativeFallbackHasGoal = true;
+			MoveToLocation(NativeFallbackGoal, 60.f);
+		}
+		break;
+	case EMAZombieBrainActivity::Investigating:
+		if (!Snapshot.bHasStimulus)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::LookingAround);
+			return;
+		}
+		NativeFallbackLastGoal = Snapshot.LastStimulusLocation;
+		if (!Snapshot.bMassDriven)
+		{
+			MoveToLocation(NativeFallbackLastGoal, 150.f);
+		}
+		break;
+	case EMAZombieBrainActivity::LookingAround:
+		NativeFallbackDurationSeconds = MAZombieAnger::GetSearchLookAroundSeconds(static_cast<uint32>(GetTypeHash(Zombie->GetName())));
+		NativeFallbackBaseYawDegrees = Zombie->GetActorRotation().Yaw;
+		if (!Snapshot.bMassDriven)
+		{
+			StopNativePawn();
+		}
+		break;
+	case EMAZombieBrainActivity::Pursuing:
+		NativeFallbackGoalCheckSeconds = 0.f;
+		NativeFallbackLastGoal = Snapshot.PursuitGoal;
+		if (!Snapshot.bMassDriven && Snapshot.bHasPursuitGoal)
+		{
+			IssueNativePursuitMove();
+		}
+		break;
+	case EMAZombieBrainActivity::BashingDoor:
+		if (!Snapshot.BlockingDoor.IsValid())
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+			return;
+		}
+		NativeFallbackBashInSeconds = 0.f; // the first blow lands on the first tick
+		if (!Snapshot.bMassDriven)
+		{
+			StopNativePawn();
+		}
+		break;
+	case EMAZombieBrainActivity::Attacking:
+		if (!Snapshot.bTargetInAttackRange)
+		{
+			ChangeNativeState(EMAZombieBrainActivity::Pursuing);
+			return;
+		}
+		NativeFallbackCooldownSeconds = 0.f; // fire on the first tick
+		if (!Snapshot.bMassDriven)
+		{
+			StopNativePawn();
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void AMAZombieAIController::ExitNativeState()
+{
+	const EMAZombieBrainActivity OldState = Activity;
+	if (OldState == EMAZombieBrainActivity::None)
+	{
+		return;
+	}
+	// Same exits as the tree tasks: only the states that walk stop a standalone pawn; Mass pawns are P054's.
+	const bool bShouldStop = !Snapshot.bMassDriven
+		&& (OldState == EMAZombieBrainActivity::Wandering
+			|| OldState == EMAZombieBrainActivity::Investigating
+			|| OldState == EMAZombieBrainActivity::Pursuing
+			|| OldState == EMAZombieBrainActivity::BashingDoor
+			|| OldState == EMAZombieBrainActivity::Attacking);
+	if (bShouldStop)
+	{
+		StopNativePawn();
+	}
+	Activity = EMAZombieBrainActivity::None;
+}
+
+void AMAZombieAIController::ResetNativeFallback(bool bStopPawn)
+{
+	if (bStopPawn && bNativeFallbackActive && bNativeFallbackWasStandalone)
+	{
+		StopNativePawn();
+	}
+	bNativeFallbackActive = false;
+	bNativeFallbackWasStandalone = false;
+	NativeFallbackElapsedSeconds = 0.f;
+	NativeFallbackDurationSeconds = 0.f;
+	NativeFallbackCooldownSeconds = 0.f;
+	NativeFallbackBashInSeconds = 0.f;
+	NativeFallbackGoalCheckSeconds = 0.f;
+	NativeFallbackBaseYawDegrees = 0.f;
+	NativeFallbackGoal = FVector::ZeroVector;
+	NativeFallbackLastGoal = FVector::ZeroVector;
+	bNativeFallbackHasGoal = false;
+	Activity = EMAZombieBrainActivity::None;
+}
+
+void AMAZombieAIController::StopNativePawn()
+{
+	if (Snapshot.bMassDriven)
+	{
+		return; // P054 drives a Mass-promoted pawn: never issue a second move/stop
+	}
+	AMAZombieCharacter* Zombie = GetZombiePawn();
+	StopMovement();
+	if (Zombie)
+	{
+		if (UCharacterMovementComponent* Movement = Zombie->GetCharacterMovement())
+		{
+			Movement->StopMovementImmediately();
+		}
+	}
+}
+
+void AMAZombieAIController::IssueNativePursuitMove()
+{
+	if (Snapshot.bMassDriven)
+	{
+		return;
+	}
+	if (Snapshot.bHasRingSlot)
+	{
+		MoveToLocation(Snapshot.RingSlotLocation, 30.f);
+	}
+	else if (AActor* Target = Snapshot.TargetActor.Get())
+	{
+		MoveToActor(Target, AttackRangeCm * 0.5f);
+	}
+	else if (Snapshot.bHasPursuitGoal)
+	{
+		MoveToLocation(Snapshot.PursuitGoal, 30.f);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Doors and facing
 
 AMADoorActor* AMAZombieAIController::FindBlockingClosedDoor(const FVector& GoalCm) const
@@ -387,10 +909,15 @@ AMADoorActor* AMAZombieAIController::FindBlockingClosedDoor(const FVector& GoalC
 		}
 		Seen.Add(Door);
 
-		// Doorway space (MADoorActor: hinge at the origin, leaf along +X, normal +Y): distance from the
-		// pawn to the closed leaf's footprint, the door's own ReachedBy test with this brain's reach.
+		// Doorway space (MADoorActor: hinge at the origin, leaf along +X, normal +Y, Z up from the floor):
+		// distance from the pawn to the closed leaf's footprint, the door's own ReachedBy test with this
+		// brain's reach. The vertical band keeps a door on the floor above or below out of it.
 		const FTransform& DoorTransform = Door->GetActorTransform();
 		const FVector Local = DoorTransform.InverseTransformPosition(PawnLocation);
+		if (Local.Z <= -90.f || Local.Z >= Door->DoorHeight + 90.f)
+		{
+			continue;
+		}
 		const float ClampedX = FMath::Clamp(Local.X, 0.f, Door->DoorWidth);
 		const float ClampedY = FMath::Clamp(Local.Y, -Door->DoorThickness * 0.5f, Door->DoorThickness * 0.5f);
 		const float FlatDistCm = static_cast<float>(FVector2D::Distance(FVector2D(Local.X, Local.Y), FVector2D(ClampedX, ClampedY)));

@@ -124,17 +124,21 @@ struct MAKEALIVE_API FMAZombieMassParameters : public FMassConstSharedFragment
 	UPROPERTY(EditAnywhere, Category = "Zombie|Anger", meta = (ClampMin = "0.1", Units = "s"))
 	float AngerHalfLifeSeconds = 12.f;
 
-	/** Anger at which Dormant becomes Suspicious, Suspicious becomes Hunting, Hunting becomes Frenzied (rising order). */
+	/**
+	 * Anger at which Dormant becomes Suspicious, Suspicious becomes Hunting, Hunting becomes Frenzied (rising order).
+	 * They match P056's defaults (MA.Zombie.AngerSuspicious/Hunting/Frenzied: 15/45/80) so P052's Medium pass and
+	 * the anger processor agree on the state of the same zombie.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Zombie|Anger", meta = (ClampMin = "0", ClampMax = "100"))
-	float SuspiciousAnger = 20.f;
+	float SuspiciousAnger = 15.f;
 
 	UPROPERTY(EditAnywhere, Category = "Zombie|Anger", meta = (ClampMin = "0", ClampMax = "100"))
-	float HuntingAnger = 50.f;
+	float HuntingAnger = 45.f;
 
 	UPROPERTY(EditAnywhere, Category = "Zombie|Anger", meta = (ClampMin = "0", ClampMax = "100"))
-	float FrenziedAnger = 85.f;
+	float FrenziedAnger = 80.f;
 
-	/** The state for an anger level: the highest threshold reached. */
+	/** The stateless state for an anger level: the highest threshold reached. */
 	EMAZombieAngerState StateForAnger(float Anger) const
 	{
 		if (Anger >= FrenziedAnger) return EMAZombieAngerState::Frenzied;

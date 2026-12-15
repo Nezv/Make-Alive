@@ -10,6 +10,7 @@
 #include "MuCO/CustomizableObject.h"
 #include "MuCO/CustomizableObjectInstance.h"
 #include "TimerManager.h"
+#include "MAZombieCharacter.h"
 #include "../Data/MADataRegistry.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAZombiePool, Log, All);
@@ -40,6 +41,7 @@ bool UMAZombiePoolSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 void UMAZombiePoolSubsystem::Deinitialize()
 {
+	bDeinitialized = true;
 	if (PlaceholderHandle.IsValid())
 	{
 		PlaceholderHandle->CancelHandle();
@@ -48,6 +50,7 @@ void UMAZombiePoolSubsystem::Deinitialize()
 	JobQueue.Reset();
 	bJobRunning = false;
 	ActiveActors.Reset();
+	ActiveVariantIndices.Reset();
 	PoolActors.Reset(); // the world destroys the actors itself
 	Super::Deinitialize();
 }
@@ -206,6 +209,7 @@ void UMAZombiePoolSubsystem::WarmUp()
 	{
 		bMeshPoolReady = true;
 		bSeverCacheReady = true;
+		OnMeshPoolReady.Broadcast();
 	}
 	else if (bMutable)
 	{
@@ -241,6 +245,10 @@ void UMAZombiePoolSubsystem::BuildPlaceholderPool()
 
 	auto Assign = [this]()
 	{
+		if (bDeinitialized)
+		{
+			return;
+		}
 		int32 Missing = 0;
 		for (FMAZombieVariant& V : Variants)
 		{
@@ -264,6 +272,7 @@ void UMAZombiePoolSubsystem::BuildPlaceholderPool()
 		bMeshPoolReady = Missing == 0;
 		bSeverCacheReady = true; // placeholders have no cut meshes: GetSeveredVariantMesh hands back the uncut one
 		UE_LOG(LogMAZombiePool, Log, TEXT("Mesh pool (placeholders): %d variants, %d without a mesh, %.3f s"), Variants.Num(), Missing, MeshPoolBuildSec);
+		RefreshActiveActorMeshes();
 		OnMeshPoolReady.Broadcast();
 	};
 
@@ -302,7 +311,7 @@ void UMAZombiePoolSubsystem::EnqueueJob(const FMeshJob& Job, bool bFront)
 void UMAZombiePoolSubsystem::PumpJobs()
 {
 	UWorld* World = GetWorld();
-	if (!World || bJobRunning || JobQueue.IsEmpty())
+	if (bDeinitialized || !World || bJobRunning || JobQueue.IsEmpty())
 	{
 		return;
 	}
@@ -355,6 +364,10 @@ void UMAZombiePoolSubsystem::PumpJobs()
 void UMAZombiePoolSubsystem::FinishJob(const FMeshJob& Job, USkeletalMesh* Mesh, bool bOk)
 {
 	bJobRunning = false;
+	if (bDeinitialized)
+	{
+		return;
+	}
 	if (!Variants.IsValidIndex(Job.VariantIndex))
 	{
 		return;
@@ -407,6 +420,7 @@ void UMAZombiePoolSubsystem::CheckMeshPoolDone()
 	if (bMeshPoolReady)
 	{
 		QueueSeverPrewarm();
+		RefreshActiveActorMeshes();
 		OnMeshPoolReady.Broadcast();
 	}
 }
@@ -483,7 +497,7 @@ USkeletalMesh* UMAZombiePoolSubsystem::GetSeveredVariantMesh(int32 VariantIndex,
 void UMAZombiePoolSubsystem::SpawnActorBatch()
 {
 	UWorld* World = GetWorld();
-	if (!World || !Config.ActorClass)
+	if (bDeinitialized || !World || !Config.ActorClass)
 	{
 		return;
 	}
@@ -496,8 +510,13 @@ void UMAZombiePoolSubsystem::SpawnActorBatch()
 		AActor* Actor = World->SpawnActor<AActor>(Config.ActorClass, FTransform(FRotator::ZeroRotator, Park), Params);
 		if (!Actor)
 		{
-			UE_LOG(LogMAZombiePool, Error, TEXT("Actor pool: could not spawn %s"), *GetNameSafe(Config.ActorClass));
-			break;
+			UE_LOG(LogMAZombiePool, Error, TEXT("Actor pool: could not spawn %s (stopping after %d actors)"), *GetNameSafe(Config.ActorClass), PoolActors.Num());
+			if (PoolActors.Num() > 0)
+			{
+				bActorPoolReady = true;
+				OnActorPoolReady.Broadcast();
+			}
+			return; // do not retry a broken class or world every tick
 		}
 		ParkActor(Actor);
 		PoolActors.Add(Actor);
@@ -559,56 +578,107 @@ void UMAZombiePoolSubsystem::UnparkActor(AActor* Actor, const FTransform& Where)
 	}
 }
 
+void UMAZombiePoolSubsystem::ApplyVariantMesh(AActor* Actor, int32 VariantIndex) const
+{
+	if (!IsValid(Actor))
+	{
+		return;
+	}
+	USkeletalMesh* Mesh = GetVariantMesh(VariantIndex);
+	if (!Mesh)
+	{
+		return; // mesh pool not ready yet: RefreshActiveActorMeshes dresses it once it is
+	}
+	USkeletalMeshComponent* Body = nullptr;
+	if (const ACharacter* Character = Cast<ACharacter>(Actor))
+	{
+		Body = Character->GetMesh();
+	}
+	if (!Body)
+	{
+		Body = Actor->FindComponentByClass<USkeletalMeshComponent>();
+	}
+	if (Body && Body->GetSkeletalMeshAsset() != Mesh)
+	{
+		Body->SetSkeletalMesh(Mesh);
+	}
+}
+
+void UMAZombiePoolSubsystem::RefreshActiveActorMeshes()
+{
+	if (!IsMeshPoolReady())
+	{
+		return;
+	}
+	for (auto It = ActiveVariantIndices.CreateIterator(); It; ++It)
+	{
+		AActor* Actor = It.Key().Get();
+		if (!IsValid(Actor))
+		{
+			It.RemoveCurrent();
+			continue;
+		}
+		int32 VariantIndex = It.Value();
+		if (const AMAZombieCharacter* Zombie = Cast<AMAZombieCharacter>(Actor))
+		{
+			// A promoted/reanimated zombie already carries its exact entity variant; the acquired index is only the fallback.
+			if (Zombie->IsActivated())
+			{
+				VariantIndex = static_cast<int32>(Zombie->GetSpawnSpec().VariantSeed);
+			}
+		}
+		ApplyVariantMesh(Actor, VariantIndex);
+	}
+}
+
 AActor* UMAZombiePoolSubsystem::AcquireZombie(const FTransform& Where, int32 ZombieIndex)
 {
+	if (bDeinitialized)
+	{
+		return nullptr;
+	}
 	const int32 Count = PoolActors.Num();
+	const int32 VariantIndex = VariantIndexForZombie(ZombieIndex);
 	for (int32 K = 0; K < Count; ++K)
 	{
 		const int32 Slot = (RingNext + K) % Count;
 		AActor* Actor = PoolActors[Slot];
-		if (!Actor || ActiveActors.Contains(Actor))
+		if (!IsValid(Actor) || ActiveActors.Contains(Actor))
 		{
 			continue;
 		}
 		RingNext = (Slot + 1) % Count;
 
-		// The mesh first, so the zombie is never seen with the last one's body.
-		if (USkeletalMesh* Mesh = GetVariantMesh(VariantIndexForZombie(ZombieIndex)))
-		{
-			USkeletalMeshComponent* Body = nullptr;
-			if (const ACharacter* Character = Cast<ACharacter>(Actor))
-			{
-				Body = Character->GetMesh();
-			}
-			if (!Body)
-			{
-				Body = Actor->FindComponentByClass<USkeletalMeshComponent>();
-			}
-			if (Body && Body->GetSkeletalMeshAsset() != Mesh)
-			{
-				Body->SetSkeletalMesh(Mesh);
-			}
-		}
+		// The mesh first, so the zombie is never seen with the last one's body. If the pool is still
+		// loading, the variant is remembered and refreshed when the mesh pool becomes ready.
+		ApplyVariantMesh(Actor, VariantIndex);
 		UnparkActor(Actor, Where);
 		ActiveActors.Add(Actor);
+		ActiveVariantIndices.Add(TWeakObjectPtr<AActor>(Actor), VariantIndex);
 		OnZombieAcquired.Broadcast(Actor);
 		return Actor;
 	}
 
 	++ActorPoolMisses;
-	UE_LOG(LogMAZombiePool, Warning, TEXT("Actor pool empty (%d actors, %d misses): no zombie spawned in play"), Count, ActorPoolMisses);
+	UE_LOG(LogMAZombiePool, Warning, TEXT("Actor pool empty (%d actors, %d misses, warm-up %s/%s): no zombie spawned in play"),
+		Count, ActorPoolMisses, bActorPoolReady ? TEXT("ready") : TEXT("warming"), bMeshPoolReady ? TEXT("ready") : TEXT("warming"));
 	return nullptr;
 }
 
 bool UMAZombiePoolSubsystem::ReleaseZombie(AActor* Zombie)
 {
+	if (bDeinitialized || !Zombie)
+	{
+		return false;
+	}
 	const int32 Slot = PoolActors.Find(Zombie);
-	if (Slot == INDEX_NONE || !ActiveActors.Contains(Zombie))
+	if (Slot == INDEX_NONE || !IsValid(Zombie) || !ActiveActors.Contains(Zombie))
 	{
 		return false;
 	}
 	OnZombieReleased.Broadcast(Zombie);
 	ActiveActors.Remove(Zombie);
+	ActiveVariantIndices.Remove(TWeakObjectPtr<AActor>(Zombie));
 	ParkActor(Zombie);
 	Zombie->SetActorLocation(Config.ParkLocation + FVector(Slot * KSlotSpacingCm, 0.0, 0.0), false, nullptr, ETeleportType::TeleportPhysics);
 	return true;
@@ -616,5 +686,11 @@ bool UMAZombiePoolSubsystem::ReleaseZombie(AActor* Zombie)
 
 int32 UMAZombiePoolSubsystem::GetActorPoolFree() const
 {
-	return PoolActors.Num() - ActiveActors.Num();
+	int32 Free = 0;
+	for (const TObjectPtr<AActor>& Pooled : PoolActors)
+	{
+		AActor* Actor = Pooled;
+		Free += (IsValid(Actor) && !ActiveActors.Contains(Actor)) ? 1 : 0;
+	}
+	return Free;
 }
