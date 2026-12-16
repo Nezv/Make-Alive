@@ -9,10 +9,13 @@ $project = Join-Path $root 'unreal\MakeAlive.uproject'
 $temp = Join-Path $root 'unreal\Content\_ZombieMH'
 $shots = Join-Path $root 'unreal\Saved\Screenshots'
 $out = Join-Path $root 'work\gated\zombie_mh'
+if (Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'BuildCookRun' }) {
+    throw 'a -Package is running: nothing may change in unreal\ now'
+}
 try {
     & (Join-Path $PSScriptRoot 'unreal_run.ps1') -Script stage_ue.py -Proof 'ZMH stage ready'
     if (-not (Test-Path (Join-Path $temp 'L_Faces.umap'))) { throw 'no stage level' }
-    foreach ($view in @(@('Faces', 2800, 900), @('Figures', 1920, 1000))) {
+    foreach ($view in @(@('Torso', 2800, 1100), @('Figures', 2800, 1000))) {
         $name, $w, $h = $view
         $since = Get-Date
         $arguments = @("`"$project`"", "/Game/_ZombieMH/L_$name", '-game', '-windowed', "-ResX=$w", "-ResY=$h", '-ForceRes',

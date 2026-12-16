@@ -81,7 +81,8 @@ def stage(name, figures, centre, width, aspect, mats):
         if mat:
             a.static_mesh_component.set_material(0, mat)
     for mesh, x, yaw in figures:
-        figure(mesh, x, yaw)
+        if mesh:
+            figure(mesh, x, yaw)
     spawn(unreal.SkyAtmosphere, (0, 0, 0))
     for yaw, pitch, lux in [(-128.0, -38.0, 5.0), (-48.0, -15.0, 1.5)]:
         sun = spawn(unreal.DirectionalLight, (0, 0, 500), yaw, pitch)
@@ -106,10 +107,12 @@ try:
     if assets.does_directory_exist(FOLDER):
         assets.delete_directory(FOLDER)
     mats = {n: material(n) for n in COLOURS}
-    closed, scream = (import_mesh(s, mats) for s in ('Closed', 'Scream'))
+    meshes = {s: import_mesh(s, mats) for s in ('Before', 'Scream') if (SOURCE / f'SM_Lorenzo_{s}.fbx').exists()}
+    before, lean = meshes.get('Before'), meshes['Scream']    # Before: a kept copy of the last round, if any
     now = assets.load_asset(NOW)
-    stage('L_Faces', [(now, -84, 0), (closed, -28, 0), (scream, 28, 0), (scream, 84, 40)], 165, 224, 2800 / 900, mats)
-    stage('L_Figures', [(now, -130, 0), (scream, 0, 0), (scream, 130, 40)], 94, 390, 1920 / 1000, mats)
+    stage('L_Torso', [(before, -123, 0), (lean, -41, 0), (lean, 41, 40), (lean, 123, 180)], 135, 330, 2800 / 1100, mats)
+    stage('L_Figures', [(now, -240, 0), (before, -120, 0), (lean, 0, 0), (lean, 120, 40), (lean, 240, 90)], 94, 600,
+          2800 / 1000, mats)
     unreal.log('ZMH stage ready')
 finally:
     unreal.SystemLibrary.quit_editor()

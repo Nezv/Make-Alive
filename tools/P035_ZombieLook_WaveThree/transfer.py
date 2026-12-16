@@ -1,4 +1,4 @@
-"""Background Blender: HeroMale's scream onto a preset exported by mh_export.py (P318, Stage 0).
+"""Background Blender: HeroMale's scream onto a preset leaned by anatomy.py (P318).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
         --python tools/P035_ZombieLook_WaveThree/transfer.py -- [Lorenzo] [check.png]
@@ -10,13 +10,14 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'work/gated/zombie_mh'
-RAW = ROOT / 'work/gated/zombie_mh/raw'
+SOURCE = ROOT / 'work/gated/zombie_mh/lean'
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 NAME = args[0] if args else 'Lorenzo'
 CHECK = args[1] if len(args) > 1 else None
@@ -164,7 +165,8 @@ def move(mesh, source, mask, label):
     offset = (co[ids].min(0) + co[ids].max(0) - points.min(0) - points.max(0)) / 2
     neutral, delta, outside, tongue = source.at(trial[flip][1], co[ids] - offset)
     good = outside < 0.02
-    scale, residual = fit_scale(neutral[good], co[ids][good])
+    top = good & (co[ids][:, 2] > co[ids][:, 2].max() - 0.26)       # the head: anatomy.py moved what hangs below it
+    scale, residual = fit_scale(neutral[top], co[ids][top])
     mean_mm = residual.mean() * 1000
     print(f'TRANSFER {label}: {len(ids)} verts, V flipped {flip}, match {mean_mm:.1f} mm (other way '
           f'{trial[not flip][0] * 1000:.1f}), scale {scale:.3f}, {int((~good).sum())} outside')
@@ -200,7 +202,6 @@ def sculptable(name, mesh, neutral, posed, colour, tongue=None):
 
 def keep_slots(mesh, slots):
     """A copy of mesh with only the faces of the named material slots."""
-    import bmesh
     copy = mesh.copy()
     copy.data = mesh.data.copy()
     bpy.context.scene.collection.objects.link(copy)
@@ -215,13 +216,12 @@ def keep_slots(mesh, slots):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-full = load(RAW / f'{NAME}_FullBody.fbx')
-head = load(RAW / f'{NAME}_Head.fbx')
+head = load(SOURCE / f'{NAME}_Head.fbx')
 skin = (0.30, 0.19, 0.13)
 bone = (0.62, 0.55, 0.40)
 dark = (0.03, 0.02, 0.015)
 # head and headless body as MetaHuman assembles them; the movement is all on the head file (the rig's own UVs)
-body = load(RAW / f'{NAME}_Body.fbx')
+body = load(SOURCE / f'{NAME}_Body.fbx')
 face = keep_slots(head, ('Head',))
 neutral, posed, _ = move(face, UVSurface('head_lod1_mesh'), np.ones(len(face.data.vertices), bool), 'head')
 # the neck seam: the head's open edge below the chin must not move, or it parts from the body
@@ -263,6 +263,13 @@ for state, objects in built.items():
     bpy.ops.object.join()
     joined = bpy.context.view_layer.objects.active
     joined.name = f'SM_{NAME}_{state}'
+    bm = bmesh.new()                            # head and body as one skin: no shading line where they meet
+    bm.from_mesh(joined.data)
+    skin_slot = [m.name for m in joined.data.materials].index('skin')
+    bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f.material_index == skin_slot for v in f.verts}),
+                             dist=1e-4)
+    bm.to_mesh(joined.data)
+    bm.free()
     bpy.ops.export_scene.fbx(filepath=str(OUT / f'SM_{NAME}_{state}.fbx'), use_selection=True, object_types={'MESH'},
                              mesh_smooth_type='FACE', apply_scale_options='FBX_SCALE_UNITS')
     height = max(v.co.z for v in joined.data.vertices)
