@@ -1,24 +1,25 @@
-"""S132: a top-down plan of Barkhead from models/city/city.json (or a seed). Plain Python with Pillow.
+"""A top-down picture of the city the game makes for a seed. The C++ generator (the only one) writes the layout; this
+only draws it, so what is here is what the game builds.
 
-    python tools/P242_City_WaveFour/buildings/city_plan.py [--seed 2611 | --json models/city/city.json] [--out DIR]
+    python tools/P242_City_WaveFour/preview.py --seeds 7            one city (also a range: 1-6); needs the C++ compiled
+    python tools/P242_City_WaveFour/preview.py --json city_7.json   draw a layout already written
 
-Writes city_plan_seed<N>.png to work/gated/new_city/: the bay and piers, the farm plots (hatched), the forest
-(canopies by species), the five tiers of roads, the military outpost's walls, the Wave 3 parcels (dashed), the
-Wave 2 buildings by size with their floors, the civic and military labels, street doors (red), lamps (amber),
-the spawn (green), a compass, a scale bar and a legend. North (-Z) is at the top.
+Writes city_plan_seed<N>.png to work/gated/city_preview/: water and piers, farm plots, the forest by species, the
+roads by tier, the military walls, the buildings by size with their floors, civic and military labels, street doors
+(red), lamps (amber), the spawn (green), a compass, a scale bar and a legend. North (-Z) is at the top.
 """
 import argparse
 import json
 import math
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent.parent
-sys.path.insert(0, str(HERE))
-sys.dont_write_bytecode = True
+ROOT = HERE.parents[1]
 
 PX = 2.0  # pixels per metre
 SIZE_FILL = {1: (232, 214, 170), 2: (214, 180, 132), 3: (190, 140, 96), 4: (150, 104, 76), 5: (96, 108, 150)}
@@ -185,15 +186,6 @@ def draw(js: dict, out: Path) -> Path:
         s = "MILITARY OUTPOST"
         w = d.textlength(s, font=f_t)
         d.text((px - w / 2, pz), s, fill=(120, 30, 30), font=f_t)
-    for name, (x, z) in (("BARKHEAD BAY", (20, 180)), ("OLD TOWN", (-120, -20)), ("GLASSFIELD", (-215, -240)),
-                         ("NORTHWAY", (160, -270)), ("CHARFORGE", (210, -20)), ("PEAR HARBOUR", (95, 75)),
-                         ("WEST DISTRICT", (-330, -10)), ("THE STAR", (-60, -318)), ("PRIVLAND'S ROAD", (345, -200)),
-                         ("GREENSWARD", (33, -100)), ("FARM BELT", (-380, -470)), ("FOREST", (430, -450)),
-                         ("FOREST", (-470, 210)), ("SE PENINSULA", (300, 230))):
-        px, pz = P(x, z)
-        w = d.textlength(name, font=f_b)
-        d.text((px - w / 2 + 1, pz + 1), name, fill=(255, 255, 255), font=f_b)
-        d.text((px - w / 2, pz), name, fill=(40, 40, 40), font=f_b)
     # spawn
     sx, _, sz = js["spawn"]["at"]
     px, pz = P(sx, sz)
@@ -212,12 +204,12 @@ def draw(js: dict, out: Path) -> Path:
         d.text((bx + m * PX - 4, bz - 20), lab, fill=(20, 20, 20), font=f_m)
     # title
     bs = js["buildings"]
-    d.text((left, 18), f"{js.get('name', 'Barkhead')}, seed {js['seed']}: {len(bs)} Wave 2 buildings from {len(js['archetypes'])} archetypes, "
-                       f"{len(js['wave3_lots'])} Wave 3 lots, {len(surf['farms'])} farm plots, {len(js['forest'])} trees "
+    d.text((left, 18), f"{js.get('name', 'city')}, seed {js['seed']}: {len(bs)} buildings from {len(js['archetypes'])} archetypes, "
+                       f"{len(js['wave3_lots'])} parcels, {len(surf['farms'])} farm plots, {len(js['forest'])} trees "
                        f"(S132, top down, north up, {js['scale_m_per_px']} m a map pixel)", fill=(20, 20, 20), font=f_t)
     # legend
     lx, ly = W - legend_w + 10, top
-    d.text((lx, ly), "Wave 2 footprint by size (floors written)", fill=(20, 20, 20), font=f_b)
+    d.text((lx, ly), "Building footprint by size (floors written)", fill=(20, 20, 20), font=f_b)
     ly += 28
     names = {1: "1: houses, farmsteads (1-2 fl)", 2: "2: shops, workshops (3 fl)", 3: "3: walk-ups, civic (4-5 fl)",
              4: "4: slabs (6-8 fl)", 5: "5: towers (9-10 fl)"}
@@ -245,8 +237,8 @@ def draw(js: dict, out: Path) -> Path:
                            ((150, 120, 86), "pier", "box"), (FARM["crop"], "farm plot: crop", "box"),
                            (FARM["pasture"], "farm plot: pasture", "box"), ((170, 200, 140), "Greensward", "box"),
                            ((210, 206, 190), "school yard", "box"), ((200, 196, 176), "military pad", "box"),
-                           ((120, 30, 30), "military wall", "line"), ((150, 140, 120), "Wave 3 parcel (dashed)", "line"),
-                           ((150, 150, 150), "Wave 2 lot line", "line"), ((110, 100, 92), "stair core", "box"),
+                           ((120, 30, 30), "military wall", "line"), ((150, 140, 120), "parcel (dashed)", "line"),
+                           ((150, 150, 150), "lot line", "line"), ((110, 100, 92), "stair core", "box"),
                            ((220, 30, 20), "front street door, way out", "line"),
                            ((220, 120, 110), "other street door", "line"),
                            ((255, 176, 20), "street lamp", "dot"), ((30, 170, 60), "spawn", "dot")):
@@ -290,18 +282,33 @@ def draw(js: dict, out: Path) -> Path:
     return path
 
 
+def generate(seeds, out):
+    """The C++ generator's layouts for the seeds (a number or a range), as files in out."""
+    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    out.mkdir(parents=True, exist_ok=True)
+    started = {p: p.stat().st_mtime for p in out.glob("city_*.json")}
+    cmd = [sys.executable, str(ROOT / "tools/night/turn.py"), "--ue", "--",
+           str(engine / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"), str(ROOT / "unreal/MakeAlive.uproject"),
+           "-run=MACityLayoutDump", f"-seeds={seeds}", f"-out={out.as_posix()}",
+           "-unattended", "-nullrhi", "-nosplash", "-NoSound"]
+    done = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    made = sorted(p for p in out.glob("city_*.json") if started.get(p) != p.stat().st_mtime)
+    if done.returncode or not made:
+        lines = [s for s in done.stdout.splitlines() if "CITYLAYOUT" in s or "Error" in s]
+        raise SystemExit(f"the generator failed (exit {done.returncode}):\n" + "\n".join(lines[-12:]))
+    return made
+
+
 def main(argv):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--seed", type=int)
-    ap.add_argument("--json", default=str(ROOT / "models" / "city" / "city.json"))
-    ap.add_argument("--out", default=str(ROOT / "work" / "gated" / "new_city"))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    which = ap.add_mutually_exclusive_group(required=True)
+    which.add_argument("--seeds", help="a seed (7) or a range (1-6)")
+    which.add_argument("--json", type=Path, help="a layout the generator wrote")
+    ap.add_argument("--out", type=Path, default=ROOT / "work" / "gated" / "city_preview")
     a = ap.parse_args(argv)
-    if a.seed is not None:
-        import city_layout
-        js = city_layout.make_city(a.seed)
-    else:
-        js = json.loads(Path(a.json).read_text(encoding="utf-8"))
-    print("wrote", draw(js, Path(a.out)))
+    out = a.out.resolve()
+    for path in (generate(a.seeds, out) if a.seeds else [a.json]):
+        print("wrote", draw(json.loads(path.read_text(encoding="utf-8-sig")), out))
 
 
 if __name__ == "__main__":

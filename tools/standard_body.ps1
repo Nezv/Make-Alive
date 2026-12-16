@@ -5,7 +5,7 @@
 # The base mesh bundle (CC0) is not in git: see tools\P256_SurvivorBodies_WaveOne\standard_body\base_dump.py.
 param([switch]$Sheet)
 $root = Split-Path -Parent $PSScriptRoot
-$code = Join-Path $PSScriptRoot 'standard_body'
+$code = Join-Path $PSScriptRoot 'P256_SurvivorBodies_WaveOne\standard_body'
 $made = Join-Path $root 'models\standard_body'
 $gated = Join-Path $root 'work\gated\S029\standard'
 $raw = Join-Path $made 'base_raw.npz'

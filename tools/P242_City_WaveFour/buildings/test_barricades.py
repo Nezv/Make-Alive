@@ -259,7 +259,7 @@ def check_flash_city(models_seen):
         print("city_gen fixture unreal/Saved/FlashCity.json not present; skipped")
         return
     js = json.loads(path.read_text(encoding="utf-8"))
-    assert js.get("generated_by") == "tools/P242_City_WaveFour/world/city_gen.py", "FlashCity is not a city_gen output"
+    assert js.get("generated_by") == "MACityGen", "FlashCity is not a MACityGen output"
     bar = B.build_barricades(copy.deepcopy(js))
     again = B.build_barricades(copy.deepcopy(js))
     assert json.dumps(bar, sort_keys=True) == json.dumps(again, sort_keys=True), "city_gen barricades not deterministic"

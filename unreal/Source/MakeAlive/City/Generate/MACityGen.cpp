@@ -1616,8 +1616,8 @@ namespace MACityGen
 		}
 		OutLayout.Seed = Seed;
 		OutLayout.bLibraryMode = true;
-		OutLayout.GeneratedBy = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
-		OutLayout.Generator = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
+		OutLayout.GeneratedBy = TEXT("MACityGen");
+		OutLayout.Generator = TEXT("MACityGen");
 		return true;
 	}
 

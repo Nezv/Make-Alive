@@ -40,8 +40,6 @@ param(
     [switch]$NoRender,
     [switch]$Street,
     [switch]$City,
-    # -WorldCity -Seed 2611 builds a rolled settlement for tools/unreal.ps1 -Build -City.
-    [switch]$WorldCity,
     # -Library builds models\library (P285).
     [switch]$Library,
     [string]$Only = '',
@@ -49,11 +47,6 @@ param(
     [string[]]$Views = @()
 )
 $ErrorActionPreference = 'Stop'
-if ($WorldCity) {
-    if ($Only) { throw 'Use -City -Only to rebuild one archetype from the existing layout.' }
-    if ($Check -and -not $PSBoundParameters.ContainsKey('Seed')) { throw 'Supply -Seed to check a new world city, or use -City -Check for the current layout.' }
-    $City = $true
-}
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\build.py'
 $render = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\render.py'
@@ -167,16 +160,9 @@ if ($Street -or $City) {
     if ($keep -and $Only) { $Seed = (Get-Content $streetJson -Raw | ConvertFrom-Json).seed }
     if (-not $keep -and $City) {
         New-Item -ItemType Directory -Force (Split-Path -Parent $streetJson) | Out-Null
-        if ($WorldCity) {
-            $candidate = Join-Path $work "rolled_city_$Seed.json"
-            python (Join-Path $PSScriptRoot 'P242_City_WaveFour\world\city_gen.py') --seed $Seed --check --write $candidate
-            if ($LASTEXITCODE -ne 0) { throw 'World city validation failed' }
-            Copy-Item -LiteralPath $candidate -Destination $streetJson
-        } else {
-            python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\city_layout.py') --seed $Seed --write $streetJson
-            if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
-        }
-        python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'work\gated\new_city')
+        python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\city_layout.py') --seed $Seed --write $streetJson
+        if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
+        python (Join-Path $PSScriptRoot 'P242_City_WaveFour\preview.py') --json $streetJson --out (Join-Path $root 'work\gated\new_city')
         if ($LASTEXITCODE -ne 0) { throw 'city_plan failed' }
     } elseif (-not $keep) {
         python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\spec.py') --street --seed $Seed --write $streetJson | Out-Null
@@ -191,7 +177,7 @@ if ($Street -or $City) {
         if (Test-Path $glbs) { Remove-Item (Join-Path $glbs '*') -Force -Recurse }
         $frozen = Join-Path $work 'check_modules'
         if (Test-Path $frozen) { Remove-Item $frozen -Force -Recurse }
-        Copy-Item (Join-Path $PSScriptRoot 'buildings') $frozen -Recurse
+        Copy-Item (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings') $frozen -Recurse
         $build = Join-Path $frozen 'build.py'
         Write-Host "== first build ($name, seed $Seed)"
         Invoke-Blender 'street_check1' ($sargs + @('--hash', $first))
@@ -250,7 +236,7 @@ if ($Check) {
     # both builds from one frozen copy of the modules, so an edit made while this runs is not read as chance
     $frozen = Join-Path $work 'check_modules'
     if (Test-Path $frozen) { Remove-Item $frozen -Force -Recurse }
-    Copy-Item (Join-Path $PSScriptRoot 'buildings') $frozen -Recurse
+    Copy-Item (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings') $frozen -Recurse
     $build = Join-Path $frozen 'build.py'
     Write-Host "== first build ($tag)"
     Invoke-Blender 'check1' ($what + @('--strict', '--hash', $first))

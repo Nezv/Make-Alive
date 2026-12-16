@@ -1,43 +1,51 @@
-"""Flash QA: city / world-roll / barricade edge checks (plain Python, no Unreal).
+"""Flash QA: city / world-roll / barricade edge checks.
 
 Run:  python -m unittest discover -s tools/tests -p "test_flash_*.py" -v
 
-Seeds are rolled once per process; the test stays around ~10-20 s because the real
-world_roll generator is exercised rather than a mock.
+The worlds come from the game's own generator (C++, commandlet MACityWorldDump), rolled once per process: about a
+minute, with the editor compiled; those tests are skipped without it.
 """
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools/P242_City_WaveFour/world"))
 sys.path.insert(0, str(ROOT / "tools/P242_City_WaveFour/buildings"))
 
-import world_roll as W  # noqa: E402
-
-RULES = json.loads((ROOT / "tools/P242_City_WaveFour/world/world_rules.json").read_text(encoding="utf-8"))
+EDITOR = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8") / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 _WORLDS: dict[int, dict] = {}
 
 
 def world(seed: int) -> dict:
-    if seed not in _WORLDS:
-        _WORLDS[seed] = W.roll_world(seed, RULES)
+    if not _WORLDS:
+        if not EDITOR.exists():
+            raise unittest.SkipTest(f"no Unreal at {EDITOR}")
+        with tempfile.TemporaryDirectory() as out:
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "tools/night/turn.py"), "--ue", "--", str(EDITOR),
+                 str(ROOT / "unreal/MakeAlive.uproject"), "-run=MACityWorldDump", "-seeds=1-3",
+                 f"-out={Path(out).as_posix()}", "-unattended", "-nullrhi", "-nosplash", "-NoSound"],
+                capture_output=True, text=True, errors="replace")
+            for n in (1, 2, 3):
+                path = Path(out) / f"world_{n}.json"
+                if not path.exists():
+                    raise AssertionError(f"the generator wrote no world {n} (exit {done.returncode})")
+                _WORLDS[n] = json.loads(path.read_text(encoding="utf-8-sig"))
     return _WORLDS[seed]
 
 
 class FlashCityContracts(unittest.TestCase):
-    def test_seed_1_passes_the_generators_own_checks(self):
-        w = world(1)
-        self.assertEqual(W.check_world(w, RULES), [])
-
     def test_settlements_are_pairwise_disjoint_seed_3(self):
         """FLASH-10: spacing tests use nominal radii; irregular footprints of a town and its suburb overlap.
 
         Seed 3: Valiastead (river_town) shares cells with Gariaton (suburb), and Asheshaw
-        (industrial_town) shares a cell with Gariaton. check_world never asserts disjointness.
+        (industrial_town) shares a cell with Gariaton.
         """
         w = world(3)
         cols = w["map"]["cols"]

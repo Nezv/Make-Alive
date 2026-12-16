@@ -435,7 +435,7 @@ def _build_context(city, buildings, seed, existing):
         ctx.seed = int(city.get("seed", 0)) if seed is None else int(seed)
         if isinstance(city.get("city_gen"), dict):
             meta = city["city_gen"]
-        rolled_hint = bool(meta or city.get("generated_by") == "tools/P242_City_WaveFour/world/city_gen.py"
+        rolled_hint = bool(meta or city.get("generated_by") == "MACityGen"
                            or city.get("target_settlement"))
     else:
         roads_raw = list(getattr(city, "roads", []))
