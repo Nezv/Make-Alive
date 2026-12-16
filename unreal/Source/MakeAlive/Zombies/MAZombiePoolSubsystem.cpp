@@ -95,7 +95,7 @@ FMAZombieVariant UMAZombiePoolSubsystem::RollVariant(int32 Index) const
 	const float PreSeveredChance = (Archetype && Archetype->PreSeveredSpawnChance > 0.f) ? Archetype->PreSeveredSpawnChance : Config.FallbackPreSeveredChance;
 	V.bPreSevered = Random.FRand() < PreSeveredChance;                                  // 1 draw
 	V.SeveredLimb = static_cast<EMAZombieLimb>(Random.RandRange(0, KLimbCount - 1));    // 1 draw
-	const float Dirt = 0.3f + 0.7f * Random.FRand();                                    // 1 draw
+	Random.FRand();                                                                     // 1 draw (was the dirt; Nez 12-15: none)
 	const float BloodRoll = Random.FRand();                                             // 1 draw
 	const float Tear = 0.2f + 0.8f * Random.FRand();                                    // 1 draw
 	const int32 TintIndex = Random.RandRange(0, KTintCount - 1);      // 1 draw
@@ -105,7 +105,7 @@ FMAZombieVariant UMAZombiePoolSubsystem::RollVariant(int32 Index) const
 	V.Gaunt = FMath::Clamp((Archetype ? Archetype->GauntMorphWeight : 0.7f) + GauntJitter, 0.f, 1.f);
 
 	FMutableWardrobeLook Look = Config.OccupationLooks.FindRef(V.Occupation);
-	Look.Dirt = Dirt;
+	Look.Dirt = 0.f;
 	Look.Blood = BloodRoll * BloodRoll * (V.bPreSevered ? 1.f : 0.6f); // the cut ones are the bloodier
 	Look.TearMaskStrength = Tear;
 	Look.FabricTint = GZombieTints[TintIndex];

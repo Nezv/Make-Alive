@@ -1,0 +1,63 @@
+{
+  "name": "Make Alive",
+  "plan": "library/prompts/WEEKLY_200_MASTER_PLAN.md",
+  "status": "tools/map_status.json",
+  "areas": {
+    "0": "Baseline & unblock",
+    "1": "Physics & ballistics",
+    "2": "Zombies",
+    "3": "Animation",
+    "4": "Core mechanics",
+    "5": "Water & swimming",
+    "6": "Foliage & outskirts",
+    "7": "Characters & props",
+    "8": "World, weather & map",
+    "9": "Companions & co-op",
+    "10": "Research lab",
+    "11": "Capstone",
+    "12": "City & landmarks",
+    "13": "Survivor minds"
+  },
+  "overrides": {
+    "P001": {
+      "status": "done",
+      "note": ""
+    },
+    "P002": {
+      "status": "done",
+      "note": ""
+    },
+    "P003": {
+      "status": "done",
+      "note": ""
+    },
+    "P004": {
+      "status": "done",
+      "note": ""
+    },
+    "P013": {
+      "status": "partial",
+      "note": "Sanity walk only partly done (blocked, retried)."
+    },
+    "P032": {
+      "status": "skipped",
+      "note": "Skipped by Nez: he tests ragdolls himself."
+    },
+    "P033": {
+      "status": "skipped",
+      "note": "Skipped by Nez: walking every door is not a useful test."
+    },
+    "P155": {
+      "status": "skipped",
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+    },
+    "P156": {
+      "status": "skipped",
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+    },
+    "P157": {
+      "status": "skipped",
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+    }
+  }
+}

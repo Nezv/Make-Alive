@@ -25,6 +25,8 @@ public:
 
 	void ShowDice();
 	void Roll(int32 WithSeed);
+	/** P307: a new city for the same group (the verification routine's "roll map"; the screen's die rolls both). */
+	void RollMap(int32 NewCitySeed);
 	void Start();
 	bool IsShowingDice() const { return bDice; }
 	ADiceStage* GetStage() const { return Stage.Get(); }

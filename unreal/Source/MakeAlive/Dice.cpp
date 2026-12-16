@@ -35,7 +35,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogDice, Log, All);
 
 namespace
 {
-	constexpr float Apart = 105.f, Away = 628.f;
+	constexpr float Apart = 144.f, Away = 862.f;
 
 	/** P011 (S119, SPECS 2.14): the ten melee poses of the new-game screen, poses 11 to 20: what each holds, and where it stands in the pose. From
 	 *  assets/poses/melee_11_20/attachments.json (poses/melee/export_melee.py): the rig's world frame (X her left, -Y front, metres) turned into the
@@ -93,8 +93,7 @@ namespace
 
 	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
 	TAutoConsoleVariable<int32> CVarWearClothes(TEXT("MA.WearClothes"), 0, TEXT("0: survivors wear no garments, only the body (its painted underwear), until Nez remodels the clothes and Astra refits them to wave 2's bodies (12-14); 1: the clothes MA.Clothes picks."), ECVF_Default);
-	TAutoConsoleVariable<int32> CVarW2BlackMap(TEXT("MA.W2BlackMap"), 0, TEXT("1: dark skin rolls wear wave 2's Black map (near black: its median is sRGB 0.14/0.07/0.05); 0: every roll wears the White map times the rolled tone, the same rule as the MetaHuman face, so face and body match (12-14)."), ECVF_Default);
-	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra) under the MetaHuman face and the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
+	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra), head and painted skin included, under the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
 	/** P270: MA.Names.Sample [count]: logs the first survivor's rolled name for seeds 1..count (default 10). */
@@ -265,7 +264,8 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.Beard = One.bMale && BeardCount > 0 && Random.FRand() < Preset->BeardChance ? Random.RandRange(1, BeardCount) : 0;
 		const int32 SkinCount = Preset && Preset->SkinTones.Num() > 0 ? Preset->SkinTones.Num() : Skins;
 		One.Skin = Random.RandRange(0, SkinCount - 1);
-		One.Dirt = FMath::Max(0.f, Random.FRandRange(-0.3f, 0.9f));
+		Random.FRandRange(-0.3f, 0.9f); // was the dirt (Nez 12-15: none); still drawn, so every later roll stays as it was
+		One.Dirt = 0.f;
 		One.Eyes = Random.RandRange(0, EyeColours - 1);
 		const int32 HairCount = Preset && Preset->HairMeshes.Num() > 0 ? Preset->HairMeshes.Num() : Preset && Preset->HairGrooms.Num() > 0 ? Preset->HairGrooms.Num() : Hairs;
 		One.Hair = Random.RandRange(0, HairCount - 1);
@@ -488,10 +488,9 @@ bool UDiceWardrobe::Load()
 		}
 		CVarMenuPoses.AsVariable()->SetOnChangedCallback(FConsoleVariableDelegate::CreateStatic(&DressEveryoneAgain));
 	}
-	DirtLayer = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Dice/M_Dirt.M_Dirt"));
-	if (!DirtLayer || !LoadKit(false))
+	if (!LoadKit(false))
 	{
-		UE_LOG(LogDice, Warning, TEXT("DICE no models: she or /Game/Dice (%d) is not in this build"), DirtLayer != nullptr);
+		UE_LOG(LogDice, Warning, TEXT("DICE no models: she is not in this build"));
 		return false;
 	}
 	if (Dice::HasMen() && !LoadKit(true))
@@ -613,6 +612,16 @@ void ADiceStage::Pose(int32 Slot)
 	{
 		return;
 	}
+	// The menu poses were authored on the native body. Keep that skeleton as
+	// the animation source for the face and the replacement body, as in gameplay.
+	if (USkeletalMeshComponent* Driver = UDiceWardrobe::Part(People[Slot], TEXT("MenuDriver")))
+	{
+		Body = Driver;
+	}
+	if (USkeletalMeshComponent* Face = UDiceWardrobe::Part(People[Slot], TEXT("Face")))
+	{
+		Face->SetLeaderPoseComponent(Body, true);
+	}
 	if (Held.Num() <= Slot)
 	{
 		Held.SetNum(Slot + 1);
@@ -725,7 +734,7 @@ void ADiceStage::Look(int32 Who)
 	}
 	if (Who < 0)
 	{
-		// Feet at three quarters of the way down the screen: the stats go under them.
+		// Leave the bottom third for the stat cards, with headroom for tall rolls.
 		View->SetActorLocationAndRotation(FVector(Away, 0, 112), FRotator(-4.3f, 180, 0));
 		View->GetCameraComponent()->SetFieldOfView(40.f);
 	}
@@ -1085,10 +1094,24 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	}
 	if (bW2Body)
 	{
+		if (bCloseUp && Kit.Shape)
+		{
+			USkeletalMeshComponent* Driver = Part(Person, TEXT("MenuDriver"));
+			if (!Driver)
+			{
+				Driver = NewObject<USkeletalMeshComponent>(Person, TEXT("MenuDriver"));
+				Driver->SetupAttachment(Torso->GetAttachParent());
+				Driver->SetRelativeTransform(Torso->GetRelativeTransform());
+				Driver->SetSkeletalMesh(Kit.Shape);
+				Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Driver->SetVisibility(false);
+				Driver->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+				Driver->RegisterComponent();
+			}
+		}
 		if (Torso->GetSkeletalMeshAsset() != Kit.Wave2Body)
 		{
 			Torso->SetSkeletalMesh(Kit.Wave2Body);
-			Torso->HideBoneByName(TEXT("head"), PBO_None); // the MetaHuman face stays; the welded head is under it
 			TInlineComponentArray<USkeletalMeshComponent*> Followers(Person);
 			for (USkeletalMeshComponent* Follower : Followers)
 			{
@@ -1104,37 +1127,33 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		Torso->SetSkeletalMesh(Kit.Shape); // MA.BodyW2 0 in a running game: the MetaHuman body again
 		Torso->EmptyOverrideMaterials();
 	}
-	// Skin: the face's and the body's own materials, tinted alike, with the dirt over both.
-	// HS01: the dark rolls on wave 2's body use its Black map, whose own colour is already dark; the multiplier is eased there (a root of the ratio
-	// to the map's tone) and the face's follows, so that face and body meet at the neck in the same brown instead of the face going black.
-	const bool bW2Black = bW2Body && CVarW2BlackMap.GetValueOnGameThread() != 0 && Preset && Who.Skin >= Preset->Wave2BlackFromSkin && Kit.Wave2Skins.IsValidIndex(1) && Kit.Wave2Skins[1];
-	auto Ease = [](const FLinearColor& C, float Power) { return FLinearColor(FMath::Pow(C.R, Power), FMath::Pow(C.G, Power), FMath::Pow(C.B, Power), 1.f); };
-	const FLinearColor FaceTone = bW2Black ? Ease(SkinTone, 0.5f) : SkinTone;
+	if (bCloseUp && Torso)
+	{
+		if (USkeletalMeshComponent* Driver = Part(Person, TEXT("MenuDriver")))
+		{
+			Torso->SetLeaderPoseComponent(Driver, true);
+		}
+	}
+	// Wave 2 is worn whole (Nez 12-15): its welded head with its skin, White or Black as painted; the MetaHuman face under it is not drawn.
+	USkeletalMeshComponent* Face = Part(Person, TEXT("Face"));
+	if (Face)
+	{
+		Face->SetVisibility(!bW2Body); // not propagated: the mesh hair hangs on the face's head socket
+	}
+	if (bW2Body)
+	{
+		const bool bBlack = Preset && Who.Skin >= Preset->Wave2BlackFromSkin && Kit.Wave2Skins.IsValidIndex(1) && Kit.Wave2Skins[1];
+		Torso->EmptyOverrideMaterials();
+		for (int32 I = 0; I < Torso->GetNumMaterials(); ++I)
+		{
+			Torso->SetMaterial(I, Kit.Wave2Skins[bBlack ? 1 : 0]);
+			Torso->SetOverlayMaterial(static_cast<UMaterialInterface*>(nullptr), true, I);
+		}
+	}
 	for (const TCHAR* Name : { TEXT("Body"), TEXT("Face") })
 	{
-		USkeletalMeshComponent* Mesh = Part(Person, Name);
-		if (bW2Body && Mesh && Mesh == Torso)
-		{
-			// Wave 2's body: the White or Black map, the dice tone as the same multiplier the face has (the Black map is already its tone's darkness), the dirt in its own material.
-			const bool bBlack = bW2Black;
-			FLinearColor Multiply = SkinTone;
-			if (bBlack && Preset->SkinTones.IsValidIndex(Preset->Wave2BlackFromSkin))
-			{
-				const FLinearColor Base = Preset->SkinTones[Preset->Wave2BlackFromSkin];
-				Multiply = Ease(FLinearColor(SkinTone.R / Base.R, SkinTone.G / Base.G, SkinTone.B / Base.B, 1.f), 0.5f);
-			}
-			Mesh->EmptyOverrideMaterials();
-			for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
-			{
-				Mesh->SetMaterial(I, Kit.Wave2Skins[bBlack ? 1 : 0]);
-				UMaterialInstanceDynamic* Made = Own(Mesh, I);
-				Made->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), Multiply);
-				Made->SetScalarParameterValue(TEXT("Dirt"), Who.Dirt);
-				Mesh->SetOverlayMaterial(static_cast<UMaterialInterface*>(nullptr), true, I);
-			}
-			continue;
-		}
-		if (!Mesh || (bMutable && FCString::Strcmp(Name, TEXT("Body")) == 0)) // the body's skin and dirt are the wardrobe's (DirtAmount, its baked skin)
+		USkeletalMeshComponent* Mesh = bW2Body ? nullptr : Part(Person, Name);
+		if (!Mesh || (bMutable && FCString::Strcmp(Name, TEXT("Body")) == 0)) // the body's skin is the wardrobe's (its baked skin)
 		{
 			continue;
 		}
@@ -1146,7 +1165,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			{
 				if (!bMutable) // the wardrobe's body has its baked tone, which the face keeps too
 				{
-					Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), FaceTone);
+					Own(Mesh, I)->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"), SkinTone);
 				}
 			}
 			else if (Base == TEXT("M_eye_eyeball_unified"))
@@ -1167,20 +1186,6 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 				{
 					Eye->SetTextureParameterValue(TEXT("Iris Basecolor Baked"), Iris);
 				}
-			}
-		}
-		// The dirt lies on the skin alone: not on eyes, teeth or lashes.
-		UMaterialInstanceDynamic* Grime = Who.Dirt > 0.01f ? UMaterialInstanceDynamic::Create(DirtLayer, Mesh) : nullptr;
-		if (Grime)
-		{
-			Grime->SetScalarParameterValue(TEXT("Dirt"), Who.Dirt);
-		}
-		for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
-		{
-			const UMaterialInterface* Now = Mesh->GetMaterial(I);
-			if (Now && Now->GetMaterial() && Now->GetMaterial()->GetName() == TEXT("M_skin_unified_baked"))
-			{
-				Mesh->SetOverlayMaterial(Grime, true, I);
 			}
 		}
 	}
@@ -1280,6 +1285,11 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 			Speed::StreetHair(*Hair); // lashes too: they have no flat version and are not drawn from there
 		}
 		const bool bHead = Hair->GetName() == TEXT("Hair");
+		if (!bHead && bW2Body)
+		{
+			Hair->SetVisibility(false); // brows, lashes and stubble are painted on wave 2's head; these grooms fit the MetaHuman face
+			continue;
+		}
 		if (!bHead && Hair->GetName() != TEXT("Eyebrows") && Hair->GetName() != TEXT("Beard"))
 		{
 			continue;

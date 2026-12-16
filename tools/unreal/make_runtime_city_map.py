@@ -52,6 +52,7 @@ def main():
     # windows/buildings/lamp_posts the rig draws no panes or lamp posts, so a missing material
     # leaves the property at its default instead of failing the map.
     assets0 = unreal.EditorAssetLibrary
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/MALighting/Materials"], True)
     made = {key: assets0.load_asset(f"/MALighting/Materials/{name}") for key, name in
             (("window", "M_MAWindow"), ("lamp", "M_MALampGlass"), ("pole", "M_MAPole"))}
     if not all(made.values()):
@@ -59,7 +60,7 @@ def main():
     level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     assets = unreal.EditorAssetLibrary
-    if assets.does_asset_exist(MAP):
+    if (ROOT / "unreal/Content/Maps/RuntimeCity.umap").is_file() or assets.does_asset_exist(MAP):
         if not level.load_level(MAP):
             raise RuntimeError(f"could not load {MAP}")
     elif not level.new_level(MAP):

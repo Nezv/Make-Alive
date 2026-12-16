@@ -86,6 +86,37 @@ def simple_collision(mesh, name):
     build_prop_collisions.apply_to_mesh(mesh, name, log=False)
 
 
+_PIPELINE = None
+
+
+def lean_pipeline():
+    """P305: the default glTF pipeline without the build steps props do not use (Nanite was built and then
+    switched off below; 12 Lumen mesh cards, a distance field, fallback collision and lightmap UVs likewise
+    only cost import time). Unlike the buildings, props keep the default normal/tangent recompute: their
+    glbs carry UVs and wave 2's materials sample normal maps. `import_lods` is off and mesh_of checks the
+    result, so a prop is always its full-detail LOD0: imported at room distance it is never reduced,
+    no LOD screen-size switching within 8 m (or at any distance). Edited in memory only."""
+    global _PIPELINE
+    if _PIPELINE is None:
+        pipe = unreal.load_asset("/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
+        if pipe is None:
+            raise RuntimeError("cannot load the default glTF Interchange assets pipeline")
+        common = pipe.get_editor_property("common_meshes_properties")
+        common.set_editor_property("import_lods", False)
+        mesh_pipe = pipe.get_editor_property("mesh_pipeline")
+        mesh_pipe.set_editor_property("build_nanite", False)
+        mesh_pipe.set_editor_property("max_lumen_mesh_cards", 0)
+        mesh_pipe.set_editor_property("distance_field_resolution_scale", 0.0)
+        mesh_pipe.set_editor_property("collision", False)
+        mesh_pipe.set_editor_property("generate_lightmap_u_vs", False)
+        mesh_pipe.set_editor_property("build_reversed_index_buffer", False)
+        pipe.set_editor_property("scene_name_sub_folder", False)
+        pipe.set_editor_property("asset_type_sub_folders", False)
+        _PIPELINE = unreal.InterchangePipelineStackOverride()
+        _PIPELINE.add_pipeline(pipe)
+    return _PIPELINE
+
+
 def mesh_of(name):
     task = unreal.AssetImportTask()
     task.filename = str(MODELS / f"{name}.glb")
@@ -93,12 +124,15 @@ def mesh_of(name):
     task.automated = True
     task.replace_existing = True
     task.save = True
+    task.options = lean_pipeline()
     tools.import_asset_tasks([task])
     found = [assets.load_asset(p) for p in assets.list_assets(task.destination_path, recursive=True)]
     meshes = [a for a in found if isinstance(a, unreal.StaticMesh)]
     if len(meshes) != 1:
         raise RuntimeError(f"{name}: expected one static mesh, got {len(meshes)}")
     mesh = meshes[0]
+    if mesh.get_num_lods() != 1:  # P305: fail loudly rather than ever ship a prop reduced at room distance
+        raise RuntimeError(f"{name}: imported with {mesh.get_num_lods()} LODs, expected LOD0 only")
     nanite = mesh.get_editor_property("nanite_settings")
     nanite.set_editor_property("enabled", False)
     mesh.set_editor_property("nanite_settings", nanite)

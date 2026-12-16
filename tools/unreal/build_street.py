@@ -80,14 +80,53 @@ def grey(name, value):
     return mat
 
 
+_PIPELINE = None
+
+
+def lean_pipeline():
+    """P305: the default glTF pipeline, stripped of every build step this project does not use. Our glbs
+    have no UVs and the grey materials have no normal maps, but the defaults recompute normals/tangents
+    with MikkTSpace anyway (pathologically slow on UV-less meshes: 79 s for a 5.7k-triangle building
+    against 1.2 s without, and the 12-15 hangs), build Nanite (turned off below), generate 12 Lumen
+    mesh cards and a distance field, and make fallback collision. The drawn buildings need none of it:
+    collision is the hulls / `_col` meshes, lighting runs without Lumen by default, Nanite stays off.
+    Edited in memory only, never saved."""
+    global _PIPELINE
+    if _PIPELINE is None:
+        pipe = unreal.load_asset("/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
+        if pipe is None:
+            raise RuntimeError("cannot load the default glTF Interchange assets pipeline")
+        common = pipe.get_editor_property("common_meshes_properties")  # on the assets pipeline, not the mesh one
+        common.set_editor_property("recompute_normals", False)   # keep the glb's normals
+        common.set_editor_property("recompute_tangents", False)
+        common.set_editor_property("use_mikk_t_space", False)
+        common.set_editor_property("import_lods", False)         # LOD0 only
+        mesh_pipe = pipe.get_editor_property("mesh_pipeline")
+        mesh_pipe.set_editor_property("build_nanite", False)
+        mesh_pipe.set_editor_property("max_lumen_mesh_cards", 0)
+        mesh_pipe.set_editor_property("distance_field_resolution_scale", 0.0)
+        mesh_pipe.set_editor_property("collision", False)
+        mesh_pipe.set_editor_property("generate_lightmap_u_vs", False)
+        mesh_pipe.set_editor_property("build_reversed_index_buffer", False)
+        pipe.set_editor_property("scene_name_sub_folder", False)
+        pipe.set_editor_property("asset_type_sub_folders", False)
+        _PIPELINE = unreal.InterchangePipelineStackOverride()
+        _PIPELINE.add_pipeline(pipe)
+    return _PIPELINE
+
+
 def import_mesh(stem):
+    import time
+    t0 = time.perf_counter()
     task = unreal.AssetImportTask()
     task.filename = str(MODELS / f"{stem}.glb")
     task.destination_path = f"{MESHES}/{stem}"
     task.automated = True
     task.replace_existing = True
     task.save = True
+    task.options = lean_pipeline()
     tools.import_asset_tasks([task])
+    unreal.log(f"STREET import {stem}: {time.perf_counter() - t0:.1f} s")
     found = [assets.load_asset(p) for p in assets.list_assets(task.destination_path, recursive=True)]
     meshes = [a for a in found if isinstance(a, unreal.StaticMesh)]
     if len(meshes) != 1:

@@ -414,15 +414,26 @@ def python_main():
         plugin, edited in memory only) with no Nanite (build_street turns it off after importing; doing it up
         front skips a whole extra build), no Lumen mesh cards and no distance field (both are minutes per
         large building and the game starts without Lumen; the baked map's buildings have them, the runtime
-        library does not) and no fallback convex collision (the separate _col mesh is the collision)."""
+        library does not) and no fallback convex collision (the separate _col mesh is the collision).
+        P305: also no normal/tangent recompute. Our glbs have no UVs and the grey materials no normal maps,
+        but the defaults recompute with MikkTSpace on the UV-less triangles anyway, which is pathologically
+        slow (a 5.7k-triangle building: 79 s with it, 1.2 s without; lib_001's build alone took 9.4 min on
+        12-15 under load and its save then waited ~8 min more). The glbs' own normals are kept. LOD0 only."""
         assets_pipe = unreal.load_asset("/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
         if assets_pipe is None:
             raise RuntimeError("cannot load the default glTF Interchange assets pipeline")
+        common = getp(assets_pipe, "CommonMeshesProperties")  # on the assets pipeline, not the mesh one
+        setp(common, "bRecomputeNormals", False)
+        setp(common, "bRecomputeTangents", False)
+        setp(common, "bUseMikkTSpace", False)
+        setp(common, "bImportLods", False)
         mesh_pipe = getp(assets_pipe, "MeshPipeline")
         setp(mesh_pipe, "bBuildNanite", False)
         setp(mesh_pipe, "MaxLumenMeshCards", 0)
         setp(mesh_pipe, "DistanceFieldResolutionScale", 0.0)
         setp(mesh_pipe, "bCollision", False)
+        setp(mesh_pipe, "bGenerateLightmapUVs", False)
+        setp(mesh_pipe, "bBuildReversedIndexBuffer", False)
         setp(assets_pipe, "bSceneNameSubFolder", False)
         setp(assets_pipe, "bAssetTypeSubFolders", False)
         override = unreal.InterchangePipelineStackOverride()

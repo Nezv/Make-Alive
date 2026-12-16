@@ -1,0 +1,9 @@
+# P149: the wind follows the rain. Dry, half a storm, a full storm (MA.Wind.Weather 1; the base direction is +X).
+cmd MA.Wind.Weather 1
+cmd MA.Wind.Dir 0
+cmd NightRain.Rain 0
+shot 1_dry noon 0 1.25 -5.2 0 0.62 0 52
+cmd NightRain.Rain 0.5
+shot 2_drizzle noon 0 1.25 -5.2 0 0.62 0 52
+cmd NightRain.Rain 1
+shot 3_storm noon 0 1.25 -5.2 0 0.62 0 52

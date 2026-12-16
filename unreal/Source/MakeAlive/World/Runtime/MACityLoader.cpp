@@ -20,6 +20,7 @@
 #include "../Gen/MACityGen.h"
 #include "MACityGameplay.h"
 #include "MACityRuntime.h"
+#include "Kismet/GameplayStatics.h"
 
 namespace
 {
@@ -376,9 +377,11 @@ void AMACityRuntimeMode::BeginStreetIfReady()
 		return;
 	}
 	bStreetBegun = true;
-	if (Loader && Loader->HasFailed())
+	if (!Loader || !Loader->IsDone() || Loader->HasFailed())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("CITYLOADER the city failed; the survivors spawn in the empty map"));
+		UE_LOG(LogTemp, Error, TEXT("CITYLOADER city unavailable after %.1f s, returning to menu"), WaitedSeconds);
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Menu"));
+		return;
 	}
 	AStreetMode::BeginPlay();
 }

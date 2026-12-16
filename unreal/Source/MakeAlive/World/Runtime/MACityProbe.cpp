@@ -397,6 +397,11 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 	}
 	default:
 	{
+		// Navigation and interactive objects finish independently.
+		if (Gameplay->IsStreaming() && SinceControl < 360.f)
+		{
+			return;
+		}
 		int32 Doors = 0;
 		for (TActorIterator<AMADoorActor> It(World); It; ++It) { ++Doors; }
 		UE_LOG(LogTemp, Display, TEXT("CITYPROBE end: doors now %d, gameplay streaming %s (%d buildings left), worst stream tick %.1f ms"),

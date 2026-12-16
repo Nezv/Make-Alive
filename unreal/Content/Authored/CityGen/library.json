@@ -10904,20 +10904,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.34,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 6.04,
+     "h": 1.1,
      "at": [
       9.95,
-      4.51,
-      -3.44
+      4.2,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "supermarket"
+    },
+    {
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.5,
+     "h": 2.2,
+     "at": [
+      1.16,
+      5.42,
+      -0.95
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "supermarket"
     }
    ],
    "door_kinds": {
@@ -11178,52 +11212,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 4.2,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 7.9,
+     "h": 0.71,
      "at": [
       9.71,
-      4.24,
-      -3.44
+      4.32,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "supermarket"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.21,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.5,
+     "h": 2.2,
      "at": [
-      5.98,
-      4.24,
-      -3.44
+      1.35,
+      5.42,
+      -0.95
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 3.21,
-     "h": 0.5,
-     "at": [
-      13.43,
-      4.24,
-      -3.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
+     "over": "supermarket"
     }
    ],
    "door_kinds": {
@@ -11465,52 +11501,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.11,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 6.0,
+     "h": 1.1,
      "at": [
       8.03,
-      4.63,
-      -3.44
+      4.32,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "supermarket"
     },
     {
-     "id": "o0_0_1",
-     "w": 4.5,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.5,
+     "h": 2.2,
      "at": [
-      4.56,
-      4.63,
-      -3.44
+      1.11,
+      5.42,
+      -0.95
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 4.5,
-     "h": 0.5,
-     "at": [
-      11.5,
-      4.63,
-      -3.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
+     "over": "supermarket"
     }
    ],
    "door_kinds": {
@@ -11839,84 +11877,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.67,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 3.47,
+     "h": 0.34,
      "at": [
       10.31,
-      4.26,
-      -3.44
+      3.53,
+      -1.4
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "police"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.27,
-     "h": 0.5,
+     "id": "station",
+     "kind": "station",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 5.97,
+     "h": 0.8,
      "at": [
-      4.07,
-      4.26,
-      -3.44
+      10.31,
+      4.25,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 3.27,
-     "h": 0.5,
-     "at": [
-      7.32,
-      4.26,
-      -3.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 3.27,
-     "h": 0.5,
-     "at": [
-      13.3,
-      4.26,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 3.27,
-     "h": 0.5,
-     "at": [
-      16.55,
-      4.26,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "police"
     }
    ],
    "door_kinds": {
@@ -12099,20 +12107,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.14,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 2.94,
+     "h": 0.34,
      "at": [
       10.79,
-      4.75,
-      -3.44
+      3.38,
+      -1.4
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "police"
+    },
+    {
+     "id": "station",
+     "kind": "station",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 5.44,
+     "h": 0.8,
+     "at": [
+      10.79,
+      4.74,
+      -3.33
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "police"
     }
    ],
    "door_kinds": {
@@ -12285,20 +12327,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 3.98,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 4.78,
+     "h": 0.34,
      "at": [
       9.05,
-      4.59,
-      -3.44
+      3.85,
+      -1.4
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "police"
+    },
+    {
+     "id": "station",
+     "kind": "station",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 6.2,
+     "h": 0.8,
+     "at": [
+      9.05,
+      4.58,
+      -3.33
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "police"
     }
    ],
    "door_kinds": {
@@ -12515,68 +12591,29 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 1.99,
-     "h": 0.5,
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
      "at": [
       9.24,
-      5.25,
-      -2.44
+      3.1,
+      -0.7
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "door"
-    },
-    {
-     "id": "o0_0_1",
-     "w": 2.63,
-     "h": 0.5,
-     "at": [
-      4.38,
-      5.25,
-      -2.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "garage"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 2.63,
-     "h": 0.5,
-     "at": [
-      11.48,
-      5.25,
-      -2.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "garage"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 2.63,
-     "h": 0.5,
-     "at": [
-      14.09,
-      5.25,
-      -2.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "military"
     }
    ],
    "door_kinds": {
@@ -12750,36 +12787,29 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.31,
-     "h": 0.5,
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
      "at": [
       8.72,
-      4.63,
-      -2.64
+      3.1,
+      -0.7
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "door"
-    },
-    {
-     "id": "o0_0_1",
-     "w": 3.3,
-     "h": 0.5,
-     "at": [
-      5.39,
-      4.63,
-      -2.64
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "garage"
+     "over": "military"
     }
    ],
    "door_kinds": {
@@ -12959,52 +12989,29 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.85,
-     "h": 0.5,
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
      "at": [
       10.75,
-      5.44,
-      -2.44
+      3.1,
+      -0.7
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "door"
-    },
-    {
-     "id": "o0_0_1",
-     "w": 3.18,
-     "h": 0.5,
-     "at": [
-      4.56,
-      5.44,
-      -2.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "garage"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 3.18,
-     "h": 0.5,
-     "at": [
-      13.79,
-      5.44,
-      -2.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "garage"
+     "over": "military"
     }
    ],
    "door_kinds": {
@@ -13175,68 +13182,29 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 4.34,
-     "h": 0.5,
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
      "at": [
       11.38,
-      6.02,
-      -2.44
+      3.1,
+      -0.7
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "door"
-    },
-    {
-     "id": "o0_0_1",
-     "w": 2.83,
-     "h": 0.5,
-     "at": [
-      4.97,
-      6.02,
-      -2.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "garage"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 2.83,
-     "h": 0.5,
-     "at": [
-      14.98,
-      6.02,
-      -2.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "garage"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 2.83,
-     "h": 0.5,
-     "at": [
-      17.79,
-      6.02,
-      -2.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "garage"
+     "over": "military"
     }
    ],
    "door_kinds": {
@@ -13414,7 +13382,33 @@
     }
    ],
    "shopfronts": [],
-   "sign_blanks": [],
+   "sign_blanks": [
+    {
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
+     "at": [
+      11.04,
+      3.1,
+      -0.7
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "military"
+    }
+   ],
    "door_kinds": {
     "door": 1
    },
@@ -13584,7 +13578,33 @@
     }
    ],
    "shopfronts": [],
-   "sign_blanks": [],
+   "sign_blanks": [
+    {
+     "id": "gate",
+     "kind": "gate",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 4.6,
+     "h": 0.64,
+     "at": [
+      9.11,
+      3.1,
+      -0.7
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "military"
+    }
+   ],
    "door_kinds": {
     "door": 1
    },
@@ -13605,13 +13625,13 @@
    "id": "lib_066",
    "spec": {
     "id": "lib_066",
-    "seed": 720007,
+    "seed": 3420000,
     "use": "commercial",
     "size": 3,
     "sector": "modern",
     "lot": {
-     "w": 22.27,
-     "d": 20.31,
+     "w": 23.04,
+     "d": 19.8,
      "apron": 3.0,
      "street_sides": [
       "front"
@@ -13626,54 +13646,54 @@
     "corner": null,
     "footprint": [
      [
-      2.95,
-      3.86
+      2.8,
+      3.19
      ],
      [
-      19.35,
-      3.86
+      19.57,
+      3.19
      ],
      [
-      19.35,
-      17.45
+      19.57,
+      16.98
      ],
      [
-      13.85,
-      17.45
+      13.96,
+      16.98
      ],
      [
-      13.85,
-      12.92
+      13.96,
+      10.26
      ],
      [
-      8.45,
-      12.92
+      8.41,
+      10.26
      ],
      [
-      8.45,
-      17.45
+      8.41,
+      16.98
      ],
      [
-      2.95,
-      17.45
+      2.8,
+      16.98
      ]
     ],
     "street_edges": [
      0
     ],
-    "floors": 5,
-    "ground_h": 3.98,
-    "floor_h": 3.04,
-    "wall_t": 0.3,
+    "floors": 4,
+    "ground_h": 3.59,
+    "floor_h": 3.01,
+    "wall_t": 0.29,
     "roof": {
      "kind": "parapet",
-     "parapet_h": 0.91
+     "parapet_h": 0.59
     },
     "core": {
-     "x": 10.79,
-     "y": 6.9,
-     "w": 2.76,
-     "d": 5.72
+     "x": 5.4,
+     "y": 11.46,
+     "w": 2.72,
+     "d": 5.23
     },
     "style": {
      "wall_alt": "brick",
@@ -13683,52 +13703,46 @@
      "pilasters": false,
      "shutters": false,
      "shopfront": "shopfront_transom",
-     "awnings": true,
+     "awnings": false,
      "sign": "fascia",
      "balcony": "none",
      "balcony_rhythm": "all",
      "fire_escapes": false,
      "window_small": "bathroom",
-     "wall": "render",
+     "wall": "panel",
      "cornice": "simple",
-     "bay_w": 3.59,
+     "bay_w": 3.81,
      "window": "ribbon",
      "window_accent": "ribbon",
-     "window_ground": "ribbon",
-     "window_side": "casement",
+     "window_ground": "pivot",
+     "window_side": "pivot",
      "ground": "shopfront",
-     "door": "panel_double",
+     "door": "shop_glazed",
      "balcony_edges": [],
      "fire_escape_edges": [],
-     "end_edges": [
-      1,
-      3,
-      5,
-      7
-     ],
+     "end_edges": [],
      "party_edges": [],
      "edge_clear": [
-      3.86,
-      2.92,
-      2.86,
-      5.4,
-      7.39,
-      5.4,
-      2.86,
-      2.95
+      3.19,
+      3.47,
+      2.82,
+      5.55,
+      9.54,
+      5.55,
+      2.82,
+      2.8
      ],
-     "drain_pipes": 0,
-     "ac_units": 0.01,
+     "drain_pipes": 1,
+     "ac_units": 0.09,
      "roof_clutter": [
       "hatch",
       "vents",
       "ac_boxes",
-      "stair_box",
-      "ducts"
+      "stair_box"
      ],
      "window_families": [
       "ribbon",
-      "casement",
+      "pivot",
       "bathroom"
      ]
     },
@@ -13740,18 +13754,18 @@
    "shape": "U",
    "program": "school",
    "role": "school",
-   "floors": 5,
-   "height": 16.14,
+   "floors": 4,
+   "height": 12.62,
    "footprint": [
-    16.4,
-    13.59
+    16.77,
+    13.79
    ],
    "lot": [
-    22.27,
-    20.31
+    23.04,
+    19.8
    ],
    "roof": "parapet",
-   "wall": "render",
+   "wall": "panel",
    "ground": "shopfront",
    "shopfront": "shopfront_transom",
    "sign": "fascia",
@@ -13760,12 +13774,12 @@
      "id": "o0_0_0",
      "kind": "door",
      "edge": 0,
-     "w": 1.92,
-     "h": 2.68,
+     "w": 3.29,
+     "h": 2.61,
      "at": [
-      11.15,
+      11.18,
       0.42,
-      -3.86
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13777,12 +13791,12 @@
      "id": "o0_0_1",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.95,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      5.02,
+      4.79,
       0.42,
-      -3.86
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13794,12 +13808,12 @@
      "id": "o0_0_2",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.95,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      8.25,
+      7.84,
       0.42,
-      -3.86
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13811,12 +13825,29 @@
      "id": "o0_0_3",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.94,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      14.05,
+      14.53,
       0.42,
-      -3.86
+      -3.19
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "front": true
+    },
+    {
+     "id": "o0_0_4",
+     "kind": "shopfront",
+     "edge": 0,
+     "w": 2.77,
+     "h": 3.12,
+     "at": [
+      17.58,
+      0.42,
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13830,12 +13861,12 @@
      "id": "o0_0_1",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.95,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      5.02,
+      4.79,
       0.42,
-      -3.86
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13847,12 +13878,12 @@
      "id": "o0_0_2",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.95,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      8.25,
+      7.84,
       0.42,
-      -3.86
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13864,12 +13895,29 @@
      "id": "o0_0_3",
      "kind": "shopfront",
      "edge": 0,
-     "w": 2.94,
-     "h": 2.98,
+     "w": 2.77,
+     "h": 3.12,
      "at": [
-      14.05,
+      14.53,
       0.42,
-      -3.86
+      -3.19
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "front": true
+    },
+    {
+     "id": "o0_0_4",
+     "kind": "shopfront",
+     "edge": 0,
+     "w": 2.77,
+     "h": 3.12,
+     "at": [
+      17.58,
+      0.42,
+      -3.19
      ],
      "normal": [
       0.0,
@@ -13880,75 +13928,61 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.22,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 5.19,
+     "h": 0.34,
      "at": [
-      11.15,
-      4.01,
-      -3.8
+      11.18,
+      3.26,
+      -0.69
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "school"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.25,
-     "h": 0.5,
+     "id": "clock",
+     "kind": "clock",
+     "shape": "disc",
+     "mount": "roof",
+     "w": 1.5,
+     "h": 1.5,
      "at": [
-      5.02,
-      4.01,
-      -3.8
+      11.18,
+      14.63,
+      -3.21
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 3.25,
-     "h": 0.5,
-     "at": [
-      8.25,
-      4.01,
-      -3.8
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 3.24,
-     "h": 0.5,
-     "at": [
-      14.05,
-      4.01,
-      -3.8
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "school"
     }
    ],
    "door_kinds": {
     "door": 1,
-    "shopfront": 3
+    "shopfront": 4
    },
-   "seed": 720007,
+   "seed": 3420000,
    "cluster": {
     "members": 40,
     "w": [
@@ -14125,7 +14159,58 @@
     }
    ],
    "shopfronts": [],
-   "sign_blanks": [],
+   "sign_blanks": [
+    {
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 6.5,
+     "h": 0.39,
+     "at": [
+      13.79,
+      3.68,
+      -0.4
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "hospital"
+    },
+    {
+     "id": "cross",
+     "kind": "cross",
+     "shape": "cross",
+     "mount": "roof",
+     "w": 2.6,
+     "h": 2.6,
+     "at": [
+      13.79,
+      20.72,
+      -3.49
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "hospital"
+    }
+   ],
    "door_kinds": {
     "door": 1
    },
@@ -14455,84 +14540,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.11,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 6.3,
+     "h": 0.39,
      "at": [
       13.95,
-      3.76,
-      -3.38
+      3.54,
+      -0.4
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "hospital"
     },
     {
-     "id": "o0_0_1",
-     "w": 4.6,
-     "h": 0.5,
+     "id": "cross",
+     "kind": "cross",
+     "shape": "cross",
+     "mount": "roof",
+     "w": 2.6,
+     "h": 2.6,
      "at": [
-      5.8,
-      3.76,
-      -3.38
+      13.95,
+      24.61,
+      -3.48
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 4.6,
-     "h": 0.5,
-     "at": [
-      10.41,
-      3.76,
-      -3.38
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 4.6,
-     "h": 0.5,
-     "at": [
-      17.49,
-      3.76,
-      -3.38
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 4.6,
-     "h": 0.5,
-     "at": [
-      22.1,
-      3.76,
-      -3.38
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "hospital"
     }
    ],
    "door_kinds": {
@@ -14908,116 +14963,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.65,
-     "h": 0.5,
+     "id": "canopy",
+     "kind": "canopy",
+     "shape": "rect",
+     "mount": "canopy",
+     "w": 6.3,
+     "h": 0.39,
      "at": [
-      14.93,
-      3.92,
-      -3.76
+      14.94,
+      3.53,
+      -0.4
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "hospital"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.32,
-     "h": 0.5,
+     "id": "cross",
+     "kind": "cross",
+     "shape": "cross",
+     "mount": "roof",
+     "w": 2.6,
+     "h": 2.6,
      "at": [
-      5.48,
-      3.92,
-      -3.76
+      14.94,
+      21.44,
+      -3.85
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 3.18,
-     "h": 0.5,
-     "at": [
-      8.7,
-      3.92,
-      -3.76
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 3.32,
-     "h": 0.5,
-     "at": [
-      11.93,
-      3.92,
-      -3.76
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 3.32,
-     "h": 0.5,
-     "at": [
-      17.94,
-      3.92,
-      -3.76
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_5",
-     "w": 3.18,
-     "h": 0.5,
-     "at": [
-      21.17,
-      3.92,
-      -3.76
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_6",
-     "w": 3.32,
-     "h": 0.5,
-     "at": [
-      24.39,
-      3.92,
-      -3.76
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "hospital"
     }
    ],
    "door_kinds": {
@@ -15393,116 +15386,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.18,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 4.88,
+     "h": 0.9,
      "at": [
       12.29,
-      4.83,
-      -3.44
+      4.72,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "burger"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.08,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.7,
+     "h": 2.6,
      "at": [
-      3.5,
-      4.83,
-      -3.44
+      23.84,
+      5.02,
+      -0.95
      ],
      "normal": [
       0.0,
       1.0
      ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_2",
-     "w": 2.94,
-     "h": 0.5,
-     "at": [
-      6.49,
-      4.83,
-      -3.44
-     ],
-     "normal": [
+     "uv": [
       0.0,
+      0.0,
+      1.0,
       1.0
      ],
      "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_3",
-     "w": 3.08,
-     "h": 0.5,
-     "at": [
-      9.49,
-      4.83,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_4",
-     "w": 3.08,
-     "h": 0.5,
-     "at": [
-      15.09,
-      4.83,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_5",
-     "w": 2.94,
-     "h": 0.5,
-     "at": [
-      18.09,
-      4.83,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
-    },
-    {
-     "id": "o0_0_6",
-     "w": 3.08,
-     "h": 0.5,
-     "at": [
-      21.08,
-      4.83,
-      -3.44
-     ],
-     "normal": [
-      0.0,
-      1.0
-     ],
-     "front": true,
-     "over": "shopfront"
+     "over": "burger"
     }
    ],
    "door_kinds": {
@@ -15758,52 +15689,54 @@
    ],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 4.09,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 6.17,
+     "h": 0.9,
      "at": [
-      7.35,
-      3.93,
-      -1.94
+      7.34,
+      3.82,
+      -1.83
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "burger"
     },
     {
-     "id": "o1_0_0",
-     "w": 3.0,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.7,
+     "h": 2.6,
      "at": [
-      12.2,
-      3.93,
-      -3.34
+      13.4,
+      5.02,
+      -0.95
      ],
      "normal": [
-      0.71,
-      0.71
+      0.0,
+      1.0
      ],
-     "front": false,
-     "over": "shopfront"
-    },
-    {
-     "id": "o5_0_0",
-     "w": 3.0,
-     "h": 0.5,
-     "at": [
-      2.49,
-      3.93,
-      -3.34
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
      ],
-     "normal": [
-      -0.71,
-      0.71
-     ],
-     "front": false,
-     "over": "shopfront"
+     "front": true,
+     "over": "burger"
     }
    ],
    "door_kinds": {
@@ -15988,20 +15921,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.42,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 4.72,
+     "h": 0.8,
      "at": [
       10.06,
-      4.58,
-      -3.44
+      4.57,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "convenience"
+    },
+    {
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.3,
+     "h": 1.9,
+     "at": [
+      1.4,
+      4.42,
+      -0.95
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "convenience"
     }
    ],
    "door_kinds": {
@@ -16174,36 +16141,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.73,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 5.03,
+     "h": 0.8,
      "at": [
       8.72,
-      4.63,
-      -2.64
+      4.62,
+      -2.53
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "convenience"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.3,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.3,
+     "h": 1.9,
      "at": [
-      5.36,
-      4.63,
-      -2.64
+      1.21,
+      4.42,
+      -0.95
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "garage"
+     "over": "convenience"
     }
    ],
    "door_kinds": {
@@ -16388,36 +16373,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 3.11,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 5.41,
+     "h": 0.69,
      "at": [
       6.71,
-      4.01,
-      -1.94
+      3.59,
+      -1.83
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "convenience"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.7,
-     "h": 0.5,
+     "id": "pylon",
+     "kind": "pylon",
+     "shape": "rect",
+     "mount": "pole",
+     "w": 1.3,
+     "h": 1.9,
      "at": [
-      3.2,
-      4.01,
-      -1.94
+      0.94,
+      4.42,
+      -0.95
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "garage"
+     "over": "convenience"
     }
    ],
    "door_kinds": {
@@ -16601,20 +16604,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 3.23,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 5.33,
+     "h": 0.8,
      "at": [
       10.06,
-      4.58,
-      -3.44
+      4.57,
+      -3.33
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "pizza"
+    },
+    {
+     "id": "pizza",
+     "kind": "pizza",
+     "shape": "disc",
+     "mount": "roof",
+     "w": 1.8,
+     "h": 1.8,
+     "at": [
+      10.06,
+      20.38,
+      -3.55
+     ],
+     "normal": [
+      0.0,
+      1.0
+     ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "front": true,
+     "over": "pizza"
     }
    ],
    "door_kinds": {
@@ -16799,36 +16836,54 @@
    "shopfronts": [],
    "sign_blanks": [
     {
-     "id": "o0_0_0",
-     "w": 2.69,
-     "h": 0.5,
+     "id": "fascia",
+     "kind": "fascia",
+     "shape": "rect",
+     "mount": "wall",
+     "w": 4.79,
+     "h": 0.78,
      "at": [
       6.71,
-      4.01,
-      -1.94
+      3.5,
+      -1.83
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "door"
+     "over": "pizza"
     },
     {
-     "id": "o0_0_1",
-     "w": 3.7,
-     "h": 0.5,
+     "id": "pizza",
+     "kind": "pizza",
+     "shape": "disc",
+     "mount": "roof",
+     "w": 1.8,
+     "h": 1.8,
      "at": [
-      3.3,
-      4.01,
-      -1.94
+      6.71,
+      12.69,
+      -2.06
      ],
      "normal": [
       0.0,
       1.0
      ],
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ],
      "front": true,
-     "over": "garage"
+     "over": "pizza"
     }
    ],
    "door_kinds": {

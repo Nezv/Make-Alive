@@ -83,6 +83,35 @@ function Invoke-Check([string]$exe, [string[]]$first, [string]$logFile, [switch]
     if (-not ($lines -match 'CHECK DONE: 0 failed')) { throw "Check failed; log: $logFile" }
 }
 
+# P307: the packaged game builds a seeded city at New Game, so its check is the city's own walk (MACityProbe.cpp: a
+# door, a stair, a fire escape, a car, paths). The walk above follows one layout's json, which is not the city this game
+# makes (12-15: seed 7's city walked with city.json's 2611 doors and stairs, 61 of 104 failed).
+function Invoke-CityCheck([string]$exe, [string]$logFile) {
+    $out = Join-Path $root 'unreal\Saved\citycheck'
+    if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+    $more = @('-MAProbeNewGame', "-MACityProbe=`"$out`"", '-MACityProbeQuit', '-MASeed=2611', '-RenderOffScreen', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$logFile`"")
+    $p = Start-Process -FilePath $exe -ArgumentList $more -PassThru
+    $null = $p.Handle
+    if (-not $p.WaitForExit(900000)) { $p.Kill(); throw "City check hung; log: $logFile" }
+    $lines = Get-Content $logFile
+    $lines | Where-Object { $_ -match 'CITYRUNTIME summary|CITYGAMEPLAY summary|CITYPROBE (spawn|door|stair|climb|loot|nav)' } | ForEach-Object { $_ -replace '^.*LogTemp: (Display: |Warning: )?', '' }
+    $wanted = [ordered]@{
+        'every building from the library' = 'CITYRUNTIME summary .*grey_box=0 '
+        'trees'                           = 'CITYRUNTIME summary .*tree_fallback=0 '
+        'furniture meshes'                = 'CITYGAMEPLAY summary .*mesh_missing=0 '
+        'ground under the survivor'       = 'CITYPROBE spawn: .*ground_hit=yes'
+        'a door opens'                    = 'CITYPROBE door: .*interact=accepted'
+        'a stair climbs'                  = 'CITYPROBE stair: .*=> CLIMBED'
+        'a fire escape climbs'            = 'CITYPROBE climb: .*=> REACHED THE ROOF'
+        'a car is searched'               = 'CITYPROBE loot: .*search=done'
+        'zombie paths'                    = 'CITYPROBE nav final: .*full paths [1-9]'
+    }
+    $failed = @($wanted.Keys | Where-Object { -not ($lines -match $wanted[$_]) })
+    if ($lines -match 'Fatal error') { $failed += 'a fatal error' }
+    if ($failed) { throw "City check failed ($($failed -join ', ')); log: $logFile" }
+    "CITY CHECK: passed"
+}
+
 # A finished editor can stay half-closed until a restart, keeping Live Coding's lock and its build files. With no editor
 # really running there is nothing to protect: its files are renamed out of the way (Windows allows that) and the compiler
 # is told not to look for the lock.
@@ -230,7 +259,9 @@ if ($Package) {
     & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$project" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$next" -nodebuginfo -unattended "-ubtargs=$((@('-NoUBA') + @(Clear-StaleEditor)) -join ' ')" -utf8output
     if ($LASTEXITCODE) { throw "Packaging failed ($LASTEXITCODE)" }
     $exe = Join-Path $next 'Windows\MakeAlive\Binaries\Win64\MakeAlive.exe'
-    Invoke-Check $exe @() (Join-Path $root 'unreal\Saved\check_packaged.log')
+    $checkLog = Join-Path $root 'unreal\Saved\check_packaged.log'
+    if (Select-String (Join-Path $root 'unreal\Config\DefaultGame.ini') -Pattern '^\s*bRuntimeCity\s*=\s*True' -Quiet) { Invoke-CityCheck $exe $checkLog }
+    else { Invoke-Check $exe @() $checkLog }
     # The game as Nez will see it, drawn off screen: the menu and the first view.
     $shots = Join-Path $root 'library\gated\S038'
     New-Item -ItemType Directory -Force $shots | Out-Null
@@ -248,7 +279,11 @@ if ($Package) {
     Get-ChildItem $shots -Filter 'dice.png' | Move-Item -Destination $new -Force
     if (Get-Process MakeAlive -ErrorAction SilentlyContinue) { throw "Make Alive is running: close it, then rename $next to $home_" }
     if (Test-Path $home_) { Remove-Item -Recurse -Force $home_ }
-    Rename-Item $next $home_
+    # A just-closed game can hold its folder for a few seconds (12-15: access denied, no process left a moment later).
+    for ($try = 1; ; $try++) {
+        try { Rename-Item $next $home_ -ErrorAction Stop; break }
+        catch { if ($try -ge 30) { throw }; Start-Sleep -Seconds 2 }
+    }
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Make Alive.lnk'))
     $link.TargetPath = Join-Path $home_ 'Windows\MakeAlive.exe'

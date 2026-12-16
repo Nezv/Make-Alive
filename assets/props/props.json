@@ -6569,7 +6569,7 @@
    1.07,
    0.44
   ],
-  "triangles": 11084,
+  "triangles": 15308,
   "slots": [
    "enamel",
    "fabric",
@@ -6610,7 +6610,7 @@
    1.2,
    0.09
   ],
-  "triangles": 3516,
+  "triangles": 2272,
   "slots": [
    "enamel",
    "fabric",
@@ -8124,7 +8124,7 @@
   "size_m": [
    1.2,
    0.92,
-   0.07
+   0.09
   ],
   "triangles": 1628,
   "slots": [
@@ -8145,11 +8145,10 @@
    2.15,
    0.14
   ],
-  "triangles": 2104,
+  "triangles": 2192,
   "slots": [
    "enamel",
    "metal",
-   "paper",
    "plastic"
   ]
  },
@@ -8162,7 +8161,7 @@
   "pair": null,
   "size_m": [
    1.05,
-   0.98,
+   1.21,
    1.05
   ],
   "triangles": 10456,
@@ -8184,7 +8183,7 @@
    1.15,
    0.85
   ],
-  "triangles": 2760,
+  "triangles": 2508,
   "slots": [
    "enamel",
    "metal",
@@ -8348,12 +8347,491 @@
    1.78,
    0.5
   ],
-  "triangles": 21016,
+  "triangles": 10120,
   "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "deli_counter",
+  "file": "deli_counter.glb",
+  "group": "deli_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.2,
+   0.95
+  ],
+  "triangles": 6548,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "floor_number_sign",
+  "file": "floor_number_sign.glb",
+  "group": "floor_number_sign",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.42,
+   0.42,
+   0.032
+  ],
+  "triangles": 672,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "glass_display_case",
+  "file": "glass_display_case.glb",
+  "group": "glass_display_case",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.4,
+   1.14,
+   0.62
+  ],
+  "triangles": 14316,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "handrail",
+  "file": "handrail.glb",
+  "group": "handrail",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.8,
+   1.42,
+   0.2
+  ],
+  "triangles": 1916,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "insulated_door",
+  "file": "insulated_door.glb",
+  "group": "insulated_door",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.08,
+   2.08,
+   0.22
+  ],
+  "triangles": 2792,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "lost_and_found_bin",
+  "file": "lost_and_found_bin.glb",
+  "group": "lost_and_found_bin",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.68,
+   0.88,
+   0.56
+  ],
+  "triangles": 4142,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "lottery_terminal",
+  "file": "lottery_terminal.glb",
+  "group": "lottery_terminal",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.56,
+   0.46
+  ],
+  "triangles": 2660,
+  "slots": [
+   "enamel",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "meat_slicer",
+  "file": "meat_slicer.glb",
+  "group": "meat_slicer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.5,
+   0.54,
+   0.68
+  ],
+  "triangles": 4668,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "mist_nozzle",
+  "file": "mist_nozzle.glb",
+  "group": "mist_nozzle",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.3,
+   0.54,
+   0.14
+  ],
+  "triangles": 3564,
+  "slots": [
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "origin_sign",
+  "file": "origin_sign.glb",
+  "group": "origin_sign",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.62,
+   0.4,
+   0.035
+  ],
+  "triangles": 1240,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "overhead_light",
+  "file": "overhead_light.glb",
+  "group": "overhead_light",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.64,
+   0.5,
+   0.2
+  ],
+  "triangles": 1564,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "price_sign",
+  "file": "price_sign.glb",
+  "group": "price_sign",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.48,
+   0.36,
+   0.04
+  ],
+  "triangles": 1508,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "price_tag",
+  "file": "price_tag.glb",
+  "group": "price_tag",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.15,
+   0.035
+  ],
+  "triangles": 1040,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "produce_crate",
+  "file": "produce_crate.glb",
+  "group": "produce_crate",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.6,
+   0.33,
+   0.4
+  ],
+  "triangles": 3624,
+  "slots": [
+   "fabric",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "receipt_printer",
+  "file": "receipt_printer.glb",
+  "group": "receipt_printer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.164,
+   0.26,
+   0.19
+  ],
+  "triangles": 2416,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "returns_bin",
+  "file": "returns_bin.glb",
+  "group": "returns_bin",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.74,
+   1.06,
+   0.52
+  ],
+  "triangles": 3320,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "security_monitor",
+  "file": "security_monitor.glb",
+  "group": "security_monitor",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.2,
+   0.7,
+   0.11
+  ],
+  "triangles": 3344,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "service_counter",
+  "file": "service_counter.glb",
+  "group": "service_counter",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.9,
+   1.07,
+   0.65
+  ],
+  "triangles": 3256,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "stair_nosing",
+  "file": "stair_nosing.glb",
+  "group": "stair_nosing",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   0.055,
+   0.3
+  ],
+  "triangles": 672,
+  "slots": [
+   "fabric",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "stock_crate",
+  "file": "stock_crate.glb",
+  "group": "stock_crate",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.64,
+   0.4,
+   0.44
+  ],
+  "triangles": 3812,
+  "slots": [
+   "enamel",
    "fabric",
    "metal",
    "plastic",
    "wood"
+  ]
+ },
+ {
+  "id": "store_directory",
+  "file": "store_directory.glb",
+  "group": "store_directory",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.62,
+   1.82,
+   0.4
+  ],
+  "triangles": 5876,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "strip_curtain",
+  "file": "strip_curtain.glb",
+  "group": "strip_curtain",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.06,
+   2.02,
+   0.1
+  ],
+  "triangles": 2852,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "thermometer",
+  "file": "thermometer.glb",
+  "group": "thermometer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.1,
+   0.45,
+   0.07
+  ],
+  "triangles": 1614,
+  "slots": [
+   "enamel",
+   "metal",
+   "plastic"
+  ]
+ },
+ {
+  "id": "ticket_printer",
+  "file": "ticket_printer.glb",
+  "group": "ticket_printer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.38,
+   0.2,
+   0.3
+  ],
+  "triangles": 3352,
+  "slots": [
+   "enamel",
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
   ]
  },
  {
@@ -8621,7 +9099,7 @@
   "pair": null,
   "size_m": [
    2.1,
-   1.2,
+   1.24,
    0.72
   ],
   "triangles": 7300,
@@ -8658,7 +9136,7 @@
   "pair": null,
   "size_m": [
    0.88,
-   0.95,
+   0.97,
    0.52
   ],
   "triangles": 3332,
@@ -8762,7 +9240,7 @@
   "pair": null,
   "size_m": [
    0.78,
-   0.54,
+   0.55,
    0.46
   ],
   "triangles": 752,
@@ -8925,8 +9403,8 @@
   "pair": null,
   "size_m": [
    0.62,
-   1.24,
-   0.7
+   1.25,
+   0.72
   ],
   "triangles": 1314,
   "slots": [
@@ -9669,6 +10147,144 @@
   "triangles": 3182,
   "slots": [
    "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "computer",
+  "file": "computer.glb",
+  "group": "computer",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.82,
+   0.48,
+   0.3
+  ],
+  "triangles": 4560,
+  "slots": [
+   "fabric",
+   "metal",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "paper_towel_dispenser",
+  "file": "paper_towel_dispenser.glb",
+  "group": "paper_towel_dispenser",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.3,
+   0.38,
+   0.22
+  ],
+  "triangles": 580,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "photocopier",
+  "file": "photocopier.glb",
+  "group": "photocopier",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.66,
+   1.1,
+   0.66
+  ],
+  "triangles": 2200,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic"
+  ]
+ },
+ {
+  "id": "clothes_hamper",
+  "file": "clothes_hamper.glb",
+  "group": "clothes_hamper",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.46,
+   0.65,
+   0.38
+  ],
+  "triangles": 1348,
+  "slots": [
+   "fabric",
+   "wood"
+  ]
+ },
+ {
+  "id": "entry_mirror",
+  "file": "entry_mirror.glb",
+  "group": "entry_mirror",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.58,
+   1.4,
+   0.05
+  ],
+  "triangles": 328,
+  "slots": [
+   "metal",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "picture_frame",
+  "file": "picture_frame.glb",
+  "group": "picture_frame",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.52,
+   0.42,
+   0.035
+  ],
+  "triangles": 304,
+  "slots": [
+   "enamel",
+   "fabric",
+   "paper",
+   "plastic",
+   "wood"
+  ]
+ },
+ {
+  "id": "shoe_bench",
+  "file": "shoe_bench.glb",
+  "group": "shoe_bench",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   0.9,
+   0.46,
+   0.34
+  ],
+  "triangles": 3236,
+  "slots": [
+   "fabric",
+   "paper",
    "plastic",
    "wood"
   ]

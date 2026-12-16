@@ -1,4 +1,6 @@
 #include "Modes.h"
+#include "UnrealClient.h"
+#include "HAL/IConsoleManager.h"
 
 #include "Cards.h"
 #include "Engine/Engine.h"
@@ -27,6 +29,7 @@
 #include "Widgets/Layout/SConstraintCanvas.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/SBoxPanel.h"
+#include "World/Runtime/MACityRuntime.h"
 #include "World/Runtime/MACityLoader.h" // P292: the city seed's roll and the [MACity] bRuntimeCity flag
 #include "Zombies/MAZombieCharacter.h"
 #include "Zombies/MAZombiePoolSubsystem.h"
@@ -195,6 +198,16 @@ void AMenuMode::Roll(int32 WithSeed)
 	UE_LOG(LogMakeAlive, Display, TEXT("DICE rolled with seed %d, city seed %d"), Seed, CitySeed);
 }
 
+void AMenuMode::RollMap(int32 NewCitySeed)
+{
+	CitySeed = NewCitySeed;
+	if (CityLine)
+	{
+		CityLine->SetContent(Words(FString::Printf(TEXT("City seed %d"), CitySeed), 16, FLinearColor::White));
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map rolled: city seed %d"), CitySeed);
+}
+
 void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Menu && GEngine && GEngine->GameViewport)
@@ -225,6 +238,56 @@ void AMenuMode::Start()
 void AMenuMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+	// Capture the actual menu including its Slate cards, without starting a world.
+	static FString PreviewDir;
+	static const bool bPreview = FParse::Value(FCommandLine::Get(), TEXT("MACharacterPreview="), PreviewDir);
+	if (bPreview)
+	{
+		static int32 Step = 0;
+		static float Age = 0.f;
+		Age += DeltaSeconds;
+		if (!bDice)
+		{
+			ShowDice();
+			Age = 0.f;
+		}
+		else if (Age > 3.f && Step % 2 == 0)
+		{
+			FScreenshotRequest::RequestScreenshot(PreviewDir / FString::Printf(TEXT("menu%d.png"), Step / 2), true, false);
+			++Step;
+			Age = 0.f;
+		}
+		else if (Age > 0.6f && Step % 2 == 1)
+		{
+			if (Step >= 7)
+			{
+				FPlatformMisc::RequestExit(false);
+				return;
+			}
+			auto& Console = IConsoleManager::Get();
+			if (Step == 3)
+			{
+				Console.FindConsoleVariable(TEXT("MA.BodyW2"))->Set(0, ECVF_SetByCode);
+				Console.FindConsoleVariable(TEXT("MA.WearClothes"))->Set(1, ECVF_SetByCode);
+			}
+			Console.FindConsoleVariable(TEXT("MA.MenuPoses"))->Set(Step == 3 ? 1 : 0, ECVF_SetByCode);
+			Roll(Seed);
+			++Step;
+			Age = 0.f;
+		}
+		return;
+	}
+	// Exercise both real menu actions once per process, including travel and the group seed.
+	static bool bProbeStarted = false;
+	if (!bProbeStarted && FParse::Param(FCommandLine::Get(), TEXT("MAProbeNewGame")))
+	{
+		bProbeStarted = true;
+		ShowDice();
+		Start();
+		return;
+	}
+#endif
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->WasInputKeyJustPressed(EKeys::Escape))
 	{
@@ -268,7 +331,10 @@ void AStreetMode::BeginPlay()
 			AssignSurvivorToPlayer(PC);
 		}
 	}
-	SendSurvivorsWalking();
+	if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); !City || !City->IsSpawned())
+	{
+		SendSurvivorsWalking(); // fixed waypoints belong to the baked street
+	}
 	if (!bAllowGateBypass && GEngine && GEngine->GameViewport && FApp::CanEverRender())
 	{
 		// Pipelines and shaders of the buildings compile while the first frames draw, and a mesh whose pipelines
@@ -308,6 +374,10 @@ void AStreetMode::WarmZombiePool()
 	FParse::Value(FCommandLine::Get(), TEXT("MASeed="), WorldSeed); // the street's own seed, as SpawnCommunity has it
 
 	FMAZombiePoolConfig Config;
+	if (const auto* Loader = UMACityLoaderSubsystem::Get(GetWorld()); Loader && Loader->IsDone() && !Loader->HasFailed())
+	{
+		WorldSeed = Loader->GetSeed();
+	}
 	Config.WorldSeed = WorldSeed;
 	Config.ActorClass = AMAZombieCharacter::StaticClass();
 	Config.ActorPoolSize = FMath::Clamp(GZombiePoolSize, 0, 128);
@@ -346,7 +416,12 @@ void AStreetMode::SpawnCommunity()
 
 	FVector StartLoc(0.f, 320.f, 100.f);
 	FRotator StartRot(0.f, -90.f, 0.f);
-	if (AActor* StartSpot = FindPlayerStart(nullptr))
+	if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); City && City->IsSpawned())
+	{
+		StartLoc = City->GetSpawnLocationCm() + FVector(0., 0., 100.); // capsule centre above road
+		StartRot = FRotator(0., City->GetSpawnYawDegrees(), 0.);
+	}
+	else if (AActor* StartSpot = FindPlayerStart(nullptr))
 	{
 		StartLoc = StartSpot->GetActorLocation();
 		StartRot = FRotator(0.f, StartSpot->GetActorRotation().Yaw, 0.f);
@@ -422,7 +497,12 @@ void AStreetMode::AssignSurvivorToPlayer(APlayerController* NewPlayer)
 	{
 		FVector StartLoc(0.f, 320.f, 100.f);
 		FRotator StartRot(0.f, -90.f, 0.f);
-		if (AActor* StartSpot = FindPlayerStart(NewPlayer))
+		if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); City && City->IsSpawned())
+		{
+			StartLoc = City->GetSpawnLocationCm() + FVector(0., 0., 100.); // capsule centre above road
+			StartRot = FRotator(0., City->GetSpawnYawDegrees(), 0.);
+		}
+		else if (AActor* StartSpot = FindPlayerStart(NewPlayer))
 		{
 			StartLoc = StartSpot->GetActorLocation();
 			StartRot = FRotator(0.f, StartSpot->GetActorRotation().Yaw, 0.f);
@@ -485,7 +565,7 @@ void AStreetMode::EndPlay(const EEndPlayReason::Type Reason)
 }
 
 /** Black until the world is ready (nothing compiling, no distance fields in the queue) and had a few frames
- *  of quiet, then a short fade. Gives up after 60 s: a slow machine sees the street a little early rather than never. */
+ *  of quiet, then a short fade. Uses a shorter timeout for the streaming city: a slow machine sees the street a little early rather than never. */
 void AStreetMode::TickGate(float DeltaSeconds)
 {
 	GateAge += DeltaSeconds;
@@ -494,11 +574,14 @@ void AStreetMode::TickGate(float DeltaSeconds)
 	{
 		FString Busy;
 		GateQuiet = MALightingWorldReady(&Busy) ? GateQuiet + 1 : 0;
-		if ((GateFrames > 40 && GateQuiet > 20 && GateAge > 1.5f) || GateAge > 60.f)
+		// A runtime city keeps streaming distant buildings after the start area is ready.
+		const auto* City = UMACityRuntimeSubsystem::Get(GetWorld());
+		const float MaxGateAge = City && City->IsSpawned() ? 8.f : 60.f;
+		if ((GateFrames > 40 && GateQuiet > 20 && GateAge > 1.5f) || GateAge > MaxGateAge)
 		{
 			bGateOpen = true;
 			UE_LOG(LogMakeAlive, Display, TEXT("STREET ready after %.1f s, %d frames%s"), GateAge, GateFrames,
-				GateAge > 60.f ? TEXT(" (gave up waiting)") : TEXT(""));
+				GateAge > MaxGateAge ? TEXT(" (gave up waiting)") : TEXT(""));
 		}
 		return;
 	}

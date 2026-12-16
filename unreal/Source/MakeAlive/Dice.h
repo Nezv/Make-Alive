@@ -273,7 +273,6 @@ private:
 
 	UPROPERTY() TArray<FDiceKit> Kits; // her, then him when he is in this build
 	UPROPERTY() TArray<TObjectPtr<UTexture>> IrisLooks;
-	UPROPERTY() TObjectPtr<UMaterialInterface> DirtLayer;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Fabrics; // /Game/Dice/Fabric/MI_G_<fabric>, the order of Fabric::EFabric (S118)
 };
 

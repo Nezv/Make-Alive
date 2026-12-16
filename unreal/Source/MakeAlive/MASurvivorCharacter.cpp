@@ -120,7 +120,8 @@ namespace
 		TInlineComponentArray<USkeletalMeshComponent*> Meshes(Person);
 		for (USkeletalMeshComponent* PartMesh : Meshes)
 		{
-			if (PartMesh->GetSkeletalMeshAsset())
+			// Dice attaches HairMesh to the face head socket. Copying body bones rotates it twice.
+			if (PartMesh->GetSkeletalMeshAsset() && PartMesh->GetFName() != TEXT("HairMesh"))
 			{
 				PartMesh->SetLeaderPoseComponent(PartMesh->GetName() == TEXT("Face") ? HeadTarget : Body, true);
 			}
@@ -429,10 +430,23 @@ void ASurvivorCharacter::HideOwnHead(bool bHide)
 		TInlineComponentArray<UPrimitiveComponent*> Parts(Look);
 		for (UPrimitiveComponent* Piece : Parts)
 		{
-			if (Piece->GetName() == TEXT("Face") || Piece->IsA<UGroomComponent>())
+			if (Piece->GetFName() == TEXT("Face") || Piece->GetFName() == TEXT("HairMesh") || Piece->IsA<UGroomComponent>())
 			{
 				Piece->bCastHiddenShadow = true;
 				Piece->SetOwnerNoSee(bHide);
+			}
+		}
+		// Wave 2's head is part of the body mesh (its face is not drawn): hidden by its bone, for this player's own survivor alone.
+		if (USkeletalMeshComponent* Torso = UDiceWardrobe::Part(Look, TEXT("Body")))
+		{
+			const USkeletalMeshComponent* Face = UDiceWardrobe::Part(Look, TEXT("Face"));
+			if (bHide && Face && !Face->IsVisible())
+			{
+				Torso->HideBoneByName(TEXT("head"), PBO_None);
+			}
+			else
+			{
+				Torso->UnHideBoneByName(TEXT("head"));
 			}
 		}
 	}

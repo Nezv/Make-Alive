@@ -381,8 +381,8 @@ for tag in (["ZombieGrey"] if GREY else ["Female", "Male", "Zombie"]):
                 mel.set_material_instance_texture_parameter_value(mi, "Normal Baked", body_n_asset)
             is_dark = variant.endswith("_Black")
             mel.set_material_instance_scalar_parameter_value(mi, "SkinToneBlend", 1.0 if is_dark else 0.0)
-            mel.set_material_instance_scalar_parameter_value(mi, "DecayStage", 0.35 if tag == "Zombie" else 0.0)
-            mel.set_material_instance_scalar_parameter_value(mi, "FreshBlood", 0.20 if tag == "Zombie" else 0.0)
+            mel.set_material_instance_scalar_parameter_value(mi, "DecayStage", 0.0)  # Nez 12-15: the skins as painted, nothing on top
+            mel.set_material_instance_scalar_parameter_value(mi, "FreshBlood", 0.0)
             mel.update_material_instance(mi)
             assets.save_loaded_asset(mi, False)
 

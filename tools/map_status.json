@@ -405,7 +405,7 @@
  ],
  "P297": [
   "done",
-  "batch 51 modelled (P297_21): 12 police props (headset, holding_bench, intercom, lectern, mugshot_board, one_way_mirror, paper_shredder, projector, radio_rack, recording_unit, rolling_ladder, table_microphone), check --only clean; Cycles sheet batch51_sheet.png (official -Sheet full build died on another agent's computer.py before rendering)"
+  "batch 54 modelled (P297_24): price_tag, produce_crate, receipt_printer, returns_bin, security_monitor, service_counter, stair_nosing, stock_crate, store_directory, strip_curtain, thermometer, ticket_printer; check scoped clean, sheet P168 batch54"
  ],
  "P298": [
   "done",

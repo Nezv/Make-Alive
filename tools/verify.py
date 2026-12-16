@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""P307: the verification routine. Launch the game, New Game, roll the group, roll the map, teleport, take pictures.
+
+    python tools\\verify.py                  everything, unattended (offscreen, the editor build in -game)
+    python tools\\verify.py --packaged       the installed game the Desktop shortcut opens (needs a package with P307)
+    python tools\\verify.py --manual         stops at the teleports until someone writes <run>\\views.json
+    python tools\\verify.py summary <run>    what is in the rolled city, for choosing views
+    --show (a window instead of offscreen), --group-seed N, --city-seed N (replay a run), --views file.json
+
+Pictures: library\\gated\\verify\\<run>\\ 1_group, 2_map, 3_.. to 6_.., sheet.png. Exit 0 when all six are there.
+
+views.json: {"views": [{"name": "plaza", "cam": [x, z, height], "look": [x, z, height], "fov": 75, "stand": [x, z]}]}
+Metres, x east, z south, as in layout.json (whose own points are [x, up, z] or [x, z]). "stand" puts the survivor there.
+"""
+import argparse
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VIEWS = 4
+CIVIC = ("hospital", "school", "police", "military", "supermarket", "pizza", "burger", "shop", "store")
+
+
+def read_json(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def write_json(path, data):
+    temp = Path(str(path) + ".tmp")
+    temp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    os.replace(temp, path)
+
+
+# ---------------------------------------------------------------- the city, seen from its layout
+
+def centroid(poly):
+    return (sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly))
+
+
+def inside(point, poly):
+    x, z = point
+    hit = False
+    for i, (ax, az) in enumerate(poly):
+        bx, bz = poly[i - 1]
+        if (az > z) != (bz > z) and x < ax + (z - az) / (bz - az) * (bx - ax):
+            hit = not hit
+    return hit
+
+
+def blocked(point, layout):
+    return any(len(b["footprint"]) > 2 and inside(point, b["footprint"]) for b in layout["buildings"])
+
+
+def kind(building):
+    text = " ".join(str(building.get(k, "")) for k in ("use", "role", "mesh", "id")).lower()
+    return next((c for c in CIVIC if c in text), "")
+
+
+def town_centre(layout):
+    if layout.get("plazas"):
+        return centroid(layout["plazas"][0]["polygon"])
+    return (layout["spawn"][0], layout["spawn"][2])
+
+
+def street_view(layout):
+    cx, cz = town_centre(layout)
+    best = None
+    for road in layout["roads"]:
+        (ax, az), (bx, bz) = road["a"], road["b"]
+        length = math.hypot(bx - ax, bz - az)
+        if length < 30:
+            continue
+        ux, uz = (bx - ax) / length, (bz - az) / length
+        t = max(0.0, min(length, (cx - ax) * ux + (cz - az) * uz))
+        px, pz = ax + ux * t, az + uz * t
+        score = (not road.get("main"), math.hypot(px - cx, pz - cz))
+        if best is None or score < best[0]:
+            forward = 1.0 if length - t >= t else -1.0
+            best = (score, px, pz, ux * forward, uz * forward)
+    if best is None:
+        return None
+    _, x, z, ux, uz = best
+    return {"name": "street", "cam": [x, z, 2.4], "look": [x + ux * 40, z + uz * 40, 3.0], "fov": 75,
+            "stand": [x + ux * 6 - uz * 1.5, z + uz * 6 + ux * 1.5]}
+
+
+def building_view(layout, rng):
+    cx, cz = town_centre(layout)
+    found = []
+    for b in layout["buildings"]:
+        doors = [d for d in b["doors"] if d.get("front")] or b["doors"]
+        if not doors:
+            continue
+        door = doors[0]
+        x, z = door["at"][0], door["at"][2]
+        rank = CIVIC.index(kind(b)) if kind(b) else len(CIVIC)
+        found.append((rank, math.hypot(x - cx, z - cz), b["id"], b, x, z, door["normal"]))
+    if not found:
+        return None
+    _, _, _, b, x, z, (nx, nz) = min(found, key=lambda f: f[:3])
+    height = max(float(b.get("height", 8.0)), 6.0)
+    # As far out as the street allows: a camera inside the house across the road sees nothing.
+    distance = next((d for d in (26, 21, 17, 14, 11, 9) if not blocked((x + nx * d, z + nz * d), layout)), 9)
+    side = rng.choice((-1.0, 1.0)) * distance * 0.35
+    cam = [x + nx * distance - nz * side, z + nz * distance + nx * side, min(height * 0.5 + 2.0, 9.0)]
+    if blocked(cam[:2], layout):
+        cam[0], cam[1] = x + nx * distance, z + nz * distance
+    return {"name": kind(b) or "building", "cam": cam, "look": [x, z, height * 0.4], "fov": 75,
+            "stand": [x + nx * 3.5, z + nz * 3.5]}
+
+
+def overview_view(layout):
+    cx, cz = town_centre(layout)
+    return {"name": "overview", "cam": [cx - 90, cz + 130, 95.0], "look": [cx, cz, 0.0], "fov": 70}
+
+
+def edge_view(layout):
+    cx, cz = town_centre(layout)
+    farms = [centroid(f["polygon"]) for f in layout.get("farms", []) if len(f["polygon"]) > 2]
+    if farms:
+        x, z = min(farms, key=lambda p: math.hypot(p[0] - cx, p[1] - cz))
+        name = "farm"
+    else:
+        far = max(layout["buildings"], key=lambda b: math.hypot(b["origin"][0] - cx, b["origin"][2] - cz))
+        x, z = far["origin"][0], far["origin"][2]
+        name = "edge"
+    d = math.hypot(cx - x, cz - z) or 1.0
+    ux, uz = (cx - x) / d, (cz - z) / d
+    return {"name": name, "cam": [x - ux * 25, z - uz * 25, 9.0], "look": [x + ux * 40, z + uz * 40, 1.0], "fov": 75,
+            "stand": [x - ux * 12, z - uz * 12]}
+
+
+def pick_views(layout):
+    rng = random.Random(layout.get("seed", 0))
+    views = [street_view(layout), building_view(layout, rng), overview_view(layout), edge_view(layout)]
+    return [v for v in views if v]
+
+
+def summary(run):
+    layout = read_json(run / "layout.json")
+    print(f"seed {layout['seed']} · {layout['name']} · spawn [x,z] {layout['spawn'][0]:.0f},{layout['spawn'][2]:.0f}")
+    cx, cz = town_centre(layout)
+    print(f"town centre {cx:.0f},{cz:.0f} · {len(layout['buildings'])} buildings, {len(layout['roads'])} roads, "
+          f"{len(layout.get('farms', []))} farms, {len(layout.get('plazas', []))} plazas")
+    main = [r for r in layout["roads"] if r.get("main")]
+    for r in main[:6]:
+        print(f"  main street {r['a'][0]:.0f},{r['a'][1]:.0f} -> {r['b'][0]:.0f},{r['b'][1]:.0f} ({r['width']:.0f} m)")
+    seen = {}
+    for b in layout["buildings"]:
+        k = kind(b)
+        if k and seen.get(k, 0) < 2 and b["doors"]:
+            seen[k] = seen.get(k, 0) + 1
+            d = ([d for d in b["doors"] if d.get("front")] or b["doors"])[0]
+            print(f"  {k}: door {d['at'][0]:.0f},{d['at'][2]:.0f} faces {d['normal'][0]:.1f},{d['normal'][1]:.1f}, "
+                  f"height {b['height']:.0f} m")
+    print("suggested views:", json.dumps(pick_views(layout)))
+
+
+# ---------------------------------------------------------------- the run
+
+def game_command(args):
+    if args.packaged:
+        query = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
+                 "[Environment]::GetFolderPath('Desktop')+'\\Make Alive.lnk'); $s.TargetPath")
+        target = subprocess.run(["powershell", "-NoProfile", "-Command", query],
+                                capture_output=True, text=True).stdout.strip()
+        if not target or not Path(target).is_file():
+            sys.exit("verify: no installed game behind the Desktop shortcut 'Make Alive'")
+        return [target]
+    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    editor = engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"
+    return [str(editor), str(ROOT / "unreal" / "MakeAlive.uproject"), "/Game/Maps/Menu", "-game"]
+
+
+def stop(process):
+    # Our own process tree only (turn.py and the game under it).
+    subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+
+
+def sheet(run, shots):
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    w, h = 640, 360
+    page = Image.new("RGB", (w * 3, h * 2), "black")
+    for i, shot in enumerate(shots[:6]):
+        with Image.open(shot) as image:
+            page.paste(image.convert("RGB").resize((w, h)), ((i % 3) * w, (i // 3) * h))
+    page.save(run / "sheet.png")
+    return run / "sheet.png"
+
+
+def play(args):
+    run = Path(args.out) if args.out else ROOT / "library" / "gated" / "verify" / time.strftime("%m-%d_%H%M%S")
+    run = run.resolve()
+    run.mkdir(parents=True, exist_ok=True)
+    log = run / "game.log"
+    command = game_command(args) + [
+        f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={run / 'profile'}",  # your own saves and options stay untouched
+        "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes",
+        "-unattended", "-nosplash", "-NoSound",
+        "-windowed" if args.show else "-RenderOffScreen",
+    ]
+    if args.group_seed:
+        command.append(f"-MAVerifyGroup={args.group_seed}")
+    if args.city_seed:
+        command.append(f"-MAVerifyCity={args.city_seed}")
+    print(f"verify: run folder {run}", flush=True)
+    process = subprocess.Popen([sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--no-watch", "--"]
+                               + command, cwd=ROOT)
+    started = None
+    asked = False
+    while process.poll() is None:
+        time.sleep(2)
+        if started is None and log.exists():
+            started = time.time()  # waiting for the one Unreal slot does not count
+        if started and time.time() - started > args.timeout * 60:
+            print(f"verify: FAILED, no end after {args.timeout} minutes", flush=True)
+            stop(process)
+            break
+        if not asked and (run / "layout.json").exists():
+            asked = True
+            if args.views:
+                write_json(run / "views.json", read_json(args.views))
+            elif args.manual:
+                summary(run)
+                print(f"verify: write {run / 'views.json'} (15 minutes)", flush=True)
+            else:
+                write_json(run / "views.json", {"views": pick_views(read_json(run / "layout.json"))})
+
+    shots = sorted(run.glob("[1-9]_*.png"))
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    bad = [ln for ln in text.splitlines() if "Fatal error" in ln or "Ensure condition failed" in ln or ": Error:" in ln]
+    for line in [ln for ln in text.splitlines() if "LogVerify" in ln or "DICE " in ln]:
+        print("  " + line[30:200])
+    print(f"verify: {len(shots)} of {2 + VIEWS} pictures, {len(bad)} error lines in game.log")
+    for line in list(dict.fromkeys(ln[30:220] for ln in bad))[:8]:
+        print("  " + line)
+    made = sheet(run, shots) if shots else None
+    print(f"verify: {made or run}")
+    return 0 if len(shots) >= 2 + VIEWS else 1
+
+
+def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "summary":
+        summary(Path(sys.argv[2]))
+        return 0
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--packaged", action="store_true")
+    parser.add_argument("--manual", action="store_true")
+    parser.add_argument("--show", action="store_true")
+    parser.add_argument("--group-seed", type=int)
+    parser.add_argument("--city-seed", type=int)
+    parser.add_argument("--views", help="a views.json to use instead of picking")
+    parser.add_argument("--out", help="run folder (default: library/gated/verify/<time>)")
+    parser.add_argument("--timeout", type=float, default=30, help="minutes, from the game's start")
+    return play(parser.parse_args())
+
+
+if __name__ == "__main__":
+    sys.exit(main())

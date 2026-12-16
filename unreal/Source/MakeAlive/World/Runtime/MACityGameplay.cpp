@@ -51,6 +51,12 @@ namespace
 		return FTransform(FRotator(0.0, -B.RotationYDeg, 0.0), CityToUnrealCm(B.OriginM), FVector::OneVector);
 	}
 
+	FTransform FurnitureWorldTransform(const FMACityLibraryFurniture& F, const FTransform& Building)
+	{
+		// UE composes left to right. Turning a chair must never rotate its building around the city origin.
+		return FTransform(FRotator(0.0, F.Yaw, 0.0), F.At, FVector::OneVector) * Building;
+	}
+
 	UStaticMesh* LoadMeshQuiet(const FString& PackagePath)
 	{
 		if (PackagePath.IsEmpty())
@@ -117,7 +123,9 @@ namespace
 		Actor->SetRootComponent(Root);
 		Root->RegisterComponent();
 		Actor->Tags.Add(TEXT("MACityGameplay"));
+#if WITH_EDITOR
 		Actor->SetActorLabel(Label);
+#endif
 		return Actor;
 	}
 
@@ -478,7 +486,7 @@ bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 It
 	{
 		return false;
 	}
-	const FTransform WorldT = BuildingTransform(B) * FTransform(FRotator(0.0, F.Yaw, 0.0), F.At, FVector::OneVector);
+	const FTransform WorldT = FurnitureWorldTransform(F, BuildingTransform(B));
 	ALootContainer* Container = GetWorld()->SpawnActorDeferred<ALootContainer>(ALootContainer::StaticClass(),
 		WorldT, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (!Container)
@@ -726,7 +734,9 @@ void UMACityGameplaySubsystem::PlaceClimbs()
 			Route->Points = WorldPoints;
 			Route->Out = Out;
 			Route->FinishSpawning(FTransform(FRotator::ZeroRotator, WorldPoints[0]));
+#if WITH_EDITOR
 			Route->SetActorLabel(FString::Printf(TEXT("MACityClimb_%s_%d"), *Token(B.Id), ClimbIndex));
+#endif
 			Route->Tags.AddUnique(TEXT("MACityGameplay"));
 			TrackActor(Route);
 			++Stats.FireEscapeClimbs;
@@ -748,7 +758,7 @@ void UMACityGameplaySubsystem::PlaceClimbs()
 			const FVector CentreLocal = (Min + Max) * 0.5;
 			const FVector SizeCm = FVector(FMath::Max(Max.X - Min.X, 1.f), FMath::Max(Max.Y - Min.Y, 1.f), FMath::Max(Max.Z - Min.Z, 1.f));
 			// One box per hull in the building's frame: an approximation of the baked companion hull mesh.
-			HullBoxes.Add(BT * FTransform(FRotator::ZeroRotator, CentreLocal, SizeCm / 100.f));
+			HullBoxes.Add(FTransform(FRotator::ZeroRotator, CentreLocal, SizeCm / 100.f) * BT);
 		}
 	}
 
@@ -811,7 +821,7 @@ void UMACityGameplaySubsystem::PlaceFurniture()
 				MissingItems.FindOrAdd(F.Model) += 1;
 				continue;
 			}
-			const FTransform WorldT = BT * FTransform(FRotator(0.0, F.Yaw, 0.0), F.At, FVector::OneVector);
+			const FTransform WorldT = FurnitureWorldTransform(F, BT);
 			UStaticMesh* PairMesh = nullptr;
 			if (bSearchable)
 			{
@@ -917,7 +927,9 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 			Comp->SetStaticMesh(Mesh);
 			Comp->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
 		}
+#if WITH_EDITOR
 		Actor->SetActorLabel(Label);
+#endif
 		Actor->Tags.AddUnique(TEXT("MACityGameplay"));
 		Actor->Tags.AddUnique(FName(*KindTag));
 		return Actor;
@@ -1007,7 +1019,9 @@ void UMACityGameplaySubsystem::PlaceSpawn()
 		if (APlayerStart* Start = World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(),
 			FTransform(FRotator(0.0, Yaw, 0.0), At), Params))
 		{
+#if WITH_EDITOR
 			Start->SetActorLabel(TEXT("MACitySpawn"));
+#endif
 			Start->Tags.AddUnique(TEXT("MACityGameplay"));
 			TrackActor(Start);
 			Stats.SpawnActors = 1;
