@@ -17,7 +17,7 @@
 #include <string>
 #include <limits>
 
-// P290: tools/buildings/barricades.py (build_barricades, dict/new-city path) transliterated to C++.
+// P290: tools/P242_City_WaveFour/buildings/barricades.py (build_barricades, dict/new-city path) transliterated to C++.
 // The Python reference for generated cities is RollCity.make() -> build_barricades_for_city(result,
 // existing=world_physics), so the context below is built from FMACityLayout exactly as that dict path
 // builds it from city.json (roads/buildings sorted, rolled district labels, world_physics cover).

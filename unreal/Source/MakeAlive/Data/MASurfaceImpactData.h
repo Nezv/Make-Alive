@@ -95,7 +95,7 @@ struct MAKEALIVE_API FMASurfaceImpactEntry
 
 /**
  * P016: every surface's FMASurfaceImpactEntry in one asset (/Game/Authored/Physics/DA_SurfaceImpacts, seeded by
- * tools/unreal/physics/seed_physical_materials.py). The PrimaryAssetType is "MASurfaceImpact", for the registry (MAData).
+ * tools/P015_Physics_WaveOne/physics/seed_physical_materials.py). The PrimaryAssetType is "MASurfaceImpact", for the registry (MAData).
  */
 UCLASS(BlueprintType)
 class MAKEALIVE_API UMASurfaceImpactData : public UPrimaryDataAsset

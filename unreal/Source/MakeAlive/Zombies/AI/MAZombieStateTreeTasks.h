@@ -1,5 +1,5 @@
 // P059 (ZOM-25 / S052): the C++ StateTree nodes of the zombie brain (ST_ZombieBrain, authored by
-// tools/unreal/zombies/build_zombie_statetree.py in P063).
+// tools/P035_ZombieLook_WaveOne/zombies/build_zombie_statetree.py in P063).
 //
 // One global evaluator, FMAZombieAngerEvaluator, publishes the controller's brain snapshot
 // (AMAZombieAIController::RefreshBrainSnapshot) as its outputs every tick. The tree's transitions

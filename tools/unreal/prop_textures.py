@@ -5,13 +5,13 @@
     python tools/unreal/prop_textures.py --sheet out.png  one picture of the six (colour, normal, roughness / metal / AO)
 
 Every surface tiles (the noise is made in the frequency domain, so its edges meet) and is looked up with the props' own UVs, which
-are in metres (tools/props/common.py `_box_uv`): `TILE_M` says how many metres one tile covers. Per surface:
+are in metres (tools/P168_Props_WaveThree/props/common.py `_box_uv`): `TILE_M` says how many metres one tile covers. Per surface:
 
     <kind>_c.png   colour, sRGB: neutral and worn, a little dirty (SPECS 6.12, the grimy night rooms)
     <kind>_n.png   normal map, Unreal's way (green down), from a height made with it
     <kind>_m.png   linear mask: R roughness, G metallic, B ambient occlusion (the cavities: grain, pores, weave, scratches)
 
-The colour's average is the grey tone of tools/props/common.py `SLOTS` for that kind, lifted a little where the game's night light
+The colour's average is the grey tone of tools/P168_Props_WaveThree/props/common.py `SLOTS` for that kind, lifted a little where the game's night light
 is darker than the studio light of the Blender sheets, so a prop keeps its look from one to the other. No random seed changes
 between runs: the same files come out every time.
 """
@@ -331,7 +331,7 @@ def audit(md_path):
     have = {k: all((folder / f"{k}_{t}.png").exists() for t in "cnm") for k in KINDS}
     worst.sort(reverse=True)
     out = ["# UV and texture audit of the furniture (P007, S133 wave 2)", "",
-           "Made by `python tools/unreal/prop_textures.py --audit`; read `tools/props/common.py` `_box_uv` for how the UVs are made.", "",
+           "Made by `python tools/unreal/prop_textures.py --audit`; read `tools/P168_Props_WaveThree/props/common.py` `_box_uv` for how the UVs are made.", "",
            f"- GLBs: **{len(files)}** (props.json lists {len(props)}); missing from disk: {missing or 'none'}; not in props.json: {extra or 'none'}",
            f"- Seen primitives: **{n_prim}**, with TEXCOORD_0: **{n_uv}**" + ("" if n_uv == n_prim else f" ({n_prim - n_uv} WITHOUT)"),
            f"- Open/closed pairs consistent: **{'yes' if not pair_bad else pair_bad}**",
@@ -347,7 +347,7 @@ def audit(md_path):
     out += ["## Result", ""]
     out += [f"- {i}" for i in issues + slot_mismatch] or ["- No prop lacks UVs; every mesh is metre-scaled; every slot maps to a texture set."]
     out += ["", "## Fallback if a prop ever lacks UVs", "",
-            "Regenerate it with `tools/props` (`_box_uv` runs in `build()` for every part). A mesh imported without UVs would be fixed in Blender by a "
+            "Regenerate it with `tools/P168_Props_WaveThree/props` (`_box_uv` runs in `build()` for every part). A mesh imported without UVs would be fixed in Blender by a "
             "world-aligned box projection in metres (the same function), never by stretching a unit-square UV: the tile sizes above assume 1 UV unit = 1 m.", "",
             "## Worst five by off-density area", "", "| share off | median | file | node | slot |", "|---|---|---|---|---|"]
     out += [f"| {b:.1%} | {m:.2f} | {f} | {n} | {s} |" for b, m, f, n, s in worst[:5]]

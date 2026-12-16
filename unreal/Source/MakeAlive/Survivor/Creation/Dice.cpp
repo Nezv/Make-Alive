@@ -646,7 +646,7 @@ void ADiceStage::Pose(int32 Slot)
 	}
 	if (!Clip)
 	{
-		if (Idle) // MA.MenuPoses 0, or their content is not in this build (tools/unreal/characters/poses/import_menu_poses.py)
+		if (Idle) // MA.MenuPoses 0, or their content is not in this build (tools/P259_NewGame_WaveTwo/characters/poses/import_menu_poses.py)
 		{
 			Body->PlayAnimation(Idle, true);
 			Body->SetPosition(1.3f * Slot, false); // not breathing in step

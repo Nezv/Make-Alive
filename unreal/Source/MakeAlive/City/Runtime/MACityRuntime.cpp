@@ -307,7 +307,7 @@ namespace
 		double Z1 = 0.0;
 	};
 
-	/** The merged 40 m cells that hold a lot, road or plaza, padded 15 m: same rule as tools/unreal/zombies/setup_navmesh.py. */
+	/** The merged 40 m cells that hold a lot, road or plaza, padded 15 m: same rule as tools/P035_ZombieLook_WaveOne/zombies/setup_navmesh.py. */
 	void BuildNavBoxes(const FMACityLayout& Layout, TArray<FNavBox>& OutBoxes)
 	{
 		TMap<int32, TArray<int32>> Rows;

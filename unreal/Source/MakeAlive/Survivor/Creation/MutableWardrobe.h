@@ -3,7 +3,7 @@
 // Runtime half: UMutableWardrobeComponent makes a UCustomizableObjectInstance of a CO_Survivor_* asset, sets its
 // parameters by name and attaches the merged skeletal mesh to a MetaHuman's body component.
 // Editor half (UMutableGraphLib, WITH_EDITOR only): generic node/pin calls for the Customizable Object graph, which the
-// Mutable plugin keeps private, so that tools/unreal/characters/mutable/build_pilot.py can author the graph from Python.
+// Mutable plugin keeps private, so that tools/P258_Clothes_WaveThree/characters/mutable/build_pilot.py can author the graph from Python.
 #pragma once
 
 #include "CoreMinimal.h"

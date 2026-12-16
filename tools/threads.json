@@ -9,15 +9,13 @@
       "work/gated/buildings",
       "work/gated/S039",
       "work/gated/F006"
-     ],
-     "tools": []
+     ]
     },
     "WaveTwo": {
      "what": "Barkhead full city (P244)",
      "sources": [
       "work/gated/new_city"
-     ],
-     "tools": []
+     ]
     },
     "WaveThree": {
      "what": "seeded city built in the game (P271-P296, P306, P309)",
@@ -26,30 +24,12 @@
       "work/gated/world_roll",
       "work/gated/P294",
       "work/gated/barricades"
-     ],
-     "tools": []
+     ]
     },
     "WaveFour": {
      "what": "civic exteriors (P293)",
      "sources": [
       "work/gated/P293"
-     ],
-     "tools": [
-      "tools/buildings",
-      "tools/world",
-      "tools/buildings.ps1",
-      "tools/unreal/build_street.py",
-      "tools/unreal/city_library.py",
-      "tools/unreal/city_props.py",
-      "tools/unreal/place_barricades.py",
-      "tools/unreal/make_runtime_city_map.py",
-      "tools/unreal/runtime_support.py",
-      "tools/unreal/audit_runtime_city.py",
-      "tools/unreal/prep.py",
-      "tools/unreal/routes.py",
-      "tools/unreal/world.py",
-      "tools/unreal/world_materials.py",
-      "tools/unreal/rooms.py"
      ]
     }
    }
@@ -61,8 +41,7 @@
      "what": "floor plans by program (P277-P280)",
      "sources": [
       "work/gated/topology"
-     ],
-     "tools": []
+     ]
     }
    }
   },
@@ -75,20 +54,12 @@
       "work/gated/S065",
       "work/gated/S067",
       "work/gated/S100"
-     ],
-     "tools": [
-      "tools/wardrobe/S065",
-      "tools/wardrobe/S067",
-      "tools/wardrobe/base_dress"
      ]
     },
     "WaveTwo": {
      "what": "fabrics and constructions (S118)",
      "sources": [
       "work/gated/S118"
-     ],
-     "tools": [
-      "tools/unreal/cloth_compare"
      ]
     },
     "WaveThree": {
@@ -102,12 +73,6 @@
       "work/gated/characters/M1_pilot",
       "work/gated/characters/M1_polo",
       "assets/garments"
-     ],
-     "tools": [
-      "tools/unreal/characters/authored_garments",
-      "tools/unreal/characters/garments",
-      "tools/unreal/characters/mutable",
-      "tools/unreal/characters/dice"
      ]
     }
    }
@@ -121,20 +86,12 @@
       "work/gated/S066",
       "work/gated/S068",
       "work/gated/S069"
-     ],
-     "tools": [
-      "tools/wardrobe/S066",
-      "tools/wardrobe/S068",
-      "tools/wardrobe/head"
      ]
     },
     "WaveTwo": {
      "what": "swap on the dice survivor (P230)",
      "sources": [
       "work/gated/hair_swap"
-     ],
-     "tools": [
-      "tools/unreal/hair_swap"
      ]
     },
     "WaveThree": {
@@ -143,9 +100,6 @@
       "work/gated/S109",
       "work/gated/characters/hair_research",
       "assets/hair"
-     ],
-     "tools": [
-      "tools/hair"
      ]
     }
    }
@@ -161,13 +115,6 @@
       "work/gated/S063",
       "work/gated/S064",
       "assets/bodies"
-     ],
-     "tools": [
-      "tools/standard_body",
-      "tools/standard_face",
-      "tools/standard_pair",
-      "tools/body_head",
-      "tools/standard_body.ps1"
      ]
     },
     "WaveTwo": {
@@ -175,10 +122,6 @@
      "sources": [
       "work/gated/S098",
       "work/gated/S103"
-     ],
-     "tools": [
-      "tools/standard_survivor",
-      "tools/unreal/survivors"
      ]
     },
     "WaveThree": {
@@ -186,31 +129,6 @@
      "sources": [
       "work/gated/S099",
       "work/gated/S117"
-     ],
-     "tools": [
-      "tools/unreal/characters/CREDITS.md",
-      "tools/unreal/characters/NOTES.md",
-      "tools/unreal/characters/build_hero.py",
-      "tools/unreal/characters/build_hero_window.py",
-      "tools/unreal/characters/build_pool.py",
-      "tools/unreal/characters/check_pool.py",
-      "tools/unreal/characters/compose_sheet.py",
-      "tools/unreal/characters/generate.py",
-      "tools/unreal/characters/hero_faces.py",
-      "tools/unreal/characters/hero_female.json",
-      "tools/unreal/characters/hero_male.json",
-      "tools/unreal/characters/hero_variants.py",
-      "tools/unreal/characters/measure_hero.py",
-      "tools/unreal/characters/open_hero.py",
-      "tools/unreal/characters/pool_pick.py",
-      "tools/unreal/characters/pool_sheet.py",
-      "tools/unreal/characters/presets_info.json",
-      "tools/unreal/characters/preview.py",
-      "tools/unreal/characters/preview_ref.py",
-      "tools/unreal/characters/probe_presets.py",
-      "tools/unreal/characters/probe_skin.py",
-      "tools/unreal/characters/signin.py",
-      "tools/unreal/characters/pool"
      ]
     },
     "WaveFour": {
@@ -219,9 +137,6 @@
       "work/gated/characters/body_wave2",
       "work/gated/P308",
       "assets/characters/body_wave2"
-     ],
-     "tools": [
-      "tools/unreal/characters/body_wave2"
      ]
     }
    }
@@ -234,17 +149,13 @@
      "sources": [
       "work/gated/S104",
       "assets/names"
-     ],
-     "tools": []
+     ]
     },
     "WaveTwo": {
      "what": "menu poses (S119)",
      "sources": [
       "work/gated/S119",
       "assets/poses"
-     ],
-     "tools": [
-      "tools/unreal/characters/poses"
      ]
     }
    }
@@ -257,9 +168,6 @@
      "sources": [
       "work/gated/zombies",
       "assets/zombies"
-     ],
-     "tools": [
-      "tools/unreal/zombies"
      ]
     },
     "WaveTwo": {
@@ -267,9 +175,6 @@
      "sources": [
       "work/gated/characters/zombie_face_ref",
       "assets/characters/zombie_face_ref"
-     ],
-     "tools": [
-      "tools/unreal/characters/zombie_face_ref"
      ]
     }
    }
@@ -284,15 +189,13 @@
       "work/gated/P053",
       "work/gated/weekly/P045_staging",
       "work/gated/weekly/P055_staging"
-     ],
-     "tools": []
+     ]
     },
     "WaveTwo": {
      "what": "review fixes (P295)",
      "sources": [
       "work/gated/P295"
-     ],
-     "tools": []
+     ]
     }
    }
   },
@@ -308,9 +211,6 @@
       "work/gated/weekly/P017",
       "work/gated/weekly/P017_male",
       "work/gated/weekly/P031_shots"
-     ],
-     "tools": [
-      "tools/unreal/physics"
      ]
     }
    }
@@ -322,9 +222,6 @@
      "what": "arms and first guns (F007)",
      "sources": [
       "work/gated/F007"
-     ],
-     "tools": [
-      "tools/night/F007"
      ]
     },
     "WaveTwo": {
@@ -334,12 +231,6 @@
       "work/gated/S078",
       "work/gated/S095",
       "assets/guns"
-     ],
-     "tools": [
-      "tools/night/S077",
-      "tools/night/S095",
-      "tools/guns",
-      "tools/guns.ps1"
      ]
     },
     "WaveThree": {
@@ -349,10 +240,6 @@
       "work/gated/S096",
       "assets/scope",
       "assets/sounds"
-     ],
-     "tools": [
-      "tools/night/S091",
-      "tools/night/S096"
      ]
     },
     "WaveFour": {
@@ -362,15 +249,6 @@
       "work/gated/S081",
       "assets/melee",
       "assets/attachments"
-     ],
-     "tools": [
-      "tools/night/S080",
-      "tools/night/S081",
-      "tools/melee",
-      "tools/attachments",
-      "tools/melee.ps1",
-      "tools/attachments.ps1",
-      "tools/unreal/combat"
      ]
     }
    }
@@ -383,16 +261,14 @@
      "sources": [
       "work/gated/S005",
       "work/gated/S031"
-     ],
-     "tools": []
+     ]
     },
     "WaveTwo": {
      "what": "third person and timed search (S112, S115)",
      "sources": [
       "work/gated/S112",
       "work/gated/S115"
-     ],
-     "tools": []
+     ]
     }
    }
   },
@@ -404,9 +280,6 @@
      "sources": [
       "work/gated/S089",
       "work/gated/S097"
-     ],
-     "tools": [
-      "tools/night/S089"
      ]
     },
     "WaveTwo": {
@@ -414,9 +287,6 @@
      "sources": [
       "work/gated/S105",
       "assets/flashlight"
-     ],
-     "tools": [
-      "tools/flashlight"
      ]
     },
     "WaveThree": {
@@ -424,9 +294,6 @@
      "sources": [
       "work/gated/S111",
       "work/gated/lighting"
-     ],
-     "tools": [
-      "tools/unreal/lighting"
      ]
     }
    }
@@ -440,11 +307,6 @@
       "work/gated/S092",
       "work/gated/S093",
       "work/gated/S094"
-     ],
-     "tools": [
-      "tools/night/S092",
-      "tools/night/S093",
-      "tools/night/S094"
      ]
     }
    }
@@ -457,9 +319,6 @@
      "sources": [
       "work/gated/water",
       "assets/water"
-     ],
-     "tools": [
-      "tools/unreal/water"
      ]
     }
    }
@@ -471,9 +330,6 @@
      "what": "echo plugin and its crash fix (S090)",
      "sources": [
       "work/gated/S090"
-     ],
-     "tools": [
-      "tools/night/S090"
      ]
     }
    }
@@ -490,13 +346,6 @@
       "work/gated/S059",
       "assets/foliage",
       "assets/trees"
-     ],
-     "tools": [
-      "tools/foliage",
-      "tools/trees",
-      "tools/foliage.ps1",
-      "tools/trees.ps1",
-      "tools/unreal/foliage"
      ]
     },
     "WaveTwo": {
@@ -504,8 +353,7 @@
      "sources": [
       "work/gated/P142",
       "work/gated/P149"
-     ],
-     "tools": []
+     ]
     }
    }
   },
@@ -517,17 +365,12 @@
      "sources": [
       "work/gated/S107",
       "work/gated/furniture_refs_sheet.png"
-     ],
-     "tools": []
+     ]
     },
     "WaveTwo": {
      "what": "textures (S133)",
      "sources": [
       "work/gated/props_textures"
-     ],
-     "tools": [
-      "tools/unreal/prop_textures.py",
-      "tools/unreal/prop_materials.py"
      ]
     },
     "WaveThree": {
@@ -537,10 +380,6 @@
       "work/gated/P303",
       "work/gated/P304",
       "assets/props"
-     ],
-     "tools": [
-      "tools/props",
-      "tools/props.ps1"
      ]
     },
     "WaveFour": {
@@ -551,12 +390,6 @@
       "work/gated/P302",
       "work/gated/P305",
       "work/gated/S038"
-     ],
-     "tools": [
-      "tools/unreal/props_join.py",
-      "tools/unreal/props_views",
-      "tools/unreal/prop_room.py",
-      "tools/unreal/prop_layout.py"
      ]
     }
    }
@@ -569,19 +402,13 @@
      "sources": [
       "work/gated/vehicles",
       "assets/vehicles"
-     ],
-     "tools": [
-      "tools/vehicles",
-      "tools/vehicles.ps1",
-      "tools/unreal/vehicles"
      ]
     },
     "WaveTwo": {
      "what": "driving (P273)",
      "sources": [
       "work/gated/P273"
-     ],
-     "tools": []
+     ]
     }
    }
   },
@@ -593,9 +420,6 @@
      "sources": [
       "work/gated/S037",
       "work/gated/S131"
-     ],
-     "tools": [
-      "tools/voices"
      ]
     }
    }
@@ -607,8 +431,7 @@
      "what": "play check (P300)",
      "sources": [
       "work/gated/P300"
-     ],
-     "tools": []
+     ]
     }
    }
   }

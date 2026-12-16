@@ -121,7 +121,7 @@ void UNightGunsComponent::BeginPlay()
 			UStaticMesh* Mesh = bExists ? LoadObject<UStaticMesh>(nullptr, *Path) : nullptr;
 			if (bExists && !Mesh)
 			{
-				UE_LOG(LogNightGuns, Warning, TEXT("missing %s (build it: tools/night/S095/build_content.py)"), *Path);
+				UE_LOG(LogNightGuns, Warning, TEXT("missing %s (build it: tools/P253_Weapons_WaveTwo/S095/build_content.py)"), *Path);
 			}
 			GunMeshes.Add(Mesh);
 		}

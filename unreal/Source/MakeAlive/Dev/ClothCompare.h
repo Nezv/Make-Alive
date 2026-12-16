@@ -14,7 +14,7 @@ class USkeletalMesh;
 class USkeletalMeshComponent;
 
 /** S118, the cloth test (SPECS 5.27, 5.28): our woman walks round a plain place in the long coat, and keys 1, 2, 3 change what
- *  moves the coat: 1 the bones, as all clothes are now; 2 NeDO; 3 Chaos Cloth. python tools/unreal/cloth_compare/run.py */
+ *  moves the coat: 1 the bones, as all clothes are now; 2 NeDO; 3 Chaos Cloth. python tools/P258_Clothes_WaveTwo/cloth_compare/run.py */
 UCLASS()
 class AClothCompareMode : public AGameModeBase
 {
@@ -47,7 +47,7 @@ private:
 	int32 Taken = 0;
 };
 
-/** The editor's part of the cloth test: gives the coat's mesh its Chaos Cloth data. Called by tools/unreal/cloth_compare/coat_in.py. */
+/** The editor's part of the cloth test: gives the coat's mesh its Chaos Cloth data. Called by tools/P258_Clothes_WaveTwo/cloth_compare/coat_in.py. */
 UCLASS()
 class UClothCompareLibrary : public UBlueprintFunctionLibrary
 {

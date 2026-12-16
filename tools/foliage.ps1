@@ -7,7 +7,7 @@ param([string]$Only = '', [switch]$Sheet)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
-$script = Join-Path $PSScriptRoot 'foliage\build_bushes.py'
+$script = Join-Path $PSScriptRoot 'P141_Foliage_WaveOne\foliage\build_bushes.py'
 
 & python $script atlas
 if ($LASTEXITCODE) { throw "Bush atlas failed ($LASTEXITCODE)" }

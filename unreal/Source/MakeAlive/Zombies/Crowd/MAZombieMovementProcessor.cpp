@@ -939,7 +939,7 @@ FString UMAZombieMovementTools::RunSteeringSelfTest(UWorld* World, int32 Count, 
 	ANavigationData* NavData = NavSys ? NavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) : nullptr;
 	if (!NavSys || !NavData)
 	{
-		return TEXT("FAIL: the world has no navigation data (bake it with tools/unreal/zombies/setup_navmesh.py)");
+		return TEXT("FAIL: the world has no navigation data (bake it with tools/P035_ZombieLook_WaveOne/zombies/setup_navmesh.py)");
 	}
 	const FSharedConstNavQueryFilter Filter = NavData->GetDefaultQueryFilter();
 

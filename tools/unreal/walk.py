@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
 MEASURE = ROOT / "unreal/Saved/Measure"
 EXE = MEASURE / "Windows/MakeAlive/Binaries/Win64/MakeAlive.exe"
-SHEET = ROOT / "tools/unreal/lighting/sheet.py"
+SHEET = ROOT / "tools/P245_Lighting_WaveThree/lighting/sheet.py"
 
 
 def header(text, key):

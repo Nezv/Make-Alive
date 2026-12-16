@@ -13,12 +13,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools/world"))
-sys.path.insert(0, str(ROOT / "tools/buildings"))
+sys.path.insert(0, str(ROOT / "tools/P242_City_WaveFour/world"))
+sys.path.insert(0, str(ROOT / "tools/P242_City_WaveFour/buildings"))
 
 import world_roll as W  # noqa: E402
 
-RULES = json.loads((ROOT / "tools/world/world_rules.json").read_text(encoding="utf-8"))
+RULES = json.loads((ROOT / "tools/P242_City_WaveFour/world/world_rules.json").read_text(encoding="utf-8"))
 _WORLDS: dict[int, dict] = {}
 
 
@@ -92,7 +92,7 @@ class FlashCityContracts(unittest.TestCase):
         paths = [
             ROOT / "tools/unreal/build_street.py",
             ROOT / "tools/unreal.ps1",
-            ROOT / "tools/night/S089/place.py",
+            ROOT / "tools/P245_Lighting_WaveOne/S089/place.py",
         ]
         blob = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in paths if p.exists())
         self.assertIn("place_barricades", blob, "the -Build / -Night pipeline never invokes place_barricades.py")

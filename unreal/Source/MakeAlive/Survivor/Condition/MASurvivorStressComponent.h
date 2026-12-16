@@ -78,7 +78,7 @@ struct MAKEALIVE_API FMAStressDefenceInfo
 	float StaminaRegenFactor = 1.f;
 	/** Movement speed as a share while peaking (0 for regression's freeze). */
 	float MovementSpeedFactor = 1.f;
-	/** The catalogue line of the defence's bark (tools/voices lines, all 20 catalogues), NAME_None when it goes quiet. */
+	/** The catalogue line of the defence's bark (tools/P197_Voices_WaveOne/voices lines, all 20 catalogues), NAME_None when it goes quiet. */
 	FName VoiceLineId;
 	/** True when the reaction is silence outwardly (suppression): no bark, the mantra stays inner self-talk. */
 	bool bGoesQuiet = false;

@@ -1,4 +1,4 @@
-// P288: tools/world/world_roll.py ported to plain C++ (no UObject).
+// P288: tools/P242_City_WaveFour/world/world_roll.py ported to plain C++ (no UObject).
 //
 // RollWorld(Seed, rules, Result) reproduces roll_world(seed, rules) from world_rules.json:
 // terrain heights, sea/coast/beaches, lakes, rivers, forest, settlements + districts, roads + bridges,

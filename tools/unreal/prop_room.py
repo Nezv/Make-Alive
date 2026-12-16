@@ -1,7 +1,7 @@
 """Editor script: the test map /Game/Maps/PropsRoom for the furniture's pictures (S133): the living room, bedroom and
 kitchen of rooms.py in small closed shells, lit by the real night rig (MALightingRig), and a gallery of all of
 assets/props/props.json under the open sky. Needs props_join.py (unreal/Source_models/props). Safe to run again, also in
-the editor kept open (live.py). Does not touch /Game/Maps/Street. Pictures: tools/unreal/props_views/.
+the editor kept open (live.py). Does not touch /Game/Maps/Street. Pictures: tools/P168_Props_WaveFour/props_views/.
 
 The materials the pieces get are rooms.surface's: wave 2's (prop_materials.py), or wave 1's grey with MA_PROPS_GREY=1."""
 import sys

@@ -1,4 +1,4 @@
-// Written by tools/night/S095/gen_data.py from assets/guns/*.glb. Camera axes, centimetres.
+// Written by tools/P253_Weapons_WaveTwo/S095/gen_data.py from assets/guns/*.glb. Camera axes, centimetres.
 #pragma once
 
 struct FGunAnchors

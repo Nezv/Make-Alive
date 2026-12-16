@@ -62,7 +62,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   described much during the prompts." Each one has a background (who they were before, what they are good at, what they
   lost) and a profile: Jungian archetype, neuroticism, defence mechanism, id/ego/superego balance, a stress mantra and a
   shadow wound. It shapes their lines, how they break under stress, how they fight and follow, and how they talk when
-  met or recruited. First draft: the 20 voice personas in `tools/voices/` (S131). Plan: P215-P220.
+  met or recruited. First draft: the 20 voice personas in `tools/P197_Voices_WaveOne/voices/` (S131). Plan: P215-P220.
 - **2.16** Personas: "I plan more, 30-40 voices should be enough of a pool." "They get revealed with group time." (the background and psychology are not shown at first; they surface as the group spends time together). "No balance for now, we don't even have characters building correctly." (12-14)
 - **2.17** Names (12-14, replaces 2.10's "should not even exist"): "create a name dictionary, French, English, Japanese and Chinese, all romanized." Every rolled survivor and stranger has a given and family name from one culture (`assets/names/names.json`; Japanese in Hepburn, Chinese in pinyin, family name first for both). Still no Brazilian names.
 
@@ -196,7 +196,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.14** The flashlight: "try to match flashlight references, we'll need a flashlight model too in the same style as the
   guns, 3 colours though." (12-07) The references are 6.12's two interior pictures: a narrow beam, a bright pool, the rest
   of the room near black. Key F (console `MA.Flashlight 0|1`) lights it; the model is built with the guns' kit in black,
-  olive and orange (`tools/flashlight/`). Beam tuned to the 6.12 numbers.
+  olive and orange (`tools/P245_Lighting_WaveTwo/flashlight/`). Beam tuned to the 6.12 numbers.
   Nez · 12-07 on the beam: "too narrow" at 18 degrees; of 28, 38 and 50 degrees: "Good, we'll keep lvl 2 of spread." The
   beam is 38 degrees (14 inner), 9 candelas. Darkness levels: "I prefer 3 full black, but some rays of light should get in":
   the black level lets in rays through the nearest windows; a room with no light at all is `DarkSkyLeak 0`,
@@ -230,12 +230,12 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   brightnesses; the flashlight down a corridor, 3 apertures; the same corridor with one of its rooms lit and the door
   open ("Not sure what to vary"); light from outside into a dark room, how much the glass lets in, dispersion. Outside:
   lights on, 3 temperatures; lights off, 3 brightnesses; the flashlight into a gulley, the aperture chosen above. They
-  are `tools/unreal/lighting/` (floor: the first of b2611080; picked for the lit room: its lamp's strength, with and
+  are `tools/P245_Lighting_WaveThree/lighting/` (floor: the first of b2611080; picked for the lit room: its lamp's strength, with and
   without the flashlight). The chosen settings are `[MALighting.Chosen]` in `unreal/Config/DefaultGame.ini`, which the
   game starts with; the player has no brightness control.
 - **6.23** "I'd rather have lower resolution and lower triangles but good AA and VXF than the other way around." (12-08)
   And: "there's a lot to do in the models themselves." Clean edges and effects come before pixels and triangle counts.
-  `tools/unreal/lighting/sharp_aa_resolution.txt` is the comparison to pick the smoothing and resolution from. And:
+  `tools/P245_Lighting_WaveThree/lighting/sharp_aa_resolution.txt` is the comparison to pick the smoothing and resolution from. And:
   "You forgot to measure FPS in the AA analysis, carry the subroutine again measuring it, take pictures and walk
   around." (12-08) It is walked: a test copy of the packaged game, once per setting, the frame rate measured while the
   player walks the street and the furnished floor (`tools/unreal/walk.py`).
@@ -245,7 +245,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.25** "We have to ensure all props of ref_furniture_ are in, and that storage ones have both versions, open and
   closed, which will change in-game when searched, a visual aid that it has been looted." (12-08) Storage is placed shut
   and full; **E** searches the one in front and it shows its open, empty model (S115, `Loot.cpp`). What is left to model
-  is `tools/props/batches.py`. A piece that differs only in colour or a little in shape from one already made counts as in.
+  is `tools/P168_Props_WaveThree/props/batches.py`. A piece that differs only in colour or a little in shape from one already made counts as in.
 - **6.26** The picks on Shader Model 6, in the order of the sheets: "2700K" (lamps inside), "-1 STOP" (dark
   inside), "38 Degrees" (flashlight), "Bright" (a lit room's lamp), "Little 6 cd" (light from the windows),
   "2700K (not in the picture, 2200K too yellow)" (street lamps), "-1 STOP outside as well" (12-08). They are in

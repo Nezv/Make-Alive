@@ -1068,7 +1068,7 @@ namespace MACityGenDetail
 	}
 
 	/** P293: the sign blanks of a civic or business building: the port of civic.plan()'s `signs` and of
-	 *  spec.program_blanks (tools/buildings). False when the building has no program, no street edge or no door. */
+	 *  spec.program_blanks (tools/P242_City_WaveFour/buildings). False when the building has no program, no street edge or no door. */
 	bool ProgramSignBlanks(const FSpec& S, const TArray<FOpening>& Openings, TArray<FMACitySignBlank>& Out)
 	{
 		static const TCHAR* const Programs[] = {TEXT("hospital"), TEXT("school"), TEXT("police"), TEXT("military"),
@@ -1577,7 +1577,7 @@ namespace MACityGen
 {
 	const TCHAR* DefaultRulesPath()
 	{
-		return TEXT("tools/world/world_rules.json");
+		return TEXT("tools/P242_City_WaveFour/world/world_rules.json");
 	}
 
 	const TCHAR* DefaultLibraryPath()
@@ -1616,8 +1616,8 @@ namespace MACityGen
 		}
 		OutLayout.Seed = Seed;
 		OutLayout.bLibraryMode = true;
-		OutLayout.GeneratedBy = TEXT("tools/world/city_gen.py");
-		OutLayout.Generator = TEXT("tools/world/city_gen.py");
+		OutLayout.GeneratedBy = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
+		OutLayout.Generator = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
 		return true;
 	}
 

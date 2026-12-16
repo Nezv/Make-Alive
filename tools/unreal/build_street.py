@@ -158,7 +158,7 @@ def hull_file(key):
 def physical_material(name):
     pm = assets.load_asset(f"{PHYSICS}/{name}")
     if pm is None:
-        unreal.log_warning(f"STREET {name} missing (tools/unreal/physics/seed_physical_materials.py): hulls keep no physical material")
+        unreal.log_warning(f"STREET {name} missing (tools/P015_Physics_WaveOne/physics/seed_physical_materials.py): hulls keep no physical material")
     return pm
 
 
@@ -810,12 +810,12 @@ def climbs():
 
 
 def world_physics():
-    """P031: the doors, breakable windows, clutter and cover wrecks (tools/unreal/physics/place_world_physics.py, which also
+    """P031: the doors, breakable windows, clutter and cover wrecks (tools/P015_Physics_WaveOne/physics/place_world_physics.py, which also
     runs alone on a built map). The game's code must be compiled first. MA_NO_WORLD_PHYSICS=1 leaves them out."""
     if os.environ.get("MA_NO_WORLD_PHYSICS"):
         return
     import sys
-    path = str(ROOT / "tools/unreal/physics")
+    path = str(ROOT / "tools/P015_Physics_WaveOne/physics")
     if path not in sys.path:
         sys.path.insert(0, path)
     import place_world_physics
@@ -824,13 +824,13 @@ def world_physics():
 
 def navigation():
     """P053: the NavMeshBoundsVolumes over the districts and every door's nav modifier opened for the bake
-    (tools/unreal/zombies/setup_navmesh.py). The tiles bake asynchronously: after -Build run
-    `python tools\\unreal\\live.py run tools\\unreal\\zombies\\setup_navmesh.py` (bakes, tests the paths, saves the map).
+    (tools/P035_ZombieLook_WaveOne/zombies/setup_navmesh.py). The tiles bake asynchronously: after -Build run
+    `python tools\\unreal\\live.py run tools\\P035_ZombieLook_WaveOne\\zombies\\setup_navmesh.py` (bakes, tests the paths, saves the map).
     MA_NO_NAVMESH=1 leaves the volumes out."""
     if os.environ.get("MA_NO_NAVMESH"):
         return
     import sys
-    path = str(ROOT / "tools/unreal/zombies")
+    path = str(ROOT / "tools/P035_ZombieLook_WaveOne/zombies")
     if path not in sys.path:
         sys.path.insert(0, path)
     import setup_navmesh

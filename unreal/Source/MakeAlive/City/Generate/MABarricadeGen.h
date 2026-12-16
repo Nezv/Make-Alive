@@ -1,4 +1,4 @@
-// P290: tools/buildings/barricades.py (build_barricades) in plain C++ (no UObject).
+// P290: tools/P242_City_WaveFour/buildings/barricades.py (build_barricades) in plain C++ (no UObject).
 //
 // Build(FMACityLayout&, ...) reads the city layout produced by MACityGen (P289), draws the same barricades
 // as the Python reference for the same seed and fills Layout.Barricades (the layout's barricades block)

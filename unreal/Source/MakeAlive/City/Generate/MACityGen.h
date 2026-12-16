@@ -1,4 +1,4 @@
-// P289: tools/world/city_gen.py + tools/buildings/city_layout.py (library mode) in plain C++ (no UObject).
+// P289: tools/P242_City_WaveFour/world/city_gen.py + tools/P242_City_WaveFour/buildings/city_layout.py (library mode) in plain C++ (no UObject).
 //
 // MACityGen::Generate rolls the world with MAWorldRoll (P288), picks the baked library entries from
 // models/library/library.json (P285) and lays out the runtime city: roads, lots, districts, settlements,
@@ -23,7 +23,7 @@ namespace MACityGen
 
 	/**
 	 * Generates one city into OutLayout (replacing it).
-	 * Empty RulesPath / LibraryPath use the repository defaults (tools/world/world_rules.json,
+	 * Empty RulesPath / LibraryPath use the repository defaults (tools/P242_City_WaveFour/world/world_rules.json,
 	 * models/library/library.json).  Returns false and sets OutError on a missing file or a generation error.
 	 */
 	MAKEALIVE_API bool Generate(int32 Seed, const FString& RulesPath, const FString& LibraryPath,

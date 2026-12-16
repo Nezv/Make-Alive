@@ -205,7 +205,7 @@ struct MAKEALIVE_API FMACityLamp
 	double YawDeg = 0.0;
 };
 
-/** One barricade piece (tools/buildings/barricades.py -> city.json barricades.items). */
+/** One barricade piece (tools/P242_City_WaveFour/buildings/barricades.py -> city.json barricades.items). */
 struct MAKEALIVE_API FMACityBarricade
 {
 	FString Id;

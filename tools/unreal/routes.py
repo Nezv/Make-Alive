@@ -15,7 +15,7 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "buildings"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "P242_City_WaveFour" / "buildings"))
 import exterior as X  # noqa: E402
 
 PAVEMENT = X.PAVEMENT_Z

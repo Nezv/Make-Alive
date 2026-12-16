@@ -1,5 +1,5 @@
 // Not part of the game's rain: puts a rain actor in a level for -NightRain, and with -NightRainPlan=<file>
-// runs the checks, takes the pictures and quits (tools/night/S094/run.py writes the plan).
+// runs the checks, takes the pictures and quits (tools/P246_RainAndGlass_WaveOne/S094/run.py writes the plan).
 #pragma once
 
 #include "CoreMinimal.h"

@@ -1,5 +1,5 @@
 // P017 (PHYS-03): builds and checks the human Chaos ragdoll asset PA_MetaHuman_Human on a MetaHuman body mesh.
-// The numbers live in tools/unreal/physics/build_human_physics_asset.py; this class turns them into bodies, joints and limits.
+// The numbers live in tools/P015_Physics_WaveOne/physics/build_human_physics_asset.py; this class turns them into bodies, joints and limits.
 // Everything shape- or joint-related is given in the CHARACTER's frame, (x, y, z) = (left, forward, up) in cm, and converted
 // here to component space from the mesh's own bind pose, so one table serves both MetaHumans (the Body mesh faces +Y).
 #pragma once

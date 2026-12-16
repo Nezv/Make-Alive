@@ -12,12 +12,12 @@ $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
 if (-not $blender) { exit 1 }
 $rest = @()
 if ($Only) { $rest = @('--', '--only', ($Only -replace ' ', ',')) }
-python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\make.py') @rest |
+python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\P168_Props_WaveThree\props\make.py') @rest |
     Where-Object { $_ -match '^prop |Error|Traceback|^  File ' }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $mine = @()
 if ($Only) { $mine = @('--only', ($Only -replace ' ', ',')) }
-python (Join-Path $root 'tools\props\check.py') @mine
+python (Join-Path $root 'tools\P168_Props_WaveThree\props\check.py') @mine
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Sheet) {
     $close = @{ 1 = 'cabinet_closed,cabinet_open,shelf_full,armchair'
@@ -29,13 +29,13 @@ if ($Sheet) {
                 7 = 'toilet,washbasin_closed,washbasin_open,bathtub'
                 8 = 'floor_lamp,tv,cardboard_box_closed,cardboard_box_open'
                 9 = 'kitchen_sink_closed,kitchen_sink_open,washing_machine_closed,washing_machine_open,' + 'filing_cabinet_closed,filing_cabinet_open' }[$Batch]
-    if (-not $close) { $close = python (Join-Path $root 'tools\props\batches.py') $Batch }
-    python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\pictures.py') -- --batch $Batch |
+    if (-not $close) { $close = python (Join-Path $root 'tools\P168_Props_WaveThree\props\batches.py') $Batch }
+    python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\P168_Props_WaveThree\props\pictures.py') -- --batch $Batch |
         Where-Object { $_ -match '^rendered |Error|Traceback|^  File ' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\pictures.py') -- --close $close |
+    python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\P168_Props_WaveThree\props\pictures.py') -- --close $close |
         Where-Object { $_ -match '^rendered |Error|Traceback|^  File ' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    python (Join-Path $root 'tools\props\sheet.py') (Join-Path $root 'renders\props') (Join-Path $main "work\gated\S107\batch${Batch}_sheet.png")
+    python (Join-Path $root 'tools\P168_Props_WaveThree\props\sheet.py') (Join-Path $root 'renders\props') (Join-Path $main "work\gated\S107\batch${Batch}_sheet.png")
 }
 exit $LASTEXITCODE

@@ -44,7 +44,7 @@ struct MAKEALIVE_API FRolledSurvivor
 	FString FullName() const;
 
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
-	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/unreal/characters/dice/setup.py
+	int32 Beard = 0;      // 0: none; men only, from the Beards of tools/P258_Clothes_WaveThree/characters/dice/setup.py
 
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Survivor")
 	float Height = 170.f; // cm

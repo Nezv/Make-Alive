@@ -211,10 +211,10 @@ Zombies can be missing bodies or wear the wrong variant; on-demand limb-sever me
 
 ### FLASH-09 · Medium · Farm fields overlap roads on every rolled seed (and bridge POIs can land on farm cells)
 
-**Area:** City world roll (`tools/world/world_roll.py`).
+**Area:** City world roll (`tools/P242_City_WaveFour/world/world_roll.py`).
 
 **Evidence**
-- `tools/world/world_roll.py:2819` builds roads (`roads, bridges = build_roads(...)`) before `build_farms(...)` at line 2825. `build_farms` (`:1980+`) and its inner `try_fields` (`:2057+`) filter `water_kind == "."`, settlement cells, claimed cells, and the playable margin (`:1991`, `:2086-2093`), but never reject road cells. `dist_road` is only used as a distance preference/limit, not exclusion.
+- `tools/P242_City_WaveFour/world/world_roll.py:2819` builds roads (`roads, bridges = build_roads(...)`) before `build_farms(...)` at line 2825. `build_farms` (`:1980+`) and its inner `try_fields` (`:2057+`) filter `water_kind == "."`, settlement cells, claimed cells, and the playable margin (`:1991`, `:2086-2093`), but never reject road cells. `dist_road` is only used as a distance preference/limit, not exclusion.
 - `build_pois` adds bridge POIs first (`:2269-2282`) with only `cell in used` / margin checks and `add_poi`, bypassing `can_place` (which rejects `farm_claimed` at `:2227`); so a bridge's dry landing cell can also sit inside a farm field even though normal POIs avoid farms.
 - `check_world` (`:2851+`) has no farm-vs-road or POI-vs-farm check, so `--check` reports "OK" on these worlds (seed 1 passes its own check).
 - Measured with `roll_world` (50 m cells):
@@ -223,9 +223,9 @@ Zombies can be missing bodies or wear the wrong variant; on-demand limb-sever me
 
 **Repro**
 ```python
-import json, sys; sys.path.insert(0, 'tools/world')
+import json, sys; sys.path.insert(0, 'tools/P242_City_WaveFour/world')
 import world_roll as W
-rules = json.load(open('tools/world/world_rules.json'))
+rules = json.load(open('tools/P242_City_WaveFour/world/world_rules.json'))
 w = W.roll_world(1, rules)
 road = {c for rd in w['roads'] for c in rd['cells']}
 cols = w['map']['cols']
@@ -261,9 +261,9 @@ On every generated world, farm polygons are drawn/exported across roads (the HTM
 
 **Repro**
 ```python
-import json, sys; sys.path.insert(0, 'tools/world')
+import json, sys; sys.path.insert(0, 'tools/P242_City_WaveFour/world')
 import world_roll as W
-rules = json.load(open('tools/world/world_rules.json'))
+rules = json.load(open('tools/P242_City_WaveFour/world/world_rules.json'))
 w = W.roll_world(3, rules)
 owner = {}
 for s in w['settlements']:
@@ -302,9 +302,9 @@ Overlapping settlement cells get assigned to two settlements' districts and road
 
 **Repro**
 ```python
-import json, sys; sys.path.insert(0, 'tools/world')
+import json, sys; sys.path.insert(0, 'tools/P242_City_WaveFour/world')
 import world_roll as W
-rules = json.load(open('tools/world/world_rules.json'))
+rules = json.load(open('tools/P242_City_WaveFour/world/world_rules.json'))
 w = W.roll_world(2, rules)
 names = [p['name'] for p in w['pois']]
 print([n for n in set(names) if names.count(n) > 1])  # ['Brenilton Gas Station II']
@@ -351,10 +351,10 @@ An exact-origin noise (rare but a valid coordinate on the main street, and commo
 
 ### Repository and integration checks
 
-- `python tools/buildings/check_spec.py` → **OK** (500 seeds, 2700 forced categories, 200 blocks, 172809 checks).
-- `python tools/buildings/check_city.py --seeds 1 --first 2611` → **PASS** (22 archetypes, 78 buildings, 21 provisions, 25 door checks, 275 wave 3 lots, 30 farm plots, 2506 trees, 42 lamps).
-- `python tools/buildings/test_barricades.py` → **PASS** (20 seeds deterministic, connected, keep-outs held; `make_city(2611)` matches dict path; 66 clusters / 222 items on seed 2611; all 10 vehicle models used).
-- `python tools/world/world_roll.py --seeds 1-3 --check --out %LOCALAPPDATA%\Temp\opencode\flash_world` → **check OK** for seeds 1, 2, 3 (wrote only temp output; no repo writes).
+- `python tools/P242_City_WaveFour/buildings/check_spec.py` → **OK** (500 seeds, 2700 forced categories, 200 blocks, 172809 checks).
+- `python tools/P242_City_WaveFour/buildings/check_city.py --seeds 1 --first 2611` → **PASS** (22 archetypes, 78 buildings, 21 provisions, 25 door checks, 275 wave 3 lots, 30 farm plots, 2506 trees, 42 lamps).
+- `python tools/P242_City_WaveFour/buildings/test_barricades.py` → **PASS** (20 seeds deterministic, connected, keep-outs held; `make_city(2611)` matches dict path; 66 clusters / 222 items on seed 2611; all 10 vehicle models used).
+- `python tools/P242_City_WaveFour/world/world_roll.py --seeds 1-3 --check --out %LOCALAPPDATA%\Temp\opencode\flash_world` → **check OK** for seeds 1, 2, 3 (wrote only temp output; no repo writes).
 - `python tools/quick_check.py` → **6 of 6 checks passed in 131.0 s** (`check_city.py --seeds 10`, `check_collision_boxes.py`, `check_interior.py`, `check_openings.py`, `check_spec.py`, `check_street.py`).
 - The final Python run executed 22 tests. 11 passed and 11 reproduced known failures.
 - MakeAliveEditor Win64 Development compiled. All four MakeAlive.Flash automation tests passed in headless Unreal. The existing anger and steering self-tests recorded 28 successful checks.

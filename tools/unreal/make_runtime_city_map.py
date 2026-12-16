@@ -8,7 +8,7 @@ in it at New Game. What the map itself carries, as the baked Street map does: no
 loader runs, plus this dressing -
 
 - the lighting rig (unreal.MALightingRig at the origin, its own sun, sky and exposure, like
-  tools/night/S089/place.py puts into Street): empty windows/buildings/lamp_posts, because the
+  tools/P245_Lighting_WaveOne/S089/place.py puts into Street): empty windows/buildings/lamp_posts, because the
   runtime city places its own lamps and the rig's lamp lights follow the baked map's posts;
 - its game mode, /Script/MakeAlive.MACityRuntimeMode (the street mode that holds its BeginPlay
   until the loader finishes building the city), from the GameModeMapPrefixes line for
@@ -37,7 +37,7 @@ def stage_citygen_inputs():
     dest = ROOT / "unreal" / "Content" / "Authored" / "CityGen"
     dest.mkdir(parents=True, exist_ok=True)
     copied = 0
-    for src in [ROOT / "tools" / "world" / "world_rules.json", *sorted((ROOT / "models" / "library").glob("*.json"))]:
+    for src in [ROOT / "tools" / "P242_City_WaveFour" / "world" / "world_rules.json", *sorted((ROOT / "models" / "library").glob("*.json"))]:
         if not src.exists():
             raise RuntimeError(f"missing generator input: {src}")
         shutil.copy2(src, dest / src.name)
@@ -47,7 +47,7 @@ def stage_citygen_inputs():
 
 
 def main():
-    # The rig's materials live in the MALighting plugin (tools/night/S089/materials.py made them
+    # The rig's materials live in the MALighting plugin (tools/P245_Lighting_WaveOne/S089/materials.py made them
     # for the Street map). Load them when the plugin content is mounted; with this map's empty
     # windows/buildings/lamp_posts the rig draws no panes or lamp posts, so a missing material
     # leaves the property at its default instead of failing the map.

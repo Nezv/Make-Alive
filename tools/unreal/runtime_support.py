@@ -24,7 +24,7 @@ def main():
         level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
         if not level.new_level(menu) or not level.save_current_level():
             raise RuntimeError("Could not create the menu level")
-    trees = runpy.run_path(str(tools / "trees/place_outskirts.py"))
+    trees = runpy.run_path(str(tools / "P141_Foliage_WaveOne/trees/place_outskirts.py"))
     species = json.loads((trees["MODELS"] / "trees.json").read_bytes())
     missing = []
     for s in species:
@@ -41,7 +41,7 @@ def main():
         materials = trees["materials"]()
         for s in missing:
             publish(trees["import_tree"](s, materials), f"/Game/Street/Trees/{s['id']}/{s['id']}")
-    physics = runpy.run_path(str(tools / "unreal/physics/place_world_physics.py"))
+    physics = runpy.run_path(str(tools / "P015_Physics_WaveOne/physics/place_world_physics.py"))
     for stem in physics["COVER_MODELS"]:
         path = f"/Game/Street/Cover/{stem}/{stem}"
         nested = f"{path}/StaticMeshes/{stem}"

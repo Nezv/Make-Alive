@@ -11,7 +11,7 @@ run prop_room.py or -Night).
 
 PropTex 0 gives wave 1's grey back exactly (the instance's GreyColor and GreyRough are rooms.py's GREY and ROUGH): colour,
 roughness and metal are lerped between wave 1's constants and the textures, and the normal and AO between flat and the
-textures. UVs: the props' own (in metres, tools/props/common.py `_box_uv`), divided by the tile's size in metres.
+textures. UVs: the props' own (in metres, tools/P168_Props_WaveThree/props/common.py `_box_uv`), divided by the tile's size in metres.
 """
 import os
 import sys

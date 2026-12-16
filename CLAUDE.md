@@ -11,7 +11,7 @@
 
 ## Where things live
 
-`library\` holds two folders only: `outputs\` (filled by `tools\publish.py`, never by hand) and `references\` (Nez's). Tools write to `work\gated\<item>\` or `assets\`; agent briefs and the plan are in `docs\prompts\`.
+`library\` holds two folders only: `outputs\` (filled by `tools\publish.py`, never by hand) and `references\` (Nez's). Tools write to `work\gated\<item>\` or `assets\`; agent briefs and the plan are in `docs\prompts\`. A feature's scripts are in `tools\<tag>_<thread>_<wave>\`; scripts every feature uses stay in `tools\` and `tools\unreal\`. `tools\id_aliases.json` still resolves old ids.
 
 ## Done means in the game
 
@@ -33,14 +33,14 @@
 | `python tools\verify.py` | **Verification routine** (P307): New Game, roll group, roll map, four teleports; six pictures from the game into `work\gated\verify\<run>\`. `--manual`: choose the teleports yourself from the rolled layout. `--packaged`: the installed game |
 | `tools\unreal.ps1 -Render` | Pictures into `work\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
-| `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
+| `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\P256_SurvivorBodies_WaveThree\characters\NOTES.md` |
 | `tools\unreal.ps1 -Dice` | The new-game screen's content (S104): her clothes, hairstyles and dirt. After `-Hero` |
 | `tools\dlss.ps1` | NVIDIA's DLSS plugins from the zip in Downloads into `unreal\Plugins\NVIDIA` (3.3 GB, not in git; S116). Once per PC, before `-Compile`; without them the game builds with no DLSS lines |
 | `tools\buildings.ps1 -Street` | The street's buildings into `models\street\` (cached; `-Only <id>`, `-Fresh`, `-Check`) |
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
-| `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\props\check.py`) |
-| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `work\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
+| `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\P168_Props_WaveThree\props\check.py`) |
+| `python tools\P245_Lighting_WaveThree\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `work\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
 | `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |

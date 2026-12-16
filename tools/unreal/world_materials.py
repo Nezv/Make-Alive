@@ -1,6 +1,6 @@
 """Unreal editor: the buildings' materials, by slot name and sector (F006).
 
-Run inside the editor by tools/night/S089/place.py (part of `tools\\unreal.ps1 -Night`, so also of `-Build`).
+Run inside the editor by tools/P245_Lighting_WaveOne/S089/place.py (part of `tools\\unreal.ps1 -Night`, so also of `-Build`).
 One master material, /MALighting/Materials/M_MABuilding, draws plaster, brick, stone, concrete, wood, painted and
 bare metal, roof tiles, sheet metal and tar from the world position (the building meshes have no UVs); its code is
 unreal/Plugins/MALighting/Shaders/MABuilding.ush. Each building's each slot gets one instance of it: the kind of

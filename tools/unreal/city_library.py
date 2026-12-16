@@ -532,7 +532,7 @@ def python_main():
     if lib is None or not isinstance(lib, unreal.MACityLibrary):
         raise RuntimeError("could not create /Game/CityLib/CityLibrary")
     setp(lib, "Version", 1)
-    setp(lib, "Generator", str(library_doc.get("generator", "tools/buildings/library.py")))
+    setp(lib, "Generator", str(library_doc.get("generator", "tools/P242_City_WaveFour/buildings/library.py")))
 
     def lm(pts, up=0.0):
         """Lot-space (x, y, z_up) metres -> local Unreal cm (x, -y, z_up) * 100 (+ up)."""

@@ -3,7 +3,7 @@
 // AMADrivableVehicle is a Chaos wheeled vehicle (ChaosVehicles plugin) built from /Game/Authored/Vehicles/<model>/:
 // SK_<model> (the body, bones root + wheel_fl/fr/rl/rr [+ wheel_ml/mr]; its physics asset one convex chassis body on
 // root, from the P202 UCX hulls) and SM_<model>_wheel_<pos> (each wheel, pivot on its axle), made by
-// tools/vehicles/drivable.py and tools/unreal/vehicles/import_drivable.py. The wheels are plain static mesh components the
+// tools/P202_Vehicles_WaveOne/vehicles/drivable.py and tools/P202_Vehicles_WaveOne/vehicles_unreal/import_drivable.py. The wheels are plain static mesh components the
 // actor turns itself each tick from the Chaos wheel state (spin, steer, suspension): no animation blueprint.
 //
 // Driving keeps the survivor possessed (the TAB switcher, the HUD and the death handoff all stay as they are): E at the
@@ -209,7 +209,7 @@ public:
 	static int32 PlaceDrivables(UWorld* World);
 };
 
-/** Editor helpers for tools/unreal/vehicles/import_drivable.py. */
+/** Editor helpers for tools/P202_Vehicles_WaveOne/vehicles_unreal/import_drivable.py. */
 UCLASS()
 class MAKEALIVE_API UMADrivableVehicleLibrary : public UBlueprintFunctionLibrary
 {

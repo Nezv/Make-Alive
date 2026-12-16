@@ -10,7 +10,7 @@ out.mkdir(parents=True, exist_ok=True)
 for model in sorted(source.glob("*.glb")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(model))
-    # the unseen `col` boxes (tools/props/common.py) are collision, not looks: joined in, the game drew them as opaque boxes
+    # the unseen `col` boxes (tools/P168_Props_WaveThree/props/common.py) are collision, not looks: joined in, the game drew them as opaque boxes
     # over the whole model (S133 / P008). Complex-as-simple collision (rooms.py) now follows the drawn triangles.
     cols = [o for o in bpy.context.scene.objects if o.type == "MESH" and (o.name.split(".")[0] == "col" or o.data.name.endswith("_col"))]
     for o in cols:

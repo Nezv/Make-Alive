@@ -1,6 +1,6 @@
 // P059 (ZOM-25 / S052): the zombie brain -- a StateTree on the promoted actor.
 // AMAZombieAIController possesses an AMAZombieCharacter (the pooled pawn P045/P052 hand it) and runs
-// /Game/Authored/AI/ST_ZombieBrain (authored by tools/unreal/zombies/build_zombie_statetree.py, P063).
+// /Game/Authored/AI/ST_ZombieBrain (authored by tools/P035_ZombieLook_WaveOne/zombies/build_zombie_statetree.py, P063).
 // The tree's global evaluator is FMAZombieAngerEvaluator (MAZombieStateTreeTasks.h); every transition in
 // the tree reads its outputs, and every task reads the snapshot this controller publishes:
 //

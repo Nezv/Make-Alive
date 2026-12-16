@@ -3,7 +3,7 @@
     python tools/quick_check.py            run them side by side, one line each, then the total
     python tools/quick_check.py --full     the same checks at their own full number of seeds (minutes)
 
-Any tools/buildings/check_*.py that does not import bpy is picked up. The quick run asks the slow ones for fewer
+Any tools/P242_City_WaveFour/buildings/check_*.py that does not import bpy is picked up. The quick run asks the slow ones for fewer
 seeds (QUICK below). A failing check prints the end of its output."""
 import subprocess
 import sys
@@ -25,7 +25,7 @@ def run(script, full):
 
 def main(argv):
     full = "--full" in argv
-    scripts = [p for p in sorted((HERE / "buildings").glob("check_*.py"))
+    scripts = [p for p in sorted((HERE / "P242_City_WaveFour" / "buildings").glob("check_*.py"))
                if "import bpy" not in p.read_text(encoding="utf-8")
                and p.name != "check_population.py"]  # needs a city and its manifest: the build runs it before an import
     started = time.time()

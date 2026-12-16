@@ -6,8 +6,8 @@
 
 /**
  * P215 (SPECS 2.15): who a survivor was before, and the mind they carry now. One persona per authored voice
- * catalogue in tools/voices (f1..f10, m1..m10), seeded into /Game/Authored/Data/Personas by
- * tools/unreal/survivors/seed_personas.py, so lines and game read the same source.
+ * catalogue in tools/P197_Voices_WaveOne/voices (f1..f10, m1..m10), seeded into /Game/Authored/Data/Personas by
+ * tools/P256_SurvivorBodies_WaveTwo/survivors/seed_personas.py, so lines and game read the same source.
  * Identified by role/label only: a survivor's own name comes from MANames (P270, SPECS 2.17), never
  * from this label, which is the voice catalogue's ("F1 ER nurse, early 30s"). Looked up through
  * MAData::FindSurvivorPersona; P216 rolls new ones from these.
@@ -102,7 +102,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Persona|Background")
 	FText WhatTheyLost;
 
-	/** The voice catalogue's background paragraph, verbatim (character.background in tools/voices/*_lines.json). */
+	/** The voice catalogue's background paragraph, verbatim (character.background in tools/P197_Voices_WaveOne/voices/*_lines.json). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Persona|Background")
 	FText BackgroundText;
 
@@ -154,7 +154,7 @@ public:
 
 	// ---- Voice and traits ----
 
-	/** The voice bank this persona speaks with: the catalogue id in tools/voices ("f1_clear_warm"); P218 renders and keys the banks by it. */
+	/** The voice bank this persona speaks with: the catalogue id in tools/P197_Voices_WaveOne/voices ("f1_clear_warm"); P218 renders and keys the banks by it. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Persona|Voice")
 	FName VoiceBankId;
 

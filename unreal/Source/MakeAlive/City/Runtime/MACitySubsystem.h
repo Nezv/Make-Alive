@@ -1,4 +1,4 @@
-// Generated-city runtime metadata (tools/world/city_gen.py -> models/city/city.json).
+// Generated-city runtime metadata (tools/P242_City_WaveFour/world/city_gen.py -> models/city/city.json).
 //
 // The Unreal map is still built offline by tools/unreal/build_street.py; this world subsystem does not
 // generate geometry. It loads the metadata the generator writes beside the layout (seed, name, spawn,
@@ -110,7 +110,7 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	/** True when city.json was written by tools/world/city_gen.py (has "generated_by"). */
+	/** True when city.json was written by tools/P242_City_WaveFour/world/city_gen.py (has "generated_by"). */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|City")
 	bool IsGeneratedCity() const { return bGenerated; }
 

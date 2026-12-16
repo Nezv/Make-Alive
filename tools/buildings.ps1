@@ -17,7 +17,7 @@
 #                                              every .glb checked for its collision. With -Seed:
 #                                              that seed's street, else the one in models\street\street.json
 #                                              A building whose spec and module code are unchanged comes from the
-#                                              cache (.ws\cache\street, tools\buildings\street_cache.py);
+#                                              cache (.ws\cache\street, tools\P242_City_WaveFour\buildings\street_cache.py);
 #                                              -Fresh builds all of them again. -Check never uses the cache.
 #   tools\buildings.ps1 -Street -Only b2711001  build just that building (id or seed) of the street in
 #                                              models\street\street.json; the others stay as they are
@@ -55,8 +55,8 @@ if ($WorldCity) {
     $City = $true
 }
 $root = Split-Path -Parent $PSScriptRoot
-$build = Join-Path $PSScriptRoot 'buildings\build.py'
-$render = Join-Path $PSScriptRoot 'buildings\render.py'
+$build = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\build.py'
+$render = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\render.py'
 $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
 if ($Street -and $City) { throw '-Street and -City do not go together: one builds models\street, the other models\city.' }
 if ($Only) {
@@ -83,7 +83,7 @@ function Test-GlbLoads([string[]]$Files, [switch]$Collision) {
     $ErrorActionPreference = 'Continue'
     $pre = @()
     if ($Collision) { $pre = @('--collision') }
-    python (Join-Path $PSScriptRoot 'buildings\glb_load.py') @pre @Files | ForEach-Object { Write-Host $_ }
+    python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\glb_load.py') @pre @Files | ForEach-Object { Write-Host $_ }
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -91,7 +91,7 @@ if ($Library) {
     if ($Street -or $City) { throw '-Library builds models\library only: leave -Street and -City out.' }
     $libDir = Join-Path $root 'models\library'
     $libJson = Join-Path $libDir 'library.json'
-    $libScript = Join-Path $PSScriptRoot 'buildings\library.py'
+    $libScript = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\library.py'
     $turn = Join-Path $PSScriptRoot 'night\turn.py'
     python $libScript make --out $libJson
     if ($LASTEXITCODE -ne 0) { throw 'library make failed' }
@@ -105,7 +105,7 @@ if ($Library) {
     $specs = Join-Path $stage 'library_street.json'
     python $libScript specs --library $libJson --out $specs
     if ($LASTEXITCODE -ne 0) { throw 'library specs failed' }
-    $cache = Join-Path $PSScriptRoot 'buildings\street_cache.py'
+    $cache = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\street_cache.py'
     $plan = @('plan', '--street', $specs, '--work', $stage, '--blender', $blender)
     if ($Only) { $plan += @('--only', $Only) }
     if ($Fresh) { $plan += '--fresh' }
@@ -169,17 +169,17 @@ if ($Street -or $City) {
         New-Item -ItemType Directory -Force (Split-Path -Parent $streetJson) | Out-Null
         if ($WorldCity) {
             $candidate = Join-Path $work "rolled_city_$Seed.json"
-            python (Join-Path $PSScriptRoot 'world\city_gen.py') --seed $Seed --check --write $candidate
+            python (Join-Path $PSScriptRoot 'P242_City_WaveFour\world\city_gen.py') --seed $Seed --check --write $candidate
             if ($LASTEXITCODE -ne 0) { throw 'World city validation failed' }
             Copy-Item -LiteralPath $candidate -Destination $streetJson
         } else {
-            python (Join-Path $PSScriptRoot 'buildings\city_layout.py') --seed $Seed --write $streetJson
+            python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\city_layout.py') --seed $Seed --write $streetJson
             if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
         }
-        python (Join-Path $PSScriptRoot 'buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'work\gated\new_city')
+        python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'work\gated\new_city')
         if ($LASTEXITCODE -ne 0) { throw 'city_plan failed' }
     } elseif (-not $keep) {
-        python (Join-Path $PSScriptRoot 'buildings\spec.py') --street --seed $Seed --write $streetJson | Out-Null
+        python (Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\spec.py') --street --seed $Seed --write $streetJson | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'make_street failed' }
     }
     $what = @('--street', $streetJson, '--seed', "$Seed")
@@ -211,7 +211,7 @@ if ($Street -or $City) {
         exit 0
     }
     $started = Get-Date
-    $cache = Join-Path $PSScriptRoot 'buildings\street_cache.py'
+    $cache = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\street_cache.py'
     $stage = Join-Path $work 'street_stage'
     if (Test-Path $stage) { Remove-Item $stage -Force -Recurse }
     New-Item -ItemType Directory -Force $stage | Out-Null

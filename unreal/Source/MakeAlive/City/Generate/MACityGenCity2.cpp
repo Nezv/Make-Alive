@@ -1869,8 +1869,8 @@ namespace MACityGenDetail
 		Out.LayoutType = TEXT("city");
 		Out.Name = Target.Name;
 		Out.Seed = Seed;
-		Out.GeneratedBy = TEXT("tools/world/city_gen.py");
-		Out.Generator = TEXT("tools/world/city_gen.py");
+		Out.GeneratedBy = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
+		Out.Generator = TEXT("tools/P242_City_WaveFour/world/city_gen.py");
 		Out.SourceWorldSeed = World.Seed;
 		Out.SourceRegion = World.RegionName;
 		Out.RegionName = World.RegionName;

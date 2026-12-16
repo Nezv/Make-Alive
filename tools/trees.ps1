@@ -8,20 +8,20 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
 
-$makeArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', (Join-Path $PSScriptRoot 'trees\make.py'), '--')
+$makeArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', (Join-Path $PSScriptRoot 'P141_Foliage_WaveOne\trees\make.py'), '--')
 if ($Only) { $makeArgs += @('--only', $Only) }
 & python (Join-Path $PSScriptRoot 'night\turn.py') -- $blender @makeArgs
 if ($LASTEXITCODE) { throw "Tree build failed ($LASTEXITCODE)" }
 
 if ($Sheet) {
-    $picArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', (Join-Path $PSScriptRoot 'trees\pictures.py'), '--')
+    $picArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', (Join-Path $PSScriptRoot 'P141_Foliage_WaveOne\trees\pictures.py'), '--')
     & python (Join-Path $PSScriptRoot 'night\turn.py') -- $blender @picArgs
     if ($LASTEXITCODE) { throw "Tree picture render failed ($LASTEXITCODE)" }
-    & python (Join-Path $PSScriptRoot 'trees\sheet.py')
+    & python (Join-Path $PSScriptRoot 'P141_Foliage_WaveOne\trees\sheet.py')
     if ($LASTEXITCODE) { throw "Tree sheet compose failed ($LASTEXITCODE)" }
 }
 
 if ($Place) {
-    & python (Join-Path $PSScriptRoot 'unreal\live.py') run (Join-Path $PSScriptRoot 'trees\place_outskirts.py')
+    & python (Join-Path $PSScriptRoot 'unreal\live.py') run (Join-Path $PSScriptRoot 'P141_Foliage_WaveOne\trees\place_outskirts.py')
     if ($LASTEXITCODE) { throw "Unreal outskirts placement failed ($LASTEXITCODE)" }
 }

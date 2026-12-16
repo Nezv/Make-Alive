@@ -89,7 +89,7 @@ int32 UMACityWorldDumpCommandlet::Main(const FString& Params)
 	FString RulesPath;
 	if (!FParse::Value(*Params, TEXT("rules="), RulesPath))
 	{
-		RulesPath = FPaths::Combine(FPaths::ProjectDir(), TEXT("../tools/world/world_rules.json"));
+		RulesPath = FPaths::Combine(FPaths::ProjectDir(), TEXT("../tools/P242_City_WaveFour/world/world_rules.json"));
 		FPaths::CollapseRelativeDirectories(RulesPath);
 		RulesPath = FPaths::ConvertRelativePathToFull(RulesPath);
 	}

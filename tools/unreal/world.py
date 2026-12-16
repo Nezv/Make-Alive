@@ -3,7 +3,7 @@
 Two jobs share this file:
 
 1. `python tools/unreal/world.py` (no arguments) keeps the old F006 lighting and
-   building-material helper: runs tools/night/S089/place.py in the editor
+   building-material helper: runs tools/P245_Lighting_WaveOne/S089/place.py in the editor
    (drawn off screen, no window): the buildings' materials, the window rooms,
    the lamps, the rig in the Street map. One Unreal process at a time.
 
@@ -13,9 +13,9 @@ Two jobs share this file:
        python tools/unreal/world.py --seed 1 --write models/city/city.json --check
        python tools/unreal/world.py --seed 1 --build
 
-   `--seed N --check` rolls world seed N with tools/world/world_rules.json,
+   `--seed N --check` rolls world seed N with tools/P242_City_WaveFour/world/world_rules.json,
    expands its largest settlement into models/city/city.json with
-   tools/world/city_gen.py and checks it.  `--build` does the same, builds the
+   tools/P242_City_WaveFour/world/city_gen.py and checks it.  `--build` does the same, builds the
    22 archetypes from the generated city (never runs city_layout.py, so the
    generated city.json is not overwritten), then runs
    `tools/unreal.ps1 -Build -City` so prep.py and build_street.py build
@@ -45,10 +45,10 @@ def lighting_main(argv=None):
         sys.exit(f"Unreal is running ({', '.join(running)}): wait for it")
     python = ROOT / "unreal/Content/Python"
     python.mkdir(parents=True, exist_ok=True)
-    shutil.copy(ROOT / "tools/night/S089/init_unreal.py", python / "init_unreal.py")
+    shutil.copy(ROOT / "tools/P245_Lighting_WaveOne/S089/init_unreal.py", python / "init_unreal.py")
     log = ROOT / "unreal/Saved/world_f006.log"
     log.unlink(missing_ok=True)
-    env = {**os.environ, "MA_JOB": str(ROOT / "tools/night/S089/place.py"), "MA_STREET": str(ROOT / "models/street")}
+    env = {**os.environ, "MA_JOB": str(ROOT / "tools/P245_Lighting_WaveOne/S089/place.py"), "MA_STREET": str(ROOT / "models/street")}
     try:
         subprocess.call([str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "-RenderOffScreen", "-unattended", "-nosplash",
                          "-nopause", "-NoSound", f"-abslog={log}"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -68,7 +68,7 @@ def lighting_main(argv=None):
 
 # ------------------------------------------------------------------ generated city helpers
 def _city_module():
-    folder = str(ROOT / "tools" / "world")
+    folder = str(ROOT / "tools" / "P242_City_WaveFour" / "world")
     if folder not in sys.path:
         sys.path.insert(0, folder)
     import city_gen  # noqa: E402
@@ -79,7 +79,7 @@ def _city_module():
 def generate_city(seed, rules=None, write=None, check=False, settlement=None, legacy=False, scope="settlement"):
     """Write/return the generated city.json for a world seed (no Unreal process)."""
     city_gen, _cw = _city_module()
-    rules = rules or (ROOT / "tools" / "world" / "world_rules.json")
+    rules = rules or (ROOT / "tools" / "P242_City_WaveFour" / "world" / "world_rules.json")
     if legacy:
         js = city_gen.legacy_city(seed)
         bad = []
@@ -118,14 +118,14 @@ def prepare_archetypes(city_json, seed, blender=None):
     stage = Path(tempfile.gettempdir()) / "ma_buildings" / f"world_city_{seed}"
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True, exist_ok=True)
-    cache = ROOT / "tools" / "buildings" / "street_cache.py"
+    cache = ROOT / "tools" / "P242_City_WaveFour" / "buildings" / "street_cache.py"
     r = subprocess.run([sys.executable, "-B", str(cache), "plan", "--street", str(city_json),
                         "--work", str(stage), "--blender", str(blender)], text=True)
     if r.returncode:
         return r.returncode
     todo = (stage / "todo.txt").read_text(encoding="ascii").strip()
     if todo:
-        build_script = ROOT / "tools" / "buildings" / "build.py"
+        build_script = ROOT / "tools" / "P242_City_WaveFour" / "buildings" / "build.py"
         r = subprocess.run([str(blender), "-b", "--factory-startup", "--python-exit-code", "1",
                             "--python", str(build_script), "--street", str(city_json), "--seed", str(seed), "--strict",
                             "--only", todo, "--export", str(stage), "--tag", "street_build",
@@ -198,7 +198,7 @@ def main(argv=None):
         ap.error("give --seed N, --seeds RANGE, --trace-weights, or no arguments for the F006 lighting step")
     if a.world:
         world = json.loads(Path(a.world).read_text(encoding="utf-8"))
-        js = city_gen.RollCity(world, json.loads(Path(a.rules or (ROOT / "tools/world/world_rules.json")).read_text(encoding="utf-8")),
+        js = city_gen.RollCity(world, json.loads(Path(a.rules or (ROOT / "tools/P242_City_WaveFour/world/world_rules.json")).read_text(encoding="utf-8")),
                                a.seed, settlement_selector=a.settlement, scope=a.scope).make()
         bad = city_gen.check_city(js) if a.check else []
         print(city_gen.summary(js))

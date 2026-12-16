@@ -69,7 +69,7 @@ def one_mesh(glb, solid, name):
     return joined
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "buildings"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "P242_City_WaveFour" / "buildings"))
 import collision  # noqa: E402  (plain-Python planner; bpy is optional there)
 import exterior as X  # noqa: E402
 from exterior import _subtract  # noqa: E402

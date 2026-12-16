@@ -1,4 +1,4 @@
-// P290: runtime barricade spawner. Places FMACityLayout barricade items (tools/buildings/barricades.py
+// P290: runtime barricade spawner. Places FMACityLayout barricade items (tools/P242_City_WaveFour/buildings/barricades.py
 // -> city.json barricades.items, or MABarricadeGen) into a world, mirroring tools/unreal/place_barricades.py:
 // vehicles from /Game/Vehicles/<model> turned to face their dir (long-axis + front-sign off the mesh
 // bounds), jersey blocks and sandbag walls from /Game/Street/Cover, everything else a blockout from the

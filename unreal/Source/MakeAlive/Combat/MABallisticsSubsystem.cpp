@@ -38,7 +38,7 @@ namespace
 	constexpr int32 MaxSegments = 8; // hits one round can make, all kinds
 	constexpr float StepOffCm = 0.5f; // a round restarts this far past a face, so it does not hit it again
 
-	/** What the seeder (tools/unreal/physics/seed_physical_materials.py) writes, for when DA_SurfaceImpacts is not there. */
+	/** What the seeder (tools/P015_Physics_WaveOne/physics/seed_physical_materials.py) writes, for when DA_SurfaceImpacts is not there. */
 	FMASurfaceImpactEntry BuiltIn(EMASurfaceType Surface, float Pen, float Ricochet, float Loud, float DecalCm, float Spark, float Splinter, float Blood)
 	{
 		FMASurfaceImpactEntry E;

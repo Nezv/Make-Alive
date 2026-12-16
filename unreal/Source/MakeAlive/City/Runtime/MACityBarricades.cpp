@@ -308,7 +308,7 @@ int32 UMACityBarricadeSpawnCheckCommandlet::Main(const FString& Params)
 		FString RulesPath;
 		if (!FParse::Value(*Params, TEXT("rules="), RulesPath))
 		{
-			RulesPath = FPaths::Combine(Repo, TEXT("tools/world/world_rules.json"));
+			RulesPath = FPaths::Combine(Repo, TEXT("tools/P242_City_WaveFour/world/world_rules.json"));
 		}
 		else
 		{

@@ -77,9 +77,9 @@ def surface(slot):
 
 
 def simple_collision(mesh, name):
-    """P020: tools/unreal/physics/build_prop_collisions.py gives the imported prop its simple boxes and physical material."""
+    """P020: tools/P015_Physics_WaveOne/physics/build_prop_collisions.py gives the imported prop its simple boxes and physical material."""
     import sys
-    here = str(Path(__file__).resolve().parent / "physics")
+    here = str(Path(__file__).resolve().parents[1] / "P015_Physics_WaveOne" / "physics")
     if here not in sys.path:
         sys.path.insert(0, here)
     import build_prop_collisions
@@ -220,7 +220,7 @@ def main():
                        f"{box.max.z - box.min.z:.0f} cm, floor {box.min.z:.0f}")
     if static_groups:
         import runpy
-        add_hism = runpy.run_path(str(ROOT / "tools/trees/place_outskirts.py"))["add_hism"]
+        add_hism = runpy.run_path(str(ROOT / "tools/P141_Foliage_WaveOne/trees/place_outskirts.py"))["add_hism"]
         host = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector())
         host.set_actor_label("CityFurniture")
         host.set_editor_property("tags", [unreal.Name(TAG)])

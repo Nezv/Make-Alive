@@ -2,7 +2,7 @@
 # to Nez's references and cut into planes, 15,000 triangles. Blender runs without a window.
 #   tools\standard_body.ps1           build into models\standard_body\ and check
 #   tools\standard_body.ps1 -Sheet    also the pictures and the model into work\gated\S029\standard\
-# The base mesh bundle (CC0) is not in git: see tools\standard_body\base_dump.py.
+# The base mesh bundle (CC0) is not in git: see tools\P256_SurvivorBodies_WaveOne\standard_body\base_dump.py.
 param([switch]$Sheet)
 $root = Split-Path -Parent $PSScriptRoot
 $code = Join-Path $PSScriptRoot 'standard_body'
@@ -24,7 +24,7 @@ if (-not (Test-Path $raw)) {
     $bundle = 'blender_base\extracted\human-base-meshes-bundle-v1.4.1\human_base_meshes_bundle.blend'
     $blend = @((Join-Path $root ".worktrees\_downloads\$bundle"), (Join-Path $root "..\_downloads\$bundle")) |
         Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $blend) { Write-Host 'The base mesh bundle is not here: see tools\standard_body\base_dump.py'; exit 1 }
+    if (-not $blend) { Write-Host 'The base mesh bundle is not here: see tools\P256_SurvivorBodies_WaveOne\standard_body\base_dump.py'; exit 1 }
     Invoke-Blender 'base_dump.py' @('--blend', $blend, '--out', $raw) '^base dumped'
 }
 python (Join-Path $code 'base_shape.py') --in $raw --out $shaped

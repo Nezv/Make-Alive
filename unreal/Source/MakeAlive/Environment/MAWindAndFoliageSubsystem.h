@@ -1,6 +1,6 @@
 // P142 (FOL-02 / S051): the wind and the push of every bush, crop and tall grass. One world subsystem that, once per frame,
 // writes the material parameter collection MPC_FoliageInteraction (/Game/Authored/Environment/Foliage/, made by
-// tools/unreal/foliage/build_foliage_materials.py) that M_MAFoliage_Interactive reads:
+// tools/P141_Foliage_WaveOne/foliage_unreal/build_foliage_materials.py) that M_MAFoliage_Interactive reads:
 //
 //   WindDirectionSpeedGust    xy: unit direction the wind blows toward (world X, Y), z: speed in m/s, w: gustiness 0..1;
 //   InteractorPosRadius_0..7  xyz: centre of a survivor or zombie (cm), w: the radius its body parts the leaves in (cm);

@@ -470,7 +470,7 @@ private:
 	FTimerHandle ShoveFinishTimer;
 };
 
-/** The no-PIE check (python tools/unreal/combat/test_melee.py): a transient world, a stand-in pawn, real zombie actors. */
+/** The no-PIE check (python tools/P253_Weapons_WaveFour/combat/test_melee.py): a transient world, a stand-in pawn, real zombie actors. */
 UCLASS()
 class MAKEALIVE_API UMAMeleeCombatTools : public UBlueprintFunctionLibrary
 {

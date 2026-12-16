@@ -1,4 +1,4 @@
-"""P275: place the seeded barricades of the city (tools/buildings/barricades.py) into the Street map.
+"""P275: place the seeded barricades of the city (tools/P242_City_WaveFour/buildings/barricades.py) into the Street map.
 
     python tools/unreal/live.py run tools/unreal/place_barricades.py
         into /Game/Maps/Street as it stands (the editor kept open): safe to run again, it removes its own
@@ -71,9 +71,9 @@ def asset_hint(path):
     if path.startswith(f"{VEHICLE_PKG}/"):
         stem = path.rsplit("/", 1)[-1]
         model = stem.rsplit("_", 1)[0] if "_" in stem else stem
-        return f"run tools/unreal/vehicles/import_vehicles.py FAMILY={model}, then rebuild the Street map"
+        return f"run tools/P202_Vehicles_WaveOne/vehicles_unreal/import_vehicles.py FAMILY={model}, then rebuild the Street map"
     if path.startswith(f"{COVER_PKG}/"):
-        return "import street cover with tools/unreal/physics/place_world_physics.py (cover), then rebuild the Street map"
+        return "import street cover with tools/P015_Physics_WaveOne/physics/place_world_physics.py (cover), then rebuild the Street map"
     if path.startswith("/Engine/BasicShapes/"):
         return "Unreal's Engine/BasicShapes content is missing; check the engine installation"
     return "import the asset first"

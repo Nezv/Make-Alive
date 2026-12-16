@@ -32,7 +32,7 @@ struct MAKEALIVE_API FMAFabricRolled
 };
 
 /**
- * S118: the survivors' clothes, wave 2. Each garment is a fabric (tools/unreal/characters/garments/fabric/make.py, the material
+ * S118: the survivors' clothes, wave 2. Each garment is a fabric (tools/P258_Clothes_WaveThree/characters/garments/fabric/make.py, the material
  * /Game/Dice/Fabric/MI_G_<fabric>) in dyes from the garment type's own palette. Wave 1's one flat colour (S104) stays, beside it:
  * the console's MA.Clothes (or -MAClothes=) says which a survivor wears when dressed.
  */

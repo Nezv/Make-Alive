@@ -66,7 +66,7 @@ AMAZombieAIController::AMAZombieAIController()
 
 	Brain = CreateDefaultSubobject<UStateTreeAIComponent>(TEXT("ZombieBrain"));
 
-	// P063 authors this asset (tools/unreal/zombies/build_zombie_statetree.py); until it exists the brain
+	// P063 authors this asset (tools/P035_ZombieLook_WaveOne/zombies/build_zombie_statetree.py); until it exists the brain
 	// has no tree to run (null-safe: SetStateTree is skipped, the tasks never tick, and Tick runs the native
 	// fallback states instead). Load it quietly: FObjectFinder logged a CDO-constructor error for the missing
 	// asset at every start (P242), and with no tree the component's own auto-start validation would log an
@@ -132,7 +132,7 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 		if (!bMissingTreeWarned)
 		{
 			bMissingTreeWarned = true;
-			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/unreal/zombies/build_zombie_statetree.py (manual editor step, P063). Until then the native fallback runs the zombie states for active zombies (standalone pawns move, doors bash, the attack hook fires; Mass-promoted pawns keep P054 movement and P056 anger/chasing)."),
+			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/P035_ZombieLook_WaveOne/zombies/build_zombie_statetree.py (manual editor step, P063). Until then the native fallback runs the zombie states for active zombies (standalone pawns move, doors bash, the attack hook fires; Mass-promoted pawns keep P054 movement and P056 anger/chasing)."),
 				*GetName());
 		}
 	}

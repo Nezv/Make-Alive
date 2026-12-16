@@ -17,7 +17,7 @@ namespace
 		T* Found = LoadObject<T>(nullptr, Path);
 		if (!Found)
 		{
-			UE_LOG(LogNightGuns, Warning, TEXT("missing %s (build it: tools/night/S095/build_content.py)"), Path);
+			UE_LOG(LogNightGuns, Warning, TEXT("missing %s (build it: tools/P253_Weapons_WaveTwo/S095/build_content.py)"), Path);
 		}
 		return Found;
 	}

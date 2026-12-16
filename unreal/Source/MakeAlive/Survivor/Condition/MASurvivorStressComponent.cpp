@@ -24,7 +24,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogMASurvivorStressComponent, Log, All);
 //     (attack_on_me), rationalisation talks itself down (reassure_breathe), intellectualisation
 //     analyses out loud (spot_zombie), identification copies the order (ack_on_it),
 //     compartmentalisation files it and works (ack_got_it, 22 relief), sublimation turns it into
-//     checking the group (check_hurt). Line ids are the tools/voices catalogue ids present in all
+//     checking the group (check_hurt). Line ids are the tools/P197_Voices_WaveOne/voices catalogue ids present in all
 //     20; the mantra line ("mantra") has no rendered line yet, so the bark fallback text is the
 //     persona's Mantra (P218 renders the banks).
 
