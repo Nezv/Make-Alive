@@ -2,12 +2,12 @@
 
 Run (one outfit + one sex per call; the stages are re-runnable):
   python tools/night/turn.py -- <blender.exe> -b --python tools/unreal/zombies/outfits_office_work.py -- STAGE OUTFIT SEX
-  STAGE  geo     pieces -> library/gated/zombies/outfits_work/<outfit>_<S>_geo.blend (shells from the MetaHuman skin, trimmed)
+  STAGE  geo     pieces -> work/gated/zombies/outfits_work/<outfit>_<S>_geo.blend (shells from the MetaHuman skin, trimmed)
          prep    join, UV0/UV1, MetaHuman weights, TearZone, PartTint, LOD0-3 -> ..._prep.blend
          bake    2K Normal / AO / Tear on UV1, master .blend + LOD0-3 FBX -> assets/zombies/outfits/<outfit>/
          render  review pictures (base body and the P037 gaunt body) -> outfits_work/pics_<outfit>_<S>_*.png
          all     geo + prep + bake + render (separate Blender processes are cleaner: run the stages one by one)
-         sheet   (no OUTFIT/SEX) the two Nx2 review sheets in library/gated/zombies/
+         sheet   (no OUTFIT/SEX) the two Nx2 review sheets in work/gated/zombies/
   OUTFIT office | work       SEX F | M
 
 Method (S127 lesson): no cloth sim wrapping the body. Every skin-shaped garment is a smooth, loose, closed shell made from
@@ -36,9 +36,9 @@ from mathutils.kdtree import KDTree
 import pkit
 from pkit import Body, boundary_loops, only, smoothstep, vert_adj
 
-WORK = os.path.join(ROOT, "library", "gated", "zombies", "outfits_work")
+WORK = os.path.join(ROOT, "work", "gated", "zombies", "outfits_work")
 OUTA = os.path.join(ROOT, "assets", "zombies", "outfits")
-GATED = os.path.join(ROOT, "library", "gated", "zombies")
+GATED = os.path.join(ROOT, "work", "gated", "zombies")
 os.makedirs(WORK, exist_ok=True)
 
 TILE = 0.08                                   # UV0 fabric tile, m
@@ -1439,8 +1439,8 @@ def stage_sheet():
             d.text((x + 10, y + 5), t, fill=(200, 200, 205), font=fs)
         S.save(path)
 
-    ref1 = ref_cell(os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg"))
-    ref2 = ref_cell(os.path.join(ROOT, "library", "reference", "ref_model_garment_zombies.png"), (120, 0, 360, 203))
+    ref1 = ref_cell(os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg"))
+    ref2 = ref_cell(os.path.join(ROOT, "library", "references", "ref_model_garment_zombies.png"), (120, 0, 360, 203))
     cells = [pair("office", "base", "front"), pair("office", "base", "side"), pair("office", "base", "back"), ref1,
              pair("work", "base", "front"), pair("work", "base", "side"), pair("work", "base", "back"), ref2]
     titles = ["1 Office · F | M · front", "1 Office · side", "1 Office · back", "ref_body_zombie.jpg (body target, ordinary clothes)",

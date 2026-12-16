@@ -36,7 +36,7 @@ except ImportError:  # compose mode runs in system Python (PIL)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT_DIR = ROOT / "assets" / "foliage" / "bushes"
-GATED = ROOT / "library" / "gated" / "S051_bushes"
+GATED = ROOT / "work" / "gated" / "S051_bushes"
 TILES = GATED / "tiles"
 
 SLOTS = {  # grey-model slots (SPECS 6.1): slot -> (linear rgb, roughness)

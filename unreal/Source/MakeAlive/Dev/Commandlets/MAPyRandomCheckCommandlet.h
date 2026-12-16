@@ -1,4 +1,4 @@
-// P284: replays library/gated/runtime_city/pyrandom_vectors.json against FMAPyRandom.
+// P284: replays work/gated/runtime_city/pyrandom_vectors.json against FMAPyRandom.
 //
 //   UnrealEditor-Cmd.exe MakeAlive.uproject -run=MAPyRandomCheck [-in=<json>] -unattended -nop4 -nosplash -NullRHI
 //

@@ -200,7 +200,7 @@ int32 UMAPyRandomCheckCommandlet::Main(const FString& Params)
 	FString InPath;
 	if (!FParse::Value(*Params, TEXT("in="), InPath))
 	{
-		InPath = FPaths::Combine(FPaths::ProjectDir(), TEXT("../library/gated/runtime_city/pyrandom_vectors.json"));
+		InPath = FPaths::Combine(FPaths::ProjectDir(), TEXT("../work/gated/runtime_city/pyrandom_vectors.json"));
 		FPaths::CollapseRelativeDirectories(InPath);
 		InPath = FPaths::ConvertRelativePathToFull(InPath);
 	}

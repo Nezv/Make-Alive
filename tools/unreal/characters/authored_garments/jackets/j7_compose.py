@@ -1,10 +1,10 @@
-"""Jacket stage 7 (plain Python): compose M2_jackets_4x2.png (gate sheet) -> library/gated/S127/; detail and pose sheets -> jackets_work/."""
+"""Jacket stage 7 (plain Python): compose M2_jackets_4x2.png (gate sheet) -> work/gated/S127/; detail and pose sheets -> jackets_work/."""
 import os
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-G = os.path.join(ROOT, "library", "gated", "S127")
+G = os.path.join(ROOT, "work", "gated", "S127")
 W = os.path.join(G, "jackets_work")
 CW, CH = 600, 675
 

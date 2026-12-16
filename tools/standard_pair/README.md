@@ -1,6 +1,6 @@
 # The approved standard bodies (S029): how they were built
 
-Copied as they were from `.worktrees/_scratch_female` (S062). They built `library/gated/S029/standard_pair/*.glb`.
+Copied as they were from `.worktrees/_scratch_female` (S062). They built `work/gated/S029/standard_pair/*.glb`.
 Not re-run or rewired since: each reads and writes `.npz` files in the current folder, so run it from
 `models/standard_pair/` (kept on this PC, not in git).
 

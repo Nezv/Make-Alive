@@ -1,7 +1,7 @@
 """The eight melee weapons (P097 / S080), built with the guns' kit (tools/guns/kit.py), in Blender without a window:
 
     blender -b --factory-startup --python tools/melee/build_melee_weapons.py -- [--only machete,katana] [--out assets/melee] [--render renders/melee]
-    python tools/melee/build_melee_weapons.py --sheet renders/melee library/gated/S080/melee_weapons_4x2.png   (plain Python, Pillow)
+    python tools/melee/build_melee_weapons.py --sheet renders/melee work/gated/S080/melee_weapons_4x2.png   (plain Python, Pillow)
 
 Frame of every weapon = the grey proxies of S119 (tools/unreal/characters/poses/melee/make_melee.py), so the pose
 attachments (assets/poses/melee_11_20/attachments.json) fit them unchanged: the butt at the origin, the handle along the

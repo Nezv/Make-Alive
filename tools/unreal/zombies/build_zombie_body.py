@@ -1,4 +1,4 @@
-"""P037 (ZOM-03): the zombie body of library/reference/ref_body_zombie.jpg (Nez 12-12). Blender only.
+"""P037 (ZOM-03): the zombie body of library/references/ref_body_zombie.jpg (Nez 12-12). Blender only.
 
 Emaciated, skin tight over the bones (ribs, sternum, collarbones, neck tendons), sunken cheeks and temples, bald,
 a screaming open jaw, long sinewy arms, long clawed fingers. Built on the survivors' MetaHuman bodies:
@@ -16,7 +16,7 @@ Run:  python tools/unreal/zombies/build_zombie_body.py all      (both sexes thro
       SEX=F blender -b --python tools/unreal/zombies/build_zombie_body.py            (one sex)
 Writes assets/zombies/body/ZombieBody_<S>.npz  (rest after proportions, the three deltas, the new bone heads)
                            ZombieBody_<S>_Body.fbx / _Head.fbx (skinned, rest = zombie proportions, keys on)
-       library/gated/zombies/work_body/*.png and library/gated/zombies/zombie_body_sheet_4x2.png
+       work/gated/zombies/work_body/*.png and work/gated/zombies/zombie_body_sheet_4x2.png
 Units metres, the body faces -Y, Z up, the character's left is +X.
 """
 import json
@@ -30,9 +30,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUTA = os.path.join(ROOT, "assets", "zombies", "body")
-OUTG = os.path.join(ROOT, "library", "gated", "zombies")
+OUTG = os.path.join(ROOT, "work", "gated", "zombies")
 WORK = os.path.join(OUTG, "work_body")
-REF = os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg")
+REF = os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg")
 RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his_rig.blend")}
 PLAIN = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
 BLENDER = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "blender-5.3.0-windows-x64", "blender.exe")

@@ -1,5 +1,5 @@
 """P155 check: re-import every pilot FBX and measure bones, weights (<=4, sum 1), colour layer ranges, cm scale, triangle counts.
-   blender -b --python tools/hair/verify_fbx.py   -> library/gated/S109/verify.json"""
+   blender -b --python tools/hair/verify_fbx.py   -> work/gated/S109/verify.json"""
 import json
 import sys
 from pathlib import Path
@@ -55,9 +55,9 @@ for f in fbx_files:
             tree.ray_cast((s*x,-25,z),(0,1,0),16)[0] is not None
             for s in (-1,1) for x in (2.4,2.8,3.2,3.6,4.0) for z in (z0-.3,z0,z0+.3))
     print("CHECK", f.name, json.dumps(out))
-report = ROOT / "library/gated/S109" / ("sculpt/verify.json" if sculpt else "verify.json")
+report = ROOT / "work/gated/S109" / ("sculpt/verify.json" if sculpt else "verify.json")
 if reference:
-    report = ROOT / "library/gated/S109/reference/verify.json"
+    report = ROOT / "work/gated/S109/reference/verify.json"
 report.write_text(json.dumps(OUT, indent=1))
 if sculpt or reference:
     styles = {"F": ("buzz","crop","bob","pixie","blunt","wave"), "M": ("buzz",)}

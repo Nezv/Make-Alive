@@ -5,9 +5,9 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-OUTG = os.path.join(ROOT, "library", "gated", "characters", "M1_polo")
+OUTG = os.path.join(ROOT, "work", "gated", "characters", "M1_polo")
 W = os.path.join(OUTG, "work")
-REF = os.path.join(ROOT, "library", "gated", "S118", "refs", "polo")
+REF = os.path.join(ROOT, "work", "gated", "S118", "refs", "polo")
 CW, CH = 600, 675
 
 

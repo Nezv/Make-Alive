@@ -40,7 +40,7 @@ PANELS = {"front": 0, "back": 1, "sleeve.L": 2, "sleeve.R": 3, "collar": 4, "pla
 ROUNDS = tuple(int(x) for x in os.environ.get("TOPS_ROUNDS", "45,30").split(","))  # the sheet: how far its pull reaches
 ARM = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
 
-# The three tops, measured on the references (library/gated/S118/refs/tops/REF.md). Lengths in metres; `sleeve` ends either a
+# The three tops, measured on the references (work/gated/S118/refs/tops/REF.md). Lengths in metres; `sleeve` ends either a
 # share of the way down the upper arm or at the wrist; eases are the cloth's stand-off from the membrane.
 SPECS = {
     "tee2": dict(
@@ -58,7 +58,7 @@ SPECS = {
         sleeve=("wrist", 0.016), fly=0.36, tail=0.045,
         ease=dict(shoulder=0.006, chest=0.016, waist=0.022, hem=0.026, arm=0.014, end=0.008),
         rib=0.0, cuff=0.06, placket=dict(length=None, width=0.034, buttons=7), collar=True, shirt=True),
-    # Nez, 12-10 (SPECS 5.25, 5.29), what a character without a jacket wears, after library/gated/S118/refs/polo/ref_polo_2_*.jpg:
+    # Nez, 12-10 (SPECS 5.25, 5.29), what a character without a jacket wears, after work/gated/S118/refs/polo/ref_polo_2_*.jpg:
     # a firm collar over an open V with no buttons, a welt pocket, wide ribbed sleeve bands and waistband, and the body
     # bunching over the waistband in deep soft folds.
     "polo2": dict(

@@ -4,8 +4,8 @@ door, presses E, F (headlights), runs MA.Vehicles.TestDrive (pull away, a bend, 
 away and back as TAB does (MA.Vehicles.Switch), presses E to get out, and takes a picture at each step.
     python tools/night/turn.py --ue -- python tools/unreal/vehicles/drive_check.py [--seconds 12]
     python tools/night/turn.py --ue -- python tools/unreal/vehicles/drive_check.py --import [--models sedan,pickup]
-Out: library/gated/P273/drive/<shot>.png, run.log; the DRIVE/DRIVETEST/DRIVEINFO lines printed;
-library/gated/P273/P273_drive.png (the pictures, 2 a row)."""
+Out: work/gated/P273/drive/<shot>.png, run.log; the DRIVE/DRIVETEST/DRIVEINFO lines printed;
+work/gated/P273/P273_drive.png (the pictures, 2 a row)."""
 import argparse
 import os
 import re
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tools" / "unreal"))
 import window  # noqa: E402
 
 ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
-OUT = ROOT / "library" / "gated" / "P273"
+OUT = ROOT / "work" / "gated" / "P273"
 SHEET = ROOT / "tools" / "unreal" / "lighting" / "sheet.py"
 
 # street metres: x across, y up, z along; the sedan is parked at x 3.2, z -10 facing -z, its driver door towards x 0

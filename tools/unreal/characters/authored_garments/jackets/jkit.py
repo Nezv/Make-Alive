@@ -16,7 +16,7 @@ JACKET = os.environ.get("JACKET", "work")
 ROOT = pkit.ROOT
 ANAME = {"work": "work_jacket", "leather": "leather_jacket"}[JACKET]        # asset folder + file stem
 OUTA = os.path.join(ROOT, "assets", "garments", "wave3", ANAME)
-OUTG = os.path.join(ROOT, "library", "gated", "S127")
+OUTG = os.path.join(ROOT, "work", "gated", "S127")
 WORK = os.path.join(OUTG, "jackets_work")
 for _d in (OUTA, WORK):
     os.makedirs(_d, exist_ok=True)

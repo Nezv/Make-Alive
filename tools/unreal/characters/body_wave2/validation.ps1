@@ -1,7 +1,7 @@
 # Assemble the matched Blender renders without changing geometry, exposure or framing.
 param([string]$Suffix = '')
 Add-Type -AssemblyName System.Drawing
-$folder = (Resolve-Path "$PSScriptRoot/../../../../library/gated/characters/body_wave2/grey").Path
+$folder = (Resolve-Path "$PSScriptRoot/../../../../work/gated/characters/body_wave2/grey").Path
 function Write-ZombieViews([string]$file, [string[]]$angles, [string[]]$titles) {
     $columns = $angles.Count
     $width = 640

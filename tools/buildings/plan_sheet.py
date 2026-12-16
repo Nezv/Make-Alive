@@ -3,7 +3,7 @@
     blender -b --factory-startup --python-exit-code 1 --python tools/buildings/plan_sheet.py -- [--seed 535] [--out DIR]
 
 Writes plan_sheet.png (top down: lot, footprint, core, street edges, labels) and massing.png (the same
-streets as extruded footprints, three-quarter view) to library/gated/buildings/S007/.
+streets as extruded footprints, three-quarter view) to work/gated/buildings/S007/.
 """
 import argparse
 import math
@@ -343,7 +343,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=535)
-    ap.add_argument("--out", default=str(HERE.parents[1] / "library" / "gated" / "buildings" / "S007"))
+    ap.add_argument("--out", default=str(HERE.parents[1] / "work" / "gated" / "buildings" / "S007"))
     args = ap.parse_args(argv)
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)

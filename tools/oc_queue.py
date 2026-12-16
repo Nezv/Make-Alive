@@ -1,9 +1,9 @@
 """Run OpenCode (Muse) briefs from a queue, at most N at a time, each after the items it depends on.
 
-    python tools/oc_queue.py library/gated/runtime_city/queue.json [--max 3]
+    python tools/oc_queue.py work/gated/runtime_city/queue.json [--max 3]
 
 The queue is a JSON list of {"id": "P284", "deps": ["P283"]}. An item's brief is
-library/prompts/weekly/<id>_oc_go.md; it is done when library/gated/weekly/<id>_oc_report.md exists.
+docs/prompts/weekly/<id>_oc_go.md; it is done when work/gated/weekly/<id>_oc_report.md exists.
 Every `opencode run` on the PC counts toward the cap, also ones this script did not start.
 A run that stopped without a report on the free limit (`free-limit` in its jsonl) is tried again after 75 min;
 any other stop is logged as DEAD and left for the master. Log: <queue>.log next to the queue.
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Always name the model: without -m, `opencode run` takes the last model picked in the OpenCode app (12-14 that was the
 # paid deepseek/deepseek-flash, which ran every brief from 18:43 until its balance ran out).
-WEEKLY = ROOT / "library" / "gated" / "weekly"
+WEEKLY = ROOT / "work" / "gated" / "weekly"
 
 
 def running_titles():
@@ -30,7 +30,7 @@ def running_titles():
 
 def launch(pid):
     inner = (f"Set-Location '{ROOT}'; opencode run -m opencode/muse-ember-1.1-free#max --format json --title '{pid} OpenCode' "
-             f"(Get-Content -Raw 'library\\prompts\\weekly\\{pid}_oc_go.md') *> 'library\\gated\\weekly\\{pid}_oc.jsonl'")
+             f"(Get-Content -Raw 'docs\\prompts\\weekly\\{pid}_oc_go.md') *> 'work\\gated\\weekly\\{pid}_oc.jsonl'")
     cmd = ("Start-Process -WindowStyle Hidden powershell -ArgumentList "
            f"'-NoProfile','-Command',\"{inner}\"")
     subprocess.run(["powershell", "-NoProfile", "-Command", cmd])

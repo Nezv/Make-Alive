@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 OUTA = os.path.join(ROOT, "assets", "garments", "wave3", "flannel")
-OUTG = os.path.join(ROOT, "library", "gated", "S127", "flannel_work")
+OUTG = os.path.join(ROOT, "work", "gated", "S127", "flannel_work")
 WORK = OUTG
 for d in (OUTA, OUTG, WORK):
     os.makedirs(d, exist_ok=True)

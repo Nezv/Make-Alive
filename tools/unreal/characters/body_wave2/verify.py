@@ -5,7 +5,7 @@ import json
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
-GATE = ROOT/'library/gated/characters/body_wave2'
+GATE = ROOT/'work/gated/characters/body_wave2'
 BODY = ROOT/'assets/characters/body_wave2'
 meshes = json.loads((GATE/'unreal.json').read_text())
 joints = json.loads((GATE/'unreal_joints.json').read_text())

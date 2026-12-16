@@ -6,7 +6,7 @@ from pathlib import Path
 import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
-GATE = ROOT/'library/gated/characters/body_wave2'
+GATE = ROOT/'work/gated/characters/body_wave2'
 if os.environ.get('GREY')=='1':
     GATE = GATE/'grey'
 report = json.loads((GATE/'unreal.json').read_text())

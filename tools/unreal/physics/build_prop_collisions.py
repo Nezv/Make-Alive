@@ -271,15 +271,15 @@ def prop_meshes():
 
 
 SHEET_PROPS = ["sofa", "bed", "fridge_closed", "toilet", "dining_table", "bin_counter_closed"]
-PARTS = ROOT / "library/gated/physics/parts"
-SHEET = ROOT / "library/gated/physics/prop_collisions_3x2.png"
+PARTS = ROOT / "work/gated/physics/parts"
+SHEET = ROOT / "work/gated/physics/prop_collisions_3x2.png"
 LEVEL = "/Game/Maps/P020_PropCollisions"  # disposable folder
 FAR = (60000.0, 60000.0)
 
 
 def capture_sheet_parts(meshes, results):
     """Six props in a throw-away level, each seen by a scene capture with the Collision show flag (the editor's collision view: the
-    simple shapes drawn over the shaded mesh). PNGs go to library/gated/physics/parts/P020_<name>.png; `--sheet` joins them."""
+    simple shapes drawn over the shaded mesh). PNGs go to work/gated/physics/parts/P020_<name>.png; `--sheet` joins them."""
     import unreal
     PARTS.mkdir(parents=True, exist_ok=True)
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)

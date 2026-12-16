@@ -280,4 +280,4 @@ if "LIVE" in globals():
         out.append("%s errors=%s" % (co.get_name(), b.errors))
         out += ["  param " + l for l in G.list_parameters(co)]
     unreal.log("PILOT " + " | ".join(out))
-    (ROOT / "library/gated/characters/M1_mutable_foundation/build_pilot.txt").write_text("\n".join(out), encoding="utf-8")
+    (ROOT / "work/gated/characters/M1_mutable_foundation/build_pilot.txt").write_text("\n".join(out), encoding="utf-8")

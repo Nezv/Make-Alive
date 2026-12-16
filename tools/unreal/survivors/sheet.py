@@ -1,6 +1,6 @@
 """Pictures of the rigged survivors (S029), inside Blender, from rig.py's blends:
     blender -b --factory-startup --python tools/unreal/survivors/sheet.py -- <rig out folder>
--> library/gated/S029/rigged/*.png: both bodies with their faces from the front, quarter and side; the faces close.
+-> work/gated/S029/rigged/*.png: both bodies with their faces from the front, quarter and side; the faces close.
 """
 import math
 import os
@@ -11,7 +11,7 @@ from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 SRC = sys.argv[sys.argv.index("--") + 1]
-OUT = os.path.join(ROOT, "library", "gated", "S029", "rigged")
+OUT = os.path.join(ROOT, "work", "gated", "S029", "rigged")
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

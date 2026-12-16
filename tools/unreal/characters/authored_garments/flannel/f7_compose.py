@@ -1,12 +1,12 @@
 """Flannel stage 7 (plain Python): compose the review sheets from the stage-6 renders.
-M2_flannel_4x2.png (the gate sheet) -> library/gated/S127/; flannel_detail_4x2.png and flannel_poses_4x2.png -> flannel_work/."""
+M2_flannel_4x2.png (the gate sheet) -> work/gated/S127/; flannel_detail_4x2.png and flannel_poses_4x2.png -> flannel_work/."""
 import os
 
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-G = os.path.join(ROOT, "library", "gated", "S127")
+G = os.path.join(ROOT, "work", "gated", "S127")
 W = os.path.join(G, "flannel_work")
 CW, CH = 600, 675
 
@@ -33,7 +33,7 @@ def sheet(rows, out):
     print("wrote", out, s.size)
 
 
-REFS = os.path.join(ROOT, "library", "gated", "S118", "refs", "tops", "raw")
+REFS = os.path.join(ROOT, "work", "gated", "S118", "refs", "tops", "raw")
 rf = os.path.relpath(os.path.join(REFS, "c_Woman_in_plaid_shirt_feeding_goats_outside_barn.jpg"), W)
 rm = os.path.relpath(os.path.join(REFS, "u_u3ZuB0dreO0.jpg"), W)
 # gate sheet (5x2): real photo | front | 3/4 | side | back; F on top, M below. Old sheet kept as M2_flannel_4x2_v1.png

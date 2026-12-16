@@ -1,13 +1,13 @@
 """Editor script (live.py): every prop mesh of /Game/Props has only MP2_* wave 2 materials, every searchable container's
 closed and opened (looted_mesh) models carry the same MP2_* instances, and the instances' parameters are right.
-Writes library/gated/props_textures/verify.txt and logs `VERIFY ...` lines."""
+Writes work/gated/props_textures/verify.txt and logs `VERIFY ...` lines."""
 import json
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/props_textures/verify.txt"
+OUT = ROOT / "work/gated/props_textures/verify.txt"
 assets = unreal.EditorAssetLibrary
 lines = []
 

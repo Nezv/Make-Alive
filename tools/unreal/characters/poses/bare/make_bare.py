@@ -5,7 +5,7 @@
 Builds the ten poses on her (models/dice/her_rig.blend) with a small IK (arms and legs, written here, not in common.py),
 records them (common.record), replays the same local rotations on him (models/dice_male/his_rig.blend), checks both
 (hands into the body, feet on the floor, wrist and elbow angles), draws both, and writes poses_bare.json and the
-pictures into library/gated/S119/bare/. Rerunnable.
+pictures into work/gated/S119/bare/. Rerunnable.
 
 Frame of the rig: X = her left (screen right in the front view), Y = back (she faces -Y), Z up. Angles in degrees.
 """
@@ -23,7 +23,7 @@ from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 ROOT = common.ROOT
-OUT = ROOT / "library/gated/S119/bare"
+OUT = ROOT / "work/gated/S119/bare"
 JSON = HERE / "poses_bare.json"
 D = math.radians
 G = {}

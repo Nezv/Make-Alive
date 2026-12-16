@@ -63,16 +63,16 @@
   "max_mm": 9.663044958638588
  },
  "pictures": {
-  "front_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_front_base.png",
-  "torso_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_torso_base.png",
-  "face_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_face_base.png",
-  "side_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_side_base.png",
-  "front_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_front_zombie.png",
-  "torso_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_torso_zombie.png",
-  "face_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_face_zombie.png",
-  "side_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_side_zombie.png",
-  "pose_ref": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_ref.png",
-  "pose_face": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_face.png",
-  "pose_hand": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\library\\gated\\zombies\\work_body\\M_pose_hand.png"
+  "front_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_front_base.png",
+  "torso_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_torso_base.png",
+  "face_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_face_base.png",
+  "side_base": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_side_base.png",
+  "front_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_front_zombie.png",
+  "torso_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_torso_zombie.png",
+  "face_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_face_zombie.png",
+  "side_zombie": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_side_zombie.png",
+  "pose_ref": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_pose_ref.png",
+  "pose_face": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_pose_face.png",
+  "pose_hand": "C:\\Users\\Nez\\Desktop\\GitHub\\Make Alive\\work\\gated\\zombies\\work_body\\M_pose_hand.png"
  }
 }

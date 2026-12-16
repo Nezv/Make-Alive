@@ -2,7 +2,7 @@
 
   blender -b --factory-startup --python tools/foliage/build_farm_kit.py -- build  [--only a,b]
   blender -b --factory-startup --python tools/foliage/build_farm_kit.py -- verify     (re-imports the .glbs: tris, hulls, channels)
-  blender -b --factory-startup --python tools/foliage/build_farm_kit.py -- render     (tiles into library/gated/S059/tiles)
+  blender -b --factory-startup --python tools/foliage/build_farm_kit.py -- render     (tiles into work/gated/S059/tiles)
   python tools/foliage/build_farm_kit.py compose                                      (PIL: farm_kit_4x2.png, farm_hulls_3x2.png)
 Run Blender through tools/night/turn.py (see tools/foliage.ps1 for the pattern).
 
@@ -38,7 +38,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT_DIR = ROOT / "assets" / "foliage" / "farms"
-GATED = ROOT / "library" / "gated" / "S059"
+GATED = ROOT / "work" / "gated" / "S059"
 TILES = GATED / "tiles"
 
 # ----------------------------------------------------------------------------------------------- budgets

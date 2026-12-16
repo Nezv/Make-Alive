@@ -3,7 +3,7 @@
 plan_rooms(spec, openings) -> the room graph. Plain Python, no bpy.
 build_interior(spec, openings, collection) -> the same graph, with the meshes made in `collection` (needs bpy).
 
-The contract is library/reference/buildings_contract.md. Everything is in lot space, metres, Z up.
+The contract is library/references/buildings_contract.md. Everything is in lot space, metres, Z up.
 
 How a floor is planned: the stair core is taken out first (grown to the outer wall where it stands against it,
 so no thin slot is left and no wall of it lands on a window), then the rest is cut into rooms by use. A wall may

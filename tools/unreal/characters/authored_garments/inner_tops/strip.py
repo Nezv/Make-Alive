@@ -1,6 +1,6 @@
 import sys
 from PIL import Image
-W="C:/Users/Nez/Desktop/GitHub/Make Alive/library/gated/S127/M2_work/"
+W="C:/Users/Nez/Desktop/GitHub/Make Alive/work/gated/S127/M2_work/"
 out=sys.argv[1]; names=sys.argv[2:]
 ims=[Image.open(W+n) for n in names]
 w,h=ims[0].size; s=0.5

@@ -1,7 +1,7 @@
 # Build the six grey bush / shrub species (P141, S051) into assets\foliage\bushes\, optionally render the sheets.
 #   tools\foliage.ps1                 build all 6 species (LOD0-2 .glb + bushes.json)
 #   tools\foliage.ps1 -Only forest_bramble,berry_thicket
-#   tools\foliage.ps1 -Sheet          also render + cover test + compose library\gated\S051_bushes\ (6species, cover, LOD/channels, atlas sheets)
+#   tools\foliage.ps1 -Sheet          also render + cover test + compose work\gated\S051_bushes\ (6species, cover, LOD/channels, atlas sheets)
 #   leaf-cluster atlases (assets\foliage\bushes\textures) are drawn first by system Python (PIL)
 param([string]$Only = '', [switch]$Sheet)
 $ErrorActionPreference = 'Stop'

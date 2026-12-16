@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.interpolate import LinearNDInterpolator
 
 root = Path(__file__).resolve().parents[4]
-im = np.asarray(Image.open(root/'library/reference/ref_body_zombie.jpg').convert('L'),float)
+im = np.asarray(Image.open(root/'library/references/ref_body_zombie.jpg').convert('L'),float)
 assert im.shape == (905,736)
 # Measure the crown silhouette above the ear against the dark background.
 rows = np.arange(85,141)
@@ -33,6 +33,6 @@ marks = np.array([[0,1770,190,133],[50,1770,247,124],[76,1740,282,146],
 z,x = np.mgrid[1595:1771,0:77]
 uv = LinearNDInterpolator(marks[:,:2],marks[:,2:],fill_value=-100)(x,z)
 relief = map_coordinates(depth, [uv[:,:,1]-120,uv[:,:,0]-160],order=1)
-out = root/'library/gated/characters/body_wave2/grey/reference.npz'
+out = root/'work/gated/characters/body_wave2/grey/reference.npz'
 np.savez(out,relief=relief,rows=rows,width=width)
 print(width[::10],np.percentile(relief,[2,98]))

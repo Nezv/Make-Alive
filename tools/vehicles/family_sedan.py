@@ -1,6 +1,6 @@
 """The sedan family (P202a): sedan, taxi, police, each intact / crashed / burned, LOD0-2.
 
-A late-70s/80s full-size four-door after references 1-4 (library/reference/ref_vehicles_1..4.jpg): long flat hood, long
+A late-70s/80s full-size four-door after references 1-4 (library/references/ref_vehicles_1..4.jpg): long flat hood, long
 trunk, upright greenhouse, slab sides with chamfered edges, big bumpers, small wheels in trapezoid arches.
 About 5.40 x 1.98 x 1.40 m, wheelbase 2.90 m. Door shut lines, handles and liveries are in the trim atlas, not in the mesh.
 """

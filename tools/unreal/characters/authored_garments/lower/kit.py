@@ -16,7 +16,7 @@ RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path
 BODIES = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
 SEXNAME = {"F": "female", "M": "male"}
 OUT_ASSETS = os.path.join(ROOT, "assets", "garments", "wave3")
-OUT_LIB = os.path.join(ROOT, "library", "gated", "characters", "M1_garments_lower")
+OUT_LIB = os.path.join(ROOT, "work", "gated", "characters", "M1_garments_lower")
 
 
 def args():

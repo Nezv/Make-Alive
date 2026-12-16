@@ -2,7 +2,7 @@
 
   python tools/unreal/live.py run tools/unreal/hair_swap/dice_shots.py [SEEDS=1,2,3] [WARM_S=40] [PICK=<seed>:<slot>,...] --timeout 40
 
-For every seed: logs per person (sex, hair style, hair tone, body skin map, skin multiplier) into library/gated/hair_swap/rolls.json and
+For every seed: logs per person (sex, hair style, hair tone, body skin map, skin multiplier) into work/gated/hair_swap/rolls.json and
 shoots the three together (frames/seed_<n>_wide.png). With PICK it also shoots those people alone, head to waist (frames/<seed>_<slot>_head.png)
 and whole (frames/<seed>_<slot>_full.png). tools/unreal/hair_swap/compose.py makes the 3x2 sheets from the picks.
 Never calls quit_editor (it runs through live.py)."""
@@ -15,7 +15,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/hair_swap"
+OUT = ROOT / "work/gated/hair_swap"
 FRAMES = OUT / "frames"
 FRAMES.mkdir(parents=True, exist_ok=True)
 SEEDS = [int(s) for s in os.environ.get("SEEDS", "1,2,3").split(",")]

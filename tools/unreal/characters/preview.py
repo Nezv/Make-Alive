@@ -1,6 +1,6 @@
 """Draws the hero as the MetaHuman editor sees her BEFORE the cloud steps (no rig, grey default skin): her face, build and
 hair, so the shapes can be judged while the Epic sign-in is waiting. Run with -RenderOffScreen (no window); pictures into
-library/gated/S099/preview/."""
+work/gated/S099/preview/."""
 import time
 import traceback
 from pathlib import Path
@@ -9,7 +9,7 @@ import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 import os
-OUT = ROOT / os.environ.get("PREVIEW_OUT", "library/gated/S099/preview")
+OUT = ROOT / os.environ.get("PREVIEW_OUT", "work/gated/S099/preview")
 OUT.mkdir(parents=True, exist_ok=True)
 WARMUP, SETTLE = 1200, 60
 WARM_S = float(os.environ.get("PREVIEW_WARM_S", "150"))  # the hair builds in the background in wall-clock time: ticks alone run too fast off screen  # hair is a groom binding built against her head: it appears only when that build has finished

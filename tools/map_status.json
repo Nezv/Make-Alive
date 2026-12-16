@@ -413,11 +413,11 @@
  ],
  "P299": [
   "done",
-  "Props batches 21-25: 15 built (22 already), check.py clean for them, sheets + report in library/gated/P299"
+  "Props batches 21-25: 15 built (22 already), check.py clean for them, sheets + report in work/gated/P299"
  ],
  "P300": [
   "partial",
-  "Not played: unreal/Content/Maps has no Street/Menu (only RuntimeCity); -Build -City hung twice in Interchange import (c2611_a19, a10); report + play.py in library/gated/P300"
+  "Not played: unreal/Content/Maps has no Street/Menu (only RuntimeCity); -Build -City hung twice in Interchange import (c2611_a19, a10); report + play.py in work/gated/P300"
  ],
  "P301": [
   "partial",

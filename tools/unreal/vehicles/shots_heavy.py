@@ -24,7 +24,7 @@ from pathlib import Path
 import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
-OUT = ROOT / "library" / "gated" / "vehicles"
+OUT = ROOT / "work" / "gated" / "vehicles"
 OUT.mkdir(parents=True, exist_ok=True)
 MAP = "/Game/Maps/Street"
 PKG = "/Game/Vehicles"

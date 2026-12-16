@@ -1,7 +1,7 @@
 import unreal, time
 from pathlib import Path
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/characters/M1_mutable_foundation/step3.txt"
+OUT = ROOT / "work/gated/characters/M1_mutable_foundation/step3.txt"
 G = unreal.MutableGraphLib
 L = []
 def log(s): L.append(str(s)); unreal.log("S3 " + str(s))

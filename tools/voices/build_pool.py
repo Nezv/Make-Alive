@@ -5,7 +5,7 @@ same category/situation/delivery as the base line), writes m4_pool.json in the s
 schema so generate_voice_banks.py can render/generate it unchanged:
 
     python tools\\voices\\build_pool.py
-    <qwen venv python> tools\\voices\\generate_voice_banks.py lines --lines tools\\voices\\m4_pool.json --out library\\gated\\S131\\m4_pool --takes 1
+    <qwen venv python> tools\\voices\\generate_voice_banks.py lines --lines tools\\voices\\m4_pool.json --out work\\gated\\S131\\m4_pool --takes 1
 """
 import json
 from pathlib import Path

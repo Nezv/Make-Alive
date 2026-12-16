@@ -39,7 +39,7 @@ spec.loader.exec_module(s065)
 
 args = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]) if "--" in sys.argv else {}
 UPPER, BOTTOM, HAIR = args.get("upper", "jacket"), args.get("bottom", "leggings"), args.get("hair", "long")
-OUT = os.path.abspath(args.get("out", os.path.join(ROOT, "library", "gated", "S098", "dressed")))
+OUT = os.path.abspath(args.get("out", os.path.join(ROOT, "work", "gated", "S098", "dressed")))
 VIEWS = args.get("views", "front,quarter,side,back").split(",")
 BASE_HEAD = os.path.join(ROOT, "assets", "bodies", "female_face.blend")
 CUT = 1.42                       # the neck is cut across here (the face file's neck starts at 1.339)

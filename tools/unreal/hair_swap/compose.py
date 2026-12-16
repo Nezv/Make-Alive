@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parents[3] / "library/gated/hair_swap"
+OUT = Path(__file__).resolve().parents[3] / "work/gated/hair_swap"
 picks = [tuple(p.split(":")) for p in sys.argv[1].split(",")]
 for name, kind, cell in (("dice_3x2.png", "head", (700, 700)), ("dice_full_3x2.png", "full", (480, 720))):
     sheet = Image.new("RGB", (cell[0] * 3, cell[1] * 2), (20, 20, 22))

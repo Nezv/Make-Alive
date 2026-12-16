@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE.parent))
 import common  # noqa: E402
 
 ROOT = common.ROOT
-PICS = ROOT / "library/gated/S119/melee"
+PICS = ROOT / "work/gated/S119/melee"
 JSON_OUT = HERE / "poses_melee.json"
 DEG = math.pi / 180
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -592,7 +592,7 @@ REF["pexels_14934136"] = "https://www.pexels.com/photo/shirtless-man-standing-in
 
 
 def pose_machete(r):
-    # S119 repair (agent A), after library/gated/S119/refs/melee/13_machete_hip/target.jpg: braced on the front leg, the weapon-side foot back and
+    # S119 repair (agent A), after work/gated/S119/refs/melee/13_machete_hip/target.jpg: braced on the front leg, the weapon-side foot back and
     # out, shoulders square to the viewer, the machete hand at the hip with the forearm forward and the blade out to the side, the free arm hanging.
     # The knees give a little (the pelvis drops 3.5 cm), the chest leans forward over the hips, the upper arm hangs by the ribs and the forearm
     # comes forward, so the fist sits in front of the hip bone with the elbow bent near a right angle, as in the target.
@@ -616,7 +616,7 @@ REF["pexels_29898851"] = "https://www.pexels.com/photo/rural-farmer-walking-in-f
 
 
 def pose_axe(r):
-    # S119 repair (agent A), after library/gated/S119/refs/melee/14_axe_shoulder/target.jpg: stopped mid-stride, front foot ahead, the right fist at the
+    # S119 repair (agent A), after work/gated/S119/refs/melee/14_axe_shoulder/target.jpg: stopped mid-stride, front foot ahead, the right fist at the
     # right shoulder, the haft across the back of the neck and the head hanging over the other shoulder, the free arm loose, a hard stare to the front.
     r.pelvis(P(0.03, 0, -0.012), 0, -3, -5)
     r.spine(0, 3, 6)

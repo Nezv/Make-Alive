@@ -4,7 +4,7 @@ in the background through build.py, one run at a time).
     python tools/buildings/exterior_sheet.py           the three fixtures and six seeds
     python tools/buildings/exterior_sheet.py --seed 5  six other seeds
 
-Writes library/gated/buildings/S009/: pair_<id>.png (reference | render) for every building, and sheet.png with
+Writes work/gated/buildings/S009/: pair_<id>.png (reference | render) for every building, and sheet.png with
 all nine. Each building is shot alone, aerial three-quarter, soft sky light and ambient occlusion (render.py's rig).
 """
 import argparse
@@ -19,8 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT = ROOT / "library" / "gated" / "buildings" / "S009"
-REF = [ROOT / "library" / "reference" / f"ref_quality_building_model_{n}.png" for n in (1, 2, 3)]
+OUT = ROOT / "work" / "gated" / "buildings" / "S009"
+REF = [ROOT / "library" / "references" / f"ref_quality_building_model_{n}.png" for n in (1, 2, 3)]
 
 # (sector, use, size, which reference it answers)
 SEEDED = [("old_town", "mixed", 3, 1), ("industrial", "commercial", 3, 1), ("modern", "residential", 4, 2),

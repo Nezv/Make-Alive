@@ -14,4 +14,4 @@ for sex in ("Female", "Male"):
         d[b] = [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
     res[sex] = d
     eas.destroy_actor(a)
-(ROOT / "library/gated/characters/M1_pilot/bones.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+(ROOT / "work/gated/characters/M1_pilot/bones.json").write_text(json.dumps(res, indent=1), encoding="utf-8")

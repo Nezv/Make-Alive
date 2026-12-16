@@ -2,7 +2,7 @@
 
     python tools/buildings/street_plan.py [--seed 2611 | --json models/street/street.json] [--out DIR]
 
-Writes street_plan_seed<N>.png to library/gated/buildings/S012/: the road and pavements, the side street, every lot
+Writes street_plan_seed<N>.png to work/gated/buildings/S012/: the road and pavements, the side street, every lot
 (thin line), its footprint (filled by size), the stair core, street doors (red, with the way out), the spawn
 and the far end. North is the far end of the street (-Z in the street's axes).
 """
@@ -122,7 +122,7 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int)
     ap.add_argument("--json", default=str(ROOT / "models" / "street" / "street.json"))
-    ap.add_argument("--out", default=str(ROOT / "library" / "gated" / "buildings" / "S012"))
+    ap.add_argument("--out", default=str(ROOT / "work" / "gated" / "buildings" / "S012"))
     a = ap.parse_args(argv)
     if a.seed is not None:
         js = S.street_json(S.make_street(a.seed))

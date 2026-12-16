@@ -1,6 +1,6 @@
 """P163 gate: does each bottom meet the boots and the sneakers at the ankle without poke-through? (inside Blender, rest pose, LOD0, both feet)
 
-  blender -b --python check_fit.py -- <F|M> -> library/gated/S127/work/fit_<sex>.json (and printed)
+  blender -b --python check_fit.py -- <F|M> -> work/gated/S127/work/fit_<sex>.json (and printed)
 
 For each garment x footwear pair, two numbers (metres):
   cloth_in_shoe  : the deepest a garment vertex lies inside the shoe's surface (the cloth sunk into the upper), among garment vertices
@@ -114,5 +114,5 @@ for gk, gv in GARM.items():
                          "leggings_out_of_upper_mm": round(worst_out * 1000, 2), "shoe_outside_cloth_mm": round(poke * 1000, 2), "shoe_verts_outside": npoke, "worst_legging_vertex": wpos, "worst_poke_at": ppos, "worst_in_at": inpos}
         out[f"{gk}+{sk_}"] = res
         print(f"{gk:9s}+{sk_:9s}", json.dumps(res))
-op = os.path.join(ROOT, "library", "gated", "S127", "work", f"fit_{SEX}.json")
+op = os.path.join(ROOT, "work", "gated", "S127", "work", f"fit_{SEX}.json")
 json.dump(out, open(op, "w"), indent=1)

@@ -3,7 +3,7 @@
     python tools/project_map.py                              redraw
     python tools/project_map.py --set P197 partial "note"    an agent delivering its task (then it redraws)
 
-Reads the phases, titles and `Owner:` lines from library/prompts/WEEKLY_200_MASTER_PLAN.md and each task's
+Reads the phases, titles and `Owner:` lines from docs/prompts/WEEKLY_200_MASTER_PLAN.md and each task's
 state from `ember_ctl.py list`, then applies STATUS below and tools/map_status.json (what agents set when they
 deliver: it wins over Ember). Statuses: done, partial, running, todo, skipped.
 """
@@ -14,9 +14,9 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PLAN = ROOT / "library/prompts/WEEKLY_200_MASTER_PLAN.md"
+PLAN = ROOT / "docs/prompts/WEEKLY_200_MASTER_PLAN.md"
 OUT = ROOT / "tools/project_map.html"
-CACHE = ROOT / "library/gated/weekly/project_map_status.json"
+CACHE = ROOT / "work/gated/weekly/project_map_status.json"
 SET = ROOT / "tools/map_status.json"
 ALIASES_FILE = ROOT / "tools/id_aliases.json"
 STATES = ("done", "partial", "running", "todo", "skipped")
@@ -71,7 +71,7 @@ STATUS = {
     "P013": ("partial", "Sanity walk only partly done (blocked, retried)."),
     "P032": ("skipped", "Skipped by Nez: he tests ragdolls himself."),
     "P033": ("skipped", "Skipped by Nez: walking every door is not a useful test."),
-    **{p: ("skipped", "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it.") for p in "P155 P156 P157".split()},
+    **{p: ("skipped", "Agent hair cleared 12-13: Astra's wave 2 (work/gated/S109/reference) replaces it.") for p in "P155 P156 P157".split()},
 }
 
 

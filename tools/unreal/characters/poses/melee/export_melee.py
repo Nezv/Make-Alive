@@ -10,7 +10,7 @@ assets/poses/melee_11_20/:
     attachments.json                                     per pose: item, bone, offset against the bone (Blender pose-bone space,
                                                          metres, quaternion w,x,y,z) and where it stands in the rig's world frame
     report.json                                          the checks of every pose on both bodies
-and the pictures library/gated/S119/melee_poses_{F,M}_5x2.png (front views, numbered 11-20) plus grip close-ups.
+and the pictures work/gated/S119/melee_poses_{F,M}_5x2.png (front views, numbered 11-20) plus grip close-ups.
 """
 import json
 import subprocess
@@ -27,7 +27,7 @@ import make_melee as mm  # noqa: E402
 ROOT = mm.ROOT
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = ROOT / (ARGV[ARGV.index("--out") + 1] if "--out" in ARGV else "assets/poses/melee_11_20")
-GATED = ROOT / "library/gated/S119"
+GATED = ROOT / "work/gated/S119"
 TMP = GATED / "melee_export_tmp"
 DOC = json.loads((HERE / "poses_melee.json").read_text())
 

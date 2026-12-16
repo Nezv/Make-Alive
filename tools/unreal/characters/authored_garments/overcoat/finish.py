@@ -1,7 +1,7 @@
 """Stage 2: the overcoat for one sex, finished: weld, UV1, weights, ClothPin/TearZone, bakes, LODs, pose tests, renders, masters, FBX.
 
 `blender -b -P finish.py -- F|M [nobake]`  (run through tools\\night\\turn.py). Writes into assets\\garments\\wave3\\overcoat and
-library\\gated\\characters\\M1_overcoat\\work (renders + stats_<sex>.json). Metres until the very end, then centimetres for the FBX.
+work\\gated\\characters\\M1_overcoat\\work (renders + stats_<sex>.json). Metres until the very end, then centimetres for the FBX.
 """
 import json
 import math

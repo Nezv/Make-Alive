@@ -10,7 +10,7 @@ import pkit  # noqa: E402
 G = os.environ.get("GARMENT", "hoodie")
 ROOT = pkit.ROOT
 OUTA = os.path.join(ROOT, "assets", "garments", "wave3", G)
-OUTG = os.path.join(ROOT, "library", "gated", "S127")
+OUTG = os.path.join(ROOT, "work", "gated", "S127")
 WORK = os.path.join(OUTG, "hoodie_beanie_work")
 os.makedirs(OUTA, exist_ok=True)
 os.makedirs(WORK, exist_ok=True)

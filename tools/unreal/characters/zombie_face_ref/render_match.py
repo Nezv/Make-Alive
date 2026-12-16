@@ -8,7 +8,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-GATE = ROOT / 'library/gated/characters/zombie_face_ref'
+GATE = ROOT / 'work/gated/characters/zombie_face_ref'
 GATE.mkdir(parents=True, exist_ok=True)
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SCALE = float(args[0]) if args else 1.0

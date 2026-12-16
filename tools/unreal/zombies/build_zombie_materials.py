@@ -11,7 +11,7 @@ Three runtimes, one file:
          G dried/fresh, B drips)
       3. the live editor (tools/unreal/live.py): imports, M_ZombieSkin (static switch Head) -> MI_ZombieSkin_F/M (body) and
          MI_ZombieSkinHead_F/M, derived from the survivors' smooth skin (same baked textures, Normal Flatten, Dirt/Blood),
-         scalars DecayStage 0..1 and FreshBlood 0..1; then the night pictures (15 m, flashlight) into library/gated/zombies/skin/
+         scalars DecayStage 0..1 and FreshBlood 0..1; then the night pictures (15 m, flashlight) into work/gated/zombies/skin/
   ... bake | tiles | ue | sheet  run one stage.
 """
 import json
@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 TEX = os.path.join(ROOT, "assets", "zombies", "textures")
 BODY = os.path.join(ROOT, "assets", "zombies", "body")
-OUTG = os.path.join(ROOT, "library", "gated", "zombies", "skin")
+OUTG = os.path.join(ROOT, "work", "gated", "zombies", "skin")
 RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his_rig.blend")}
 PLAIN = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
 BLENDER = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "blender-5.3.0-windows-x64", "blender.exe")

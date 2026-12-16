@@ -1,7 +1,7 @@
 """The S107 sheet: N columns by two rows, each picture captioned with the model's name and triangles, nothing
 stretched. Plain Python (Pillow), after tools/props/pictures.py:
 
-    python tools/props/sheet.py [renders/props] [library/gated/S107/batch3_sheet.png]   (the file name says the batch)
+    python tools/props/sheet.py [renders/props] [work/gated/S107/batch3_sheet.png]   (the file name says the batch)
 
 If the nearer looks are there too (pictures.py --close), a second 3 x 2 sheet of them goes beside it, *_details.png."""
 import json
@@ -73,7 +73,7 @@ def font(size):
 
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "renders" / "props"
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "library" / "gated" / "S107" / "batch3_sheet.png"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "work" / "gated" / "S107" / "batch3_sheet.png"
     info = {e["id"]: e for e in json.loads((ROOT / "assets" / "props" / "props.json").read_text(encoding="utf-8"))}
     batch = out.stem.split("_")[0]
     rows, details = ROWS[batch], DETAILS[batch]

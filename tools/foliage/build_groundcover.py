@@ -2,7 +2,7 @@
 
   blender -b --factory-startup --python tools/foliage/build_groundcover.py -- build  [--only a,b]
   blender -b --factory-startup --python tools/foliage/build_groundcover.py -- render
-  python tools/foliage/build_groundcover.py compose          (PIL: tiles -> library/gated/S051_bushes/groundcover_*.png)
+  python tools/foliage/build_groundcover.py compose          (PIL: tiles -> work/gated/S051_bushes/groundcover_*.png)
 Run Blender through tools/night/turn.py (see tools/foliage.ps1 for the bushes' pattern).
 
 A clump is a fan of ARCHED ribbon blades (3-4 rows, tip is one vertex, 5-7 tris a blade), not billboards: every blade
@@ -33,7 +33,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT_DIR = ROOT / "assets" / "foliage" / "groundcover"
-GATED = ROOT / "library" / "gated" / "S051_bushes"
+GATED = ROOT / "work" / "gated" / "S051_bushes"
 TILES = GATED / "tiles_groundcover"
 
 SLOTS = {  # natural, desaturated (linear rgb, roughness)

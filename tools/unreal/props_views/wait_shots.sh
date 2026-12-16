@@ -1,7 +1,7 @@
 #!/bin/sh
 # wait_shots.sh <stem> [polls]: waits for run_shots.sh's EXIT line. A picture game that logged its end (SHOT DONE and the DLSS
 # shutdown line, 20 s ago) but stays half-closed holding the Unreal slot is ended: only the process of this run's log, never another.
-OUT="$(dirname "$0")/../../../library/gated/props_textures"
+OUT="$(dirname "$0")/../../../work/gated/props_textures"
 LOG="$(dirname "$0")/../../../unreal/Saved/shots_p008.log"
 for i in $(seq 1 ${2:-170}); do
   grep -q "^EXIT" "$OUT/shots_$1_out.txt" 2>/dev/null && break

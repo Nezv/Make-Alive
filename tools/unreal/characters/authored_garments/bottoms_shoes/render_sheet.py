@@ -1,9 +1,9 @@
-"""P163: compose library/gated/S127/M2_bottoms_shoes_4x2.png (4 columns x 2 rows) from the work renders.  python render_sheet.py  (system Python + Pillow)"""
+"""P163: compose work/gated/S127/M2_bottoms_shoes_4x2.png (4 columns x 2 rows) from the work renders.  python render_sheet.py  (system Python + Pillow)"""
 import os
 from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 5))
-W = os.path.join(ROOT, "library", "gated", "S127", "work")
-OUT = os.path.join(ROOT, "library", "gated", "S127", "M2_bottoms_shoes_4x2.png")
+W = os.path.join(ROOT, "work", "gated", "S127", "work")
+OUT = os.path.join(ROOT, "work", "gated", "S127", "M2_bottoms_shoes_4x2.png")
 CW, CH = 560, 700
 cells = [
     ("cargo_F_q34.png", "Cargo trousers F + combat boots"), ("cargo_M_sn_q34.png", "Cargo trousers M + sneakers"),

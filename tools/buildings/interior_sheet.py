@@ -1,4 +1,4 @@
-"""The S010 proof pictures, at library/gated/buildings/S010/.
+"""The S010 proof pictures, at work/gated/buildings/S010/.
 
     python tools/buildings/interior_sheet.py              plans and cutaway renders of the three fixtures
     python tools/buildings/interior_sheet.py --plans      only the floor plans (plain Python with Pillow)
@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 ROOT = HERE.parent.parent
-OUT = ROOT / "library" / "gated" / "buildings" / "S010"
+OUT = ROOT / "work" / "gated" / "buildings" / "S010"
 
 import interior as I  # noqa: E402
 import stub  # noqa: E402

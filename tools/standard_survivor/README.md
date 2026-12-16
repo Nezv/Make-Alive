@@ -21,7 +21,7 @@ From the project folder; `blender` is `tools\blender.ps1`'s Blender (`-b`, no wi
 3. `python tools/standard_survivor/shape.py [male] [female]`: the shaped level 2 (`<sex>_shaped.npz`). The numbers that matter are at its top: heads tall, the neck (chin to collar pit, in heads), the woman's crotch, pit and widths, each with where it was measured.
 4. `blender -b models/base/male_realistic.blend --factory-startup --python-exit-code 1 --python tools/standard_survivor/build.py -- <sex>`: `models/standard_survivor/<sex>.blend`.
 5. `blender -b --factory-startup --python-exit-code 1 --python tools/standard_survivor/shots.py -- models/standard_survivor/<sex>.blend <absolute out prefix> <shot>...`: pictures (shots are `level:view:frame[:wire]`; the header lists them).
-6. `python tools/standard_survivor/sheet.py compare|gif ...`: the sheets in `library/gated/S098/`.
+6. `python tools/standard_survivor/sheet.py compare|gif ...`: the sheets in `work/gated/S098/`.
 
 `shape.py` reads S029's approved man from `models/standard_body/base_shaped.npz` and
 S063's pair from `models/standard_pair/`, and the face sculpts from `tools/standard_face/`.

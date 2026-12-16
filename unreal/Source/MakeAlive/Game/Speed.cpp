@@ -10,7 +10,7 @@ namespace
 	int32 Fast = 1;
 	const FName InStreet(TEXT("MAStreetHair"));
 
-	/** A setting, its fast value, and what it was before. Timings: library\gated\S114. */
+	/** A setting, its fast value, and what it was before. Timings: work\gated\S114. */
 	struct FKnob
 	{
 		const TCHAR* Name;

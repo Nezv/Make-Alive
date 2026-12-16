@@ -1,4 +1,4 @@
-"""The S063 pictures: wave two beside wave one and the references, into library/gated/S063/.
+"""The S063 pictures: wave two beside wave one and the references, into work/gated/S063/.
     python tools/body_head/sheet.py [proportions] [neck] [seam] [walk]
 Needs the wave-two build in models/body_head/S063 (build.py), walk.fbx and idle.fbx there (export_anims.py) and wave
 one's blends in the game tree.
@@ -16,7 +16,7 @@ from exe_paths import blender as _blender  # noqa: E402
 
 WORK = f"{ROOT}/models/body_head/S063"
 WAVE = {"wave one": f"{ROOT}/unreal/Source_models/survivors", "wave two": WORK}
-OUT = f"{ROOT}/library/gated/S063"
+OUT = f"{ROOT}/work/gated/S063"
 os.makedirs(OUT, exist_ok=True)
 GOLD, CYAN, WHITE, BACK = (255, 196, 0), (60, 220, 255), (235, 235, 235), (22, 22, 24)
 NAMES = {"male": "Man", "female": "Woman"}
@@ -83,7 +83,7 @@ def figure(picture, points, height, title, note):
 def proportions():
     for sex in ("male", "female"):
         name, ref, view = REFERENCE[sex]
-        picture = Image.open(f"{ROOT}/library/reference/{name}").convert("RGB")
+        picture = Image.open(f"{ROOT}/library/references/{name}").convert("RGB")
         if sex == "male":
             ref = dict(ref, mid=370)
         panels = [figure(picture, ref, 1000, "Reference", "")]

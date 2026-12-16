@@ -3,8 +3,8 @@
     python tools/unreal/lighting/run.py [name ...] [--out <folder>] [--size 1920 1080]
 
 A name is a file's start: in3, out. Without names, all of them. One with a `# walk:` line is walked and its
-frame rate measured (tools/unreal/walk.py). Pictures go to library/gated/lighting/<name>/ and the
-sheet to library/gated/lighting/<name>.png, frame times beside each tile. What Nez picks is written into
+frame rate measured (tools/unreal/walk.py). Pictures go to work/gated/lighting/<name>/ and the
+sheet to work/gated/lighting/<name>.png, frame times beside each tile. What Nez picks is written into
 unreal/Config/DefaultGame.ini, [MALighting.Chosen]; every comparison starts from those, so run them again after.
 """
 import re
@@ -23,7 +23,7 @@ def header(text, key):
 
 def main():
     args = sys.argv[1:]
-    out, size = MAIN / "library/gated/lighting", ["1920", "1080"]
+    out, size = MAIN / "work/gated/lighting", ["1920", "1080"]
     if "--out" in args:
         at = args.index("--out")
         out = Path(args[at + 1]).resolve()

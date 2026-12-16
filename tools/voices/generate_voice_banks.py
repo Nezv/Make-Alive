@@ -7,11 +7,11 @@ re-execs itself under the installed Qwen3-TTS venv:
     python tools\\voices\\generate_voice_banks.py audition --takes 4
 
 Modes:
-  smoke     one persona, one take, into library/gated/S131/smoke/ (pipeline + timing check)
-  audition  every persona in personas.json x N takes, into library/gated/S131/audition/
-  doc       render m4_lines.json into the single-character markdown (library/gated/S131/m4_character_and_lines.md)
+  smoke     one persona, one take, into work/gated/S131/smoke/ (pipeline + timing check)
+  audition  every persona in personas.json x N takes, into work/gated/S131/audition/
+  doc       render m4_lines.json into the single-character markdown (work/gated/S131/m4_character_and_lines.md)
   lines     generate m4_lines.json lines with the character base instruct + per-line delivery,
-            into library/gated/S131/m4_lines/ (--only id,id to subset, e.g. scream experiments)
+            into work/gated/S131/m4_lines/ (--only id,id to subset, e.g. scream experiments)
 
 Per take: a 24 kHz WAV master (the future clone reference, Stage 2) and an OGG preview
 (Nez chose OGG for the shipped banks; masters stay WAV). Stats + timings land in
@@ -123,7 +123,7 @@ def _run_lines(args) -> int:
         selected = [ln for ln in selected if ln["id"] in wanted]
         if not selected:
             raise SystemExit(f"no lines matched --only {args.only!r}")
-    out_dir = Path(args.out) if args.out else ROOT / "library" / "gated" / "S131" / "m4_lines"
+    out_dir = Path(args.out) if args.out else ROOT / "work" / "gated" / "S131" / "m4_lines"
     out_dir.mkdir(parents=True, exist_ok=True)
     model_path = Path(args.model) if args.model else Path(os.environ.get("QWEN3_TTS_MODEL", DEFAULT_MODEL))
     if not (model_path / "config.json").is_file():
@@ -216,7 +216,7 @@ def main() -> int:
 
     if args.mode == "doc":
         data = json.loads((Path(args.lines) if args.lines else HERE / "m4_lines.json").read_text(encoding="utf-8"))
-        out = Path(args.out) if args.out else ROOT / "library" / "gated" / "S131" / "m4_character_and_lines.md"
+        out = Path(args.out) if args.out else ROOT / "work" / "gated" / "S131" / "m4_character_and_lines.md"
         print(f"[voices] character doc -> {_render_character_doc(data, out)} ({len(data['lines'])} lines)")
         return 0
 
@@ -236,10 +236,10 @@ def main() -> int:
             raise SystemExit(f"no personas matched {args.personas!r}")
     if args.mode == "smoke":
         personas, takes = personas[:1], 1
-        out_dir = Path(args.out) if args.out else ROOT / "library" / "gated" / "S131" / "smoke"
+        out_dir = Path(args.out) if args.out else ROOT / "work" / "gated" / "S131" / "smoke"
     else:
         takes = args.takes or 4
-        out_dir = Path(args.out) if args.out else ROOT / "library" / "gated" / "S131" / "audition"
+        out_dir = Path(args.out) if args.out else ROOT / "work" / "gated" / "S131" / "audition"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     model_path = Path(args.model) if args.model else Path(os.environ.get("QWEN3_TTS_MODEL", DEFAULT_MODEL))

@@ -21,7 +21,7 @@ namespace
 	enum class ECycle : uint8 { Self, Pump, Bolt };
 
 	// Gain staging (F007): the files are each brought to nearly full scale, so a reload click was as loud as the
-	// shot beside it. The measured loudness of the rendered sounds is in library/gated/F007/listen/loudness.md.
+	// shot beside it. The measured loudness of the rendered sounds is in work/gated/F007/listen/loudness.md.
 	constexpr float HandlingGain = 0.4f;  // a magazine, a slide, a pump: about 8 dB under a shot
 	constexpr float CasingGain = 0.55f;   // a case or a magazine landing
 	constexpr float ImpactGain = 0.8f;

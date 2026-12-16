@@ -1,5 +1,5 @@
 {
-  "_about": "The hero man (S117), read by build_hero.py: the woman's workflow on a male body. References: library/reference/ref_body_male_proportions_2.jpeg (lean adult man, about 1.80 m, long-limbed, narrow hips) and ref_face_male.jpg (angular face, strong brow, swept hair). Built beside the woman, never over her.",
+  "_about": "The hero man (S117), read by build_hero.py: the woman's workflow on a male body. References: library/references/ref_body_male_proportions_2.jpeg (lean adult man, about 1.80 m, long-limbed, narrow hips) and ref_face_male.jpg (angular face, strong brow, swept hair). Built beside the woman, never over her.",
   "name": "HeroMale",
   "package": "/Game/Characters/Hero",
   "face": {

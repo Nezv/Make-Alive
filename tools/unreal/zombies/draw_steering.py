@@ -1,4 +1,4 @@
-"""P054: the top view of the steering test (library/gated/weekly/P054_steering_data.json -> P054_steering_top.png), 2 views:
+"""P054: the top view of the steering test (work/gated/weekly/P054_steering_data.json -> P054_steering_top.png), 2 views:
 the whole approach (navmesh dots, trails from the starts, final positions) and the ring at the target (rings 95/157/220 cm, the zombies as 72 cm capsules)."""
 import json
 import sys
@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
-OUT = Path("library/gated/weekly")
+OUT = Path("work/gated/weekly")
 TAG = sys.argv[1] if len(sys.argv) > 1 else ""
 VIEW = float(sys.argv[2]) if len(sys.argv) > 2 else 3800.0
 d = json.load(open(OUT / f"P054_steering_data{TAG}.json"))

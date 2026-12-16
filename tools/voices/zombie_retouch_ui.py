@@ -1,9 +1,9 @@
 """S131: zombie-scream retouch UI (PySide6 desktop).
 
-Loads a base scream/groan take (the OGGs in library/gated/S131/zombie_scream_test/),
+Loads a base scream/groan take (the OGGs in work/gated/S131/zombie_scream_test/),
 lets Nez tweak a DSP chain with sliders, previews original vs processed (loopable),
 applies presets, batch-exports seeded variants, and exports WAV master + OGG with a
-recipe JSON sidecar into library/gated/S131/zombie_retouch/.
+recipe JSON sidecar into work/gated/S131/zombie_retouch/.
 
 Run with the system Python (PySide6 + scipy + soundfile are installed there):
     python tools\\voices\\zombie_retouch_ui.py
@@ -22,8 +22,8 @@ import soundfile as sf
 from scipy import signal
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC_DIR = ROOT / "library" / "gated" / "S131" / "zombie_scream_test"
-OUT_DIR = ROOT / "library" / "gated" / "S131" / "zombie_retouch"
+SRC_DIR = ROOT / "work" / "gated" / "S131" / "zombie_scream_test"
+OUT_DIR = ROOT / "work" / "gated" / "S131" / "zombie_retouch"
 IR_DIR = ROOT / "unreal" / "Plugins" / "StreetAcoustics" / "Resources" / "IR"
 IR_NAMES = ["room", "stairwell", "open_street", "roof", "between_buildings"]
 
@@ -209,7 +209,7 @@ def stats(x: np.ndarray, sr: int) -> dict:
 def test_render() -> int:
     src = SRC_DIR / "wail_f_take1.ogg"
     x, sr = sf.read(str(src), dtype="float32")
-    out = ROOT / "library" / "gated" / "S131" / "zombie_retouch" / "test_presets"
+    out = ROOT / "work" / "gated" / "S131" / "zombie_retouch" / "test_presets"
     out.mkdir(parents=True, exist_ok=True)
     for name, over in PRESETS.items():
         p = {**BASE, **over}

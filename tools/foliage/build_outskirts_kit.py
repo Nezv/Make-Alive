@@ -1,7 +1,7 @@
 """Outskirts kit (P146, FOL-06 / S057): two walkable timber cabins in the woods and five forest-floor props, grey wave 1.
 
     python tools/night/turn.py -- powershell -ExecutionPolicy Bypass -File tools/blender.ps1 -b --factory-startup --python-exit-code 1 --python tools/foliage/build_outskirts_kit.py -- build  [--only cabin_hunter,...]
-    ... same, last word `render`  -> tiles into library/gated/S057/tiles (cabins 3/4 front, back, cut-away; props; hull plans)
+    ... same, last word `render`  -> tiles into work/gated/S057/tiles (cabins 3/4 front, back, cut-away; props; hull plans)
     python tools/foliage/build_outskirts_kit.py compose                                  (PIL: tiles -> the 3x2 sheets)
 
 Models -> assets/foliage/outskirts/<id>.glb (+ <id>_lod1.glb, outskirts.json):
@@ -40,7 +40,7 @@ except ImportError:  # compose runs in plain Python (PIL)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "assets" / "foliage" / "outskirts"
-GATED = ROOT / "library" / "gated" / "S057"
+GATED = ROOT / "work" / "gated" / "S057"
 TILES = GATED / "tiles"
 
 SLOTS = {  # slot -> (grey, roughness, metallic); wave 1 is grey, slot names = the shared tiling sets later

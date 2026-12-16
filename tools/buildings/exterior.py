@@ -2,7 +2,7 @@
 
     build_exterior(spec, openings, collection) -> dict
 
-Built in lot space (library/reference/buildings_contract.md): the lot's front-left corner at the origin, +X along
+Built in lot space (library/references/buildings_contract.md): the lot's front-left corner at the origin, +X along
 the street, +Y back, Z up, floor 0 at z = 0. The objects get the spec's placement as their transform.
 The same spec and openings always give the same meshes (one random.Random per building, seeded from the spec).
 

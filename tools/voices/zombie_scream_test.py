@@ -3,7 +3,7 @@
 Generates a handful of non-speech vocalisation variants (long sustained screams,
 shrieks, groans, growls) with the installed 1.7B VoiceDesign model on cuda:0 fp16,
 writing WAV masters + OGG previews and duration/level stats to
-library/gated/S131/zombie_scream_test/. No game assets are produced by this test.
+work/gated/S131/zombie_scream_test/. No game assets are produced by this test.
 """
 import argparse
 import json
@@ -62,7 +62,7 @@ def main() -> int:
     import torch
     from qwen_tts import Qwen3TTSModel
 
-    out_dir = Path(args.out) if args.out else ROOT / "library" / "gated" / "S131" / "zombie_scream_test"
+    out_dir = Path(args.out) if args.out else ROOT / "work" / "gated" / "S131" / "zombie_scream_test"
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     model = Qwen3TTSModel.from_pretrained(str(MODEL), device_map="cuda:0", dtype=torch.float16, attn_implementation=None)

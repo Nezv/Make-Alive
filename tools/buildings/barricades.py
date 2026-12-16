@@ -1,7 +1,7 @@
 """P275: seeded barricades along Barkhead's streets. Plain Python, no bpy, no Unreal.
 
     python tools/buildings/barricades.py --seed 2611 [--json models/city/city.json]
-    python tools/buildings/barricades.py --sheet          # library/gated/barricades/barricades_3x2.png
+    python tools/buildings/barricades.py --sheet          # work/gated/barricades/barricades_3x2.png
 
 `build_barricades(city, buildings=None, *, seed=None, existing=None)` is what city_layout.py calls. `city` may be
 the live City object (with `buildings` the building_json list and `existing` the world_physics of P031) or a finished
@@ -1743,7 +1743,7 @@ def _panel(js, bar, width=900, height=760):
 def draw_sheet(seeds=SHEET_SEEDS, out=None, base_json=None):
     """The 3x2 sheet of six city seeds with their barricades by kind (city_plan.py's style, simplified)."""
     from PIL import Image
-    out = Path(out) if out else ROOT / "library" / "gated" / "barricades" / "barricades_3x2.png"
+    out = Path(out) if out else ROOT / "work" / "gated" / "barricades" / "barricades_3x2.png"
     base_json = Path(base_json) if base_json else ROOT / "models" / "city" / "city.json"
     base_js = None
     panels = []
@@ -1781,7 +1781,7 @@ def main(argv=None):
     ap.add_argument("--json", default=str(ROOT / "models" / "city" / "city.json"))
     ap.add_argument("--write", help="write the barricades dict to this json path")
     ap.add_argument("--sheet", action="store_true", help="draw barricades_3x2.png from six city seeds")
-    ap.add_argument("--out", default=str(ROOT / "library" / "gated" / "barricades" / "barricades_3x2.png"))
+    ap.add_argument("--out", default=str(ROOT / "work" / "gated" / "barricades" / "barricades_3x2.png"))
     a = ap.parse_args(argv)
     if a.sheet:
         print("wrote", draw_sheet(out=Path(a.out)))

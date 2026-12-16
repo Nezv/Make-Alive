@@ -1,6 +1,6 @@
 # P030 · Street & outskirts cover wrecks (wave 1, grey)
 
-Built by `tools/props/street_cover.py` (Blender 5.3, background). Sheet: `library/gated/physics/street_cover_3x2.png`; hull overlay: `assets/props/street_cover/hulls_3x2.png`.
+Built by `tools/props/street_cover.py` (Blender 5.3, background). Sheet: `work/gated/physics/street_cover_3x2.png`; hull overlay: `assets/props/street_cover/hulls_3x2.png`.
 
 | model | size m (x,y,z) | LOD0 / LOD1 / LOD2 tris | UCX hulls | standable tops (centre z) | grounded | pass |
 |---|---|---|---|---|---|---|

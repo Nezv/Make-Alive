@@ -7,9 +7,9 @@ Needs the module MakeAlive compiled with Physics/* (P017, P018) and PA_MetaHuman
   2. a throw-away level (/Game/Maps/P019_RagdollProof, disposable folder) with a floor (MA_SimpleWorld), lights, one SkeletalMeshActor per
      body carrying UMAPhysicalHitReactionComponent + UMARagdollComponent, and a scene capture per body;
   3. Simulate in Editor: a shoulder hit (flinch), then a lethal hit (mid-fall), then the settled, sleep-frozen corpse. Pictures go to
-     library/gated/physics/parts/<Who>_<stage>.png (ragdoll_sheet.py joins them into ragdoll_proof_3x2.png); the numbers (flinch
+     work/gated/physics/parts/<Who>_<stage>.png (ragdoll_sheet.py joins them into ragdoll_proof_3x2.png); the numbers (flinch
      excursion, return to the animated pose, bone lengths against the reference pose, time to freeze, pose drift after the freeze) go to
-     library/gated/physics/ragdoll_proof.md.
+     work/gated/physics/ragdoll_proof.md.
 Never calls quit_editor (it runs through live.py)."""
 import os
 import time
@@ -19,7 +19,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/physics"
+OUT = ROOT / "work/gated/physics"
 PARTS = OUT / "parts"
 LEVEL = "/Game/Maps/P019_RagdollProof"
 FAR = unreal.Vector(40000.0, 40000.0, 0.0)  # far from the origin, where other scripts of the shared live editor place their actors

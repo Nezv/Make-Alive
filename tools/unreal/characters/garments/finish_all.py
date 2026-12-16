@@ -3,7 +3,7 @@
   python tools/unreal/characters/garments/finish_all.py
 
 In: models/garments/<build>/ (produce.py). Out: models/garments/finished/<build>/ (master .blend, game .glb, maps) and
-library/gated/S100/pairs/<build>_<garment>.png (master left, game right, triangle counts), plus counts.json.
+work/gated/S100/pairs/<build>_<garment>.png (master left, game right, triangle counts), plus counts.json.
 """
 import json
 import os
@@ -19,7 +19,7 @@ BUILDS = {"woman": ("female", "regular"), "man": ("male", "regular"), "broad": (
 PATTERNS = ["tee", "shirt", "jeans", "skirt", "hoodie", "jacket_leather", "jacket_work", "boots"]
 SRC = os.path.join(ROOT, "models", "garments")
 FIN = os.path.join(SRC, "finished")
-PIC = os.path.join(ROOT, "library", "gated", "S100", "clothes", "pairs")
+PIC = os.path.join(ROOT, "work", "gated", "S100", "clothes", "pairs")
 
 
 def bl(script, *args, env=None):

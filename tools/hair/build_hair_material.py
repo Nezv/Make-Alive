@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path(".")
 TEXDIR = ROOT / "assets/hair/textures"
 ROSTER_JSON = ROOT / "assets/hair/hair_roster.json"
-STATS = ROOT / "library/gated/S109/_work/hair_material_stats.json"
+STATS = ROOT / "work/gated/S109/_work/hair_material_stats.json"
 
 # Official 10-slot survivor roll order per sex (matches build_gallery.py), followed by extra sculpt variants.
 ROSTER_F_10 = ["spirals", "loose", "side_pony", "round_bob", "wolf", "straight", "short", "braids", "twin_tails", "buzz"]
@@ -91,7 +91,7 @@ def linear_to_srgb_val(v):
 def build_roster_manifest():
     """Write assets/hair/hair_roster.json with canonical FBX source paths and calibrated FallFull / CrownTrim per style."""
     merged_verify = {}
-    for rel in ("library/gated/S109/reference/verify.json", "library/gated/S109/sculpt/verify.json"):
+    for rel in ("work/gated/S109/reference/verify.json", "work/gated/S109/sculpt/verify.json"):
         vf = ROOT / rel
         if vf.is_file():
             try:

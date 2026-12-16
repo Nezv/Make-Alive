@@ -1,4 +1,4 @@
-"""S008 · windows and doors (library/reference/buildings_contract.md).
+"""S008 · windows and doors (library/references/buildings_contract.md).
 
 plan_openings(spec) -> list[dict]      every hole in the outer wall (plain Python)
 build_opening(opening, spec, coll)     frame, sill, lintel, bars, glass, door leaf (Blender)

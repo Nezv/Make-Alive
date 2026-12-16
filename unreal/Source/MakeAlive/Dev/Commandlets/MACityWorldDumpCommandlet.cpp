@@ -127,7 +127,7 @@ int32 UMACityWorldDumpCommandlet::Main(const FString& Params)
 	const bool bOutIsDir = bBatch || !bHasOut;
 	if (!bHasOut)
 	{
-		OutArg = FPaths::Combine(FPaths::ProjectDir(), TEXT("../library/gated/runtime_city"));
+		OutArg = FPaths::Combine(FPaths::ProjectDir(), TEXT("../work/gated/runtime_city"));
 		FPaths::CollapseRelativeDirectories(OutArg);
 		OutArg = FPaths::ConvertRelativePathToFull(OutArg);
 	}

@@ -1,4 +1,4 @@
-"""S118 (12-10): the long open coat of Nez's reference (library/gated/S118/refs/coat/ref_coat_1.jpg, SPECS 5.26), made as the
+"""S118 (12-10): the long open coat of Nez's reference (work/gated/S118/refs/coat/ref_coat_1.jpg, SPECS 5.26), made as the
 wave 2 tops are (below, from tops.py) down to the hips, then a skirt that hangs straight from there to the knee: from the
 widest the body and the jeans are at each height, never tucking in, with a few long vertical folds and the fronts parting
 toward the hem. The front is open from the neck to the hem.
@@ -51,7 +51,7 @@ PANELS = {"front": 0, "back": 1, "sleeve.L": 2, "sleeve.R": 3, "collar": 4, "pla
 ROUNDS = tuple(int(x) for x in os.environ.get("TOPS_ROUNDS", "45,30").split(","))  # the sheet: how far its pull reaches
 ARM = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
 
-# The three tops, measured on the references (library/gated/S118/refs/tops/REF.md). Lengths in metres; `sleeve` ends either a
+# The three tops, measured on the references (work/gated/S118/refs/tops/REF.md). Lengths in metres; `sleeve` ends either a
 # share of the way down the upper arm or at the wrist; eases are the cloth's stand-off from the membrane.
 SPECS = {
     "tee2": dict(

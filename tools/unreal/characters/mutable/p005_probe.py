@@ -1,4 +1,4 @@
-"""P005 probe: fabric instances, garment master parameters, skeleton, body bones. Output: library/gated/characters/M1_pilot/probe.txt"""
+"""P005 probe: fabric instances, garment master parameters, skeleton, body bones. Output: work/gated/characters/M1_pilot/probe.txt"""
 import unreal
 from pathlib import Path
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
@@ -30,5 +30,5 @@ out.append("SKEL F %s bones=%d" % (sk.get_path_name(), len(unreal.SkeletalMeshEd
 bodym = unreal.load_asset("/Game/Characters/Hero/MetaHumans/MHC_HeroMale/Body/SKM_MHC_HeroMale_BodyMesh")
 out.append("SKEL M %s" % bodym.get_editor_property("skeleton").get_path_name())
 out.append("BODY F lods=%d mats=%s" % (unreal.EditorSkeletalMeshLibrary.get_lod_count(body), [str(m.material_slot_name) for m in body.get_editor_property("materials")]))
-(ROOT / "library/gated/characters/M1_pilot/probe.txt").write_text("\n".join(out), encoding="utf-8")
+(ROOT / "work/gated/characters/M1_pilot/probe.txt").write_text("\n".join(out), encoding="utf-8")
 unreal.log("P005 probe done %d lines" % len(out))

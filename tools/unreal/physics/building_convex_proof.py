@@ -5,7 +5,7 @@ Run in the live editor with the street map loaded and built (hulls in):
 Then, plain Python (PIL), the 3x2 sheet:
     python tools/unreal/physics/building_convex_proof.py --sheet
 
-Traces (all must pass; written to library/gated/physics/building_convex_report.md):
+Traces (all must pass; written to work/gated/physics/building_convex_report.md):
   wall / slab   a Bullet-channel trace across the middle of a wall hull and down onto a slab hull meets the building's mesh,
                 and the hit's physical material is PM_Concrete (steps: PM_Asphalt)
   fire escape   a Bullet trace down onto a platform hull and across a railing hull meets `<id>_fire_escape` (PM_Metal); a ragdoll
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "library/gated/physics"
+OUT = ROOT / "work/gated/physics"
 PARTS = OUT / "parts"
 SHEET = OUT / "building_convex_3x2.png"
 REPORT = OUT / "building_convex_report.md"

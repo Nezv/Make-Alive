@@ -1,7 +1,7 @@
 """The pictures Nez judges: the body beside each reference and its outline drawn over it, all round,
 close up and with its triangles; and how far its outline is from the references'.
 
-    python tools/standard_body/sheet.py --renders models/standard_body/renders --out library/gated/S029/standard
+    python tools/standard_body/sheet.py --renders models/standard_body/renders --out work/gated/S029/standard
 """
 import argparse
 import json
@@ -124,7 +124,7 @@ def before_after(before, after, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--renders", default=os.path.join(ROOT, "models", "standard_body", "renders"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "library", "gated", "S029", "standard"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "work", "gated", "S029", "standard"))
     ap.add_argument("--stats", default="")
     ap.add_argument("--print", action="store_true", help="the outline's misses row by row")
     ap.add_argument("--before", default="", help="form renders of an earlier pass: draw before_after.png")

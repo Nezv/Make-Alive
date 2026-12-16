@@ -3,7 +3,7 @@
     python tools/unreal/live.py run tools/unreal/zombies/test_anger.py
 
 Builds a transient game world with the acoustic bus, three zombie entities (near, behind a wall, far), fires a rifle burst
-and then stays quiet; prints anger over time and the checks. Output: library/gated/weekly/P056_anger_test.txt.
+and then stays quiet; prints anger over time and the checks. Output: work/gated/weekly/P056_anger_test.txt.
 Nothing here calls quit_editor.
 """
 from pathlib import Path
@@ -11,7 +11,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/weekly/P056_anger_test.txt"
+OUT = ROOT / "work/gated/weekly/P056_anger_test.txt"
 
 log = unreal.MAZombieAngerTools.run_anger_self_test()
 OUT.parent.mkdir(parents=True, exist_ok=True)

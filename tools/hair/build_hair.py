@@ -1,4 +1,4 @@
-"""P155 / S109 · parametric hair builder (Proposal A of library/gated/characters/hair_research/report.md).
+"""P155 / S109 · parametric hair builder (Proposal A of work/gated/characters/hair_research/report.md).
 
 One hair part per style = a smooth opaque SCALP SHELL grown on the MetaHuman head + tapered LOCK RIBBONS that fall with gravity
 over the head and shoulders. Output: a skinned mesh (head / neck_01 / neck_02 + 12 sway-chain bones), LOD0..3 FBX in cm, ready
@@ -6,7 +6,7 @@ for a UE skeletal mesh (and Mutable).
 
   Blender:  python tools/night/turn.py -- powershell -ExecutionPolicy Bypass -File tools/blender.ps1 -b --python tools/hair/build_hair.py -- --sex F
             (--sex F|M, --style <name>, --out <dir>, --no-render, --no-export)
-  Sheet:    python tools/hair/build_hair.py --sheet          (system Python + PIL: library/gated/S109/pilot_blender_3x2.png)
+  Sheet:    python tools/hair/build_hair.py --sheet          (system Python + PIL: work/gated/S109/pilot_blender_3x2.png)
 
 Vertex data (per vertex, FBX colour layer `Col`, linear, nothing is gamma-converted):
   R = root-to-tip U along a lock (0 at the root .. 1 at the tip); 0 on the shell
@@ -35,7 +35,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DEFAULT = ROOT / "assets" / "hair" / "wave2" / "pilot"
-GATED = ROOT / "library" / "gated" / "S109"
+GATED = ROOT / "work" / "gated" / "S109"
 WORK = GATED / "_work"
 
 STEPS = ["Buzz", "Short", "Chin", "Shoulder", "Long"]
@@ -1184,7 +1184,7 @@ def main_blender(argv):
 def make_sheet():
     from PIL import Image, ImageDraw, ImageFont
     W, Hh = 736, 980
-    refs = {"F": ROOT / "library" / "reference" / "ref_face_female.jpg", "M": ROOT / "library" / "reference" / "ref_face_male.jpg"}
+    refs = {"F": ROOT / "library" / "references" / "ref_face_female.jpg", "M": ROOT / "library" / "references" / "ref_face_male.jpg"}
     sheet = Image.new("RGB", (W * 3, Hh * 2), (30, 30, 30))
     try:
         font = ImageFont.truetype("arial.ttf", 30)

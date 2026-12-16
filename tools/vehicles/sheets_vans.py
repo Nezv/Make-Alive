@@ -1,4 +1,4 @@
-"""P202b's sheets from the Unreal shots of tools/unreal/vehicles/shots_vans.py (library/gated/vehicles/_p202b_*.png):
+"""P202b's sheets from the Unreal shots of tools/unreal/vehicles/shots_vans.py (work/gated/vehicles/_p202b_*.png):
 
     python tools/vehicles/sheets_vans.py
 
@@ -6,7 +6,7 @@
   P202b_proportions_4x2.png  top: van, ambulance, 4x4, pickup (Unreal, the references' angle); bottom: ref 7 (van,
                              ambulance), ref 5 (the 4x4), the sedan beside the pickup (Unreal); each with its ratio table
   P202b_fleet.png            sedan, pickup, 4x4, van, ambulance, fronts on one line (Unreal)
-The references are only read (library/reference is never written)."""
+The references are only read (library/references is never written)."""
 import json
 import sys
 from pathlib import Path
@@ -14,8 +14,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-G = ROOT / "library" / "gated" / "vehicles"
-REF = ROOT / "library" / "reference"
+G = ROOT / "work" / "gated" / "vehicles"
+REF = ROOT / "library" / "references"
 CW, CH = 640, 380
 
 

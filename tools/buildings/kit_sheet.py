@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 import openings as O  # noqa: E402
 import stub  # noqa: E402
 
-OUT = HERE.parents[1] / "library" / "gated" / "buildings" / "S008"
+OUT = HERE.parents[1] / "work" / "gated" / "buildings" / "S008"
 TMP = Path(tempfile.mkdtemp(prefix="s008_"))
 BACK = (0.075, 0.075, 0.08)
 

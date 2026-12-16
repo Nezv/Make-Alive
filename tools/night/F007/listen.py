@@ -1,4 +1,4 @@
-"""F007: each gun's shots, reload and cases rendered offline into library/gated/F007/listen/ with loudness measured.
+"""F007: each gun's shots, reload and cases rendered offline into work/gated/F007/listen/ with loudness measured.
 
     python -I tools/night/F007/listen.py
 
@@ -14,7 +14,7 @@ from scipy import signal
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 WAV = ROOT / "assets" / "sounds" / "weapons"
-OUT = ROOT / "library" / "gated" / "F007" / "listen"
+OUT = ROOT / "work" / "gated" / "F007" / "listen"
 SR = 48000
 HANDLING, CASING = 0.4, 0.55
 GUNS = [("p19", 0.14, 1.4, False, "pistol", "semi"), ("p90", 0.067, 2.2, False, "pistol", "auto"),

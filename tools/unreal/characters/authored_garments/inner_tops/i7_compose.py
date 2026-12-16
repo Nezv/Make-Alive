@@ -3,7 +3,7 @@ import os
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-OUTG = os.path.join(ROOT, "library", "gated", "S127")
+OUTG = os.path.join(ROOT, "work", "gated", "S127")
 W = os.path.join(OUTG, "M2_work")
 CW, CH = 600, 675
 
@@ -31,7 +31,7 @@ def sheet(rows, out):
 
 
 w = lambda n: os.path.join(W, n)
-REFS = os.path.join(ROOT, "library", "gated", "S118", "refs", "tops", "raw")
+REFS = os.path.join(ROOT, "work", "gated", "S118", "refs", "tops", "raw")
 ref_tee = os.path.join(REFS, "u_RX9XLCLGM5E.jpg")
 ref_hen = os.path.join(REFS, "c_Sawyer_Henley_shirt.jpg")
 if __name__ == "__main__":

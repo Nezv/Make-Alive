@@ -3,7 +3,7 @@ untouched, not stretched. 736x1135 there: head to below the knees, a long lens, 
 Drawn at three times the size, so the same crop of both pictures (her head, say) can be put side by side.
 
 Run in the editor kept open: the first time sets the stage and waits for her hair, every later one takes seconds.
-    python tools/unreal/live.py run tools/unreal/characters/preview_ref.py PREVIEW_OUT=library/gated/S099/look5 PREVIEW_KEY=7
+    python tools/unreal/live.py run tools/unreal/characters/preview_ref.py PREVIEW_OUT=work/gated/S099/look5 PREVIEW_KEY=7
 Light and exposure (defaults in LIGHT below): PREVIEW_KEY, PREVIEW_FILL, PREVIEW_RIM (lux), PREVIEW_SKY, PREVIEW_EV (exposure bias).
 PREVIEW_AS_IS=1 takes the picture with the lights as they stand in the window (after moving them by hand).
 PREVIEW_BUILT=1 draws the assembled character (what the game would use), not the MetaHuman Creator's preview of her.
@@ -16,7 +16,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / os.environ.get("PREVIEW_OUT", "library/gated/S099/look4")
+OUT = ROOT / os.environ.get("PREVIEW_OUT", "work/gated/S099/look4")
 OUT.mkdir(parents=True, exist_ok=True)
 SETTLE = 60
 WARM_S = float(os.environ.get("PREVIEW_WARM_S", "150"))  # the hair builds in wall-clock time, not in ticks

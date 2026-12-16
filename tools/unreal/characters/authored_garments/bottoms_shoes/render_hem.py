@@ -21,6 +21,6 @@ for ob in dst.objects:
     if not any(m.type == 'ARMATURE' for m in ob.modifiers): ob.modifiers.new("rig", "ARMATURE").object = rig
     show.append(ob)
 kit.setup_render((800, 800))
-out = os.path.join(kit.ROOT, "library", "gated", "S127", "work")
+out = os.path.join(kit.ROOT, "work", "gated", "S127", "work")
 for n, az in (("a", 90), ("b", 150), ("c", 215)):
     kit.shoot(os.path.join(out, f"hem_{KIND}_{SEX}_{TAG}_{n}.png"), (0.1, 0.0, 0.12), az, 10, 0.75, lens=70, show=show, size=(800, 800))

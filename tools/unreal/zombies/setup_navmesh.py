@@ -10,7 +10,7 @@ The agent is the zombie's: radius 34 cm, step 38 cm, slope 46 degrees. RuntimeGe
 baked here and saved in the map; in the game only the nav modifiers (AMADoorActor's NavModifier, a closed door costs
 UMANavArea_DoorClosed) change areas, no tile is rebuilt from geometry.
 
-Output: library/gated/P053/report.md, paths.json, samples.json (the top view's data; library/gated/P053/navmesh_view.py draws it).
+Output: work/gated/P053/report.md, paths.json, samples.json (the top view's data; work/gated/P053/navmesh_view.py draws it).
 Nothing here calls quit_editor.
 """
 import json
@@ -24,7 +24,7 @@ import unreal
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 CITY_JSON = Path(os.environ.get("MA_STREET") or ROOT / "models/city") / "city.json"
 MODELS = ROOT / "unreal/Source_models"
-OUT = ROOT / "library/gated/P053"
+OUT = ROOT / "work/gated/P053"
 MAP = "/Game/Maps/Street"
 PREFIX = "NavBounds_"
 AGENT = {"agent_radius": 34.0, "agent_height": 176.0, "agent_max_step_height": 38.0, "agent_max_slope": 46.0}

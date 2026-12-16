@@ -1,7 +1,7 @@
 """The S026 sheet: Nez's quality reference first, then the nine guns, each from the side and three-quarter front,
 labelled. Plain Python (Pillow), after tools/guns/render.py:
 
-    python tools/guns/sheet.py [renders/guns] [library/gated/S026/guns_sheet.png]"""
+    python tools/guns/sheet.py [renders/guns] [work/gated/S026/guns_sheet.png]"""
 import sys
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ["p19", "p90", "type95", "ak47", "asval", "usas12", "spas12", "t5000", "dragunov"]
 TITLES = ["P19", "P90", "Type 95", "AK-47", "AS Val", "USAS-12", "SPAS-12", "T-5000", "Dragunov"]
-REF = ROOT / "library" / "reference" / "ref_quality_weapon_model_1.png"
+REF = ROOT / "library" / "references" / "ref_quality_weapon_model_1.png"
 W, H = 800, 450
 LABEL = 44
 
@@ -35,7 +35,7 @@ def cell(images, title):
 
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "renders" / "guns"
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "library" / "gated" / "S026" / "guns_sheet.png"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "work" / "gated" / "S026" / "guns_sheet.png"
     cells = [cell([Image.open(REF)], "Nez's reference")]
     for n, t in zip(NAMES, TITLES):
         cells.append(cell([Image.open(src / f"{n}_side.png"), Image.open(src / f"{n}_34.png")], t))

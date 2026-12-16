@@ -1,7 +1,7 @@
 """Suppressors, ammo boxes and medical pickups (P098 / S081), built with the guns' kit (tools/guns/kit.py), in Blender without a window:
 
     blender -b --gpu-backend opengl --factory-startup --python tools/attachments/build_silencers_ammo.py -- [--only AmmoBox_9mm] [--out assets/attachments] [--render renders/attachments]
-    python tools/attachments/build_silencers_ammo.py --sheet renders/attachments library/gated/S081/silencers_ammo_4x3.png   (plain Python, Pillow)
+    python tools/attachments/build_silencers_ammo.py --sheet renders/attachments work/gated/S081/silencers_ammo_4x3.png   (plain Python, Pillow)
 
 Frames (the guns' glTF axes, Y up, metres):
   suppressors: the mount at the origin, the barrel axis along -Z (a gun's muzzle points to -Z); put the origin on the gun's

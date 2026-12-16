@@ -1,4 +1,4 @@
-"""F007: the pictures run (-NightGunsPictures=<folder>) into sheets and GIFs in library/gated/F007/.
+"""F007: the pictures run (-NightGunsPictures=<folder>) into sheets and GIFs in work/gated/F007/.
 
     python -I tools/night/F007/pictures.py <run folder> [<out folder>]
 """
@@ -39,7 +39,7 @@ def gif(folder, prefix, out):
 
 def main():
     run = pathlib.Path(sys.argv[1])
-    out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "library/gated/F007"
+    out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "work/gated/F007"
     out.mkdir(parents=True, exist_ok=True)
     for when in ("night", "day"):
         sheet([(f"{g} {k}", pic(run, f"{k}_{g}_{when}")) for g in GUNS for k in ("hip", "aim")], 4, 480, out / f"guns_hip_aimed_{when}.png")

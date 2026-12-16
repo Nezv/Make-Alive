@@ -27,7 +27,7 @@ enum class EMATimeOfDayMode : uint8
 	Dusk = 4,
 };
 
-/** The player's options, on a page like library/reference/ref_menu_in-game.jpg, and the FPS counter in the top left.
+/** The player's options, on a page like library/references/ref_menu_in-game.jpg, and the FPS counter in the top left.
  *  What the player changed is kept in %LOCALAPPDATA%\MakeAlive\options.txt, so an update of the game keeps it; what
  *  was never changed stays as the game has it. The check, picture and measuring runs do not read that file.
  *  One for each game instance, so two players in one editor (S122) each have their own page and counter. */

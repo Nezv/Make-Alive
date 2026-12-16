@@ -20,4 +20,4 @@ report = {k:dict(n=int(mask.sum()),max_mm=round(float(delta[mask].max()),4)) for
 print(report)
 assert np.isfinite(delta).all() and report['jaw']['max_mm']>30
 assert all(v['max_mm']<1 for k,v in report.items() if k!='jaw')
-(root/'library/gated/characters/body_wave2/grey/jaw_check.json').write_text(json.dumps(report,indent=2))
+(root/'work/gated/characters/body_wave2/grey/jaw_check.json').write_text(json.dumps(report,indent=2))

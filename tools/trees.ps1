@@ -1,7 +1,7 @@
 # Build the six grey open-world tree models (S051) into assets\trees\, and optionally render sheets or place in Unreal.
 #   tools\trees.ps1                  build all 6 species (LOD0-2) into assets\trees\
 #   tools\trees.ps1 -Only spruce_tall,oak_broad
-#   tools\trees.ps1 -Sheet           also render Blender 3x2 studio & LOD/wind sheets into library\gated\S051\
+#   tools\trees.ps1 -Sheet           also render Blender 3x2 studio & LOD/wind sheets into work\gated\S051\
 #   tools\trees.ps1 -Place           also import into Unreal /Game/Street/Trees and populate outskirts in /Game/Maps/Street (via live.py)
 param([string]$Only = '', [switch]$Sheet, [switch]$Place)
 $ErrorActionPreference = 'Stop'

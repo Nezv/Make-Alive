@@ -1,6 +1,6 @@
 """The S067 pictures, no window (build.py first):
     python tools/wardrobe/S067/pictures.py
--> library/gated/S067/sheet.png (all ten variants beside the reference), pairs.png (uppers over other bottoms) and
+-> work/gated/S067/sheet.png (all ten variants beside the reference), pairs.png (uppers over other bottoms) and
 turntable.gif. The single renders stay in models/wardrobe/S067/renders."""
 import os
 import subprocess
@@ -16,8 +16,8 @@ import exe_paths                # noqa: E402
 
 BLEND = os.path.join(ROOT, "models", "wardrobe", "S067", "wardrobe.blend")
 SHOTS = os.path.join(ROOT, "models", "wardrobe", "S067", "renders")
-OUT = os.path.join(ROOT, "library", "gated", "S067")
-REFERENCE = os.path.join(ROOT, "library", "reference", "ref_body_male_clothed.jpeg")
+OUT = os.path.join(ROOT, "work", "gated", "S067")
+REFERENCE = os.path.join(ROOT, "library", "references", "ref_body_male_clothed.jpeg")
 
 OUTFITS = [("suit", "suit_jacket", "suit_trousers", "suit jacket / suit trousers"),
            ("tee", "fitted_tee", "straight_jeans", "fitted tee / straight jeans"),

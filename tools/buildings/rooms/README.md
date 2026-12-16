@@ -28,5 +28,5 @@ placements lift a piece off the floor; the item's `at` y is the floor plus the l
 skipped. Lifted pieces are placed after the floor ones, collide only with pieces that reach their height, and
 never block the walk. `kitchen_wall_closed` and `bathroom_shelves_closed` hang by default (1.45 m / 1.1 m).
 Names in `missing` that stand for a catalog model by another name (`grab_bar` = `grab_rail`) leave `missing` once
-the room holds that model; `library/gated/P301/apply_p301.py` holds the table and the rules.
+the room holds that model; `work/gated/P301/apply_p301.py` holds the table and the rules.
 Stair rooms are never furnished (populate.py skips them), so their `missing` stays as it was.

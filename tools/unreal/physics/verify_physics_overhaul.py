@@ -6,7 +6,7 @@ A throw-away level (/Game/Maps/P032_*, file removed on the next run) far from th
 door and a window pane, clutter, and wood / metal / concrete / glass target panels. 25 MetaHuman ragdolls (13 women, 12 men) are dropped
 onto the stairs, the wreck and into the room; a SurvivorCharacter sprints into the door (barge); bursts are fired (UMABallisticsSubsystem
 .fire_bullet, 8 rounds each, one per tick) at wood, metal, concrete, the glass pane (window shatter) and the clutter.
-Pictures -> library/gated/physics/parts_p032/*.png, numbers -> library/gated/physics/report.md (sheet: verify_sheet.py is folded into
+Pictures -> work/gated/physics/parts_p032/*.png, numbers -> work/gated/physics/report.md (sheet: verify_sheet.py is folded into
 this script's last step: physics_overhaul_4x2.png). Every Chaos / frame number is taken in the laptop's Quiet power mode: NOT comparable.
 Never calls quit_editor."""
 import math
@@ -19,7 +19,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/physics"
+OUT = ROOT / "work/gated/physics"
 PARTS = OUT / "parts_p032"
 FAR = unreal.Vector(-60000.0, 60000.0, 0.0)  # this script's own corner of the shared editor
 MESH = "/Game/Characters/Hero/MetaHumans/MHC_Hero%s/Body/SKM_MHC_Hero%s_BodyMesh"

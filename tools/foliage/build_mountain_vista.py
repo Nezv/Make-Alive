@@ -1,8 +1,8 @@
 """Outskirts mountain horizon ring (P147, FOL-07 / S057 / SPECS 6.5): one 360-degree, collision-free background mesh.
 
     python tools/night/turn.py -- powershell -ExecutionPolicy Bypass -File tools/blender.ps1 -b --factory-startup --python-exit-code 1 --python tools/foliage/build_mountain_vista.py -- build
-    ... same, last word `render`  -> tiles into library/gated/S057/vista/tiles (street level and a 10-storey rooftop, north-west / north-east / south)
-    python tools/foliage/build_mountain_vista.py compose     (PIL: tiles -> library/gated/S057/vista/vista_ring_3x2.png)
+    ... same, last word `render`  -> tiles into work/gated/S057/vista/tiles (street level and a 10-storey rooftop, north-west / north-east / south)
+    python tools/foliage/build_mountain_vista.py compose     (PIL: tiles -> work/gated/S057/vista/vista_ring_3x2.png)
 
 Model -> assets/foliage/vista/mountain_vista.glb (+ vista.json): ONE drawn mesh, glTF Y up, street metres, origin at the
 street's (0,0) so it is placed at identity (Unreal: (x, z, y) * 100, yaw 0). No collision, no UVs, no textures:
@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "assets" / "foliage" / "vista"
-GATED = ROOT / "library" / "gated" / "S057" / "vista"
+GATED = ROOT / "work" / "gated" / "S057" / "vista"
 TILES = GATED / "tiles"
 
 BASE_MIN, BASE_MAX = (-555.0, -588.0), (549.0, 318.0)   # city_layout.BASE

@@ -17,7 +17,7 @@ import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
 SRC = ROOT / "assets/characters/body_wave2"
-GATE = ROOT / "library/gated/characters/body_wave2"
+GATE = ROOT / "work/gated/characters/body_wave2"
 DEST = "/Game/Authored/Characters/BodyWave2"
 GREY = os.environ.get("GREY") == "1"
 if GREY:

@@ -42,3 +42,7 @@ __pycache__/
 
 # NVIDIA's DLSS plugins, unpacked from their zip by tools/dlss.ps1 (about 3.3 GB, NVIDIA's own builds)
 /unreal/Plugins/NVIDIA/
+
+# Scratch output of the tools, and the agent briefs (moved out of library/, 12-16)
+/work/
+/docs/prompts/

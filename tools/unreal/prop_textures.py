@@ -359,7 +359,7 @@ def audit(md_path):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--audit" in sys.argv:
-        audit(Path(args[0]) if args else ROOT / "library/gated/props_textures/uv_audit.md")
+        audit(Path(args[0]) if args else ROOT / "work/gated/props_textures/uv_audit.md")
         sys.exit(0)
     folder = Path(args[0]) if args and "--sheet" not in sys.argv else ROOT / "assets/props/textures"
     made = write(folder)

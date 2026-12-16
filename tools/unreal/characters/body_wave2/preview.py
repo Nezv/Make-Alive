@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix
 
 ROOT = Path(__file__).resolve().parents[4]
 OUT = ROOT/'assets/characters/body_wave2'
-GATE = ROOT/'library/gated/characters/body_wave2'
+GATE = ROOT/'work/gated/characters/body_wave2'
 
 
 def pose(rig,zombie,grey=False):

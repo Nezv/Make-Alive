@@ -6,7 +6,7 @@ It makes its own population (generate.py with SHEET_SEED, not the pool), builds 
 cloud: the preview skin, eyes and groom are the real ones), spawns 16 at a time in a grid, waits for the hair to build, and
 writes one PNG per face and per body into SHEET_OUT, plus people.json (what each person is).
 Env: SHEET_SEED (default 101), SHEET_COUNT (64), SHEET_BODIES (16: the first N also get a full-body picture),
-SHEET_OUT (default library/gated/S100/_work), SHEET_ONLY (P001,P007: just those, for a re-look after a change), SHEET_WAIT (seconds for the hair to build, 90)."""
+SHEET_OUT (default work/gated/S100/_work), SHEET_ONLY (P001,P007: just those, for a re-look after a change), SHEET_WAIT (seconds for the hair to build, 90)."""
 import json
 import os
 import runpy
@@ -25,7 +25,7 @@ import generate  # noqa: E402  (plain Python: the ranges)
 SEED = int(os.environ.get('SHEET_SEED', '101'))
 COUNT = int(os.environ.get('SHEET_COUNT', '64'))
 BODIES = int(os.environ.get('SHEET_BODIES', '16'))
-OUT = Path(os.environ.get('SHEET_OUT', str(ROOT / 'library/gated/S100/_work')))
+OUT = Path(os.environ.get('SHEET_OUT', str(ROOT / 'work/gated/S100/_work')))
 ONLY = [x for x in os.environ.get('SHEET_ONLY', '').split(',') if x]
 OUT.mkdir(parents=True, exist_ok=True)
 SPECS = ROOT / 'unreal/Saved/sheet_specs'

@@ -1,5 +1,5 @@
 """The standard male face (S029): every number. Moves the vertices of Blender Studio's realistic male
-toward Nez's reference (library/reference/ref_face_male.jpg). Plain numpy; topology is never changed.
+toward Nez's reference (library/references/ref_face_male.jpg). Plain numpy; topology is never changed.
 Axes as in Blender: x right, y back (the face looks to -y), z up, metres."""
 import numpy as np
 

@@ -19,11 +19,11 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.8** "60 FPS is a must" (12-05)
 - **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
 - **1.10** "optimize, we need this." (12-08, with a State of Decay 2 picture of a crowd on a forest road,
-  `library/gated/S114/ref_sod2_road.jpg`) The street gets its 60 FPS by `unreal/Source/MakeAlive/Speed.cpp`;
+  `work/gated/S114/ref_sod2_road.jpg`) The street gets its 60 FPS by `unreal/Source/MakeAlive/Speed.cpp`;
   the console's `MA.Fast 0` puts the look from before back.
 - **1.11** "It measures no FPS in the picture, create an FPS display in the top left, considering it a feature of the
   game, wire a toggle to the settings page, which we can also implement, it has a reference in the library." (12-08)
-  The page follows `library/reference/ref_menu_in-game.jpg`: **Esc** in the street opens it over the paused game, with
+  The page follows `library/references/ref_menu_in-game.jpg`: **Esc** in the street opens it over the paused game, with
   the way to the main menu on it, and the title screen has Options. VIDEO is the tab with settings. What the player
   changed is kept in `%LOCALAPPDATA%\MakeAlive\options.txt` (`unreal/Source/MakeAlive/Options.cpp`). The counter is
   on unless switched off.
@@ -55,7 +55,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **2.13** The view: "Let's fix the game in 3rd person for now. Try to achieve this angle. The gun details must match."
   (12-07, with a State of Decay 2 picture of a rifle aimed) And: "That's when zooming btw. Here's default" (12-07, with the
   farther view, the gun put away). The right mouse button goes between the two; V does nothing. S112.
-- **2.14** The poses of the new-game menu (S119, 12-09). Of the thirty drafted (firearm 1-10, melee 11-20, bare-handed 21-30): "1-10 all have hand control issues, we'll ship without the gun poses, and gate until phase 2", "21-30 look all unnatural, gate to phase 2", "We'll keep only melee weapon poses for drafting characters". So the survivors' poses come from the melee set alone; the other two sets wait for wave 2. "They must look fierce and natural." Each melee pose is built from a saved reference picture: "save the reference it used for every pose of 11-20 melee weapons" (`library/gated/S119/refs/melee/`). Repairs: 13 "can't be no reference of that holding a knife" (a real hold of the machete); 14 "falls behind the almighty reference one, that's what we should aim towards"; 15 "keep a loose pose instead with knife to the lips, like a crazy psychopath"; 18 "leaning with the shovel below their arms"; 19 "holding it in a fighter position"; 20 "wearing it on his belt, with it's hand in the holder". Poses 11, 12, 16, 17 stay. Then of 19: "Replace the hokeystick by a katana, and find a new pose" (12-09): the hockey stick is out. And of all of them: "Also, all poses shall be facing the front, not sideways." (12-09)
+- **2.14** The poses of the new-game menu (S119, 12-09). Of the thirty drafted (firearm 1-10, melee 11-20, bare-handed 21-30): "1-10 all have hand control issues, we'll ship without the gun poses, and gate until phase 2", "21-30 look all unnatural, gate to phase 2", "We'll keep only melee weapon poses for drafting characters". So the survivors' poses come from the melee set alone; the other two sets wait for wave 2. "They must look fierce and natural." Each melee pose is built from a saved reference picture: "save the reference it used for every pose of 11-20 melee weapons" (`work/gated/S119/refs/melee/`). Repairs: 13 "can't be no reference of that holding a knife" (a real hold of the machete); 14 "falls behind the almighty reference one, that's what we should aim towards"; 15 "keep a loose pose instead with knife to the lips, like a crazy psychopath"; 18 "leaning with the shovel below their arms"; 19 "holding it in a fighter position"; 20 "wearing it on his belt, with it's hand in the holder". Poses 11, 12, 16, 17 stay. Then of 19: "Replace the hokeystick by a katana, and find a new pose" (12-09): the hockey stick is out. And of all of them: "Also, all poses shall be facing the front, not sideways." (12-09)
 
 - **2.15** Survivors and NPCs have minds (12-13): psychological archetypes and backgrounds. "include the aspects of
   psychological archetypes and backgrounds to NPC's/Survivors" and "They are specifications that I envision but haven't
@@ -111,7 +111,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   (12-06, as the agent noted it)
 - **5.14** "I just moved to a fixed reference that is not very cartoonish or polygonal, either we achieve this level of
   quality now or in a month is unclear" (12-06) And: "it's quality ref not model." Bodies and clothes aim at
-  the quality of `library/reference/ref_body_female_proportions_3.jpg`, not at copying that person or outfit.
+  the quality of `library/references/ref_body_female_proportions_3.jpg`, not at copying that person or outfit.
 - **5.15** Faces come from the variant generator (S100), not hand-made one by one: "If that thread is trying to build a
   "build_hero" function to provide us variants, doesn't creating a new model go completely against the flood? The
   threads task is my spec and that's what we need." And: "Ensure whatever the agents produce is closer to the
@@ -150,15 +150,15 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **5.23** Clothes colours (12-09): "Also prefer all neutral tones. Nothing green, blue or red, looks weird. Very dark tones are ok. Green pants look clownish." The wave 2 palettes (S118) are blacks, greys, off-whites and the low-saturation warm neutrals (brown, tan, khaki, oatmeal): no green, blue or red, no navy, olive, denim blue or plaid red. Wave 1's roll is left as shipped (CLAUDE.md, Waves) and goes when wave 2 replaces it.
 - **5.24** Of the first wave 2 tops (12-09): "Those are not fixed. They don't look like normal clothes. Search for references and perfect them." Tops are judged beside photos of real clothes.
 - **5.25** Of the remade tops (12-10). The flannel: "The third one is wrong, it's open like an elvis spresley shirt, you should make that collar more closed and bend around not keep it pointing up, also the pattern is too big, make it more detailed, other colours." The henley: "The second picture's first reference photo looks nice on the colar, we should open one button too." And: "these are only useful underneath. A protagonist looking character won't use plain shirts, it'll at max use one of those with a jacket and so on, we'll define that later, but then if used like this, they should be polo shirts. I'll get you some references". So the tee, henley and flannel are worn under a jacket; a character without one wears a polo shirt.
-- **5.26** The long coat (12-10, with a picture of an open knee-length coat, `library/gated/S118/refs/coat/ref_coat_1.jpg`): "There's something else too, this. Send a Max Sonnet agent on sub for this one, it must fall like that."
+- **5.26** The long coat (12-10, with a picture of an open knee-length coat, `work/gated/S118/refs/coat/ref_coat_1.jpg`): "There's something else too, this. Send a Max Sonnet agent on sub for this one, it must fall like that."
 - **5.27** Cloth physics (12-10): "I might want a clothing physics engine..." And: "Will we have to row back our methods and models if we migrate? I don't believe Chaos Cloth is optimized, prove to me, prepare a routine on both, for when the coat is finished." Not decided: the coat is measured both ways first.
 - **5.28** The cloth test (12-10): "I'll enable high settings and thermals when I get home and you'll run both, only then, when I see the difference in FPS and quality for then, we'll decide. For now you just prepare the routine and engines. 1. As-is 2. NeDo 3. Chaos. No pictures, I'll watch it myself, it must be a walk in a plain place, no buildings. Take our female for it, with hair."
-- **5.29** Of the first polo (12-10, with two pictures of one: `library/gated/S118/refs/polo/ref_polo_2_front.jpg` and `_side.jpg`): "I don't think it's there yet. Also do not use that female, she's the old one, refer to Met Human only. Ship the new clothes to the game so the routine also loads the most updated models." The polo follows those two pictures; pictures of clothes are taken in the game, on the MetaHumans; wave 2's clothes are what the game wears now (the console's `MA.Clothes 1` puts the first ones back).
+- **5.29** Of the first polo (12-10, with two pictures of one: `work/gated/S118/refs/polo/ref_polo_2_front.jpg` and `_side.jpg`): "I don't think it's there yet. Also do not use that female, she's the old one, refer to Met Human only. Ship the new clothes to the game so the routine also loads the most updated models." The polo follows those two pictures; pictures of clothes are taken in the game, on the MetaHumans; wave 2's clothes are what the game wears now (the console's `MA.Clothes 1` puts the first ones back).
 - **5.30** Of the polo's collar (12-10): "Zoom the collar and attempt to match the geometric, it's the same piece but it folds downwards." As in 5.29's two pictures: a band up round the neck, rolled over at the top, the fall dropping steeply to two points.
 - **5.31** Of that collar (12-10): "That's nearly a woman's V cut, please raise the collar, it closes way earlier." A short, narrow V; the collar closes high.
 - **5.32** NeDO (12-10): "Don't worry about NeDo, just keep working on the clothes." Not pursued for now.
 - **5.33** Of the coats (12-10): "Her and his coat are the same, they are not a coat it's a laboratory coat, not sure the name." The long coat is a wool overcoat as in 5.26's picture; it must not read as a lab coat. And: "It should fall very heavily like straight downwards." (12-10) The colour: "White." (12-10)
-- **5.34** Characters & layered clothing deliverables locked (12-11, `library/gated/characters/questionnaire.md` & `answers.md`):
+- **5.34** Characters & layered clothing deliverables locked (12-11, `work/gated/characters/questionnaire.md` & `answers.md`):
   - *Quality targets (`1A–3A`):* Realistic MetaHuman fidelity anchored to `ref_body_female_proportions_3.jpg` for bodies/faces and real garment refs (`S118/refs/polo/ref_polo_2_*.jpg`, `refs/coat/ref_coat_1.jpg`, `refs/tops/`). `ref_body_female_clothed.jpeg` and `ref_body_male_clothed.jpeg` govern silhouette/layering ideas only (rendered at MetaHuman realism). `ref_model_garment_zombies.png` governs occupation/silhouette variety and gore readability at MetaHuman fidelity.
   - *Bodies, faces & skin (`4A–7A, 8B`):* 1 Female + 1 Male MetaHuman base on disk with runtime body morphs / 4 everyday build presets per sex (slim, average, athletic/stocky, slightly heavy). Legacy Blender standard bodies (`S098`) are retired/archived. Hybrid face variety: 3–4 baked MetaHuman DNA face presets per sex (6–8 total, keeping U6) + subtle runtime morphs (`S108`: jaw, nose, brow/cheek, eye spacing). Skin (`8B`): slightly smoother, cleaner skin shader on the same MetaHuman mesh, with dirt and blood overlays only.
   - *Hair (`9`):* "Find a better hair solution." Research a better approach before committing (see 5.21: a mesh that responds to length, not blocky, not static, neither too detailed).
@@ -185,7 +185,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **6.9** "we'll start physics and textures from scratch." No workarounds ported from the old engine. (12-05)
 - **6.10** "Lightning and reflections, NVidia support." (12-05)
 - **6.11** "some guns shall have metal parts, you'll have to guarantee a bit of reflection." (12-03)
-- **6.12** Night interiors look like `library/reference/ref_ambience_night_inside_1.png` and `_2.png`: "Ensure it works until
+- **6.12** Night interiors look like `library/references/ref_ambience_night_inside_1.png` and `_2.png`: "Ensure it works until
   it fills the interior spec for light levels." (12-06) Mostly black rooms, a few pools of light with a fast falloff, light
   falling through windows, grimy surfaces. Measured on the two references: median brightness 0.03 and 0.06 (of 1), 62 to
   80% of pixels under 0.1, 5 to 14% over 0.5.
@@ -217,7 +217,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   better is a `#wave2` item that names this one and builds beside it (CLAUDE.md, Waves).
 - **6.19** Props to fill a room: "pick a furniture reference, the most room complete one, and dispatch a sub account sonnet xhigh agent to
   create the props, detailed ones, for now just grey models. We'll use to fill a room internally and level up those light analyses from
-  before. As well as testing the future inventory and looting system." (12-07) The reference is `library/reference/ref_furniture_4.jpg`.
+  before. As well as testing the future inventory and looting system." (12-07) The reference is `library/references/ref_furniture_4.jpg`.
   Lootable props are made in pairs: "If it makes sense for it to be lootable, like a cabinet, a shelf, a freeze, then the props must
   be doubled, if there's something inside it shall be closed, if it's empty it shall be open, a door, missing boxes, books or whatever.
   Like in 7DTD looting." The closed one is the full container, the open one the same piece looted. A prop that cannot be looted is one model.
@@ -241,7 +241,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   player walks the street and the furnished floor (`tools/unreal/walk.py`).
 - **6.24** "You may try a kitchen or bedroom. References for those already exist btw." (12-08) A kitchen and a bedroom on
   the living room's floor are furnished beside it, from S107's batches 4 to 8. References: `ref_furniture_2.jpg` (bedroom),
-  `ref_furniture_5.jpg` and `_7.jpg` (kitchen), in `library/reference`.
+  `ref_furniture_5.jpg` and `_7.jpg` (kitchen), in `library/references`.
 - **6.25** "We have to ensure all props of ref_furniture_ are in, and that storage ones have both versions, open and
   closed, which will change in-game when searched, a visual aid that it has been looted." (12-08) Storage is placed shut
   and full; **E** searches the one in front and it shows its open, empty model (S115, `Loot.cpp`). What is left to model
@@ -267,7 +267,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   only. Wave 1's flat grey stays (rooms.py's `GREY`; the console's `MA.PropTex 0` puts it back); wave 2 is six shared tiling
   surfaces (wood, fabric, paper, metal, plastic, enamel; neutral, worn, slightly dirty per 6.12) in material instances
   `/Game/Props/Materials/MP2_<slot>`, on the props' own UVs (metres) rather than triplanar, with no unique texture per prop. The
-  causes and the pictures are in `library/gated/props_textures/report.md`.
+  causes and the pictures are in `work/gated/props_textures/report.md`.
 - **6.31** Interiors: "on hold until building definitions, it'll follow the same as houses, kitchen? kitchen furniture. bedroom? bedroom furniture. So on." (12-14)
 - **6.32** City: "Fully generated, I'll run the dice multiple times and we'll weight the city producer." (12-14) P204/P205 aim at a generated city from a seed, tuned by weighting.
 - **6.33** Vehicles: "Loot and drive." (12-14) Doors, trunks and driving are planned.
@@ -286,7 +286,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **7.7** "you'll run, build, and I just execute the shortcut or executable." (12-05)
 - **7.8** "I want a single tree." (12-05) How it works now: 7.13 and 7.14.
 - **7.9** "game assets must be in source code, game or assets" (12-06)
-- **7.10** "library/reference shall remain user only, not a dump for other stuff" (12-05) "get briefs out of
+- **7.10** "library/references shall remain user only, not a dump for other stuff" (12-05) "get briefs out of
   references" "maybe in library as prompts." (12-06)
 - **7.11** "Do not delete files from 5/12 and 6/12 though." (12-06, said of the clean-up of old folders)
 - **7.12** "it cannot exist more than a single tree in .worktrees, agents that are working on the same files should
@@ -318,7 +318,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
   dining, bedroom, bathroom, living room); another exception to 7.16.
 - **7.22** "Send off another batch of props, and ensure the references have the crosses, as we did to the previous ones."
   (12-08) Batch 9: kitchen sink unit, washing machine, filing cabinet. Each furniture reference has a copy with a red X
-  on what is already modelled, `library/gated/S107/ref_done_<n>.png` (reference 4's is `ref_done.png`). A new batch is
+  on what is already modelled, `work/gated/S107/ref_done_<n>.png` (reference 4's is `ref_done.png`). A new batch is
   given these copies, and they are crossed again when it lands.
 - **7.23** The route check (`-Check`): "It should be something like very rare imo" (12-08). It runs only before work goes
   into `main`, and only when that work changes what it walks.

@@ -1,5 +1,5 @@
 """P163 pictures of a lower garment on the body, for my own checks: blender -b --python render_outfit.py -- <skirt|cargo|leggings> <F|M> [--shoes boots|sneakers] [--tag x]
--> library/gated/S127/work/<kind>_<sex>[_tag]_<view>.png.  Opens the garment's master .blend (rig, body, LOD0); the shoes are appended from theirs."""
+-> work/gated/S127/work/<kind>_<sex>[_tag]_<view>.png.  Opens the garment's master .blend (rig, body, LOD0); the shoes are appended from theirs."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "lower"))
 import bpy
@@ -25,7 +25,7 @@ if SHOES:
         if not any(m.type == 'ARMATURE' for m in ob.modifiers): ob.modifiers.new("rig", "ARMATURE").object = rig
         show.append(ob)
 kit.setup_render((800, 1000))
-out = os.path.join(kit.ROOT, "library", "gated", "S127", "work"); os.makedirs(out, exist_ok=True)
+out = os.path.join(kit.ROOT, "work", "gated", "S127", "work"); os.makedirs(out, exist_ok=True)
 def shot(n, az, el, tgt, dist, lens=60, size=(800, 1000)):
     kit.shoot(os.path.join(out, f"{KIND}_{SEX}{TAG}_{n}.png"), tgt, az, el, dist, lens=lens, show=show, size=size)
 zc = {"skirt": 0.80, "cargo": 0.62, "leggings": 0.62}[KIND]

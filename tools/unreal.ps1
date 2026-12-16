@@ -4,11 +4,11 @@
 #                              Characters, Dice, Developers and Collections are kept
 #              -CleanAll    with -Build: delete everything in unreal\Content except Authored first (Characters and Dice
 #                              too: -Hero and -Dice make them again)
-#   tools\unreal.ps1 -Render   pictures into library\gated\S039\
+#   tools\unreal.ps1 -Render   pictures into work\gated\S039\
 #              -City        with -Build, -Night, -Render, -Check or -Package: the city in models\city (Barkhead, S132;
 #                              tools\buildings.ps1 -City makes it) instead of the one street in models\street. Both are
 #                              built as /Game/Maps/Street, so keep passing -City while the city is the one built.
-#                              Its pictures go into library\gated\new_city\
+#                              Its pictures go into work\gated\new_city\
 #   tools\unreal.ps1 -Survivors  rig the survivors and bring them into unreal\Content (also part of -Build)
 #   tools\unreal.ps1 -Play     the game in a window, from the editor's files (Nez presses it; agents never run it)
 #   tools\unreal.ps1 -Compile  the game's code, for the editor (needed before -Build, -Check, -Render)
@@ -263,18 +263,18 @@ if ($Package) {
     if (Select-String (Join-Path $root 'unreal\Config\DefaultGame.ini') -Pattern '^\s*bRuntimeCity\s*=\s*True' -Quiet) { Invoke-CityCheck $exe $checkLog }
     else { Invoke-Check $exe @() $checkLog }
     # The game as Nez will see it, drawn off screen: the menu and the first view.
-    $shots = Join-Path $root 'library\gated\S038'
+    $shots = Join-Path $root 'work\gated\S038'
     New-Item -ItemType Directory -Force $shots | Out-Null
     $p = Start-Process -FilePath $exe -ArgumentList "-MakeAliveShots=`"$shots`"", '-RenderOffScreen', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$(Join-Path $root 'unreal\Saved\shots.log')`"" -PassThru
     if (-not $p.WaitForExit(600000)) { $p.Kill(); throw 'The pictures run hung' }
     Get-Content (Join-Path $root 'unreal\Saved\shots.log') | Where-Object { $_ -match 'SHOT ' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
-    $close = Join-Path $root 'library\gated\S029\ingame'
+    $close = Join-Path $root 'work\gated\S029\ingame'
     New-Item -ItemType Directory -Force $close | Out-Null
     Get-ChildItem $shots -Filter 'survivors_*.png' | Move-Item -Destination $close -Force
-    $mine = Join-Path $root 'library\gated\S064'
+    $mine = Join-Path $root 'work\gated\S064'
     New-Item -ItemType Directory -Force $mine | Out-Null
     Get-ChildItem $shots -Filter 'player_*.png' | Move-Item -Destination $mine -Force
-    $new = Join-Path $root 'library\gated\S104'
+    $new = Join-Path $root 'work\gated\S104'
     New-Item -ItemType Directory -Force $new | Out-Null
     Get-ChildItem $shots -Filter 'dice.png' | Move-Item -Destination $new -Force
     if (Get-Process MakeAlive -ErrorAction SilentlyContinue) { throw "Make Alive is running: close it, then rename $next to $home_" }

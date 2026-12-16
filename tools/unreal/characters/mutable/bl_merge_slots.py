@@ -1,6 +1,6 @@
 """P005 (Blender -b): re-exports one Wave 3 garment's four LOD FBXs from its master .blend with ONE material slot ("cloth"),
 so every garment is one section per LOD in Mutable (the slots 2-4 of the wave 3 FBXs are each another draw call).
-Same export call and centimetre scaling as the garments' own scripts. Output: library/gated/characters/M1_pilot/fbx/SKM_<g>_<S>_LOD<n>.fbx
+Same export call and centimetre scaling as the garments' own scripts. Output: work/gated/characters/M1_pilot/fbx/SKM_<g>_<S>_LOD<n>.fbx
   blender -b assets/garments/wave3/<g>/<g>_<S>_master.blend --python bl_merge_slots.py -- <g> <S>"""
 import os
 import re
@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix
 
 g, sex = sys.argv[sys.argv.index("--") + 1:][:2]
-OUT = r"C:\Users\Nez\Desktop\GitHub\Make Alive\library\gated\characters\M1_pilot\fbx"
+OUT = r"C:\Users\Nez\Desktop\GitHub\Make Alive\work\gated\characters\M1_pilot\fbx"
 os.makedirs(OUT, exist_ok=True)
 rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
 lods = {}

@@ -18,7 +18,7 @@ from mathutils.kdtree import KDTree
 
 g, sex = sys.argv[sys.argv.index("--") + 1:][:2]
 ROOT = r"C:\Users\Nez\Desktop\GitHub\Make Alive"
-OUT = os.path.join(ROOT, "library", "gated", "characters", "M1_pilot", "fbx")
+OUT = os.path.join(ROOT, "work", "gated", "characters", "M1_pilot", "fbx")
 os.makedirs(OUT, exist_ok=True)
 REACH = {"polo": 0.040, "overcoat": 0.080, "jeans": 0.040, "boots": 0.035}[g]
 TRIM = {"polo": 0.018, "overcoat": 0.020, "jeans": 0.015, "boots": 0.012}[g]

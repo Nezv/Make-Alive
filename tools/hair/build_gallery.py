@@ -34,4 +34,4 @@ figure img{display:none;cursor:default}
     (folder/"index.html").write_text(html+"</main>",encoding="utf8")
 
 if __name__ == "__main__":
-    build(Path(__file__).resolve().parents[2]/"library/gated/S109/reference")
+    build(Path(__file__).resolve().parents[2]/"work/gated/S109/reference")

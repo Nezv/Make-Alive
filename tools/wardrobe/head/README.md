@@ -54,6 +54,6 @@ For scale in your own tables (lock lengths, radii), write metres on the standard
 ```
 blender -b --factory-startup --python-exit-code 1 --python tools/wardrobe/head/check.py -- male wave2    # one sex, one
 blender -b --factory-startup --python-exit-code 1 --python tools/wardrobe/head/check.py -- female        # face file at a time
-blender -b --factory-startup --python-exit-code 1 --python tools/wardrobe/head/render.py    # -> library/gated/S069/
+blender -b --factory-startup --python-exit-code 1 --python tools/wardrobe/head/render.py    # -> work/gated/S069/
 ```
 `pieces.py` holds the test pieces and shows each call in use.

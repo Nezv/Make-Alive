@@ -1,10 +1,10 @@
 # ZombieFaceRef — Wave-1 head+bust proof (separate from BodyWave2)
 
-Attempt at the reference zombie face (`library/reference/ref_body_zombie.jpg`, user's
+Attempt at the reference zombie face (`library/references/ref_body_zombie.jpg`, user's
 head crop) after repeated weak results from analytic Gaussian displacement. This folder
 is self-contained: it **reads** `assets/characters/body_wave2/ZombieGrey.blend` as a
 template and writes only into `assets/characters/zombie_face_ref/` and
-`library/gated/characters/zombie_face_ref/`. No existing file is modified.
+`work/gated/characters/zombie_face_ref/`. No existing file is modified.
 
 ## Deliverable
 
@@ -27,7 +27,7 @@ python tools/unreal/characters/zombie_face_ref/make_sheet.py   # contact sheet f
 python tools/unreal/characters/zombie_face_ref/make_refcrop.py # reference head crop
 ```
 
-Gate images: `library/gated/characters/zombie_face_ref/contact_sheet.png`
+Gate images: `work/gated/characters/zombie_face_ref/contact_sheet.png`
 (reference | roar | front | closed | profile), plus individual `match_*.png`.
 Numbers: `verify.json` (main mesh in 50–70k, CloseJaw present, 0 boundary edges;
 2 non-manifold cap edges remain). Landmarks/inference notes: `refs/landmarks.json`.
@@ -36,7 +36,7 @@ Numbers: `verify.json` (main mesh in 50–70k, CloseJaw present, 0 boundary edge
 
 Compared against `ref_male_buzz_haircut.jpg` (front/¾ head), `ref_face_male.jpg`,
 `ref_body_male_proportions_1/2/3` and the statue. Full audit:
-`library/gated/characters/zombie_face_ref/refs/anatomy_report.md`; exact numbers in
+`work/gated/characters/zombie_face_ref/refs/anatomy_report.md`; exact numbers in
 `refs/anatomy_measurements.json` (`measure.py`); overlay renders `anatomy_front_closed.png`
 (thirds/fifths) and `anatomy_profile_closed.png`. Closed-jaw thirds measured
 83.1/83.1/80.9mm (≈equal), interpupillary 61.5mm, bizygomatic/head-height 0.557,

@@ -7,7 +7,7 @@
     python tools\\verify.py summary <run>    what is in the rolled city, for choosing views
     --show (a window instead of offscreen), --group-seed N, --city-seed N (replay a run), --views file.json
 
-Pictures: library\\gated\\verify\\<run>\\ 1_group, 2_map, 3_.. to 6_.., sheet.png. Exit 0 when all six are there.
+Pictures: work\\gated\\verify\\<run>\\ 1_group, 2_map, 3_.. to 6_.., sheet.png. Exit 0 when all six are there.
 
 views.json: {"views": [{"name": "plaza", "cam": [x, z, height], "look": [x, z, height], "fov": 75, "stand": [x, z]}]}
 Metres, x east, z south, as in layout.json (whose own points are [x, up, z] or [x, z]). "stand" puts the survivor there.
@@ -199,7 +199,7 @@ def sheet(run, shots):
 
 
 def play(args):
-    run = Path(args.out) if args.out else ROOT / "library" / "gated" / "verify" / time.strftime("%m-%d_%H%M%S")
+    run = Path(args.out) if args.out else ROOT / "work" / "gated" / "verify" / time.strftime("%m-%d_%H%M%S")
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
     log = run / "game.log"
@@ -260,7 +260,7 @@ def main():
     parser.add_argument("--group-seed", type=int)
     parser.add_argument("--city-seed", type=int)
     parser.add_argument("--views", help="a views.json to use instead of picking")
-    parser.add_argument("--out", help="run folder (default: library/gated/verify/<time>)")
+    parser.add_argument("--out", help="run folder (default: work/gated/verify/<time>)")
     parser.add_argument("--timeout", type=float, default=30, help="minutes, from the game's start")
     return play(parser.parse_args())
 

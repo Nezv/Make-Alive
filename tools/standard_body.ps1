@@ -1,13 +1,13 @@
 # The standard male body (S029), without a head: Blender Studio's realistic male base mesh (CC0) fitted
 # to Nez's references and cut into planes, 15,000 triangles. Blender runs without a window.
 #   tools\standard_body.ps1           build into models\standard_body\ and check
-#   tools\standard_body.ps1 -Sheet    also the pictures and the model into library\gated\S029\standard\
+#   tools\standard_body.ps1 -Sheet    also the pictures and the model into work\gated\S029\standard\
 # The base mesh bundle (CC0) is not in git: see tools\standard_body\base_dump.py.
 param([switch]$Sheet)
 $root = Split-Path -Parent $PSScriptRoot
 $code = Join-Path $PSScriptRoot 'standard_body'
 $made = Join-Path $root 'models\standard_body'
-$gated = Join-Path $root 'library\gated\S029\standard'
+$gated = Join-Path $root 'work\gated\S029\standard'
 $raw = Join-Path $made 'base_raw.npz'
 $shaped = Join-Path $made 'base_shaped.npz'
 $dense = Join-Path $made 'male_dense.npz'

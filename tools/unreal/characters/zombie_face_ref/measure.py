@@ -7,7 +7,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-GATE = ROOT / 'library/gated/characters/zombie_face_ref'
+GATE = ROOT / 'work/gated/characters/zombie_face_ref'
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'assets/characters/zombie_face_ref/ZombieFaceRef.blend'))
 obj = bpy.data.objects['SKM_ZombieFaceRef']
 me = obj.data

@@ -24,7 +24,7 @@ requires the same plan (so no planner can lean on global randomness), checks tha
 all emitted kinds are in the known school vocabulary, and requires the seed range
 to produce varied layouts/classroom counts.
 
-Also writes library/gated/topology/school/plans_3x2.png: six schools, every floor,
+Also writes work/gated/topology/school/plans_3x2.png: six schools, every floor,
 rooms coloured and labelled by kind (3 columns x 2 rows).
 """
 import argparse
@@ -43,7 +43,7 @@ import city_layout as C  # noqa: E402
 import interior as I  # noqa: E402
 import check_interior as CI  # noqa: E402
 
-OUT = HERE.parents[2] / "library" / "gated" / "topology" / "school"
+OUT = HERE.parents[2] / "work" / "gated" / "topology" / "school"
 SHEET_SEEDS = (1, 4, 7, 10, 16, 18)
 
 GROUND_REQ = ("hall", "reception", "canteen", "kitchen", "toilet_boys", "toilet_girls",

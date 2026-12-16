@@ -1,8 +1,8 @@
-"""Sheets from the frames verify_pilot.py took: skin_8B_compare_2x2.png and mutable_pilot_3x2.png (library/gated/characters/M1_mutable_foundation)."""
+"""Sheets from the frames verify_pilot.py took: skin_8B_compare_2x2.png and mutable_pilot_3x2.png (work/gated/characters/M1_mutable_foundation)."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-D = Path(__file__).resolve().parents[4] / "library/gated/characters/M1_mutable_foundation"
+D = Path(__file__).resolve().parents[4] / "work/gated/characters/M1_mutable_foundation"
 F = D / "frames"
 
 

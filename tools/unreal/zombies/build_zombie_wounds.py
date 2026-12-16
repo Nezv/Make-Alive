@@ -13,7 +13,7 @@ Writes assets/zombies/wounds/  (FBX in centimetres like the polo: rig + mesh, on
     T_wound_<Name>_{BC,N,ORM}.png          1K bakes (N is OpenGL/Blender green-up; ORM = R occlusion, G roughness, B 0)
     T_wound_<Name>_<S>_Clip.png            1K UV clip mask in the body's (or the head's) UV space: white = skin to cut
     wounds_<S>_report.json, wounds_<S>_inserts.blend
-and library/gated/zombies/ pictures (the sheets are composed by `python ... sheet`).
+and work/gated/zombies/ pictures (the sheets are composed by `python ... sheet`).
 
 Units metres, body faces -Y, Z up, the character's left is +X.
 """
@@ -28,7 +28,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUTA = os.path.join(ROOT, "assets", "zombies", "wounds")
-OUTG = os.path.join(ROOT, "library", "gated", "zombies")
+OUTG = os.path.join(ROOT, "work", "gated", "zombies")
 WORK = os.path.join(OUTG, "work")
 RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his_rig.blend")}
 PLAIN = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
@@ -1248,7 +1248,7 @@ def compose_sheets():
         fbig = ImageFont.truetype("arial.ttf", 30)
     except OSError:
         font = fbig = ImageFont.load_default()
-    ref = Image.open(os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg")).convert("RGB")
+    ref = Image.open(os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg")).convert("RGB")
     rep = {s: json.load(open(os.path.join(OUTA, f"wounds_{s}_report.json"))) for s in "FM"}
 
     def label(img, text, sub=None):

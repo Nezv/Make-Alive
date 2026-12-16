@@ -1,6 +1,6 @@
 """The gated pictures of the female hair (S066), with the system Python (needs Pillow); Blender runs without a window:
     python tools/wardrobe/S066/sheet.py [--no-render]
--> library/gated/S066/hair_sheet.png (the three beside the reference), refit.png (the same hair on other heads and
+-> work/gated/S066/hair_sheet.png (the three beside the reference), refit.png (the same hair on other heads and
 bodies, no edits) and hair_turn.gif."""
 import glob
 import os
@@ -10,9 +10,9 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-OUT = os.path.join(ROOT, "library", "gated", "S066")
+OUT = os.path.join(ROOT, "work", "gated", "S066")
 FRAMES = os.path.join(ROOT, "models", "wardrobe", "S066", "frames")
-REF = os.path.join(ROOT, "library", "reference", "ref_body_female_clothed.jpeg")
+REF = os.path.join(ROOT, "library", "references", "ref_body_female_clothed.jpeg")
 NAMES = [("long", "1. long, middle parted"), ("ponytail", "2. ponytail"), ("bob", "3. short bob")]
 VIEWS = "front,quarter,side,back"
 REFIT = [("std", "the standard head", ""), ("w2", "wave-two face", "wave=2"),

@@ -20,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import sources  # noqa: E402
 
 ROOT = sources.ROOT
-OUT = ROOT / "library" / "gated" / "S096"
+OUT = ROOT / "work" / "gated" / "S096"
 WAV = ROOT / "assets" / "sounds" / "weapons"
 SR = 48000
 

@@ -1,4 +1,4 @@
-"""Sneaker pictures for one sex: blender -b --python render_sneakers.py -- <F|M> -> library/gated/S127/work/sneakers_<sex>_<view>.png"""
+"""Sneaker pictures for one sex: blender -b --python render_sneakers.py -- <F|M> -> work/gated/S127/work/sneakers_<sex>_<view>.png"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "lower"))
 import bpy, bmesh
@@ -21,7 +21,7 @@ def side(name, keep_left):
 L = side("bl", True); R = side("br", False); lod.hide_render = True
 BB.shade(L, 60); BB.shade(R, 60)
 kit.setup_render((800, 800))
-out = os.path.join(kit.ROOT, "library", "gated", "S127", "work"); os.makedirs(out, exist_ok=True)
+out = os.path.join(kit.ROOT, "work", "gated", "S127", "work"); os.makedirs(out, exist_ok=True)
 def shot(n, az, el, tgt, dist, show, lens=85, size=(800, 800)):
     kit.shoot(os.path.join(out, f"sneakers_{SEX}_{n}.png"), tgt, az, el, dist, lens=lens, show=show, size=size)
 tl = (0.128, -0.06, 0.07)

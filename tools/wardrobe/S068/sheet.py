@@ -1,6 +1,6 @@
 """S068's pictures, with the system Python (Pillow); Blender renders without a window:
     python tools/wardrobe/S068/sheet.py
--> library/gated/S068/hair_beards.png (every variant beside the reference), refit.png (the same pieces rebuilt on
+-> work/gated/S068/hair_beards.png (every variant beside the reference), refit.png (the same pieces rebuilt on
 other heads) and turn.gif."""
 import os
 import shutil
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-OUT = f"{ROOT}/library/gated/S068"
+OUT = f"{ROOT}/work/gated/S068"
 WORK = f"{ROOT}/models/wardrobe/S068/renders"
 BLENDER = os.environ.get("BLENDER") or os.path.expandvars(
     r"%LOCALAPPDATA%\Programs\blender-5.3.0-windows-x64\blender.exe")
@@ -43,7 +43,7 @@ def main():
     w, h = 330, 370
     blender(f"{WORK}/heads", "--size", f"{w},{h}", "--span", "0.37")
     blender(f"{WORK}/bust", "--size", f"{w},{h}", "--span", "0.56", "--drop", "0.12", "--views", "0", "--suit")
-    ref = Image.open(f"{ROOT}/library/reference/ref_body_male_clothed.jpeg").convert("RGB")
+    ref = Image.open(f"{ROOT}/library/references/ref_body_male_clothed.jpeg").convert("RGB")
     ref = ref.crop((497, 40, 673, 238)).resize((w, h), Image.LANCZOS)
     sheet = Image.new("RGB", (w * 6, h * 3), BACK)
     sheet.paste(ref, (0, 0))

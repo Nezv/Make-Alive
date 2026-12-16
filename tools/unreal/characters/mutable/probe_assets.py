@@ -2,7 +2,7 @@
 import unreal
 from pathlib import Path
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/characters/M1_mutable_foundation/probe_assets.txt"
+OUT = ROOT / "work/gated/characters/M1_mutable_foundation/probe_assets.txt"
 L = []
 H = "/Game/Characters/Hero/MetaHumans/"
 paths = [H + "MHC_HeroFemale/Body/SKM_MHC_HeroFemale_BodyMesh", H + "MHC_HeroMale/Body/SKM_MHC_HeroMale_BodyMesh",

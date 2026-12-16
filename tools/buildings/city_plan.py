@@ -2,7 +2,7 @@
 
     python tools/buildings/city_plan.py [--seed 2611 | --json models/city/city.json] [--out DIR]
 
-Writes city_plan_seed<N>.png to library/gated/new_city/: the bay and piers, the farm plots (hatched), the forest
+Writes city_plan_seed<N>.png to work/gated/new_city/: the bay and piers, the farm plots (hatched), the forest
 (canopies by species), the five tiers of roads, the military outpost's walls, the Wave 3 parcels (dashed), the
 Wave 2 buildings by size with their floors, the civic and military labels, street doors (red), lamps (amber),
 the spawn (green), a compass, a scale bar and a legend. North (-Z) is at the top.
@@ -294,7 +294,7 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int)
     ap.add_argument("--json", default=str(ROOT / "models" / "city" / "city.json"))
-    ap.add_argument("--out", default=str(ROOT / "library" / "gated" / "new_city"))
+    ap.add_argument("--out", default=str(ROOT / "work" / "gated" / "new_city"))
     a = ap.parse_args(argv)
     if a.seed is not None:
         import city_layout

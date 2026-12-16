@@ -2,7 +2,7 @@
 
     python tools/world/pyrandom_vectors.py
 
-Writes library/gated/runtime_city/pyrandom_vectors.json: for each seed (five
+Writes work/gated/runtime_city/pyrandom_vectors.json: for each seed (five
 ints and two strings) 2000 mixed draws made with the methods the city
 generator uses (random, getrandbits, randrange, randint, choice, shuffle,
 uniform, gauss, choices with weights/cum_weights, sample), with their arguments
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-OUT = ROOT / "library" / "gated" / "runtime_city" / "pyrandom_vectors.json"
+OUT = ROOT / "work" / "gated" / "runtime_city" / "pyrandom_vectors.json"
 
 INT_SEEDS = ["0", "1", "2611", str(2 ** 40 + 7), "-5"]
 STR_SEEDS = ["city:2611", "barricades:2611:tree"]

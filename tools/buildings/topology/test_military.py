@@ -21,7 +21,7 @@ For every seed: city_layout.make_archetypes(seed) -> the military_hq, barracks a
     on the replay (the planner must use only the supplied rng);
   * plans vary by seed: every seed yields a distinct room signature per archetype (and the room-count
     mix varies too on multi-seed runs).
-Writes library/gated/topology/military/plans_3x2.png: the first six seeds, all three military
+Writes work/gated/topology/military/plans_3x2.png: the first six seeds, all three military
 buildings, every floor, rooms coloured and labelled by kind.
 """
 import argparse
@@ -45,7 +45,7 @@ import check_interior as C  # noqa: E402
 from topology import military as M  # noqa: E402
 
 SEEDS = list(range(1, 21))
-OUT = ROOT / "library" / "gated" / "topology" / "military" / "plans_3x2.png"
+OUT = ROOT / "work" / "gated" / "topology" / "military" / "plans_3x2.png"
 KEYS = ("military_hq", "barracks", "armory")
 MIN_ROOM = 4.0
 DORM_MIN_AREA = 6.0

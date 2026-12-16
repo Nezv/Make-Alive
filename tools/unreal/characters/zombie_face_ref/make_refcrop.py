@@ -4,9 +4,9 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-refs = ROOT / 'library/gated/characters/zombie_face_ref/refs'
+refs = ROOT / 'work/gated/characters/zombie_face_ref/refs'
 refs.mkdir(parents=True, exist_ok=True)
-im = Image.open(ROOT / 'library/reference/ref_body_zombie.jpg')
+im = Image.open(ROOT / 'library/references/ref_body_zombie.jpg')
 print('full size', im.size)
 # head+neck+shoulder region measured from the 736x905 image
 crop = im.crop((118, 55, 415, 430))

@@ -25,7 +25,7 @@ except ImportError:  # compose mode, outside Blender
     bpy = None
 
 ROOT = Path(__file__).resolve().parents[2]
-REFS = [ROOT / "library" / "reference" / f"ref_quality_building_model_{n}.png" for n in (1, 2, 3)]
+REFS = [ROOT / "library" / "references" / f"ref_quality_building_model_{n}.png" for n in (1, 2, 3)]
 
 # Clay: one material look, told apart only by how light it is. slot: (grey, roughness)
 CLAY = {

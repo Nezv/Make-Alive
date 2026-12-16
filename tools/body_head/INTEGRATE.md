@@ -6,7 +6,7 @@
 - Walk and idle for the checks: `export_anims.py`, run by UnrealEditor-Cmd in a throwaway project
   (`models/body_head/S063/ue_export`: a `.uproject` with the Python plugin and a copy of `Content/Characters/Mannequins`).
 - Check: `blender -b --factory-startup --python-exit-code 1 --python tools/body_head/check.py -- <out> <anim folder>`
-- Pictures: `python tools/body_head/sheet.py` into `library/gated/S063/`.
+- Pictures: `python tools/body_head/sheet.py` into `work/gated/S063/`.
 
 ## Into the game (branch ue5, when its builder is free)
 1. Merge or copy `tools/body_head/` into the game tree.

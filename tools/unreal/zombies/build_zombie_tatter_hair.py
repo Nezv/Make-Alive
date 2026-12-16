@@ -21,7 +21,7 @@ holes + tapered ribbon locks that hang with gravity and rest on the skull. LOD3 
 T_ZHair_<Style>_<S>_Smudge.png (RGB = matted hair colour, A = where hair is) goes in the head material at distance.
   UV0 shell: top-down planar (same mapping as the smudge texture); UV0 locks: u across, v root -> tip.
   Vertex colour: R = root(0) -> tip(1), G = per-lock random, B = grime, A = 1.  Material slots: 0 MI_ZHair_Scalp, 1 MI_ZHair_Locks.
-Outputs: assets/zombies/tatter_hair/*, library/gated/zombies/zombie_hair_tatter_3x2.png + zombie_hair_tatter_report.md.
+Outputs: assets/zombies/tatter_hair/*, work/gated/zombies/zombie_hair_tatter_3x2.png + zombie_hair_tatter_report.md.
 """
 import json
 import math
@@ -40,7 +40,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUTA = os.path.join(ROOT, "assets", "zombies", "tatter_hair")
-OUTG = os.path.join(ROOT, "library", "gated", "zombies")
+OUTG = os.path.join(ROOT, "work", "gated", "zombies")
 WORK = os.path.join(OUTG, "work_tatter")
 BODY = os.path.join(ROOT, "assets", "zombies", "body")
 SEXES = ("F", "M")
@@ -843,7 +843,7 @@ def compose():
             dr.text((ox + (k % 2) * 400 + 8, oy + (k // 2) * 400 + 6), s, fill=(255, 235, 150), font=font(16, True))
     # 3: reference + backs + LOD ladder
     ox, oy = head(2, "Reference · back views · LOD ladder (Matted F)", "LOD3 = 0 tris: baked scalp smudge texture on the head material")
-    ref = Image.open(os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg")).convert("RGB")
+    ref = Image.open(os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg")).convert("RGB")
     ref = ref.resize((int(ref.width * 380 / ref.height), 380), Image.LANCZOS)
     sheet.paste(ref, (ox + 4, oy))
     for k, s in enumerate(("Matted", "Wisps")):

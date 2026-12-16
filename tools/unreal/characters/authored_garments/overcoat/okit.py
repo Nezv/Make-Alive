@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his_rig.blend")}
 PLAIN = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
 OUT_ASSETS = os.path.join(ROOT, "assets", "garments", "wave3", "overcoat")
-OUT_LIB = os.path.join(ROOT, "library", "gated", "characters", "M1_overcoat")
+OUT_LIB = os.path.join(ROOT, "work", "gated", "characters", "M1_overcoat")
 WORK = os.path.join(OUT_LIB, "work")
 ARM_KEYS = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "wrist")
 

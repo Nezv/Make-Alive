@@ -1,5 +1,5 @@
-"""Unreal editor, run with -RenderOffScreen (no window): street pictures into library/gated/S039/, or, when
-MA_STREET is a city (models/city), six of the city into library/gated/new_city/.
+"""Unreal editor, run with -RenderOffScreen (no window): street pictures into work/gated/S039/, or, when
+MA_STREET is a city (models/city), six of the city into work/gated/new_city/.
 
 Each view is captured for a number of frames so shadows and bounced light settle, then written. The pictures are
 taken in a plain daylight of their own (the map's night lighting starts with the game); the map is not saved.
@@ -12,7 +12,7 @@ import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 CITY = (Path(os.environ.get("MA_STREET") or ROOT / "models/street") / "city.json").exists()
-OUT = ROOT / ("library/gated/new_city" if CITY else "library/gated/S039")
+OUT = ROOT / ("work/gated/new_city" if CITY else "work/gated/S039")
 OUT.mkdir(parents=True, exist_ok=True)
 WARMUP = 900 if CITY else 240   # editor ticks before the first picture (shaders, sky capture)
 SETTLE = 90    # ticks per view

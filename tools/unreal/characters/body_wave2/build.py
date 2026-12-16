@@ -14,7 +14,7 @@ from palette import atlas
 
 ROOT = HERE.parents[3]
 OUT = ROOT/'assets/characters/body_wave2'
-GATE = ROOT/'library/gated/characters/body_wave2'
+GATE = ROOT/'work/gated/characters/body_wave2'
 for d in (OUT,GATE):
     d.mkdir(exist_ok=True, parents=True)
 

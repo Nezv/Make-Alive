@@ -1,5 +1,5 @@
 """The standard female face (S029): every number. Moves the vertices of Blender Studio's realistic female
-toward Nez's reference (library/reference/ref_face_female.jpg), with the male's brushes (sculpt.py).
+toward Nez's reference (library/references/ref_face_female.jpg), with the male's brushes (sculpt.py).
 Axes as in Blender: x right, y back (the face looks to -y), z up, metres."""
 import numpy as np
 

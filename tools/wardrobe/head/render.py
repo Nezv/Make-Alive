@@ -18,7 +18,7 @@ import pieces  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ROOT = hs._root()
-OUT = os.path.abspath(args[0]) if args else f"{ROOT}/library/gated/S069"
+OUT = os.path.abspath(args[0]) if args else f"{ROOT}/work/gated/S069"
 FRAMES = f"{ROOT}/models/wardrobe/S069/frames"
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(FRAMES, exist_ok=True)

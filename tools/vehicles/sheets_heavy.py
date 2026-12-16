@@ -1,4 +1,4 @@
-"""P202c's sheets from the Unreal shots of tools/unreal/vehicles/shots_heavy.py (library/gated/vehicles/_p202c_*.png):
+"""P202c's sheets from the Unreal shots of tools/unreal/vehicles/shots_heavy.py (work/gated/vehicles/_p202c_*.png):
 
     python tools/vehicles/sheets_heavy.py
 
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sheets_vans import fit, label, sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-G = ROOT / "library" / "gated" / "vehicles"
+G = ROOT / "work" / "gated" / "vehicles"
 
 
 def main():

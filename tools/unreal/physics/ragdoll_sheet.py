@@ -1,4 +1,4 @@
-"""P019: joins library/gated/physics/parts/<Who>_<stage>.png into ragdoll_proof_3x2.png (3 columns: flinch, mid-fall, settled; 2 rows: woman, man).
+"""P019: joins work/gated/physics/parts/<Who>_<stage>.png into ragdoll_proof_3x2.png (3 columns: flinch, mid-fall, settled; 2 rows: woman, man).
     python tools/unreal/physics/ragdoll_sheet.py [--out PATH]"""
 import sys
 from pathlib import Path
@@ -6,8 +6,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[3]
-PARTS = ROOT / "library/gated/physics/parts"
-OUT = ROOT / "library/gated/physics/ragdoll_proof_3x2.png"
+PARTS = ROOT / "work/gated/physics/parts"
+OUT = ROOT / "work/gated/physics/ragdoll_proof_3x2.png"
 COLUMNS = [("1_flinch", "hit in the shoulder: flinch (0.07 s)"), ("2_fall", "lethal hit: mid-fall (0.55 s)"), ("3_settled", "settled and sleep-frozen")]
 ROWS = [("Female", "woman"), ("Male", "man")]
 W = 720

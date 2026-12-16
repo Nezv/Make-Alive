@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw
 import numpy as np
 from scipy import ndimage
-im = Image.open(r"../../library/reference/ref_body_female_proportions_2.png").convert("RGB")
+im = Image.open(r"../../library/references/ref_body_female_proportions_2.png").convert("RGB")
 print(im.size)
 a = np.array(im).astype(float)
 g = a.mean(2)

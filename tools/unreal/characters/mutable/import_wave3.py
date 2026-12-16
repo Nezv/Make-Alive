@@ -3,7 +3,7 @@
   python tools/unreal/live.py run tools/unreal/characters/mutable/import_wave3.py [ONLY=polo,boots] [SEX=FM] [SKIP_MATERIAL=1]
 
 For each garment (polo, overcoat, jeans, boots) and sex:
-  SKM_<g>_<F|M>   skeletal mesh on the MetaHuman skeleton, LOD0..3 (one material slot "cloth": library/gated/characters/M1_pilot/fbx/, made by
+  SKM_<g>_<F|M>   skeletal mesh on the MetaHuman skeleton, LOD0..3 (one material slot "cloth": work/gated/characters/M1_pilot/fbx/, made by
                   bl_merge_slots.py from the garments' masters, so Mutable gets ONE section per LOD)
   T_<g>_<S>_N/_AO/_Wear   the 2K bakes (normal flipped to Unreal's green, AO and Wear as linear masks)
   MI_W3_<g>_<S>   instance of M_SurvivorGarment_W3 (M_SurvivorGarment + AO and wear maps), fabric textures of the neutral Dice fabric
@@ -15,7 +15,7 @@ import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 SRC = ROOT / "assets/garments/wave3"
-FBX = ROOT / "library/gated/characters/M1_pilot/fbx"
+FBX = ROOT / "work/gated/characters/M1_pilot/fbx"
 DIR = "/Game/Authored/Characters/Mutable"
 DEST = DIR + "/Wave3_M1"
 SKELETON = "/Game/Characters/Hero/MetaHumans/Common/Female/Medium/NormalWeight/Body/metahuman_base_skel"
@@ -115,7 +115,7 @@ def flat_mask():
     png = b"\x89PNG\r\n\x1a\n"
     for tag, data in ((b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress(raw)), (b"IEND", b"")):
         png += struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
-    p = ROOT / "library/gated/characters/M1_pilot/work/T_Flat_Mask.png"
+    p = ROOT / "work/gated/characters/M1_pilot/work/T_Flat_Mask.png"
     p.write_bytes(png)
     import_texture(p, "T_Flat_Mask", "M")
 

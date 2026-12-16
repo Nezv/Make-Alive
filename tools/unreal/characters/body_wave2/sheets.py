@@ -3,8 +3,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[4]
-GATE = ROOT/'library/gated/characters/body_wave2'
-REF = ROOT/'library/reference'
+GATE = ROOT/'work/gated/characters/body_wave2'
+REF = ROOT/'library/references'
 NAMES = ('Female','Male','Zombie')
 COLORS = ('#6ad1c2','#ff9961','#c3cf88')
 FONT = Path('C:/Windows/Fonts')

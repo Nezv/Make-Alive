@@ -51,6 +51,6 @@ conventions only: weight on one leg, hip dropped on the free side, head not squa
   the foregrip in the two-handed poses (1, 5, 6, 7, 10; longer arms, wider shoulders); `bones_his` reaches it (pose 1's
   support hand is 1.1 cm short even so: his reach).
 - The pictures `<id>_her.png` / `<id>_his.png` are three-quarter, `<id>_<who>_front.png` the front (what the screen sees).
-  Sheets: `library/gated/S119/firearm_her_5x2.png`, `firearm_his_5x2.png` (and `_front_` versions).
+  Sheets: `work/gated/S119/firearm_her_5x2.png`, `firearm_his_5x2.png` (and `_front_` versions).
 - Rebuild: `python tools\night\turn.py -- <blender> -b --factory-startup --python tools\unreal\characters\poses\firearm\make_firearm.py -- both`,
   then `python tools\unreal\characters\poses\firearm\sheets.py`.

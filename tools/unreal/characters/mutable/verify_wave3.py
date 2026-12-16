@@ -3,7 +3,7 @@
   python tools/unreal/live.py run tools/unreal/characters/mutable/verify_wave3.py [SEXES=FM] [WARM_S=150] --timeout 25
 
 For each sex: the stock MetaHuman body (close-up), then the Mutable body (CO_Survivor_Pilot_<F|M>) bare, dressed and worn (dirt, blood, tear mask, a cut arm).
-Frames go to library/gated/characters/M1_mutable_foundation/frames/, the numbers to metrics.json; compose.py makes the sheets and report.md."""
+Frames go to work/gated/characters/M1_mutable_foundation/frames/, the numbers to metrics.json; compose.py makes the sheets and report.md."""
 import json
 import os
 import time
@@ -14,7 +14,7 @@ import unreal
 
 G = unreal.MutableGraphLib
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/characters/M1_pilot"
+OUT = ROOT / "work/gated/characters/M1_pilot"
 FRAMES = OUT / "frames"
 FRAMES.mkdir(parents=True, exist_ok=True)
 WARM_S = float(os.environ.get("WARM_S", "90"))  # the hair builds in wall-clock time

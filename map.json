@@ -1,6 +1,6 @@
 {
   "name": "Make Alive",
-  "plan": "library/prompts/WEEKLY_200_MASTER_PLAN.md",
+  "plan": "docs/prompts/WEEKLY_200_MASTER_PLAN.md",
   "status": "tools/map_status.json",
   "areas": {
     "0": "Baseline & unblock",
@@ -49,15 +49,15 @@
     },
     "P155": {
       "status": "skipped",
-      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (work/gated/S109/reference) replaces it."
     },
     "P156": {
       "status": "skipped",
-      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (work/gated/S109/reference) replaces it."
     },
     "P157": {
       "status": "skipped",
-      "note": "Agent hair cleared 12-13: Astra's wave 2 (library/gated/S109/reference) replaces it."
+      "note": "Agent hair cleared 12-13: Astra's wave 2 (work/gated/S109/reference) replaces it."
     }
   }
 }

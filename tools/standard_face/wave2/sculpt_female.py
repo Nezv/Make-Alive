@@ -1,6 +1,6 @@
 """The standard female face (S029; wave two S061): every number. A neutral resting face with the eyes open: no
 expression is built in, so the shape keys (variants.py) have room both ways. Moves the vertices of Blender Studio's realistic female
-toward Nez's reference (library/reference/ref_face_female.jpg), with the male's brushes (sculpt.py).
+toward Nez's reference (library/references/ref_face_female.jpg), with the male's brushes (sculpt.py).
 Axes as in Blender: x right, y back (the face looks to -y), z up, metres."""
 import numpy as np
 

@@ -1,4 +1,4 @@
-"""Stand-ins until the real modules land (library/reference/buildings_contract.md).
+"""Stand-ins until the real modules land (library/references/buildings_contract.md).
 
 stub_openings(spec): a plain window grid and one street door, in the contract's opening format.
 load_fixture(name): one of tools/buildings/fixtures/*.json.

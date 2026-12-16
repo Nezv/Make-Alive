@@ -28,7 +28,7 @@ MORE = {
     28: "water_cooler air_conditioner mirror",
     29: "shower_corner shower_square jacuzzi",
     30: "towel_rail towel_hooks paper_holder bath_mat",
-    # 31 on (12-15): the props the room dictionaries list as missing (library/gated/runtime_city/props_todo.json)
+    # 31 on (12-15): the props the room dictionaries list as missing (work/gated/runtime_city/props_todo.json)
     31: "cash_register* computer_monitor fire_extinguisher hand_dryer hand_truck locker* magazine_rack metal_shelving mirror_cabinet* mop_bucket notice_board plastic_tote",
     32: "printer staff_noticeboard stepladder telephone towel_dispenser waiting_bench whiteboard bench conference_phone dish_rack projector_screen range_hood",
     33: "safe* soap_dispenser toilet_brush toilet_stall coat_rack doormat security_camera mail_boxes anesthesia_machine archive_shelving* bedside_cabinet* body_freezer",

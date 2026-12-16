@@ -3,11 +3,11 @@ Blender only. Own copy of the P039 pipeline (shell-from-skin garments, hand-buil
 
 Run (one outfit + one sex per call; the stages are re-runnable; every call goes through tools/night/turn.py):
   python tools/night/turn.py -- <blender.exe> -b --python tools/unreal/zombies/outfits_security_medical.py -- STAGE OUTFIT SEX
-  STAGE  geo     pieces -> library/gated/zombies/outfits_secmed/<outfit>_<S>_geo.blend
+  STAGE  geo     pieces -> work/gated/zombies/outfits_secmed/<outfit>_<S>_geo.blend
          prep    join, UV0/UV1, MetaHuman weights, TearZone, PartTint, LOD0-3 (helmet = its own mesh) -> ..._prep.blend
          bake    2K Normal / AO / Tear on UV1, master .blend + LOD0-3 FBX -> assets/zombies/outfits/<security|medical>/
          render  review pictures (base body and the P037 gaunt body) -> outfits_secmed/pics_<outfit>_<S>_*.png
-         sheet   (no OUTFIT/SEX) the Nx2 review sheets in library/gated/zombies/
+         sheet   (no OUTFIT/SEX) the Nx2 review sheets in work/gated/zombies/
   OUTFIT security | medical | medical_gown      SEX F | M
 
 Units: metres, body faces -Y, Z up, the character's left is +X.
@@ -31,9 +31,9 @@ from mathutils.kdtree import KDTree
 import pkit
 from pkit import Body, boundary_loops, only, smoothstep, vert_adj
 
-WORK = os.path.join(ROOT, "library", "gated", "zombies", "outfits_secmed")
+WORK = os.path.join(ROOT, "work", "gated", "zombies", "outfits_secmed")
 OUTA = os.path.join(ROOT, "assets", "zombies", "outfits")
-GATED = os.path.join(ROOT, "library", "gated", "zombies")
+GATED = os.path.join(ROOT, "work", "gated", "zombies")
 os.makedirs(WORK, exist_ok=True)
 
 TILE = 0.08                                   # UV0 fabric tile, m
@@ -1906,8 +1906,8 @@ def stage_sheet():
             d.text((x + 10, y + 5), t, fill=(200, 200, 205), font=fs)
         S.save(path)
 
-    ref1 = ref_cell(os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg"))
-    ref2 = ref_cell(os.path.join(ROOT, "library", "reference", "ref_model_garment_zombies.png"), (0, 0, 360, 203))
+    ref1 = ref_cell(os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg"))
+    ref2 = ref_cell(os.path.join(ROOT, "library", "references", "ref_model_garment_zombies.png"), (0, 0, 360, 203))
     cells = [pair("security", "base", "front"), pair("security", "base", "side"), pair("security", "base", "back"), ref1,
              pair("medical", "base", "front"), pair("medical", "base", "back"), pair("medical_gown", "base", "front"), pair("medical_gown", "base", "back")]
     titles = ["3 Security / police · F | M · front", "3 Security · side", "3 Security · back", "ref_body_zombie.jpg (body target, ordinary clothes)",

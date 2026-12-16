@@ -4,7 +4,7 @@
 
 Rolls each seed, waits for the wardrobe, and takes the three together (frames/seed_<n>.png); with CLOSE=1 also each one's upper body close
 (frames/seed_<n>_<slot>_close.png) for the hands. Checks: the three poses of a roll differ; the same roll gives the same three twice.
-Frames and p011.json go to library/gated/S119/p011/; compose_dice_poses.py makes library/gated/S119/ingame_dice_3x2.png.
+Frames and p011.json go to work/gated/S119/p011/; compose_dice_poses.py makes work/gated/S119/ingame_dice_3x2.png.
 Never calls quit_editor (it runs through live.py)."""
 import json
 import os
@@ -15,7 +15,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/S119/p011"
+OUT = ROOT / "work/gated/S119/p011"
 FRAMES = OUT / "frames"
 FRAMES.mkdir(parents=True, exist_ok=True)
 SEEDS = [int(s) for s in os.environ.get("SEEDS", "1,2,3,4,5,6").split(",")]

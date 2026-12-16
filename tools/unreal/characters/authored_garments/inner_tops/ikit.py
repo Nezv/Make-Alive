@@ -10,12 +10,12 @@ import pkit  # noqa: E402
 G = os.environ.get("GARMENT", "tee")
 ROOT = pkit.ROOT
 OUTA = os.path.join(ROOT, "assets", "garments", "wave3", G)
-OUTG = os.path.join(ROOT, "library", "gated", "S127")
+OUTG = os.path.join(ROOT, "work", "gated", "S127")
 WORK = os.path.join(OUTG, "M2_work")
 os.makedirs(OUTA, exist_ok=True)
 os.makedirs(WORK, exist_ok=True)
 
-# per garment measurements (metres), from library/gated/S118/refs/tops/REF.md and the Sawyer henley / fitted tee photos
+# per garment measurements (metres), from work/gated/S118/refs/tops/REF.md and the Sawyer henley / fitted tee photos
 CFG = {
     "tee": dict(sleeve="short", sleeve_frac=0.50, hem_dz=-0.060, quads=3100,
                 neck_gap_side=0.020, neck_gap_front=0.012, neck_gap_back=0.012, rib_w=0.0165,

@@ -2,7 +2,7 @@
 
     python tools/buildings/city_layout.py --seed 2611 --write models/city/city.json
 
-The town of library/gated/new_city/ref_map_barkhead.jpg (736 x 604 px), at 1.50 m a pixel, anchored at
+The town of work/gated/new_city/ref_map_barkhead.jpg (736 x 604 px), at 1.50 m a pixel, anchored at
 px (370, 392) -> (x 0, z 0): x = (px - 370) * 1.5 (+X east), z = (py - 392) * 1.5 (+Z south, the bay), Y up.
 The map was traced by hand into the tables below (the build never reads library/): the bay's shore, the town's
 outline, the farm belt, and the five tiers of roads.

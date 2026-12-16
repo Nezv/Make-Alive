@@ -1,4 +1,4 @@
-"""P011: joins library/gated/S119/p011/frames/seed_<n>.png (dice_poses_proof.py) into library/gated/S119/ingame_dice_3x2.png, 3 columns x 2 rows, six rolls."""
+"""P011: joins work/gated/S119/p011/frames/seed_<n>.png (dice_poses_proof.py) into work/gated/S119/ingame_dice_3x2.png, 3 columns x 2 rows, six rolls."""
 import json
 import sys
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[4]
-FR = ROOT / "library/gated/S119/p011/frames"
-OUT = ROOT / "library/gated/S119/ingame_dice_3x2.png"
-meta = json.loads((ROOT / "library/gated/S119/p011/p011.json").read_text())
+FR = ROOT / "work/gated/S119/p011/frames"
+OUT = ROOT / "work/gated/S119/ingame_dice_3x2.png"
+meta = json.loads((ROOT / "work/gated/S119/p011/p011.json").read_text())
 seeds = [int(s) for s in meta["seeds"]][:6]
 W, H = 900, 600
 sheet = Image.new("RGB", (W * 3, H * 2), (10, 10, 12))

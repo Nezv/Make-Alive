@@ -28,7 +28,7 @@ Deterministic replay is checked by planning the same seed through plan_rooms twi
 checking the planner leaves the global random state untouched. Variation across seeds is checked on
 plan signatures, ground exam counts, ward counts/sizes and operating-room counts.
 
-The sheet library/gated/topology/hospital/plans_3x2.png draws those direct plans: 6 seeds (3x2),
+The sheet work/gated/topology/hospital/plans_3x2.png draws those direct plans: 6 seeds (3x2),
 every floor, rooms coloured and labelled by kind.
 
 Room sizes beyond the brief's hard bands (wards 30-60 m2, operating rooms 24-62 m2, corridors >= 1.57
@@ -51,7 +51,7 @@ import interior as I  # noqa: E402
 import city_layout  # noqa: E402
 import check_interior as C  # noqa: E402
 
-OUT = HERE.parents[2] / "library" / "gated" / "topology" / "hospital"
+OUT = HERE.parents[2] / "work" / "gated" / "topology" / "hospital"
 CW_MIN = 1.57
 
 

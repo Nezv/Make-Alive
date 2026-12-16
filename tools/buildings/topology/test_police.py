@@ -19,7 +19,7 @@ interior.plan_rooms(spec, openings), then
   * replay every seed twice through plan_rooms and require the same graph;
   * variation across the seed range: shapes, floor counts, interview 2/3, cells 3-6, upper toilet
     1/2 and bullpen counts must actually vary (not one frozen plan).
-Writes library/gated/topology/police/plans_3x2.png: the first six seeds, every floor, rooms coloured
+Writes work/gated/topology/police/plans_3x2.png: the first six seeds, every floor, rooms coloured
 and labelled by kind.
 """
 import argparse
@@ -39,7 +39,7 @@ import interior as I  # noqa: E402
 import check_interior as C  # noqa: E402
 
 SEEDS = list(range(2611, 2631))
-OUT = ROOT / "library" / "gated" / "topology" / "police" / "plans_3x2.png"
+OUT = ROOT / "work" / "gated" / "topology" / "police" / "plans_3x2.png"
 GROUND_REQ = (("reception", 1, 1), ("waiting", 1, None), ("interview", 2, 3), ("booking", 1, 1),
               ("holding_corridor", 1, 1), ("cell", 3, 6), ("evidence", 1, 1), ("armory", 1, 1),
               ("locker_room", 1, 1), ("toilet", 1, None))

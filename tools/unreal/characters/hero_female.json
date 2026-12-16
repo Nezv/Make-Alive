@@ -1,5 +1,5 @@
 {
-  "_about": "The hero woman (S099), read by build_hero.py. Everything the character is lives here: nothing in the script is a number about her. Reference: library/reference/ref_body_female_proportions_3.jpg (a young woman, black shoulder-length bob with fringe, pale warm skin, brown eyes, slim, about 1.70 m).",
+  "_about": "The hero woman (S099), read by build_hero.py. Everything the character is lives here: nothing in the script is a number about her. Reference: library/references/ref_body_female_proportions_3.jpg (a young woman, black shoulder-length bob with fringe, pale warm skin, brown eyes, slim, about 1.70 m).",
   "name": "HeroFemale",
   "package": "/Game/Characters/Hero",
   "face": {

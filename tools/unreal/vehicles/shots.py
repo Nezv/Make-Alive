@@ -4,7 +4,7 @@
 
 The nine cars (sedan / taxi / police x intact / crashed / burned) parked along the street, then Simulate (so the lighting
 rig starts: MA.Time noon, then MA.Time night with the street lamps); three views at 3-6 m eye height by day and the same
-three by night, into library/gated/vehicles/_shot_<day|night>_<n>.png (tools/vehicles/sheets.py makes the 3x2 sheet).
+three by night, into work/gated/vehicles/_shot_<day|night>_<n>.png (tools/vehicles/sheets.py makes the 3x2 sheet).
 Then the frame cost: 30 sedans side by side across the street, seen from one end, against the same view without them,
 timed as crowd_ue.py does (blocks of four captures, read back so the GPU is finished), and the draw calls they add from
 each car's LOD at its distance (sections per LOD: 4 / 2 / 1) -> P202a_perf.json.
@@ -20,7 +20,7 @@ from pathlib import Path
 import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
-OUT = ROOT / "library" / "gated" / "vehicles"
+OUT = ROOT / "work" / "gated" / "vehicles"
 OUT.mkdir(parents=True, exist_ok=True)
 MAP = "/Game/Maps/Street"
 PKG = "/Game/Vehicles"

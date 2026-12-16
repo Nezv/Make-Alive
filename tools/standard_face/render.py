@@ -1,7 +1,7 @@
 """Pictures of the face shell (S029), from the saved file:
     blender -b models/standard_face/male_face.blend --python-exit-code 1 --python tools/standard_face/render.py
     (female_face.blend for the female)
--> library/gated/S029/face/*.png (female: face_female/) (clay views like the reference's light, the variance axes, example colours)."""
+-> work/gated/S029/face/*.png (female: face_female/) (clay views like the reference's light, the variance axes, example colours)."""
 import math
 import os
 
@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SEX = "female" if "face_female_standard" in bpy.data.objects else "male"
 FEMALE = SEX == "female"
-OUT = os.path.join(ROOT, "library", "gated", "S029", "face_female" if FEMALE else "face")
+OUT = os.path.join(ROOT, "work", "gated", "S029", "face_female" if FEMALE else "face")
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene
 head = bpy.data.objects[f"face_{SEX}_standard"]

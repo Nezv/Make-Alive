@@ -1,6 +1,6 @@
 """The hero's face candidates: one picture of each feminine MetaHuman preset on her body, hair and skin, beside each other (S099).
 
-    $env:SHEET_OUT = 'library/gated/S099/faces'; $env:SHEET_BODIES = '0'
+    $env:SHEET_OUT = 'work/gated/S099/faces'; $env:SHEET_BODIES = '0'
     tools/unreal.ps1 -Hero -HeroRender -HeroScript hero_faces.py
 
 pool_sheet.py draws whatever `generate.generate` returns, so this puts a stand-in `generate` in its place: her own spec

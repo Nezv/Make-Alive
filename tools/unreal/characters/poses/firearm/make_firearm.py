@@ -5,7 +5,7 @@
 Builds the ten poses on her (models/dice/her_rig.blend) and on him (models/dice_male/his_rig.blend) with the same code: the
 spine, head and feet are set by numbers, the hands are solved (two-bone IK) onto the gun's own anchors (grip, support, from
 assets/guns/*.glb), the fingers curl round them. Writes poses_firearm.json (her rotations in `bones`, his in `bones_his`,
-the gun placement against the hand in `held` / `held_his`) and the pictures in library/gated/S119/firearm/.
+the gun placement against the hand in `held` / `held_his`) and the pictures in work/gated/S119/firearm/.
 
 Axes (Blender world, the survivor faces -Y): left = +X, forward = -Y, up = +Z. Angles in degrees:
   yaw   + turns to the left        pitch + leans / nods / points down       roll + tilts to the left
@@ -26,7 +26,7 @@ import common  # noqa: E402
 import view  # noqa: E402  (common put garments/ on the path)
 
 ROOT = common.ROOT
-OUT = ROOT / "library/gated/S119/firearm"
+OUT = ROOT / "work/gated/S119/firearm"
 GUNS = ROOT / "assets/guns"
 JSON = HERE / "poses_firearm.json"
 D = math.radians

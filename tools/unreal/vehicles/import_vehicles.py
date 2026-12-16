@@ -271,8 +271,8 @@ def main():
         report.append(import_vehicle(e, pm))
     if assets.does_directory_exist(SCRATCH):
         assets.delete_directory(SCRATCH)
-    (ROOT / "library" / "gated" / "vehicles").mkdir(parents=True, exist_ok=True)
-    (ROOT / "library" / "gated" / "vehicles" / f"P202a_{fam}_unreal.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    (ROOT / "work" / "gated" / "vehicles").mkdir(parents=True, exist_ok=True)
+    (ROOT / "work" / "gated" / "vehicles" / f"P202a_{fam}_unreal.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     bad = [r["id"] for r in report if r["lods"] != 3 or r["draws"][0] > 4 or r["draws"][1] > 2 or r["draws"][2] > 1
            or r["min_z_cm"] < -0.5 or r["uv_channels"] < 2]
     log(f"imported {len(report)} {fam} vehicles into {PKG}; faults: {bad or 'none'}")

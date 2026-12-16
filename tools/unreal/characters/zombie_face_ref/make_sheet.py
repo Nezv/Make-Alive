@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-GATE = ROOT / 'library/gated/characters/zombie_face_ref'
+GATE = ROOT / 'work/gated/characters/zombie_face_ref'
 rh = 620
 
 def fit(p):

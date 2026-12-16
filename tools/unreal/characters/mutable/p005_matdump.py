@@ -29,5 +29,5 @@ for path in ("/Game/Authored/Characters/Mutable/M_SurvivorGarment",):
         n = MEL.get_material_property_input_node(m, prop)
         out.append("== %s" % prop)
         walk(m, n, 1, set())
-(ROOT / "library/gated/characters/M1_pilot/matdump.txt").write_text("\n".join(out), encoding="utf-8")
+(ROOT / "work/gated/characters/M1_pilot/matdump.txt").write_text("\n".join(out), encoding="utf-8")
 unreal.log("P005 matdump %d" % len(out))

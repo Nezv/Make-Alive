@@ -1,6 +1,6 @@
 """What the background `claude` tasks are doing, live: python tools\\watch_tasks.py [--once]
 
-A task is a `claude -p` fed from a brief in library\\prompts (CLAUDE.md, top). `claude -p` prints nothing until it ends, so this
+A task is a `claude -p` fed from a brief in docs\\prompts (CLAUDE.md, top). `claude -p` prints nothing until it ends, so this
 follows each task's session log instead. Ctrl+C stops watching; the tasks keep running.
 """
 import json
@@ -12,7 +12,7 @@ import time
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PROMPTS = ROOT / "library" / "prompts"
+PROMPTS = ROOT / "docs" / "prompts"
 LOGS = pathlib.Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(ROOT))
 
 
@@ -21,7 +21,7 @@ def running():
     out = subprocess.run(["powershell", "-NoProfile", "-Command",
                           "Get-CimInstance Win32_Process -Filter 'Name=''cmd.exe''' | ForEach-Object CommandLine"],
                          capture_output=True, text=True, errors="replace").stdout
-    return set(re.findall(r"claude -p[^\n]*<\s*library\\prompts\\([\w.-]+)\.md", out))
+    return set(re.findall(r"claude -p[^\n]*<\s*docs\\prompts\\([\w.-]+)\.md", out))
 
 
 def heading(brief):
@@ -116,7 +116,7 @@ def main():
                 for when, what in read_new(log, offsets):
                     print(f"{when}  {label:10}  {what}", flush=True)
             if brief not in live:
-                print(f"          {label:10}  ENDED (its report is the {brief.split('_task_')[-1]} _out.txt under library\\gated)", flush=True)
+                print(f"          {label:10}  ENDED (its report is the {brief.split('_task_')[-1]} _out.txt under work\\gated)", flush=True)
         watched = live
         if not live:
             print("No tasks are running.")

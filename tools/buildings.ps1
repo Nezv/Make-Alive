@@ -3,7 +3,7 @@
 #
 #   tools\buildings.ps1                        the sheet: 15 buildings across the categories on one block,
 #                                              exported to models\buildings\, rendered to
-#                                              library\gated\buildings\S011\, each .glb checked
+#                                              work\gated\buildings\S011\, each .glb checked
 #   tools\buildings.ps1 -Seed 7                the same sheet from another seed (pictures in renders\buildings\)
 #   tools\buildings.ps1 -Seed 7 -Count 8       a block of 8 along one street
 #   tools\buildings.ps1 -Seed 7 -Count 1 -Sector old_town -Use mixed -Size 3     one building
@@ -22,7 +22,7 @@
 #   tools\buildings.ps1 -Street -Only b2711001  build just that building (id or seed) of the street in
 #                                              models\street\street.json; the others stay as they are
 #   tools\buildings.ps1 -City -Seed 2611      the city (S132): writes models\city\city.json (city_layout.py) and its
-#                                              plan (library\gated\new_city), then builds only the unique
+#                                              plan (work\gated\new_city), then builds only the unique
 #                                              archetypes into models\city\ (c2611_a01.glb ...), cached like -Street.
 #                                              -Check and -Only work as with -Street (-City -Only c2611_a03)
 #   tools\buildings.ps1 -Library              P285: writes models\library\library.json (library.py), bakes every
@@ -176,7 +176,7 @@ if ($Street -or $City) {
             python (Join-Path $PSScriptRoot 'buildings\city_layout.py') --seed $Seed --write $streetJson
             if ($LASTEXITCODE -ne 0) { throw 'city_layout failed' }
         }
-        python (Join-Path $PSScriptRoot 'buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'library\gated\new_city')
+        python (Join-Path $PSScriptRoot 'buildings\city_plan.py') --json $streetJson --out (Join-Path $root 'work\gated\new_city')
         if ($LASTEXITCODE -ne 0) { throw 'city_plan failed' }
     } elseif (-not $keep) {
         python (Join-Path $PSScriptRoot 'buildings\spec.py') --street --seed $Seed --write $streetJson | Out-Null
@@ -273,7 +273,7 @@ if ($Check) {
 $models = Join-Path $root 'models\buildings'
 New-Item -ItemType Directory -Force $models | Out-Null
 if ($tag -eq 'sheet') {
-    $out = Join-Path $root 'library\gated\buildings\S011'
+    $out = Join-Path $root 'work\gated\buildings\S011'
     # the folder holds exactly the sheet's buildings: older exports go first
     Get-ChildItem $models -File | Where-Object { $_.Extension -in '.glb', '.json' } | Remove-Item -Force
 } else {

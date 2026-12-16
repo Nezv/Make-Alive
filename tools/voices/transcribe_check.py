@@ -27,7 +27,7 @@ def norm(text: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("audio_dir", nargs="?", default=str(ROOT / "library" / "gated" / "S131" / "audition"))
+    ap.add_argument("audio_dir", nargs="?", default=str(ROOT / "work" / "gated" / "S131" / "audition"))
     ap.add_argument("--model", default="small.en")
     ap.add_argument("--expected", default=EXPECTED)
     ap.add_argument("--manifest", default=None,

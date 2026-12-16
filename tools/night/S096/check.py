@@ -8,7 +8,7 @@ import numpy as np
 import soundfile as sf
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-OUT = ROOT / "library" / "gated" / "S096"
+OUT = ROOT / "work" / "gated" / "S096"
 WAV = ROOT / "assets" / "sounds" / "weapons"
 SR = 48000
 

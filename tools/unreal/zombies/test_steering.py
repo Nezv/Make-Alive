@@ -3,7 +3,7 @@
     python tools/unreal/live.py run tools/unreal/zombies/test_steering.py [COUNT=20] [SEED=54] [TX=0] [TY=-200] [TZ=5] [MIN=1500] [MAX=3500] [SECONDS=90] [TAG=_name] [HALF=3800]
 
 20 Hunting entities start on reachable navmesh points 15-35 m from a fixed point near the spawn and walk to it; the processor
-makes them a ring (95-220 cm). Nothing is spawned in the world, no physics, no PIE. Output: library/gated/weekly/P054_steering_test.txt,
+makes them a ring (95-220 cm). Nothing is spawned in the world, no physics, no PIE. Output: work/gated/weekly/P054_steering_test.txt,
 P054_steering_top.png (top view: navmesh, trails, final positions, the 95 / 157 / 220 cm rings). Nothing here calls quit_editor.
 """
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/weekly"
+OUT = ROOT / "work/gated/weekly"
 MAP = "/Game/Maps/Street"
 
 

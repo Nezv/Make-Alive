@@ -1,4 +1,4 @@
-"""Composes 3x2 contact sheets from renders/trees/*.png into library/gated/S051/ (system Python + PIL)."""
+"""Composes 3x2 contact sheets from renders/trees/*.png into work/gated/S051/ (system Python + PIL)."""
 import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "trees"
 RENDERS = ROOT / "renders" / "trees"
-OUT = ROOT / "library" / "gated" / "S051"
+OUT = ROOT / "work" / "gated" / "S051"
 
 SPECIES_ORDER = [
     ("spruce_tall", "1. Tall Northern Spruce"),

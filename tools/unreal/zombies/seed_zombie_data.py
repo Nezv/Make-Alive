@@ -5,7 +5,7 @@ Safe to run again: it fills what is there.
 
 Never calls quit_editor (it runs through live.py, which keeps the editor open). Speeds are cm/s, damage is the survivor's
 100-point health scale.
-GauntMorphWeight and HunchPitchDegrees follow library/reference/ref_body_zombie.jpg (the Screamer is closest to it). Limb thresholds are in the order Head, L arm, R arm, L leg, R leg.
+GauntMorphWeight and HunchPitchDegrees follow library/references/ref_body_zombie.jpg (the Screamer is closest to it). Limb thresholds are in the order Head, L arm, R arm, L leg, R leg.
 """
 import re
 

@@ -7,7 +7,7 @@
     python tools/night/turn.py --ue -- python tools/unreal/vehicles/drive_check.py --import   (a standalone editor)
 Made by tools/vehicles/drivable.py (Blender). The frame: X forward, Y right, Z up, origin on the ground in the
 middle; drivable.json's metres are Blender's (Y left), so Unreal cm = (x, -y, z) * 100. The log ends in a
-DRIVABLE line per model and the report goes to library/gated/P273/import_drivable.json."""
+DRIVABLE line per model and the report goes to work/gated/P273/import_drivable.json."""
 import json
 import os
 from pathlib import Path
@@ -199,7 +199,7 @@ def main():
         except Exception as e:  # one model failing leaves the others
             faults.append(f"{model}: {e}")
             unreal.log_error(f"[drivable] {model}: {e}")
-    out = ROOT / "library" / "gated" / "P273"
+    out = ROOT / "work" / "gated" / "P273"
     out.mkdir(parents=True, exist_ok=True)
     (out / "import_drivable.json").write_text(json.dumps({"models": report, "faults": faults}, indent=1), encoding="utf-8")
     log(f"imported {len(report)} drivable cars into {PKG}; faults: {faults or 'none'}")

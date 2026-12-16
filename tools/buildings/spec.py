@@ -1,7 +1,7 @@
 """Categories, lots and building specs (S007). Plain Python, no bpy.
 
 make_spec(seed, use=None, size=None, sector=None, corner=None) -> one building, in the format of
-library/reference/buildings_contract.md. make_block(seed, count, ...) -> lots along one street.
+library/references/buildings_contract.md. make_block(seed, count, ...) -> lots along one street.
 Same arguments, same result.
 
 WHAT EACH CATEGORY DOES

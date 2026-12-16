@@ -2,7 +2,7 @@
 #   tools\props.ps1                          build every prop into assets\props\ (.glb and props.json), then check them
 #   tools\props.ps1 -Only cabinet,armchair   just those (a group or an id)
 #   tools\props.ps1 -Sheet                   and the latest batch's pictures into renders\props\, its sheets into
-#                                            library\gated\S107\ (-Batch 1 for an earlier batch)
+#                                            work\gated\S107\ (-Batch 1 for an earlier batch)
 param([string]$Only = "", [switch]$Sheet, [ValidateRange(1, 99)][int]$Batch = 3)
 $root = Split-Path -Parent $PSScriptRoot
 # library\ is not in git and the Blender slots are shared: both are the main folder's, from any tree
@@ -36,6 +36,6 @@ if ($Sheet) {
     python $turn -- $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root 'tools\props\pictures.py') -- --close $close |
         Where-Object { $_ -match '^rendered |Error|Traceback|^  File ' }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    python (Join-Path $root 'tools\props\sheet.py') (Join-Path $root 'renders\props') (Join-Path $main "library\gated\S107\batch${Batch}_sheet.png")
+    python (Join-Path $root 'tools\props\sheet.py') (Join-Path $root 'renders\props') (Join-Path $main "work\gated\S107\batch${Batch}_sheet.png")
 }
 exit $LASTEXITCODE

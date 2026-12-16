@@ -6,8 +6,8 @@ r"""Usage watchdog for the master thread.
                                       an account reaching its 5h/weekly stop line.
 
 Run `--wait` as a background command from the master: its exit is the wake-up.
-Every sample goes to library/gated/weekly/usage_log.jsonl; the last report to
-library/gated/weekly/watchdog_status.md.
+Every sample goes to work/gated/weekly/usage_log.jsonl; the last report to
+work/gated/weekly/watchdog_status.md.
 
 Pacing: ratio = weekly points one full 5h window costs (measured from the log, bootstrap
 RATIO_GUESS until CALIBRATE_5H points of 5h use were seen). Per account:
@@ -32,7 +32,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "library" / "gated" / "weekly"
+OUT = ROOT / "work" / "gated" / "weekly"
 LOG = OUT / "usage_log.jsonl"
 STATUS = OUT / "watchdog_status.md"
 EMBER = r"C:\Users\Nez\.gemini\config\skills\claude-ember\scripts\ember_ctl.py"

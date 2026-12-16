@@ -1,7 +1,7 @@
 """P271: the world roll - a seeded top-level world builder with an HTML preview.
 
     python tools/world/world_roll.py --seeds 1-10 --check
-    python tools/world/world_roll.py --seeds 3 --rules tools/world/world_rules.json --out library/gated/world_roll
+    python tools/world/world_roll.py --seeds 3 --rules tools/world/world_rules.json --out work/gated/world_roll
 
 Plain Python 3.12, standard library only. Deterministic: every subsystem draws
 from its own random.Random(int seed stream), candidate lists are always walked
@@ -3892,7 +3892,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="P271 world roll: seeded worlds + HTML preview")
     ap.add_argument("--seeds", default="1-10", help="seed or range, e.g. 1-10 or 2,5,9")
     ap.add_argument("--rules", default=str(HERE / "world_rules.json"))
-    ap.add_argument("--out", default=str(ROOT / "library" / "gated" / "world_roll"))
+    ap.add_argument("--out", default=str(ROOT / "work" / "gated" / "world_roll"))
     ap.add_argument("--check", action="store_true", help="run world checks and print failures per seed")
     args = ap.parse_args(argv)
     rules = json.loads(Path(args.rules).read_text(encoding="utf-8"))

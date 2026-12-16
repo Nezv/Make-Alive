@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-PICS = ROOT / "library/gated/S119/firearm"
+PICS = ROOT / "work/gated/S119/firearm"
 SHEET = HERE.parent / "sheet.py"
 JSON = HERE / "poses_firearm.json"
 import json
@@ -22,5 +22,5 @@ for who in ("her", "his"):
         for i in ids:
             shutil.copy(PICS / f"{i}_{who}{suffix}.png", tmp / f"{i}.png")
         title = f"S119 firearm, {'her' if who == 'her' else 'him'}, {'three-quarter' if kind == 'three' else 'front'}"
-        subprocess.check_call([sys.executable, str(SHEET), str(tmp), str(JSON), str(ROOT / "library/gated/S119" / out), title])
+        subprocess.check_call([sys.executable, str(SHEET), str(tmp), str(JSON), str(ROOT / "work/gated/S119" / out), title])
         shutil.rmtree(tmp)

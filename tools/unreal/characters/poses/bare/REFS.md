@@ -2,7 +2,7 @@
 
 Searched 2026-12-09 (plain posture and body-language terms only, nothing personal). The tools here read page text, not
 pictures: what each source taught is its text, plus ordinary anatomy. No picture was copied into the project, and
-`library/reference` was not touched. The URLs are also in each pose's `refs` in `poses_bare.json`.
+`library/references` was not touched. The URLs are also in each pose's `refs` in `poses_bare.json`.
 
 What was looked for: everyday standing postures and weight shift (contrapposto), hands in pockets, crossed arms, hands on
 hips, open palms, guarded fists, self-soothing gestures (neck rub), fidgeting hands; and how State of Decay 2, The Last of

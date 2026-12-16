@@ -16,16 +16,16 @@ Joints (16): each body hangs from the nearest body above it. The limit cone is s
   elbow: from the straight limb (0 .. 140 and 0 .. 145 deg), so neither can hyperextend. Twist, swing1 (sideways) and swing2 (flexion) are all
   Limited, never Free; every body has angular damping 3..5, so a falling body folds and settles instead of whipping.
 Collision: the two bodies of every joint never collide, nor a few pairs that overlap in the bind pose (upper arm / abdomen, head / chest, neck / abdomen).
-The result is checked by UMAPhysicsAssetHelper::VerifyHumanPhysicsAsset on the woman and the man and written to library/gated/weekly/P017/report.md."""
+The result is checked by UMAPhysicsAssetHelper::VerifyHumanPhysicsAsset on the woman and the man and written to work/gated/weekly/P017/report.md."""
 import os
 from pathlib import Path
 
 import unreal
 
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-OUT = ROOT / "library/gated/weekly/P017"
+OUT = ROOT / "work/gated/weekly/P017"
 if os.environ.get("MESH", "Female") == "Male":
-    OUT = ROOT / "library/gated/weekly/P017_male"
+    OUT = ROOT / "work/gated/weekly/P017_male"
 DIR = "/Game/Authored/Physics"
 NAME = "PA_MetaHuman_Human"  # the woman's; the man's is NAME + "_Male" (P019: the joint frames hold the bone spacing of the mesh they were built on, and a body
 #   of other proportions ragdolled on them is pulled to that spacing: the man's pelvis-spine_02 joint came out 31 % off on the woman's asset)

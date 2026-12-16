@@ -134,7 +134,7 @@ int32 UMACityLayoutDumpCommandlet::Main(const FString& Params)
 	const bool bOutIsDir = bBatch || !bHasOut;
 	if (!bHasOut)
 	{
-		OutArg = FPaths::Combine(Repo, TEXT("library/gated/runtime_city"));
+		OutArg = FPaths::Combine(Repo, TEXT("work/gated/runtime_city"));
 	}
 	else
 	{

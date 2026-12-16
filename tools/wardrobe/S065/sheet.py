@@ -1,6 +1,6 @@
 r"""The pictures for Nez (S065), system Python (PIL), Blender run without a window:
     python tools\wardrobe\S065\sheet.py [--keep]
--> library/gated/S065/variants.png (every variant beside the reference), pairs.png (uppers over other bottoms),
+-> work/gated/S065/variants.png (every variant beside the reference), pairs.png (uppers over other bottoms),
 turntable.gif (the reference's outfit). --keep reuses the renders in .ws/cache/S065."""
 import subprocess
 import sys
@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 from exe_paths import blender  # noqa: E402
 
 CACHE = ROOT / ".ws" / "cache" / "S065"
-OUT = ROOT / "library" / "gated" / "S065"
+OUT = ROOT / "work" / "gated" / "S065"
 UPPERS = [("jacket", "open hooded jacket, long tee"), ("fitted", "fitted tee"), ("tank", "tank top"),
           ("hoodie", "hoodie"), ("shirt", "shirt, rolled sleeves")]
 BOTTOMS = [("leggings", "leggings"), ("jeans", "straight jeans"), ("cargo", "cargo trousers"), ("shorts", "shorts"),
@@ -74,7 +74,7 @@ def main():
     rows += [[label(picture("b_" + b, v), text + ("" if v == "front" else ", back")) for b, text in BOTTOMS]
              for v in ("front", "back")]
     variants = grid(rows)
-    ref = Image.open(ROOT / "library" / "reference" / "ref_body_female_clothed.jpeg").convert("RGB")
+    ref = Image.open(ROOT / "library" / "references" / "ref_body_female_clothed.jpeg").convert("RGB")
     ref = label(ref.resize((760, int(ref.height * 760 / ref.width))), "reference")
     whole = Image.new("RGB", (ref.width + 16 + variants.width, variants.height), BACK)
     whole.paste(ref, (8, 8))

@@ -1,6 +1,6 @@
 # MetaHuman hero (S099): what was found, how it runs
 
-Method (Nez's brief, `library/prompts/characters_A_metahuman_hero.md`): the playable woman is a MetaHuman Character
+Method (Nez's brief, `docs/prompts/characters_A_metahuman_hero.md`): the playable woman is a MetaHuman Character
 made in Unreal 5.8 from a script and a parameter file. Nothing here moves a vertex by coordinates. The old Blender
 sculpts (`tools/standard_face`, `standard_survivor`, `body_head`, `wardrobe`, `agy_female_bust/`) stay as they are.
 
@@ -30,7 +30,7 @@ use the sign-in button at the top right of the MetaHuman window.
 | `tools\unreal.ps1 -Compile` | needed once after the project file gained `MetaHumanCharacter`, `MetaHumanSDK`, `HairStrands` |
 | `tools\unreal.ps1 -Hero` | `build_hero.py`: reads `hero_female.json`, builds `/Game/Characters/Hero/MHC_HeroFemale` and, with the sign-in, the assembled MetaHuman into `/Game/Characters/Hero/MetaHumans`. About 2 minutes, no window |
 | `HERO_STAGES=create,face,body,skin,eyes,groom` | env var: runs only those stages (no cloud, no build) |
-| `preview.py` | the unrigged character drawn off screen into `library/gated/S099/preview/` (see its header for the run line) |
+| `preview.py` | the unrigged character drawn off screen into `work/gated/S099/preview/` (see its header for the run line) |
 | `probe_api.py`, `explore.py`, `explore2.py` | how the API was found; left as the record |
 
 `unreal\Content` is generated and wiped by `unreal.ps1 -Build`; run `-Hero` after it.

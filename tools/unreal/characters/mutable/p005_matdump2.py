@@ -14,4 +14,4 @@ for prop in (unreal.MaterialProperty.MP_BASE_COLOR, unreal.MaterialProperty.MP_N
             out.append("inputs=%s" % [str(i.get_editor_property("input_name")) for i in e.get_editor_property("inputs")])
         for i in MEL.get_inputs_for_material_expression(m, e): walk(i)
     walk(MEL.get_material_property_input_node(m, prop))
-(ROOT / "library/gated/characters/M1_pilot/matdump2.txt").write_text("\n".join(out), encoding="utf-8")
+(ROOT / "work/gated/characters/M1_pilot/matdump2.txt").write_text("\n".join(out), encoding="utf-8")

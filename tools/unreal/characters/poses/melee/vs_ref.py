@@ -1,6 +1,6 @@
 """The reference beside the render: python -I vs_ref.py <pose id> <reference folder>.
 
-Writes library/gated/S119/melee/<id>_vs_ref.png: target.* (the chosen reference picture) | her three-quarter | her front | his
+Writes work/gated/S119/melee/<id>_vs_ref.png: target.* (the chosen reference picture) | her three-quarter | her front | his
 three-quarter, 520 px high, well under 2000 px wide so it can be read as a picture.
 """
 import sys
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[5]
-PICS = ROOT / "library/gated/S119/melee"
+PICS = ROOT / "work/gated/S119/melee"
 H = 520
 
 pid, folder = sys.argv[1], Path(sys.argv[2])

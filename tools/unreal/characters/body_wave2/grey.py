@@ -195,7 +195,7 @@ for h in (1744,1755,1765):
     furrow += 1.7*groove(Z-h-.08*A+1.1*np.sin(X*.29),1.7)*g(X,29)
 # Transfer the estimated shading relief only onto skin, excluding lips,
 # sockets and nostrils. Keep both jaw endpoints on the same surface.
-ref = np.load(HERE.parents[3]/'library/gated/characters/body_wave2/grey/reference.npz')
+ref = np.load(HERE.parents[3]/'work/gated/characters/body_wave2/grey/reference.npz')
 relief = ref['relief']
 u,v = A.clip(0,75.99),(Z-1595).clip(0,174.99)
 ix,iz = u.astype(int),v.astype(int)

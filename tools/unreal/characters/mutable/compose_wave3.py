@@ -1,8 +1,8 @@
-"""P005: Nx2 contact sheets from library/gated/characters/M1_pilot/frames -> library/gated/characters/M1_pilot/sheets."""
+"""P005: Nx2 contact sheets from work/gated/characters/M1_pilot/frames -> work/gated/characters/M1_pilot/sheets."""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
-D = Path(__file__).resolve().parents[4] / "library/gated/characters/M1_pilot"
+D = Path(__file__).resolve().parents[4] / "work/gated/characters/M1_pilot"
 SHEETS = {
     "{S}_looks_3x2": ["{S}_stock_close", "{S}_bare_full", "{S}_dressed_full", "{S}_worn_full", "{S}_worn_torso", "{S}_worn_legs"],
     "{S}_dressed_3x2": ["{S}_dressed_torso", "{S}_dressed_legs", "{S}_dressed_feet", "{S}_worn_torso", "{S}_worn_legs", "{S}_worn_feet"],

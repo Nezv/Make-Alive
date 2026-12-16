@@ -17,7 +17,7 @@ rim plane = XY. LOD0 <= 450 triangles, LOD1 ~240, LOD2 ~135, LOD3 <= 80. Materia
 UV0 = box projection in metres (tiling textures go straight on); vertex colour `Col` carries a base colour per region.
 
 Outputs: assets/zombies/stumps/{F,M}/SM_Stump_*_LOD0-3.fbx + SM_LimbCap_*, stump_caps.json (cut frames, bone, tris,
-checks), stump_caps_master.blend; library/gated/zombies/stumps_sheet_3x2.png + stumps_report.md.
+checks), stump_caps_master.blend; work/gated/zombies/stumps_sheet_3x2.png + stumps_report.md.
 """
 import json
 import math
@@ -37,12 +37,12 @@ except ImportError:     # --compose runs in plain Python (Pillow)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUTA = os.path.join(ROOT, "assets", "zombies", "stumps")
-OUTG = os.path.join(ROOT, "library", "gated", "zombies")
+OUTG = os.path.join(ROOT, "work", "gated", "zombies")
 WORK = os.path.join(OUTG, "work_stumps")
 RIGS = {"F": os.path.join(ROOT, "models", "dice", "her_rig.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his_rig.blend")}
 PLAIN = {"F": os.path.join(ROOT, "models", "dice", "her.blend"), "M": os.path.join(ROOT, "models", "dice_male", "his.blend")}
 
-SEAL_PNG = os.path.join(ROOT, "library", "gated", "zombies", "work_stumps", f"seal_{os.getpid()}.png")
+SEAL_PNG = os.path.join(ROOT, "work", "gated", "zombies", "work_stumps", f"seal_{os.getpid()}.png")
 DIST = float(os.environ.get("STUMP_DIST", "1"))
 SKIRT = 0.012   # how far the skirt reaches back onto the limb
 # name: (bone head, bone toward, fraction along, source mesh, bone radius / mean contour radius, spine offset toward the back)
@@ -992,8 +992,8 @@ def compose(info):
     ox, oy = 2 * PW, 40 + (PW + TOP)
     dr.text((ox + 14, oy + 8), "Reference + LOD ladder", fill=(235, 238, 245), font=font(24, True))
     lt = info["lod_tris"]
-    dr.text((ox + 14, oy + 34), "left: library/reference/ref_body_zombie.jpg (target: thin limbs, sinewy neck) · caps are cut from limbs thinned like it", fill=(150, 156, 168), font=font(13))
-    ref = Image.open(os.path.join(ROOT, "library", "reference", "ref_body_zombie.jpg")).convert("RGB")
+    dr.text((ox + 14, oy + 34), "left: library/references/ref_body_zombie.jpg (target: thin limbs, sinewy neck) · caps are cut from limbs thinned like it", fill=(150, 156, 168), font=font(13))
+    ref = Image.open(os.path.join(ROOT, "library", "references", "ref_body_zombie.jpg")).convert("RGB")
     rh = 500
     ref = ref.resize((int(ref.width * rh / ref.height), rh), Image.LANCZOS)
     sheet.paste(ref, (ox + 8, oy + TOP))
@@ -1096,7 +1096,7 @@ def compose_main():
                       f"{r.get('ring_without_cap', r['without_cap']) + r.get('ring_piece_without_cap', r['piece_without_cap'])} (whole image {r['with_cap'] + r['piece_with_cap']} / {r['without_cap'] + r['piece_without_cap']})") if r else "n/a"
                 L.append(f"| {variant} {sex} | {cut} | {data[pre + '/info']['radius_mean_cm']} | {' / '.join(map(str, tr))} | {data[pre + '/LimbCap/LOD0']['tris']} | {nm} | {sm[0]}..{sm[1]} | {sl} |")
     L += ["", "Seal test: the proximal shell of the cut body (distal faces removed) + the Stump, rendered with a material that paints back faces magenta, from 25 cameras on the distal hemisphere at 28 cm; the same for the flying piece + LimbCap from the proximal hemisphere; each cap alone (4 LODs) from 18 directions around it. Control = same views without the cap.",
-          "", "Zombie style: limbs thinned around the cut axis (neck x0.78, arms x0.70, legs x0.72) as in `library/reference/ref_body_zombie.jpg`; bone core 1.3x, flatter muscle dome, thinner skin ring.",
+          "", "Zombie style: limbs thinned around the cut axis (neck x0.78, arms x0.70, legs x0.72) as in `library/references/ref_body_zombie.jpg`; bone core 1.3x, flatter muscle dome, thinner skin ring.",
           "", "Use: each FBX has origin = the cut point, +Z = outward from its own piece, rim in the XY plane. Rig-space placement (origin, axis, frame) is in `stump_caps.json` (`<set>/<sex>/<cut>/info`). Attach the Stump to the bone `bone` (the body's side) and the LimbCap to the same bone on the flying piece. Materials MI_Stump_Skin / Flesh / Bone / Marrow; UV0 box projection in metres; vertex colour `Col`."]
     with open(os.path.join(OUTG, "stumps_report.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")

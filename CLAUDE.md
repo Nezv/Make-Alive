@@ -4,10 +4,14 @@
 1. Verify: `claude auth status`, Main = bruno.stuhler.x@gmail.com, Sub = bruno.stuhler.y@gmail.com (I think they are currently switched)
 2. Start: `Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC)|^TRACEPARENT$' | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null) }`
 3. Plan: 
-4. Delegate: `cmd /c "claude -p --permission-mode auto --model sonnet --effort high --autocompact 300k < library\prompts\<brief>.md > library\gated\<item>\<name>_out.txt 2>&1"`
+4. Delegate: `cmd /c "claude -p --permission-mode auto --model sonnet --effort high --autocompact 300k < docs\prompts\<brief>.md > work\gated\<item>\<name>_out.txt 2>&1"`
 5. Watch.
 6. Inspect.
 7. In the game (below) and matches expected quality? Commit + push. Obvious flaw? Push back until it's right. Agent failed too much on the same task, for hours? Kill it and report.
+
+## Where things live
+
+`library\` holds two folders only: `outputs\` (filled by `tools\publish.py`, never by hand) and `references\` (Nez's). Tools write to `work\gated\<item>\` or `assets\`; agent briefs and the plan are in `docs\prompts\`.
 
 ## Done means in the game
 
@@ -26,8 +30,8 @@
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
 | `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
-| `python tools\verify.py` | **Verification routine** (P307): New Game, roll group, roll map, four teleports; six pictures from the game into `library\gated\verify\<run>\`. `--manual`: choose the teleports yourself from the rolled layout. `--packaged`: the installed game |
-| `tools\unreal.ps1 -Render` | Pictures into `library\gated\S039\` |
+| `python tools\verify.py` | **Verification routine** (P307): New Game, roll group, roll map, four teleports; six pictures from the game into `work\gated\verify\<run>\`. `--manual`: choose the teleports yourself from the rolled layout. `--packaged`: the installed game |
+| `tools\unreal.ps1 -Render` | Pictures into `work\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\unreal\characters\NOTES.md` |
 | `tools\unreal.ps1 -Dice` | The new-game screen's content (S104): her clothes, hairstyles and dirt. After `-Hero` |
@@ -36,11 +40,12 @@
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
 | `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\props\check.py`) |
-| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `library\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
+| `python tools\unreal\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `work\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
 | `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
 | `python tools\glb_info.py <glb...>` | Node, mesh and triangle counts |
+| `python tools\publish.py` | **Run after any tool that made something:** links it from `work\gated` and `assets` into `library\outputs\<tag>_<thread>\<wave>\` (which folder is whose: `tools\threads.json`; a new item folder must be added there). `--check` only reports |
 
 ```powershell
 & "C:\Users\Nez\Desktop\GitHub\Make Alive\tools\play.ps1"
@@ -74,7 +79,7 @@
 - Barkhead (the old fixed map, `/Game/Maps/Street`) is to be deleted, not archived. Add nothing to it.
 2. Agents share the folder, so claim your files before editing, in `C:\Users\Nez\Desktop\GitHub\Make Alive\CONTRACTS.md`
 - Read it. Add one line: `- <item id> · <who you are> · <files or folders> · <what you are changing>`.
-- Item ids are `P###` only (the plan `library\prompts\WEEKLY_200_MASTER_PLAN.md`); a new item takes the next free P and gets a plan entry. Old `S###`/`W###`/`E###`/`HS##`/`B###` ids resolve through `tools\id_aliases.json`.
+- Item ids are `P###` only (the plan `docs\prompts\WEEKLY_200_MASTER_PLAN.md`); a new item takes the next free P and gets a plan entry. Old `S###`/`W###`/`E###`/`HS##`/`B###` ids resolve through `tools\id_aliases.json`.
 3. Need another file being used then wait.
 4. Delete your line once your work is in `main`.
 
@@ -108,4 +113,4 @@ Rates (measured 12-12 from 73 samples, 12-11 22:24 to 12-12 15:32, Sonnet worker
 1. Main: one full 5h window = ~7.1% weekly (1% weekly = ~14% hourly; 295 hourly points cost 21 weekly)
 2. Sub: one full 5h window = ~7.8% weekly (1% weekly = ~13% hourly; 102 hourly points cost 8 weekly)
 
-`tools\watchdog.py` logs every sample to `library\gated\weekly\usage_log.jsonl` and plans from the rate it measures there (`RATIO_GUESS` = weekly points per full 5h window, used until 25 hourly points are logged: 7.5).
+`tools\watchdog.py` logs every sample to `work\gated\weekly\usage_log.jsonl` and plans from the rate it measures there (`RATIO_GUESS` = weekly points per full 5h window, used until 25 hourly points are logged: 7.5).

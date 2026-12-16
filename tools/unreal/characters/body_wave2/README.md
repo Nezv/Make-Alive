@@ -8,7 +8,7 @@ Three independent MetaHuman-derived defaults live in `/Game/Authored/Characters/
 | SKM_W2_Male | Male.blend | 179.94 cm | 71,000 | OriginalBuild returns towards the Dice shape |
 | SKM_W2_Zombie | Zombie.blend | 185.18 cm | 20,500 | CloseJaw closes the scream |
 
-The Blender files, FBXs, 2K color maps and fitting data are under `assets/characters/body_wave2`. Preview captures and verification JSON are under `library/gated/characters/body_wave2`. The full masters have 92,494 triangles each. The reference sheets use the four supplied images for comparison only.
+The Blender files, FBXs, 2K color maps and fitting data are under `assets/characters/body_wave2`. Preview captures and verification JSON are under `work/gated/characters/body_wave2`. The full masters have 92,494 triangles each. The reference sheets use the four supplied images for comparison only.
 
 ## Animation and fit
 
@@ -54,7 +54,7 @@ Use `CHECK_ONLY=1` on the importer for the saved asset checks alone. Use `KEEP_M
 
 Use material slot 0. The unsuffixed Female and Male instances are White. Assign MI_W2_Female_Black or MI_W2_Male_Black for Black. MI_W2_Zombie is Deceased. All five use the same UV1 master with 2048 × 2048 sRGB base color. Briefs and the female top are baked into the maps. Keep the sex-specific maps paired with their corresponding mesh.
 
-Reference samples from library/reference are approximate displayed RGB medians under the original lighting. The chosen base colors compensate for shadows and let scene lights supply highlights.
+Reference samples from library/references are approximate displayed RGB medians under the original lighting. The chosen base colors compensate for shadows and let scene lights supply highlights.
 
 | Reference | Samples | Base RGB |
 |---|---|---|
@@ -113,7 +113,7 @@ Local RTX 3050 Laptop 6 GB. The pilot measured 33.36 ms at 32 and 39.00 ms at 64
 
 ### Multi-angle revision
 
-The head now starts with the male rest surface from ZombieBody_M.npz. The displacement fields for the resting mouth and the scream are separate. Posed previews use rotations alone. The prior build and source scripts are in library/gated/characters/body_wave2/grey/previous90. The crowd timings above apply to that earlier build.
+The head now starts with the male rest surface from ZombieBody_M.npz. The displacement fields for the resting mouth and the scream are separate. Posed previews use rotations alone. The prior build and source scripts are in work/gated/characters/body_wave2/grey/previous90. The crowd timings above apply to that earlier build.
 
 After rebuilding, run the checks on the reduced mesh. These commands refresh both the neutral comparison and the forward-leaning pose, in clay and with the deceased material.
 
