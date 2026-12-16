@@ -10,7 +10,7 @@ public class MakeAlive : ModuleRules
 		// The sources sit in feature folders and include each other from here: #include "Zombies/Body/MAZombieCharacter.h".
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "MALighting", "NightGuns", "GunSounds", "MakeAliveScope", "NightRain", "GroundWater", "HairStrandsCore", "CustomizableObject", "PhysicsCore", "StreetAcoustics", "MassCore", "MassEntity", "MassCommon", "MassMovement", "MassNavigation", "MassRepresentation", "MassSpawner", "MassActors", "StateTreeModule", "GameplayStateTreeModule", "ChaosVehicles" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore", "AssetRegistry" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore", "AssetRegistry", "ProceduralMeshComponent" });
 		// NVIDIA DLSS (S116): only where tools\dlss.ps1 has unpacked NVIDIA's plugins; without them no DLSS lines.
 		bool bDlss = System.IO.File.Exists(System.IO.Path.Combine(ModuleDirectory, "..", "..", "Plugins", "NVIDIA", "DLSS", "DLSS.uplugin"));
 		if (bDlss)

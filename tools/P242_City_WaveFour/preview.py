@@ -89,9 +89,27 @@ def draw(js: dict, out: Path) -> Path:
             c += step
     # the bay, seawalls, piers
     if "waters" in surf:
+        # sea and lakes rounded between their 50 m cells, as the game cuts the shore (MACityWater)
+        cells = Image.new("L", (max(1, round((x1 - x0) / 50)), max(1, round((z1 - z0) / 50))), 0)
+        mark = ImageDraw.Draw(cells)
         for water in surf["waters"]:
+            if water["kind"] == "river" and surf.get("rivers"):
+                continue
             for ring in water["polygons"]:
-                poly(ring, fill=WATER)
+                xs, zs = [p[0] for p in ring], [p[1] for p in ring]
+                mark.rectangle([round((min(xs) - x0) / 50), round((min(zs) - z0) / 50),
+                                round((max(xs) - x0) / 50) - 1, round((max(zs) - z0) / 50) - 1], fill=255)
+        corner, far = P(x0, z0), P(x1, z1)
+        size = (round(far[0] - corner[0]), round(far[1] - corner[1]))
+        shore = cells.resize(size, Image.BILINEAR).point(lambda v: 255 if v > 127 else 0)
+        img.paste(WATER, (round(corner[0]), round(corner[1])), shore)
+        for river in surf.get("rivers", []):
+            pts = river["points"]
+            for a, b in zip(pts, pts[1:]):
+                wpx = max(1, int(round((a[2] + b[2]) / 2 * PX)))
+                d.line([P(a[0], a[1]), P(b[0], b[1])], fill=WATER, width=wpx)
+                px, pz = P(b[0], b[1])
+                d.ellipse([px - wpx / 2, pz - wpx / 2, px + wpx / 2, pz + wpx / 2], fill=WATER)
     else:
         poly(surf["water"]["polygon"], fill=WATER)
     for sw in surf["seawalls"]:
@@ -121,6 +139,9 @@ def draw(js: dict, out: Path) -> Path:
             for p in (a, b):
                 h = wpx / 2
                 d.ellipse([p[0] - h, p[1] - h, p[0] + h, p[1] + h], fill=col)
+    for r in surf["roads"]:
+        if r.get("bridge"):
+            d.line([P(*r["a"]), P(*r["b"])], fill=(200, 60, 200), width=max(3, int(round(r["road_w"] * PX))))
     for r in surf["roads"]:
         if r["tier"] == 1:
             d.line([P(*r["a"]), P(*r["b"])], fill=(226, 220, 180), width=1)
@@ -235,6 +256,7 @@ def draw(js: dict, out: Path) -> Path:
     ly += 26
     for col, lab, kind in ((WATER, "Water", "box"), ((90, 86, 80), "seawall", "line"),
                            ((150, 120, 86), "pier", "box"), (FARM["crop"], "farm plot: crop", "box"),
+                           ((200, 60, 200), "street bridge", "line"),
                            (FARM["pasture"], "farm plot: pasture", "box"), ((170, 200, 140), "Greensward", "box"),
                            ((210, 206, 190), "school yard", "box"), ((200, 196, 176), "military pad", "box"),
                            ((120, 30, 30), "military wall", "line"), ((150, 140, 120), "parcel (dashed)", "line"),

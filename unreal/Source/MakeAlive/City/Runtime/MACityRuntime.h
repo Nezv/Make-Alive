@@ -2,7 +2,8 @@
 // by the C++ generator later) it puts the city on the ground at runtime, in stages, and logs the count and
 // time of each:
 //
-//   Ground      one base slab under the city (surfaces.base)
+//   Ground      the city's base (surfaces.base), cut along the shores when it has water (MACityWater.h)
+//   Water       the sea, lakes and rivers, decks and parapets where roads cross them, an unseen wall along the banks
 //   Roads       one HISM strip per road segment (asphalt and dirt), joints lengthened like build_street.roads
 //   Pavements   curb strips along the asphalt roads (build_street.roads' free-run rule) and one pad per lot
 //   Plazas      flat slabs for surfaces.plazas
@@ -29,6 +30,7 @@
 #include "Containers/Ticker.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "City/Generate/MACityLayout.h"
+#include "City/Generate/MACityWater.h"
 #include "MACityRuntime.generated.h"
 
 class AActor;
@@ -53,7 +55,17 @@ struct MAKEALIVE_API FMACitySpawnStats
 	int32 Lamps = 0;
 	int32 Barricades = 0;
 	int32 NavBounds = 0;
+	/** Water: fine cells cut along a shore, pieces of the unseen wall on the banks, spans carried over water and their
+	 *  metres, and what stands in the water (which should be nothing). */
+	int32 ShoreCells = 0;
+	int32 ShoreWalls = 0;
+	int32 Bridges = 0;
+	double BridgeM = 0.0;
+	int32 WetBuildings = 0;
+	int32 WetTrees = 0;
+	int32 WetLamps = 0;
 
+	double WaterMs = 0.0;
 	double GroundMs = 0.0;
 	double RoadsMs = 0.0;
 	double PavementsMs = 0.0;
@@ -96,6 +108,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|CityRuntime")
 	bool IsSpawned() const { return bSpawned; }
 
+	/** Tries the spawned city's water with a survivor-sized capsule: the floor along every road over water, nothing
+	 *  in the way on it, and the banks closed everywhere else. False if any of that fails (logged). */
+	bool CheckWater() const;
 	const FMACityLayout& GetLayout() const { return Layout; }
 	const FMACitySpawnStats& GetStats() const { return Stats; }
 
@@ -108,6 +123,8 @@ public:
 private:
 	void TrackActor(AActor* Actor);
 	void SpawnGround();
+	/** The water, its bed, the decks over it and the walls that keep people out of it (MACityRuntimeWater.cpp). */
+	void SpawnWater();
 	void SpawnRoads();
 	void SpawnPavements();
 	void SpawnPlazas();
@@ -126,6 +143,10 @@ private:
 	FMACityLayout Layout;
 	FMACitySpawnStats Stats;
 	bool bSpawned = false;
+
+	FMACityWater Water;
+	/** The unseen wall along the banks, piece by piece (city metres), found when the ground is cut. */
+	TArray<TPair<FVector2D, FVector2D>> ShoreEdges;
 
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> SpawnedActors;

@@ -1,4 +1,5 @@
 #include "City/Runtime/MACityRuntime.h"
+#include "City/Runtime/MACityRuntimeParts.h"
 
 #include "AI/Navigation/NavigationBounds.h"
 #include "Components/BoxComponent.h"
@@ -25,6 +26,8 @@
 #include "Zombies/Body/MAZombieCharacter.h"
 
 #include <cmath>
+
+using namespace MACityParts;
 
 namespace
 {
@@ -69,12 +72,6 @@ namespace
 		return FVector(X * 100.0, Z * 100.0, YUp * 100.0);
 	}
 
-	UStaticMesh* LoadBasicShape(const TCHAR* Name)
-	{
-		const FString Path = FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name);
-		return LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
-	}
-
 	UStaticMesh* LoadMeshQuiet(const FString& PackagePath)
 	{
 		if (PackagePath.IsEmpty())
@@ -115,47 +112,6 @@ namespace
 			}
 		}
 		return FPaths::ConvertRelativePathToFull(Clean);
-	}
-
-	AActor* SpawnStageActor(UWorld* World)
-	{
-		if (!World)
-		{
-			return nullptr;
-		}
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		AActor* Actor = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Params);
-		if (!Actor)
-		{
-			return nullptr;
-		}
-		USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"));
-		Root->SetMobility(EComponentMobility::Movable);
-		Actor->SetRootComponent(Root);
-		Root->RegisterComponent();
-		Actor->Tags.Add(TEXT("MACityRuntime"));
-		return Actor;
-	}
-
-	UHierarchicalInstancedStaticMeshComponent* MakeHism(AActor* Actor, const FString& Name, UStaticMesh* Mesh,
-		const TCHAR* Profile, bool bVisible, bool bCastShadow)
-	{
-		if (!Actor || !Mesh)
-		{
-			return nullptr;
-		}
-		const FName ComponentName = MakeUniqueObjectName(Actor, UHierarchicalInstancedStaticMeshComponent::StaticClass(), FName(*Name));
-		UHierarchicalInstancedStaticMeshComponent* Comp = NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, ComponentName);
-		Actor->AddInstanceComponent(Comp);
-		Comp->SetMobility(EComponentMobility::Movable);
-		Comp->SetStaticMesh(Mesh);
-		Comp->SetCollisionProfileName(FName(Profile));
-		Comp->SetVisibility(bVisible, false);
-		Comp->SetCastShadow(bCastShadow);
-		Comp->SetupAttachment(Actor->GetRootComponent());
-		Comp->RegisterComponent();
-		return Comp;
 	}
 
 	double OffSegment(const FVector2D& P, const FVector2D& A, const FVector2D& B)
@@ -233,17 +189,6 @@ namespace
 		}
 	}
 
-	FTransform SlabTransform(const FVector2D& A, const FVector2D& B, double WidthM, double TopM, double ThickM)
-	{
-		const double Dx = B.X - A.X;
-		const double Dz = B.Y - A.Y;
-		const double Len = FMath::Sqrt(Dx * Dx + Dz * Dz);
-		const double Yaw = std::atan2(Dz, Dx) * (180.0 / PI);
-		const FVector2D Mid((A.X + B.X) * 0.5, (A.Y + B.Y) * 0.5);
-		return FTransform(FRotator(0.0, Yaw, 0.0), FVector(Mid.X * 100.0, Mid.Y * 100.0, (TopM - ThickM * 0.5) * 100.0),
-			FVector(Len, WidthM, ThickM));
-	}
-
 	bool PolygonBounds(const TArray<FVector2D>& Points, FVector2D& Min, FVector2D& Max)
 	{
 		if (Points.Num() < 1)
@@ -259,15 +204,6 @@ namespace
 			Max.Y = FMath::Max(Max.Y, P.Y);
 		}
 		return Max.X > Min.X && Max.Y > Min.Y;
-	}
-
-	FTransform RectSlabTransform(double X0, double Z0, double X1, double Z1, double TopM, double ThickM)
-	{
-		const double W = FMath::Max(0.05, X1 - X0);
-		const double D = FMath::Max(0.05, Z1 - Z0);
-		return FTransform(FRotator::ZeroRotator,
-			FVector((X0 + X1) * 0.5 * 100.0, (Z0 + Z1) * 0.5 * 100.0, (TopM - ThickM * 0.5) * 100.0),
-			FVector(W, D, ThickM));
 	}
 
 	struct FNamedGroup
@@ -496,6 +432,7 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	SpawnForest();
 	SpawnLamps();
 	SpawnBarricades();
+	SpawnWater();
 	ConfigureRuntimeNavmesh();
 	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 	bSpawned = true;
@@ -547,35 +484,6 @@ void UMACityRuntimeSubsystem::LogSummary() const
 		Stats.BuildGreyBoxes, Stats.Doors, Stats.Roads, Stats.Pavements, Stats.LotPads, Stats.Plazas,
 		Stats.Farms, Stats.FarmRows, Stats.Trees, Stats.TreeFallbacks, Stats.Lamps, Stats.Barricades,
 		Stats.NavBounds, Stats.TotalMs);
-}
-
-void UMACityRuntimeSubsystem::SpawnGround()
-{
-	const double T0 = FPlatformTime::Seconds();
-	const FVector2D Min = Layout.Ground.MinM;
-	const FVector2D Max = Layout.Ground.MaxM;
-	if (Max.X > Min.X && Max.Y > Min.Y)
-	{
-		if (AActor* Actor = SpawnStageActor(GetWorld()))
-		{
-			TrackActor(Actor);
-			if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
-			{
-				UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("GroundBase"), Cube, TEXT("MA_SimpleWorld"), true, true);
-				if (Comp)
-				{
-					const double BottomY = FMath::Min(-2.8, Layout.Ground.YM - 1.0);
-					const double Thick = Layout.Ground.YM - BottomY;
-					TArray<FTransform> Transforms;
-					Transforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.Ground.YM, Thick));
-					Comp->AddInstances(Transforms, false, false, true);
-					Stats.GroundSlabs = 1;
-				}
-			}
-		}
-	}
-	Stats.GroundMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: slabs=%d %.1f ms"), Stats.GroundSlabs, Stats.GroundMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnRoads()
@@ -1013,6 +921,11 @@ void UMACityRuntimeSubsystem::SpawnForest()
 	TMap<FString, int32> Lookup;
 	for (const FMACityTree& Tree : Layout.Forest)
 	{
+		if (Water.IsWet(FVector2D(Tree.AtM.X, Tree.AtM.Z)))
+		{
+			++Stats.WetTrees;
+			continue;
+		}
 		const int32 Index = FindOrAddGroup(Groups, Lookup, Tree.Species);
 		const FTransform T(FRotator(0.0, -Tree.YawDeg, 0.0), CityToUnrealCm(Tree.AtM), FVector(Tree.Scale));
 		Groups[Index].Transforms.Add(T);
@@ -1092,6 +1005,16 @@ void UMACityRuntimeSubsystem::SpawnLamps()
 			};
 			for (const FMACityLamp& L : Layout.Lamps)
 			{
+				// a post in the water goes, unless it stands on a road's deck
+				const FVector2D Foot(L.AtM.X, L.AtM.Z);
+				if (Water.IsWet(Foot) && !Layout.Roads.ContainsByPredicate([&Foot](const FMACityRoad& Road)
+				{
+					return FVector2D::Distance(Foot, FMath::ClosestPointOnSegment2D(Foot, Road.A, Road.B)) <= Road.RoadWidthM * 0.5 + Road.CurbWidthM;
+				}))
+				{
+					++Stats.WetLamps;
+					continue;
+				}
 				// street_data.py: a city lamp's yaw is the arm's heading from +z toward +x; Unreal yaw = 90 - yaw.
 				const FTransform Post(FRotator(0.0, 90.0 - L.YawDeg, 0.0), CityToUnrealCm(L.AtM));
 				Base.Add(Part(FVector(0.0, 0.0, 20.0), FVector(26.0, 26.0, 40.0)) * Post);
@@ -1559,7 +1482,8 @@ int32 UMACitySpawnCheckCommandlet::Main(const FString& Params)
 		UE_LOG(LogTemp, Display,
 			TEXT("CITYRUNTIME OK buildings=%d roads=%d pavements=%d trees=%d lamps=%d farms=%d rows=%d barricades=%d navbounds=%d total=%.1f ms"),
 			S.Buildings, S.Roads, S.Pavements, S.Trees, S.Lamps, S.Farms, S.FarmRows, S.Barricades, S.NavBounds, S.TotalMs);
-		Result = 0;
+		World->Tick(LEVELTICK_All, 0.05f);
+		Result = Runtime->CheckWater() ? 0 : 1;
 	}
 
 	World->DestroyWorld(false);

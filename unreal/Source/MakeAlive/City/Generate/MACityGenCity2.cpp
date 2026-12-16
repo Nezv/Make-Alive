@@ -1929,6 +1929,7 @@ namespace MACityGenDetail
 			O.WorldDistrict = R.WorldDistrict;
 			O.bMilitaryAccess = R.bMilitaryAccess;
 			O.bMilitaryParade = R.bMilitaryParade;
+			O.bBridge = R.bBridge;
 			Out.Roads.Add(MoveTemp(O));
 		}
 		// plazas
@@ -2052,6 +2053,31 @@ namespace MACityGenDetail
 				O.Polygons.Add(MoveTemp(Q));
 			}
 			Out.Waters.Add(MoveTemp(O));
+		}
+		// the rivers' curves, as far as they run over this ground
+		Out.Rivers.Reset();
+		for (const FMAWorldRiverOut& W : World.Rivers)
+		{
+			FMACityRiver Piece;
+			Piece.Id = W.Id;
+			auto Close = [&Out, &Piece]()
+			{
+				if (Piece.Points.Num() > 1) Out.Rivers.Add(Piece);
+				Piece.Points.Reset();
+				Piece.WidthsM.Reset();
+			};
+			for (int32 K = 0; K < W.Polyline.Num(); ++K)
+			{
+				const FVector2D P = WorldToLocal(W.Polyline[K]);
+				if (P.X < MinX - 60.0 || P.X > MaxX + 60.0 || P.Y < MinZ - 60.0 || P.Y > MaxZ + 60.0)
+				{
+					Close();
+					continue;
+				}
+				Piece.Points.Add(FVector2D(R2(P.X), R2(P.Y)));
+				Piece.WidthsM.Add(R2(FMath::Lerp(W.WidthM, W.WidthDownstreamM, (double)K / FMath::Max(W.Polyline.Num() - 1, 1))));
+			}
+			Close();
 		}
 		Out.LandPolygons.Reset();
 		for (const TArray<FVector2D>& Poly : LandPolygons)

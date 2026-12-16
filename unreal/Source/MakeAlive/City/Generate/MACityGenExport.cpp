@@ -138,6 +138,7 @@ namespace MACityGen
 					if (!R.WorldClass.IsEmpty()) O->SetField(TEXT("world_class"), Str(R.WorldClass));
 					if (R.bFarmTrack) O->SetField(TEXT("farm_track"), Bool(true));
 					if (R.bMainStreet) O->SetField(TEXT("main_street"), Bool(true));
+					if (R.bBridge) O->SetField(TEXT("bridge"), Bool(true));
 					if (!R.Settlement.IsEmpty()) O->SetField(TEXT("settlement"), Str(R.Settlement));
 					if (!R.WorldDistrict.IsEmpty()) O->SetField(TEXT("world_district"), Str(R.WorldDistrict));
 					if (R.bMilitaryAccess) O->SetField(TEXT("military_access"), Bool(true));
@@ -215,6 +216,23 @@ namespace MACityGen
 				Surf->SetField(TEXT("land_polygons"), MakeShared<FJsonValueArray>(Land));
 			}
 			Surf->SetField(TEXT("waters"), MakeShared<FJsonValueArray>(WatersOut));
+			{
+				TArray<FVal> Rivers;
+				for (const FMACityRiver& River : L.Rivers)
+				{
+					FObj O = MakeShared<FJsonObject>();
+					O->SetField(TEXT("id"), Str(River.Id));
+					TArray<FVal> Points;
+					for (int32 K = 0; K < River.Points.Num(); ++K)
+					{
+						const TArray<FVal> Point = { Num(River.Points[K].X), Num(River.Points[K].Y), Num(River.WidthsM[K]) };
+						Points.Add(MakeShared<FJsonValueArray>(Point));
+					}
+					O->SetField(TEXT("points"), MakeShared<FJsonValueArray>(Points));
+					Rivers.Add(MakeShared<FJsonValueObject>(O));
+				}
+				Surf->SetField(TEXT("rivers"), MakeShared<FJsonValueArray>(Rivers));
+			}
 			{
 				TArray<FVal> Urban;
 				for (const TArray<FVector2D>& Poly : L.UrbanPolygons) Urban.Add(Poly2(Poly));

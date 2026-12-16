@@ -987,6 +987,16 @@ namespace MACityGenDetail
 
 	void FRollCity::BuildStreets()
 	{
+		// streets that stop at both banks of a river; the best of them get a bridge
+		struct FCrossing
+		{
+			FVector2D A, B;
+			int32 Tier;
+			FString Settlement, Town, District;
+		};
+		TArray<FCrossing> Crossings;
+		const double BridgeMaxM = 170.0;
+		const double BridgeSpacingM = 220.0;
 		static TMap<FString, double> SpacingMap;
 		if (SpacingMap.Num() == 0)
 		{
@@ -1123,6 +1133,8 @@ namespace MACityGenDetail
 						bHasRun = false;
 					}
 				}
+				bool bHasBank = false;
+				double BankVal = 0.0;
 				for (const TPair<double, double>& Run : Runs)
 				{
 					const double AVal = Run.Key, BVal = Run.Value;
@@ -1168,6 +1180,25 @@ namespace MACityGenDetail
 					const FString Nm = FString::Printf(TEXT("%s %s"), *S.Name, Name);
 					AddRoad(Nm, Tier, A, B, false, 0.0, TEXT("asphalt"), false, false, FString(), FString(),
 						S.Id, D, false, false);
+					if (bHasBank && AVal - BankVal <= BridgeMaxM)
+					{
+						// is what parts this street from the last one a river?
+						int32 River = 0, Samples = 0, Open = 0;
+						for (double Val = BankVal + 5.0; Val < AVal; Val += 5.0)
+						{
+							const FString Ch = WaterCharAt(bVertical ? FVector2D(Pos, Val) : FVector2D(Val, Pos));
+							++Samples;
+							River += Ch == TEXT("R") ? 1 : 0;
+							Open += (Ch != TEXT("R") && Ch != TEXT(".")) ? 1 : 0;
+						}
+						if (Open == 0 && River * 2 >= Samples && River > 0)
+						{
+							const FVector2D From = bVertical ? FVector2D(Pos, BankVal) : FVector2D(BankVal, Pos);
+							Crossings.Add({ From, A, Tier, S.Id, S.Name, D });
+						}
+					}
+					bHasBank = true;
+					BankVal = BVal;
 				}
 			};
 			const TArray<double> XsLines = LinePositions(XLo, XHi, Center.X);
@@ -1180,6 +1211,47 @@ namespace MACityGenDetail
 			{
 				AddGridLine(false, ZsLines[I], I);
 			}
+		}
+		// bridges: the bigger street first, then the shorter crossing, none within reach of another or of a road that
+		// already crosses
+		Crossings.StableSort([](const FCrossing& X, const FCrossing& Y)
+		{
+			if (X.Tier != Y.Tier) return X.Tier < Y.Tier;
+			const double Lx = Dist(X.A, X.B), Ly = Dist(Y.A, Y.B);
+			if (Lx != Ly) return Lx < Ly;
+			if (X.A.X != Y.A.X) return X.A.X < Y.A.X;
+			return X.A.Y < Y.A.Y;
+		});
+		TArray<FVector2D> Taken;
+		for (const FRoad& R : Roads)
+		{
+			if (R.WorldRoad.IsEmpty())
+			{
+				continue;
+			}
+			const double Len = Dist(R.A, R.B);
+			for (double T = 0.0; T <= Len; T += 10.0)
+			{
+				const FVector2D P = R.A + (R.B - R.A) * (Len > 0.0 ? T / Len : 0.0);
+				if (WaterCharAt(P) == TEXT("R")) Taken.Add(P);
+			}
+		}
+		for (const FCrossing& X : Crossings)
+		{
+			const FVector2D Mid = (X.A + X.B) * 0.5;
+			bool bNear = false;
+			for (const FVector2D& P : Taken)
+			{
+				if (Dist(P, Mid) < BridgeSpacingM) { bNear = true; break; }
+			}
+			if (bNear)
+			{
+				continue;
+			}
+			Taken.Add(Mid);
+			AddRoad(FString::Printf(TEXT("%s Bridge"), *X.Town), X.Tier, X.A, X.B, false, 0.0, TEXT("asphalt"), false, false,
+				FString(), FString(), X.Settlement, X.District, false, false);
+			Roads.Last().bBridge = true;
 		}
 	}
 

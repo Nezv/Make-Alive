@@ -334,6 +334,7 @@ namespace MACityGenDetail
 		FString WorldDistrict;
 		bool bMilitaryAccess = false;
 		bool bMilitaryParade = false;
+		bool bBridge = false;
 	};
 
 	struct FPlacement

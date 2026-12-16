@@ -262,6 +262,7 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 				ReadBool(Obj, TEXT("farm_track"), R.bFarmTrack);
 				ReadBool(Obj, TEXT("main_street"), R.bMainStreet);
 				ReadString(Obj, TEXT("world_class"), R.WorldClass);
+				ReadBool(Obj, TEXT("bridge"), R.bBridge);
 				Roads.Add(R);
 			}
 		}
@@ -270,6 +271,65 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 			ReadPoint2(*Base, TEXT("min"), Ground.MinM);
 			ReadPoint2(*Base, TEXT("max"), Ground.MaxM);
 			ReadDouble(*Base, TEXT("y"), Ground.YM);
+		}
+		if (const TArray<TSharedPtr<FJsonValue>>* WaterValues = ReadArray(*Surfaces, TEXT("waters")))
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *WaterValues)
+			{
+				const TSharedPtr<FJsonObject> Obj = Value.IsValid() ? Value->AsObject() : nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* PolyValues = Obj.IsValid() ? ReadArray(Obj, TEXT("polygons")) : nullptr;
+				if (!PolyValues)
+				{
+					continue;
+				}
+				FMACityWaterGroup W;
+				ReadString(Obj, TEXT("id"), W.Id);
+				ReadString(Obj, TEXT("kind"), W.Kind);
+				ReadDouble(Obj, TEXT("y"), W.YM);
+				for (const TSharedPtr<FJsonValue>& PolyValue : *PolyValues)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Points = nullptr;
+					if (!PolyValue.IsValid() || !PolyValue->TryGetArray(Points))
+					{
+						continue;
+					}
+					TArray<FVector2D> Poly;
+					for (const TSharedPtr<FJsonValue>& Point : *Points)
+					{
+						const TArray<TSharedPtr<FJsonValue>>* Xz = nullptr;
+						if (Point.IsValid() && Point->TryGetArray(Xz) && Xz->Num() >= 2)
+						{
+							Poly.Add(FVector2D((*Xz)[0]->AsNumber(), (*Xz)[1]->AsNumber()));
+						}
+					}
+					W.Polygons.Add(MoveTemp(Poly));
+				}
+				Waters.Add(MoveTemp(W));
+			}
+		}
+		if (const TArray<TSharedPtr<FJsonValue>>* RiverValues = ReadArray(*Surfaces, TEXT("rivers")))
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *RiverValues)
+			{
+				const TSharedPtr<FJsonObject> Obj = Value.IsValid() ? Value->AsObject() : nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* Points = Obj.IsValid() ? ReadArray(Obj, TEXT("points")) : nullptr;
+				if (!Points)
+				{
+					continue;
+				}
+				FMACityRiver River;
+				ReadString(Obj, TEXT("id"), River.Id);
+				for (const TSharedPtr<FJsonValue>& Point : *Points)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Xzw = nullptr;
+					if (Point.IsValid() && Point->TryGetArray(Xzw) && Xzw->Num() >= 3)
+					{
+						River.Points.Add(FVector2D((*Xzw)[0]->AsNumber(), (*Xzw)[1]->AsNumber()));
+						River.WidthsM.Add((*Xzw)[2]->AsNumber());
+					}
+				}
+				Rivers.Add(MoveTemp(River));
+			}
 		}
 		if (const TArray<TSharedPtr<FJsonValue>>* PlazaValues = ReadArray(*Surfaces, TEXT("plazas")))
 		{

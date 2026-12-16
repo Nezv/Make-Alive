@@ -1068,6 +1068,8 @@ namespace
 		double WidthDownstreamM = 0.0;
 		FString Mouth;
 		int32 SourceCell = 0;
+		/** The curve the water runs along, world metres. */
+		TArray<FVector2D> Line;
 	};
 
 	struct FInternalDistrict
@@ -1595,6 +1597,9 @@ namespace
 		void BuildRivers(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<double>& Filled,
 			const TArray<int32>& Parent, const TArray<uint8>& Sea, const TArray<uint8>& Lake,
 			TArray<TCHAR>& WaterKind, TArray<FInternalRiver>& Rivers, TArray<uint8>& RiverMask);
+		void ShapeRiver(int32 RiverIdx, const TArray<int32>& Course, double WidthM, double WidthDownM, const TArray<uint8>& Sea,
+			const TArray<uint8>& Lake, const TArray<FInternalRiver>& Others, TArray<TCHAR>& WaterKind, TArray<uint8>& RiverMask,
+			FInternalRiver& Out, FString& Mouth);
 		void BuildForest(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
 			TArray<uint8>& Forest, TArray<double>& Scores);
 		void CleanupForest(TArray<uint8>& Forest, const TArray<TCHAR>& WaterKind,
@@ -2650,22 +2655,10 @@ namespace
 				break;
 			}
 			UsedSources.Add(PlacedSource);
-			TArray<int32> Body;
-			for (int32 Cell : PlacedPath)
-			{
-				if (WaterKind[Cell] != TEXT('.'))
-				{
-					continue;
-				}
-				Body.Add(Cell);
-				WaterKind[Cell] = TEXT('R');
-				RiverMask[Cell] = 1;
-			}
 			const double W0 = Rng.Uniform(JArrD(Water, TEXT("river_width_m"), 0, 15.0), JArrD(Water, TEXT("river_width_m"), 1, 45.0));
 			const double WDown = W0 * Rng.Uniform(1.1, 1.5);
 			FInternalRiver Riv;
-			Riv.Path = MoveTemp(PlacedPath);
-			Riv.Cells = MoveTemp(Body);
+			ShapeRiver(RIdx, PlacedPath, W0, WDown, Sea, Lake, Rivers, WaterKind, RiverMask, Riv, PlacedMouth);
 			Riv.WidthM = W0;
 			Riv.WidthDownstreamM = WDown;
 			Riv.Mouth = PlacedMouth;
@@ -2675,6 +2668,126 @@ namespace
 		if (Rivers.Num() < Want)
 		{
 			Clamped.Add(FString::Printf(TEXT("river: placed %d of %d rolled"), Rivers.Num(), Want));
+		}
+	}
+
+	/**
+	 * The walk gives a river's course cell by cell, and over flat land that runs straight along the grid for hundreds of
+	 * metres, with square corners. The water itself curves: a spline through every few cells of the course, those points
+	 * pushed off it, and a short wiggle on top. The river's cells are then whatever that curve's width covers.
+	 */
+	void FWorldRoller::ShapeRiver(int32 RiverIdx, const TArray<int32>& Course, double WidthM, double WidthDownM,
+		const TArray<uint8>& Sea, const TArray<uint8>& Lake, const TArray<FInternalRiver>& Others, TArray<TCHAR>& WaterKind,
+		TArray<uint8>& RiverMask, FInternalRiver& Out, FString& Mouth)
+	{
+		const FOrderedJsonValue* Water = R(TEXT("water"));
+		const int32 Every = FMath::Max(2, JGetI(Water, TEXT("river_bend_every_cells"), 8));
+		const double Swing = JGetD(Water, TEXT("river_swing_m"), 160.0);
+		const double Wiggle = JGetD(Water, TEXT("river_wiggle_m"), 20.0);
+		const double WiggleLen = FMath::Max(50.0, JGetD(Water, TEXT("river_wiggle_length_m"), 260.0));
+		FMAPyRandom Shape = Stream(2400 + RiverIdx);
+		const double MaxX = (double)(Cols * CellM) - 1.0;
+		const double MaxY = (double)(Rows * CellM) - 1.0;
+
+		TArray<FVector2D> Bends;
+		for (int32 I = 0; I + 1 < Course.Num(); I += Every) Bends.Add(CellCentre(Course[I], Cols, CellM));
+		Bends.Add(CellCentre(Course.Last(), Cols, CellM));
+		for (int32 I = 1; I + 1 < Bends.Num(); ++I)
+		{
+			const FVector2D Along = (Bends[I + 1] - Bends[I - 1]).GetSafeNormal();
+			Bends[I] += FVector2D(-Along.Y, Along.X) * Shape.Uniform(-Swing, Swing);
+		}
+		const double Phase = Shape.Uniform(0.0, 2.0 * PI);
+
+		// Catmull-Rom through the bends, a point about every 10 m
+		TArray<FVector2D> Spline;
+		for (int32 I = 0; I + 1 < Bends.Num(); ++I)
+		{
+			const FVector2D P0 = Bends[FMath::Max(I - 1, 0)], P1 = Bends[I], P2 = Bends[I + 1];
+			const FVector2D P3 = Bends[FMath::Min(I + 2, Bends.Num() - 1)];
+			const int32 Steps = FMath::Max(1, (int32)std::ceil((P2 - P1).Size() / 10.0));
+			for (int32 K = 0; K < Steps; ++K)
+			{
+				const double T = (double)K / Steps, T2 = T * T, T3 = T2 * T;
+				Spline.Add((P1 * 2.0 + (P2 - P0) * T + (P0 * 2.0 - P1 * 5.0 + P2 * 4.0 - P3) * T2
+					+ (P1 * 3.0 - P0 - P2 * 3.0 + P3) * T3) * 0.5);
+			}
+		}
+		Spline.Add(Bends.Last());
+
+		TArray<uint8> Mine;
+		Mine.Init(0, N);
+		Out.Line.Reset();
+		Out.Path.Reset();
+		Out.Cells.Reset();
+		double Travelled = 0.0;
+		for (int32 K = 0; K < Spline.Num(); ++K)
+		{
+			FVector2D P = Spline[K];
+			if (K > 0)
+			{
+				Travelled += (Spline[K] - Spline[K - 1]).Size();
+			}
+			if (K > 0 && K + 1 < Spline.Num())
+			{
+				const FVector2D Along = (Spline[K + 1] - Spline[K - 1]).GetSafeNormal();
+				P += FVector2D(-Along.Y, Along.X) * (Wiggle * FMath::Sin(Travelled * 2.0 * PI / WiggleLen + Phase));
+			}
+			P.X = FMath::Clamp(P.X, 0.0, MaxX);
+			P.Y = FMath::Clamp(P.Y, 0.0, MaxY);
+			const int32 Cell = (int32)(P.Y / CellM) * Cols + (int32)(P.X / CellM);
+			Out.Line.Add(P);
+			const bool bInSea = Sea[Cell] != 0, bInLake = Lake[Cell] != 0;
+			const bool bJoins = RiverMask[Cell] != 0 && !Mine[Cell];
+			if (Out.Path.Num() == 0 || Out.Path.Last() != Cell)
+			{
+				Out.Path.Add(Cell);
+			}
+			if (bInSea || bInLake || bJoins)
+			{
+				Mouth = bInSea ? TEXT("sea") : (bInLake ? TEXT("lake") : TEXT("river"));
+				// run on to the middle of the water it joins, so no strip of land is left between them
+				if (bInSea || bInLake)
+				{
+					Out.Line.Add(CellCentre(Cell, Cols, CellM));
+				}
+				else
+				{
+					FVector2D Nearest = P;
+					double Best = TNumericLimits<double>::Max();
+					for (const FInternalRiver& Other : Others)
+					{
+						for (const FVector2D& Q : Other.Line)
+						{
+							if (FVector2D::DistSquared(P, Q) < Best)
+							{
+								Best = FVector2D::DistSquared(P, Q);
+								Nearest = Q;
+							}
+						}
+					}
+					Out.Line.Add(Nearest);
+				}
+				break;
+			}
+			// every cell the water reaches is river, so nothing is built in the water
+			const double Half = FMath::Lerp(WidthM, WidthDownM, (double)K / FMath::Max(Spline.Num() - 1, 1)) / 2.0;
+			for (int32 Row = FMath::Max(0, (int32)((P.Y - Half) / CellM)); Row <= FMath::Min(Rows - 1, (int32)((P.Y + Half) / CellM)); ++Row)
+			{
+				for (int32 Col = FMath::Max(0, (int32)((P.X - Half) / CellM)); Col <= FMath::Min(Cols - 1, (int32)((P.X + Half) / CellM)); ++Col)
+				{
+					const double Dx = P.X - FMath::Clamp(P.X, (double)(Col * CellM), (double)((Col + 1) * CellM));
+					const double Dy = P.Y - FMath::Clamp(P.Y, (double)(Row * CellM), (double)((Row + 1) * CellM));
+					const int32 At = Row * Cols + Col;
+					if (Dx * Dx + Dy * Dy <= Half * Half && WaterKind[At] == TEXT('.'))
+					{
+						WaterKind[At] = TEXT('R');
+						RiverMask[At] = 1;
+						Mine[At] = 1;
+						Out.Cells.Add(At);
+					}
+				}
+			}
 		}
 	}
 
@@ -6131,38 +6244,6 @@ namespace
 		}
 	}
 
-	TArray<FVector2D> ChaikinSmooth(const TArray<FVector2D>& Points, int32 Iterations, double Factor)
-	{
-		if (Points.Num() < 3 || Iterations <= 0)
-		{
-			return Points;
-		}
-		TArray<FVector2D> Pts = Points;
-		const double F = ClampD(Factor, 0.01, 0.49);
-		for (int32 It = 0; It < Iterations; ++It)
-		{
-			TArray<FVector2D> Out;
-			Out.Reserve(Pts.Num() * 2);
-			Out.Add(Pts[0]);
-			for (int32 I = 0; I + 1 < Pts.Num(); ++I)
-			{
-				const FVector2D& A = Pts[I];
-				const FVector2D& B = Pts[I + 1];
-				Out.Add(FVector2D(A.X + (B.X - A.X) * F, A.Y + (B.Y - A.Y) * F));
-				Out.Add(FVector2D(A.X + (B.X - A.X) * (1.0 - F), A.Y + (B.Y - A.Y) * (1.0 - F)));
-			}
-			Out.Add(Pts.Last());
-			Pts = MoveTemp(Out);
-		}
-		TArray<FVector2D> Out;
-		Out.Reserve(Pts.Num());
-		for (const FVector2D& P : Pts)
-		{
-			Out.Add(FVector2D(Round1(P.X), Round1(P.Y)));
-		}
-		return Out;
-	}
-
 	TArray<int32> LargestComponent(const TArray<uint8>& Passable, int32 Cols, int32 Rows)
 	{
 		const int32 N = Cols * Rows;
@@ -6405,15 +6486,12 @@ namespace
 			Out.Lakes.Add(MoveTemp(Lo));
 		}
 		const FOrderedJsonValue* Water = R(TEXT("water"));
-		const int32 SmoothIters = JGetI(Water, TEXT("river_smoothing_iterations"), 2);
-		const double SmoothFactor = JGetD(Water, TEXT("river_smoothing_factor"), 0.25);
 		for (int32 Ri = 0; Ri < Rivers.Num(); ++Ri)
 		{
 			const FInternalRiver& Rv = Rivers[Ri];
-			TArray<FVector2D> RawPts;
-			RawPts.Reserve(Rv.Path.Num());
-			for (int32 C : Rv.Path) RawPts.Add(CellCentre(C, Cols, CellM));
-			const TArray<FVector2D> Pts = ChaikinSmooth(RawPts, SmoothIters, SmoothFactor);
+			TArray<FVector2D> Pts;
+			Pts.Reserve(Rv.Line.Num());
+			for (const FVector2D& P : Rv.Line) Pts.Add(FVector2D(Round1(P.X), Round1(P.Y)));
 			double LengthM = 0.0;
 			for (int32 I = 0; I + 1 < Pts.Num(); ++I)
 			{

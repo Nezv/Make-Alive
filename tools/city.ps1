@@ -4,7 +4,7 @@
 #   tools\city.ps1 -Only kit,maps   only these (same order)
 # Steps: library (models\library, Blender, cached), buildings (/Game/CityLib), lighting (the rig's materials), plugins
 # (guns, sounds, scope, water, rain, glass), vehicles, props (/Game/Props), kit (/Game/CityKit: trees, cover, barricade
-# materials), flags (the city's materials allowed on instances; added by itself after a step that makes materials),
+# materials, water), flags (the city's materials allowed on instances; added by itself after a step that makes materials),
 # survivors, maps (Menu, RuntimeCity and the generator's inputs), audit (is every model there?).
 # Run it through the one Unreal slot: python tools\night\turn.py --ue --no-watch -- powershell -File tools\city.ps1
 # Not made here: the MetaHuman people and their clothes (tools\unreal.ps1 -Hero, -Dice: they need Nez's Epic sign-in).

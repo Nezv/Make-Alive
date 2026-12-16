@@ -143,6 +143,8 @@ struct MAKEALIVE_API FMACityRoad
 	double CurbWidthM = 0.0;
 	/** "asphalt" or "dirt". */
 	FString Kind;
+	/** A street the generator carries across a river. */
+	bool bBridge = false;
 	bool bFarmTrack = false;
 	bool bMainStreet = false;
 	FString WorldClass;
@@ -317,6 +319,14 @@ struct MAKEALIVE_API FMACityWaterGroup
 	TArray<TArray<FVector2D>> Polygons;
 };
 
+/** A river's centreline in city metres, with the water's width at each point (surfaces.rivers). */
+struct MAKEALIVE_API FMACityRiver
+{
+	FString Id;
+	TArray<FVector2D> Points;
+	TArray<double> WidthsM;
+};
+
 /** One military wall segment (surfaces.military_walls). P289 addition. */
 struct MAKEALIVE_API FMACityWall
 {
@@ -393,6 +403,7 @@ struct MAKEALIVE_API FMACityLayout
 	TArray<FVector2D> WaterPolygon;
 	TArray<TArray<FVector2D>> WaterPolygons;
 	TArray<FMACityWaterGroup> Waters;
+	TArray<FMACityRiver> Rivers;
 	TArray<TArray<FVector2D>> LandPolygons;
 	TArray<TArray<FVector2D>> UrbanPolygons;
 	TArray<FVector2D> UrbanOutline;
