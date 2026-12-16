@@ -174,6 +174,8 @@ if (JointCm > 0.0)
 	C *= 1.0 - 0.45 * saturate((1.2 + Px * 0.5 - Edge) / Px) * Seen;
 	C *= 1.0 + (G.H(floor(P / JointCm)) - 0.5) * 0.16 * Seen;
 }
+// a hillside shows its earth where it is too steep to stay covered
+C = lerp(C, SideColor * (0.8 + 0.4 * Mid), 0.85 * smoothstep(0.92, 0.80, Normal.z));
 return C;"""
 
 

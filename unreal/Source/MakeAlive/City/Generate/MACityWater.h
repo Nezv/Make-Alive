@@ -15,6 +15,7 @@ public:
 	/** Cells of the grid; the corners are one more each way. */
 	int32 NumX() const { return CountX; }
 	int32 NumZ() const { return CountZ; }
+	double Step() const { return StepM; }
 	FVector2D Corner(int32 I, int32 K) const;
 	float At(int32 I, int32 K) const { return Value[K * (CountX + 1) + I]; }
 	float Sample(const FVector2D& P) const;

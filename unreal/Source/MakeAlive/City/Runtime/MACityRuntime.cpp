@@ -18,6 +18,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
 #include "NavMesh/RecastNavMesh.h"
@@ -954,7 +955,10 @@ void UMACityRuntimeSubsystem::SpawnForest()
 			continue;
 		}
 		const int32 Index = FindOrAddGroup(Groups, Lookup, Tree.Species);
-		const FTransform T(FRotator(0.0, -Tree.YawDeg, 0.0), CityToUnrealCm(Tree.AtM), FVector(Tree.Scale));
+		// on a hill the trunk goes into the slope a little, so its downhill side does not hang in the air
+		const double Rise = Terrain.HeightAt(FVector2D(Tree.AtM.X, Tree.AtM.Z)) - Layout.Ground.YM;
+		const FVector At = Tree.AtM + FVector(0.0, Rise - FMath::Min(Rise, 0.25), 0.0);
+		const FTransform T(FRotator(0.0, -Tree.YawDeg, 0.0), CityToUnrealCm(At), FVector(Tree.Scale));
 		Groups[Index].Transforms.Add(T);
 	}
 	AActor* Actor = Groups.Num() > 0 ? SpawnStageActor(GetWorld()) : nullptr;
@@ -1229,7 +1233,7 @@ void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()
 	{
 		MaxTopM = FMath::Max(MaxTopM, B.TopM + 8.0);
 	}
-	const double TopM = FMath::Max(20.0, MaxTopM);
+	const double TopM = FMath::Max3(20.0, MaxTopM, Terrain.TopM() + 8.0);
 	const double BottomM = FMath::Min(-3.0, Layout.Ground.YM - 2.0);
 	double TotalMinX = 0.0, TotalMinZ = 0.0, TotalMaxX = 0.0, TotalMaxZ = 0.0;
 	bool bFirst = true;
@@ -1511,6 +1515,44 @@ int32 UMACitySpawnCheckCommandlet::Main(const FString& Params)
 			S.Buildings, S.Roads, S.Pavements, S.Trees, S.Lamps, S.Farms, S.FarmRows, S.Barricades, S.NavBounds, S.TotalMs);
 		World->Tick(LEVELTICK_All, 0.05f);
 		Result = Runtime->CheckWater() ? 0 : 1;
+
+		// the hills have to hold a body up: down onto every 7th corner above the level, the ground where it is drawn
+		{
+			const FMACityTerrain& Land = Runtime->GetTerrain();
+			const FMACityLayout& L = Runtime->GetLayout();
+			int32 Tried = 0, Missed = 0;
+			for (int32 K = 3; K < Land.CornersZ() - 1; K += 7)
+			{
+				for (int32 I = 3; I < Land.CornersX() - 1; I += 7)
+				{
+					const FVector2D P(L.Ground.MinM.X + I * 10.0 + 3.0, L.Ground.MinM.Y + K * 10.0 + 1.0);
+					const double H = Land.HeightAt(P);
+					if (H < L.Ground.YM + 3.0)
+					{
+						continue;
+					}
+					TArray<FHitResult> Hits;
+					World->LineTraceMultiByObjectType(Hits, FVector(P.X, P.Y, H + 0.5) * 100.0, FVector(P.X, P.Y, H - 0.5) * 100.0,
+						FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects));
+					++Tried;
+					Missed += Hits.ContainsByPredicate([H](const FHitResult& Hit) { return FMath::Abs(Hit.ImpactPoint.Z - H * 100.0) < 5.0; }) ? 0 : 1;
+				}
+			}
+			UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME hill check %s: points=%d missed=%d"), Missed == 0 ? TEXT("OK") : TEXT("FAIL"), Tried, Missed);
+			Result = Missed == 0 ? Result : 1;
+		}
+
+		// -heights=<file>: the lie of the land, two int32 (corners across, down) then float32 metres, row by row
+		FString HeightsPath;
+		if (FParse::Value(*Params, TEXT("heights="), HeightsPath))
+		{
+			const FMACityTerrain& Land = Runtime->GetTerrain();
+			const int32 Size[2] = { Land.CornersX(), Land.CornersZ() };
+			TArray<uint8> Bytes;
+			Bytes.Append(reinterpret_cast<const uint8*>(Size), sizeof(Size));
+			Bytes.Append(reinterpret_cast<const uint8*>(Land.Heights().GetData()), Land.Heights().Num() * sizeof(float));
+			FFileHelper::SaveArrayToFile(Bytes, *HeightsPath);
+		}
 	}
 
 	World->DestroyWorld(false);

@@ -1888,6 +1888,27 @@ namespace MACityGenDetail
 		Out.Ground.MinM = FVector2D(R2(MinX), R2(MinZ));
 		Out.Ground.MaxM = FVector2D(R2(MaxX), R2(MaxZ));
 		Out.Ground.YM = ForestY;
+		// the world's heights under the ground, a cell past it on every side
+		Out.Relief = FMACityRelief();
+		if (World.CellM > 0 && World.HeightRows.Num() > 0 && World.HeightRows[0].Num() > 0)
+		{
+			const int32 Across = World.HeightRows[0].Num(), Down = World.HeightRows.Num();
+			const int32 C0 = FMath::Clamp(FMath::FloorToInt32((MinX + Ox) / World.CellM) - 1, 0, Across - 1);
+			const int32 C1 = FMath::Clamp(FMath::CeilToInt32((MaxX + Ox) / World.CellM) + 1, C0 + 1, Across);
+			const int32 R0 = FMath::Clamp(FMath::FloorToInt32((MinZ + Oz) / World.CellM) - 1, 0, Down - 1);
+			const int32 R1 = FMath::Clamp(FMath::CeilToInt32((MaxZ + Oz) / World.CellM) + 1, R0 + 1, Down);
+			Out.Relief.MinM = FVector2D(R2(C0 * World.CellM - Ox), R2(R0 * World.CellM - Oz));
+			Out.Relief.CellM = World.CellM;
+			Out.Relief.Cols = C1 - C0;
+			Out.Relief.Rows = R1 - R0;
+			for (int32 R = R0; R < R1; ++R)
+			{
+				for (int32 C = C0; C < C1; ++C)
+				{
+					Out.Relief.HeightM.Add(static_cast<float>(World.HeightRows[R][C]));
+				}
+			}
+		}
 		const FVector2D TargetLocal = WorldToLocal(Target.Centre);
 		Out.GroundWaterMinM = FVector2D(R2(TargetLocal.X - 120.0), R2(TargetLocal.Y - 160.0));
 		Out.GroundWaterMaxM = FVector2D(R2(TargetLocal.X + 120.0), R2(TargetLocal.Y + 160.0));

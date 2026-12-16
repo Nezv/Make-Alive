@@ -122,6 +122,17 @@ namespace MACityGen
 				Surf->SetField(TEXT("base"), MakeShared<FJsonValueObject>(Base));
 			}
 			{
+				FObj Relief = MakeShared<FJsonObject>();
+				Relief->SetField(TEXT("min"), Point2(L.Relief.MinM));
+				Relief->SetField(TEXT("cell_m"), Num(L.Relief.CellM));
+				Relief->SetField(TEXT("cols"), Int(L.Relief.Cols));
+				Relief->SetField(TEXT("rows"), Int(L.Relief.Rows));
+				TArray<FVal> Heights;
+				for (const float H : L.Relief.HeightM) Heights.Add(Num(H));
+				Relief->SetField(TEXT("height_m"), MakeShared<FJsonValueArray>(Heights));
+				Surf->SetField(TEXT("relief"), MakeShared<FJsonValueObject>(Relief));
+			}
+			{
 				TArray<FVal> Roads;
 				for (const FMACityRoad& R : L.Roads)
 				{
@@ -528,7 +539,7 @@ namespace MACityGen
 			}
 			{
 				FObj Ter = MakeShared<FJsonObject>();
-				Ter->SetField(TEXT("heights"), Str(TEXT("flattened; world_roll height grid kept in world seed metadata")));
+				Ter->SetField(TEXT("heights"), Str(TEXT("level where built; hills grown towards surfaces.relief (City/Generate/MACityTerrain)")));
 				Ter->SetField(TEXT("max_height_m"), Int(L.MaxHeightM));
 				Cg->SetField(TEXT("terrain"), MakeShared<FJsonValueObject>(Ter));
 			}

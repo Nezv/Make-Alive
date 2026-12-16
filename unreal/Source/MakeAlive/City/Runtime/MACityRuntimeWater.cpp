@@ -1,5 +1,6 @@
-// The ground and the water of the runtime city: the base slab cut along the shores, the sea, lakes and rivers lying
-// lower, an unseen wall on the banks, and a deck with parapets wherever a road runs over water.
+// The ground and the water of the runtime city: one mesh over the lie of the land (City/Generate/MACityTerrain), the
+// sea, lakes and rivers lying lower, an unseen wall on the banks, and a deck with parapets wherever a road runs over
+// water.
 #include "City/Runtime/MACityRuntime.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 
@@ -15,7 +16,7 @@ using namespace MACityParts;
 
 namespace
 {
-	/** Top of the bed under the water, and the bottom of the ground. */
+	/** The bottom of the piers and of the walls that close the banks. */
 	const double BedY = -2.8;
 
 	/** The set cells of a grid as rectangles, as few as a row-by-row sweep finds. */
@@ -171,138 +172,117 @@ void UMACityRuntimeSubsystem::SpawnGround()
 	const FVector2D Max = Layout.Ground.MaxM;
 	ShoreEdges.Reset();
 	Water.Init(Layout);
-	UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
-	AActor* Actor = (Max.X > Min.X && Max.Y > Min.Y && Cube) ? SpawnStageActor(GetWorld()) : nullptr;
+	Terrain.Init(Layout, Water);
+	AActor* Actor = (Max.X > Min.X && Max.Y > Min.Y) ? SpawnStageActor(GetWorld()) : nullptr;
 	if (Actor)
 	{
 		TrackActor(Actor);
-		const double Top = Layout.Ground.YM;
-		const double Thick = Top - FMath::Min(BedY, Top - 1.0);
-		UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("GroundBase"), Cube, TEXT("MA_SimpleWorld"), true, true);
-		Dress(Comp, TEXT("Grass"));
-		if (Comp && !Water.HasWater())
-		{
-			Comp->AddInstances({ RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Top, Thick) }, false, false, true);
-			Stats.GroundSlabs = 1;
-		}
-		else if (Comp)
-		{
-			// whole cells of land are slabs; a cell the shore runs through gets just its dry part, and a bank
-			const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
-			TArray<uint8> Solid;
-			Solid.Init(0, NumX * NumZ);
-			TArray<FVector> Verts, Normals;
-			TArray<FVector2D> Uvs;
-			TArray<int32> Tris;
-			auto Vert = [&](const FVector2D& P, double Y, const FVector& Normal)
-			{
-				Normals.Add(Normal);
-				Uvs.Add(P / 1000.0);
-				return Verts.Add(FVector(P.X, P.Y, Y) * 100.0);
-			};
-			auto Fan = [&](TConstArrayView<FVector2D> Poly)
-			{
-				const int32 First = Vert(Poly[0], Top, FVector::UpVector);
-				for (int32 N = 1; N < Poly.Num(); ++N) Vert(Poly[N], Top, FVector::UpVector);
-				for (int32 N = 1; N + 1 < Poly.Num(); ++N)
-				{
-					Tris.Append({ First, First + N + 1, First + N });
-				}
-			};
-			auto Bank = [&](const FVector2D& A, const FVector2D& B)
-			{
-				if (FVector2D::DistSquared(A, B) < 0.01)
-				{
-					return;
-				}
-				const FVector2D D = (B - A).GetSafeNormal();
-				const FVector Out(D.Y, -D.X, 0.0);
-				const int32 At = Vert(A, Top, Out);
-				Vert(B, Top, Out);
-				Vert(B, BedY, Out);
-				Vert(A, BedY, Out);
-				Tris.Append({ At, At + 1, At + 2, At, At + 2, At + 3 });
-				ShoreEdges.Emplace(A, B);
-			};
-			for (int32 K = 0; K < NumZ; ++K)
-			{
-				for (int32 I = 0; I < NumX; ++I)
-				{
-					const FVector2D C[4] = { Water.Corner(I, K), Water.Corner(I + 1, K), Water.Corner(I + 1, K + 1), Water.Corner(I, K + 1) };
-					const float V[4] = { Water.At(I, K), Water.At(I + 1, K), Water.At(I + 1, K + 1), Water.At(I, K + 1) };
-					const int32 Dry = (V[0] <= 0.f) + (V[1] <= 0.f) + (V[2] <= 0.f) + (V[3] <= 0.f);
-					if (Dry == 4)
-					{
-						Solid[K * NumX + I] = 1;
-						continue;
-					}
-					if (Dry == 0)
-					{
-						continue;
-					}
-					++Stats.ShoreCells;
-					// the dry part's outline, going round the cell; a bank runs from each way out of the land to the way back
-					TArray<FVector2D, TInlineAllocator<6>> Poly;
-					TArray<int32, TInlineAllocator<2>> Leaving;
-					for (int32 E = 0; E < 4; ++E)
-					{
-						const int32 N = (E + 1) % 4;
-						if (V[E] <= 0.f)
-						{
-							Poly.Add(C[E]);
-						}
-						if ((V[E] <= 0.f) != (V[N] <= 0.f))
-						{
-							if (V[E] <= 0.f)
-							{
-								Leaving.Add(Poly.Num());
-							}
-							Poly.Add(FMath::Lerp(C[E], C[N], static_cast<double>(V[E] / (V[E] - V[N]))));
-						}
-					}
-					if (Leaving.Num() == 2 && V[0] + V[1] + V[2] + V[3] > 0.f)
-					{
-						// two dry corners facing each other across water
-						for (const int32 L : Leaving)
-						{
-							const FVector2D Corner = Poly[(L + Poly.Num() - 1) % Poly.Num()];
-							const FVector2D Out = Poly[L], Back = Poly[(L + Poly.Num() - 2) % Poly.Num()];
-							const FVector2D Tri[3] = { Back, Corner, Out };
-							Fan(MakeArrayView(Tri, 3));
-							Bank(Out, Back);
-						}
-						continue;
-					}
-					Fan(MakeArrayView(Poly.GetData(), Poly.Num()));
-					for (const int32 L : Leaving)
-					{
-						Bank(Poly[L], Poly[(L + 1) % Poly.Num()]);
-					}
-				}
-			}
-			TArray<FIntRect> Land;
-			MergeCells(Solid, NumX, NumZ, Land);
-			AddRects(Comp, Water, Land, Top, Thick);
-			Stats.GroundSlabs = Land.Num();
+		const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
 
-			if (Tris.Num() > 0)
+		// the banks: the line the water grid says the shore takes through each cell
+		for (int32 K = 0; K < NumZ; ++K)
+		{
+			for (int32 I = 0; I < NumX; ++I)
 			{
-				UProceduralMeshComponent* Shore = NewObject<UProceduralMeshComponent>(Actor, TEXT("GroundShore"));
-				Actor->AddInstanceComponent(Shore);
-				Shore->SetMobility(EComponentMobility::Movable);
-				Shore->SetupAttachment(Actor->GetRootComponent());
-				Shore->bUseComplexAsSimpleCollision = true;
-				Shore->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
-				Shore->SetCanEverAffectNavigation(true);
-				Shore->CreateMeshSection(0, Verts, Tris, Normals, Uvs, TArray<FColor>(), TArray<FProcMeshTangent>(), true);
-				Dress(Shore, TEXT("Grass"));
-				Shore->RegisterComponent();
+				const FVector2D C[4] = { Water.Corner(I, K), Water.Corner(I + 1, K), Water.Corner(I + 1, K + 1), Water.Corner(I, K + 1) };
+				const float V[4] = { Water.At(I, K), Water.At(I + 1, K), Water.At(I + 1, K + 1), Water.At(I, K + 1) };
+				const int32 Dry = (V[0] <= 0.f) + (V[1] <= 0.f) + (V[2] <= 0.f) + (V[3] <= 0.f);
+				if (Dry == 0 || Dry == 4)
+				{
+					continue;
+				}
+				++Stats.ShoreCells;
+				// where the line leaves the land and comes back to it, going round the cell
+				TArray<FVector2D, TInlineAllocator<4>> Cross;
+				TArray<bool, TInlineAllocator<4>> Leaves;
+				for (int32 E = 0; E < 4; ++E)
+				{
+					const int32 N = (E + 1) % 4;
+					if ((V[E] <= 0.f) != (V[N] <= 0.f))
+					{
+						Cross.Add(FMath::Lerp(C[E], C[N], static_cast<double>(V[E] / (V[E] - V[N]))));
+						Leaves.Add(V[E] <= 0.f);
+					}
+				}
+				// across water that parts two dry corners facing each other, each corner keeps its own bank
+				const bool bApart = Cross.Num() == 4 && V[0] + V[1] + V[2] + V[3] > 0.f;
+				for (int32 L = 0; L < Cross.Num(); ++L)
+				{
+					if (!Leaves[L])
+					{
+						continue;
+					}
+					const FVector2D To = Cross[(L + (bApart ? Cross.Num() - 1 : 1)) % Cross.Num()];
+					if (FVector2D::DistSquared(Cross[L], To) >= 0.01)
+					{
+						ShoreEdges.Emplace(Cross[L], To);
+					}
+				}
 			}
+		}
+
+		// the land itself, in pieces the camera can drop: grass, and the bed where a whole cell is under water
+		const int32 Span = 32;
+		UMaterialInterface* Grass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/CityKit/Materials/MI_CityGrass.MI_CityGrass"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+		UMaterialInterface* Bed = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/CityKit/Materials/MI_CityBed.MI_CityBed"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+		for (int32 K0 = 0; K0 < NumZ; K0 += Span)
+		{
+			for (int32 I0 = 0; I0 < NumX; I0 += Span)
+			{
+				const int32 I1 = FMath::Min(I0 + Span, NumX), K1 = FMath::Min(K0 + Span, NumZ), Row = I1 - I0 + 1;
+				TArray<FVector> Verts, Normals;
+				TArray<FVector2D> Uvs;
+				TArray<int32> Land, Under;
+				for (int32 K = K0; K <= K1; ++K)
+				{
+					for (int32 I = I0; I <= I1; ++I)
+					{
+						const FVector2D P = Water.Corner(I, K);
+						const int32 W = FMath::Max(I - 1, 0), E = FMath::Min(I + 1, NumX), S = FMath::Max(K - 1, 0), N = FMath::Min(K + 1, NumZ);
+						const double Dx = (Terrain.At(E, K) - Terrain.At(W, K)) / FMath::Max(1.0, Water.Corner(E, K).X - Water.Corner(W, K).X);
+						const double Dz = (Terrain.At(I, N) - Terrain.At(I, S)) / FMath::Max(1.0, Water.Corner(I, N).Y - Water.Corner(I, S).Y);
+						Verts.Add(FVector(P.X, P.Y, Terrain.At(I, K)) * 100.0);
+						Normals.Add(FVector(-Dx, -Dz, 1.0).GetSafeNormal());
+						Uvs.Add(P / 1000.0);
+					}
+				}
+				for (int32 K = K0; K < K1; ++K)
+				{
+					for (int32 I = I0; I < I1; ++I)
+					{
+						const int32 A = (K - K0) * Row + (I - I0), B = A + 1, C = B + Row, D = A + Row;
+						const bool bUnder = Water.At(I, K) > 0.f && Water.At(I + 1, K) > 0.f && Water.At(I + 1, K + 1) > 0.f && Water.At(I, K + 1) > 0.f;
+						(bUnder ? Under : Land).Append({ A, C, B, A, D, C });
+					}
+				}
+				UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(Actor, *FString::Printf(TEXT("Ground_%d_%d"), I0 / Span, K0 / Span));
+				Actor->AddInstanceComponent(Mesh);
+				Mesh->SetMobility(EComponentMobility::Movable);
+				Mesh->SetupAttachment(Actor->GetRootComponent());
+				Mesh->bUseComplexAsSimpleCollision = true;
+				Mesh->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
+				Mesh->SetCanEverAffectNavigation(true);
+				int32 Section = 0;
+				for (const TPair<const TArray<int32>*, UMaterialInterface*>& Part : { TPair<const TArray<int32>*, UMaterialInterface*>(&Land, Grass), TPair<const TArray<int32>*, UMaterialInterface*>(&Under, Bed) })
+				{
+					if (Part.Key->Num() > 0)
+					{
+						Mesh->CreateMeshSection(Section, Verts, *Part.Key, Normals, Uvs, TArray<FColor>(), TArray<FProcMeshTangent>(), true);
+						Mesh->SetMaterial(Section++, Part.Value);
+					}
+				}
+				Mesh->RegisterComponent();
+				++Stats.GroundChunks;
+			}
+		}
+		if (!Grass || !Bed)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME no ground material: run tools\\city.ps1 -Only kit"));
 		}
 	}
 	Stats.GroundMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: slabs=%d shore_cells=%d %.1f ms"), Stats.GroundSlabs,
-		Stats.ShoreCells, Stats.GroundMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: chunks=%d shore_cells=%d top=%.0f m at (%.0f, %.0f) %.1f ms"), Stats.GroundChunks,
+		Stats.ShoreCells, Terrain.TopM(), Terrain.Peak().X, Terrain.Peak().Y, Stats.GroundMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnWater()
@@ -315,7 +295,7 @@ void UMACityRuntimeSubsystem::SpawnWater()
 		TrackActor(Actor);
 		const double SurfaceY = Layout.Waters.Num() > 0 ? Layout.Waters[0].YM : -1.6;
 
-		// the surface and the bed, under every cell that is not wholly land
+		// the surface, over every cell that is not wholly land (the ground mesh is the bed)
 		const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
 		TArray<uint8> Cells;
 		Cells.Init(0, NumX * NumZ);
@@ -336,13 +316,6 @@ void UMACityRuntimeSubsystem::SpawnWater()
 			Surface->SetCanEverAffectNavigation(false);
 			AddRects(Surface, Water, Rects, SurfaceY, 0.05);
 		}
-		if (UHierarchicalInstancedStaticMeshComponent* Bed = MakeHism(Actor, TEXT("WaterBed"), Cube, TEXT("MA_SimpleWorld"), true, false))
-		{
-			Dress(Bed, TEXT("Bed"));
-			Bed->SetCanEverAffectNavigation(false);
-			AddRects(Bed, Water, Rects, BedY, 0.2);
-		}
-
 		TArray<FTransform> Walls, Decks, Rails, Piers;
 		auto Wall = [&Walls](const FVector2D& A, const FVector2D& B, double TopM, double BottomM)
 		{

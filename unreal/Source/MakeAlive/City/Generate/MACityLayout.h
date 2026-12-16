@@ -344,6 +344,17 @@ struct MAKEALIVE_API FMACityFarmRegion
 	TArray<FVector2D> Polygon;
 };
 
+/** The world's own heights under the city, metres above sea level: one per world cell, row by row from MinM. It is
+ *  what the hills grow towards where nothing is built (City/Generate/MACityTerrain). Empty: flat ground. */
+struct MAKEALIVE_API FMACityRelief
+{
+	FVector2D MinM = FVector2D::ZeroVector;
+	double CellM = 50.0;
+	int32 Cols = 0;
+	int32 Rows = 0;
+	TArray<float> HeightM;
+};
+
 /** The whole runtime city layout: one field group per city.json block. */
 struct MAKEALIVE_API FMACityLayout
 {
@@ -365,6 +376,7 @@ struct MAKEALIVE_API FMACityLayout
 	TArray<FMACityBuilding> Buildings;
 	TArray<FMACityRoad> Roads;
 	FMACityGround Ground;
+	FMACityRelief Relief;
 	TArray<FMACityPlaza> Plazas;
 	TArray<FMACityFarm> Farms;
 	TArray<FMACityTree> Forest;

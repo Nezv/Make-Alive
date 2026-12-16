@@ -168,6 +168,13 @@ def world_views(layout):
         views.append({"name": "farm", "cam": [x - 70, z + 90, 45.0], "look": [x, z, 0.0], "fov": 75})
     spawn = layout["spawn"]
     views.append({"name": "ground", "cam": [spawn[0], spawn[2] + 12, 3.0], "look": [spawn[0], spawn[2] - 40, 1.5], "fov": 80})
+    peak = layout.get("peak")
+    if peak and peak[1] > 10:  # the highest hill, seen from the town's side of it
+        dx, dz = cx - peak[0], cz - peak[2]
+        away = math.hypot(dx, dz) or 1.0
+        reach = min(away, 650.0)
+        views[2] = {"name": "hills", "cam": [peak[0] + dx / away * reach, peak[2] + dz / away * reach, 40 + peak[1] * 0.5],
+                    "look": [peak[0], peak[2], peak[1] * 0.4], "fov": 80}
     for name, dx, dz in (("east", x1 + 250, cz), ("west", x0 - 250, cz)):
         if len(views) < 6:
             views.append({"name": name, "cam": [dx, dz, 400.0], "look": [cx, cz, 0.0], "fov": 75})

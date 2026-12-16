@@ -24,6 +24,7 @@
 #include "City/Generate/MACityLayout.h"
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
+#include "City/Runtime/MACityRuntime.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogVerify, Log, All);
 
@@ -367,6 +368,11 @@ bool UMAVerifySubsystem::WriteLayout() const
 	W->WriteValue(TEXT("seed"), L.Seed);
 	W->WriteValue(TEXT("name"), L.Name);
 	Point(W, TEXT("spawn"), L.Spawn.AtM);
+	if (const UMACityRuntimeSubsystem* Runtime = UMACityRuntimeSubsystem::Get(GetWorld()))
+	{
+		const FVector2D Peak = Runtime->GetTerrain().Peak();
+		Point(W, TEXT("peak"), FVector(Peak.X, Runtime->GetTerrain().TopM(), Peak.Y));
+	}
 	W->WriteArrayStart(TEXT("buildings"));
 	for (const FMACityBuilding& B : L.Buildings)
 	{

@@ -30,6 +30,7 @@
 #include "Containers/Ticker.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "City/Generate/MACityLayout.h"
+#include "City/Generate/MACityTerrain.h"
 #include "City/Generate/MACityWater.h"
 #include "MACityRuntime.generated.h"
 
@@ -38,7 +39,7 @@ class AActor;
 /** Counts and stage timings of one spawn, for logs and checks. */
 struct MAKEALIVE_API FMACitySpawnStats
 {
-	int32 GroundSlabs = 0;
+	int32 GroundChunks = 0;
 	int32 Buildings = 0;
 	int32 BuildLibraryMeshes = 0;
 	int32 BuildCollisionMeshes = 0;
@@ -112,6 +113,7 @@ public:
 	 *  in the way on it, and the banks closed everywhere else. False if any of that fails (logged). */
 	bool CheckWater() const;
 	const FMACityLayout& GetLayout() const { return Layout; }
+	const FMACityTerrain& GetTerrain() const { return Terrain; }
 	const FMACitySpawnStats& GetStats() const { return Stats; }
 
 	/** Player start position in Unreal cm: city at (x east, y up, z south) -> (x, z, y) * 100. */
@@ -145,6 +147,7 @@ private:
 	bool bSpawned = false;
 
 	FMACityWater Water;
+	FMACityTerrain Terrain;
 	/** The unseen wall along the banks, piece by piece (city metres), found when the ground is cut. */
 	TArray<TPair<FVector2D, FVector2D>> ShoreEdges;
 

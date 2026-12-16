@@ -272,6 +272,20 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 			ReadPoint2(*Base, TEXT("max"), Ground.MaxM);
 			ReadDouble(*Base, TEXT("y"), Ground.YM);
 		}
+		if (const TSharedPtr<FJsonObject>* ReliefObj = ReadObject(*Surfaces, TEXT("relief")))
+		{
+			ReadPoint2(*ReliefObj, TEXT("min"), Relief.MinM);
+			ReadDouble(*ReliefObj, TEXT("cell_m"), Relief.CellM);
+			ReadInt(*ReliefObj, TEXT("cols"), Relief.Cols);
+			ReadInt(*ReliefObj, TEXT("rows"), Relief.Rows);
+			if (const TArray<TSharedPtr<FJsonValue>>* Heights = ReadArray(*ReliefObj, TEXT("height_m")))
+			{
+				for (const TSharedPtr<FJsonValue>& Value : *Heights)
+				{
+					Relief.HeightM.Add(Value.IsValid() ? static_cast<float>(Value->AsNumber()) : 0.f);
+				}
+			}
+		}
 		if (const TArray<TSharedPtr<FJsonValue>>* WaterValues = ReadArray(*Surfaces, TEXT("waters")))
 		{
 			for (const TSharedPtr<FJsonValue>& Value : *WaterValues)
