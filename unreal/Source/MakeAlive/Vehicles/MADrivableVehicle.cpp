@@ -1,4 +1,4 @@
-#include "MADrivableVehicle.h"
+#include "Vehicles/MADrivableVehicle.h"
 
 #include "AnimationRuntime.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -22,17 +22,17 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
-#include "../MAGameState.h"
-#include "../MASurvivorAIController.h"
-#include "../MASurvivorCharacter.h"
-#include "../MASurvivorPlayerController.h"
+#include "Game/MAGameState.h"
+#include "Survivor/Companions/MASurvivorAIController.h"
+#include "Survivor/Character/MASurvivorCharacter.h"
+#include "Survivor/Character/MASurvivorPlayerController.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
-#include "../World/MAVehicleLoot.h"
-#include "../Zombies/AI/MAAcousticSubsystem.h"
-#include "../Zombies/MAZombieCharacter.h"
+#include "Vehicles/MAVehicleLoot.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
+#include "Zombies/Body/MAZombieCharacter.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMADrive, Log, All);
 

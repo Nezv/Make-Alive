@@ -1,4 +1,4 @@
-#include "MAExplosionHelper.h"
+#include "Combat/MAExplosionHelper.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
@@ -16,13 +16,13 @@
 #include "Perception/AISense_Hearing.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Sound/SoundBase.h"
-#include "../Physics/MAPhysicalHitReactionComponent.h"
-#include "../Physics/MAPhysicsClutterActor.h"
-#include "../Physics/MAPhysicsTypes.h"
-#include "../Physics/MARagdollComponent.h"
-#include "../World/MABreakableWindowActor.h"
-#include "../World/MADoorActor.h"
-#include "../Data/MASurfaceImpactData.h"
+#include "Physics/MAPhysicalHitReactionComponent.h"
+#include "Physics/MAPhysicsClutterActor.h"
+#include "Physics/MAPhysicsTypes.h"
+#include "Physics/MARagdollComponent.h"
+#include "City/Interactables/MABreakableWindowActor.h"
+#include "City/Interactables/MADoorActor.h"
+#include "Data/MASurfaceImpactData.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAExplosion, Log, All);
 

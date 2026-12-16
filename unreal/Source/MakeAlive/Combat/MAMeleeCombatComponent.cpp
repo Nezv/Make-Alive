@@ -1,4 +1,4 @@
-#include "MAMeleeCombatComponent.h"
+#include "Combat/MAMeleeCombatComponent.h"
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
@@ -19,13 +19,13 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
-#include "../MASurvivorAttributes.h"
-#include "../MASurvivorCharacter.h"
-#include "../Physics/MAPhysicsTypes.h"
-#include "../Survival/MASurvivorSkillsComponent.h" // W004: Fighting skill + trait multipliers and XP
-#include "../Zombies/AI/MAAcousticSubsystem.h"
-#include "../Zombies/MAZombieAttributeSet.h"
-#include "../Zombies/MAZombieCharacter.h"
+#include "Survivor/Character/MASurvivorAttributes.h"
+#include "Survivor/Character/MASurvivorCharacter.h"
+#include "Physics/MAPhysicsTypes.h"
+#include "Survivor/Condition/MASurvivorSkillsComponent.h" // W004: Fighting skill + trait multipliers and XP
+#include "Zombies/AI/MAAcousticSubsystem.h"
+#include "Zombies/Body/MAZombieAttributeSet.h"
+#include "Zombies/Body/MAZombieCharacter.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAMelee, Log, All);
 

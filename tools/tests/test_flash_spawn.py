@@ -39,7 +39,7 @@ def function_body(text: str, signature: str, next_signature: str | None = None) 
 class FlashSpawnContracts(unittest.TestCase):
     def test_reanimation_waits_for_pool_ready(self):
         """Regression guard: a not-yet-ready pool keeps the pending rising and the gear on the corpse."""
-        cpp = read(SOURCE / "Survival/MAPlagueReanimationSubsystem.cpp")
+        cpp = read(SOURCE / "Survivor/Condition/MAPlagueReanimationSubsystem.cpp")
         body = function_body(cpp, "bool UMAPlagueReanimationSubsystem::RisePending", "// ---- turned zombies")
         self.assertIn("IsActorPoolReady", body)
         self.assertRegex(body, r"return false\s*;")
@@ -51,7 +51,7 @@ class FlashSpawnContracts(unittest.TestCase):
         RisePending must keep the pending rise and the gear on the corpse instead of treating the empty
         pool result as a non-zombie actor class.
         """
-        cpp = read(SOURCE / "Survival/MAPlagueReanimationSubsystem.cpp")
+        cpp = read(SOURCE / "Survivor/Condition/MAPlagueReanimationSubsystem.cpp")
         body = function_body(cpp, "bool UMAPlagueReanimationSubsystem::RisePending", "// ---- turned zombies")
         self.assertRegex(
             body,
@@ -65,7 +65,7 @@ class FlashSpawnContracts(unittest.TestCase):
         RisePending builds a Mass entity with the zombie fragments/tag and promotes it through the
         representation processor, so the normal anger processor, perception and State Tree brain run it.
         """
-        rise_cpp = read(SOURCE / "Survival/MAPlagueReanimationSubsystem.cpp")
+        rise_cpp = read(SOURCE / "Survivor/Condition/MAPlagueReanimationSubsystem.cpp")
         rise = function_body(rise_cpp, "bool UMAPlagueReanimationSubsystem::RisePending", "// ---- turned zombies")
         ai = read(SOURCE / "Zombies/AI/MAZombieAIController.cpp")
         mass_path = any(token in rise for token in ("FMAZombieMassTag", "MakeEntityBuilder", "PromoteEntity", "AddFragment"))
@@ -78,7 +78,7 @@ class FlashSpawnContracts(unittest.TestCase):
         The next representation pass SyncEntityFromActor reads the parked actor's reset masks/health/anger
         and park transform into the entity, stranding/resetting the horde entity.
         """
-        cpp = read(SOURCE / "DevSpace.cpp")
+        cpp = read(SOURCE / "Dev/DevSpace.cpp")
         body = function_body(cpp, "int32 DespawnZombiesNow(UWorld* World)")
         self.assertTrue(
             any(token in body for token in ("Representation", "DemoteEntity", "Unlink", "ReleaseActor", "OnZombieDespawned")),
@@ -92,7 +92,7 @@ class FlashSpawnContracts(unittest.TestCase):
         `if (bMeshPoolReady)`, and bMeshPoolReady is BaseFailures == 0. ApplyVariantMesh also returns
         early on a null variant mesh, leaving the previous body on a reused pool actor.
         """
-        cpp = read(SOURCE / "Zombies/MAZombiePoolSubsystem.cpp")
+        cpp = read(SOURCE / "Zombies/Body/MAZombiePoolSubsystem.cpp")
         body = function_body(cpp, "void UMAZombiePoolSubsystem::CheckMeshPoolDone()", "void UMAZombiePoolSubsystem::QueueSeverPrewarm()")
         self.assertNotRegex(
             body,
@@ -105,7 +105,7 @@ class FlashSpawnContracts(unittest.TestCase):
 
     def test_failed_variant_never_keeps_a_stale_body(self):
         """FLASH-06: ApplyVariantMesh must not return early on a null mesh once the pool has settled."""
-        cpp = read(SOURCE / "Zombies/MAZombiePoolSubsystem.cpp")
+        cpp = read(SOURCE / "Zombies/Body/MAZombiePoolSubsystem.cpp")
         body = function_body(cpp, "void UMAZombiePoolSubsystem::ApplyVariantMesh", "void UMAZombiePoolSubsystem::RefreshActiveActorMeshes")
         self.assertRegex(body, r"if\s*\(\s*!Mesh\s*&&\s*\(\s*!bMeshPoolReady", "a null mesh may only be skipped while the pool is not ready")
         sever = function_body(cpp, "void UMAZombiePoolSubsystem::QueueSeverPrewarm()", "USkeletalMesh* UMAZombiePoolSubsystem::GetSeveredVariantMesh")

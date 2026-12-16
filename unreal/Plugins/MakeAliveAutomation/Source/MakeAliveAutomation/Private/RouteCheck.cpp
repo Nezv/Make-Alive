@@ -5,7 +5,7 @@
 #include "Dom/JsonObject.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
-#include "MakeAlive/MASurvivorCharacter.h"
+#include "MakeAlive/Survivor/Character/MASurvivorCharacter.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"

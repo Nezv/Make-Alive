@@ -1,4 +1,4 @@
-#include "MAZombieAIController.h"
+#include "Zombies/AI/MAZombieAIController.h"
 
 #include "AI/Navigation/NavigationTypes.h"
 #include "Components/StateTreeAIComponent.h"
@@ -14,13 +14,13 @@
 #include "StateTree.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
-#include "../MAZombieAttributeSet.h"
-#include "../MAZombieCharacter.h"
-#include "../Mass/MAZombieAngerProcessor.h"
-#include "../Mass/MAZombieMassFragments.h"
-#include "../Mass/MAZombieMovementProcessor.h"
-#include "../Mass/MAZombieRepresentationProcessor.h"
-#include "../../World/MADoorActor.h"
+#include "Zombies/Body/MAZombieAttributeSet.h"
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Crowd/MAZombieAngerProcessor.h"
+#include "Zombies/Crowd/MAZombieMassFragments.h"
+#include "Zombies/Crowd/MAZombieMovementProcessor.h"
+#include "Zombies/Crowd/MAZombieRepresentationProcessor.h"
+#include "City/Interactables/MADoorActor.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAZombieAI, Log, All);
 

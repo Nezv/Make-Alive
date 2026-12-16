@@ -1,13 +1,13 @@
-#include "MADialogueRadial.h" // same folder (the module root is not an include path: subfolder files prefix ../, root files do not)
+#include "UI/MADialogueRadial.h" // same folder (the module root is not an include path: subfolder files prefix ../, root files do not)
 
-#include "../Cards.h"                              // SurvivorCards::Words (the HUD/Options text style)
-#include "../Dice.h"                               // UDiceWardrobe::Describe + Dice::TraitLinesFor (card words; header names are MANames', P270)
-#include "../MAInventoryComponent.h"               // the trade columns' packs (replicated reads, both sides)
-#include "../MASurvivorAttributes.h"               // bleeding / infection / fatigue shares for the state barks
-#include "../MASurvivorCharacter.h"                // the speaker: profile, persona, stress, exhaustion
-#include "../MASurvivorPlayerController.h"         // P187: the controller owns opening, orders, trade and closing
-#include "../Survival/MASurvivorStressComponent.h" // P217: stressed/peaking reads for the state barks
-#include "../Data/MASurvivorPersonaData.h"         // EMAPersonaArchetype (companion flavour; a stranger's is never shown)
+#include "UI/Cards.h"                              // SurvivorCards::Words (the HUD/Options text style)
+#include "Survivor/Creation/Dice.h"                               // UDiceWardrobe::Describe + Dice::TraitLinesFor (card words; header names are MANames', P270)
+#include "Items/MAInventoryComponent.h"               // the trade columns' packs (replicated reads, both sides)
+#include "Survivor/Character/MASurvivorAttributes.h"               // bleeding / infection / fatigue shares for the state barks
+#include "Survivor/Character/MASurvivorCharacter.h"                // the speaker: profile, persona, stress, exhaustion
+#include "Survivor/Character/MASurvivorPlayerController.h"         // P187: the controller owns opening, orders, trade and closing
+#include "Survivor/Condition/MASurvivorStressComponent.h" // P217: stressed/peaking reads for the state barks
+#include "Data/MASurvivorPersonaData.h"         // EMAPersonaArchetype (companion flavour; a stranger's is never shown)
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Pawn.h"

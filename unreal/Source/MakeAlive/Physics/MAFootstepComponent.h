@@ -31,7 +31,7 @@
 #include "Components/ActorComponent.h"
 #include "GameplayTagContainer.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "../Data/MASurfaceImpactData.h"
+#include "Data/MASurfaceImpactData.h"
 #include "MAFootstepComponent.generated.h"
 
 class AGroundWater;

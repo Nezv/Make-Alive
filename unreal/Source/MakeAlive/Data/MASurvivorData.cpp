@@ -1,4 +1,4 @@
-#include "MASurvivorData.h"
+#include "Data/MASurvivorData.h"
 
 FPrimaryAssetId UMASurvivorPresetData::GetPrimaryAssetId() const
 {

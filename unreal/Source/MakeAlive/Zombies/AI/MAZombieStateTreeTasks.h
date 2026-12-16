@@ -35,7 +35,7 @@
 #include "CoreMinimal.h"
 #include "StateTreeEvaluatorBase.h"
 #include "StateTreeTaskBase.h"
-#include "../Mass/MAZombieMassFragments.h"
+#include "Zombies/Crowd/MAZombieMassFragments.h"
 #include "MAZombieStateTreeTasks.generated.h"
 
 class AActor;

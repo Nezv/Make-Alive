@@ -27,7 +27,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "../Data/MASurfaceImpactData.h"
+#include "Data/MASurfaceImpactData.h"
 #include "MABallisticsSubsystem.generated.h"
 
 struct FNightGunEvent;

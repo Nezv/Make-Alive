@@ -30,7 +30,7 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "TimerManager.h"
-#include "../Data/MASurfaceImpactData.h"
+#include "Data/MASurfaceImpactData.h"
 #include "MAPhysicsClutterActor.generated.h"
 
 class AActor;

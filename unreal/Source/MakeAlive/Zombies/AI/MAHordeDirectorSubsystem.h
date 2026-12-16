@@ -51,8 +51,8 @@
 #include "Mass/EntityHandle.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Math/RandomStream.h"
-#include "../Mass/MAZombieMassFragments.h"
-#include "MAAcousticSubsystem.h"
+#include "Zombies/Crowd/MAZombieMassFragments.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
 #include "MAHordeDirectorSubsystem.generated.h"
 
 struct FMassEntityManager;

@@ -35,8 +35,8 @@
 #include "GameFramework/DamageType.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "TimerManager.h"
-#include "../Data/MAWeaponData.h"
-#include "../Zombies/MAZombieDamageComponent.h"
+#include "Data/MAWeaponData.h"
+#include "Zombies/Body/MAZombieDamageComponent.h"
 #include "MAMeleeCombatComponent.generated.h"
 
 class AActor;

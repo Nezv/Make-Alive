@@ -61,7 +61,7 @@ class FlashAIContracts(unittest.TestCase):
         MAZombieAngerProcessor::RunStep clears the pointer on the bSees false branch, leaving
         LastStimulusLocation as the memory the movement processor and brain fall back to.
         """
-        text = read(ZOMBIES / "Mass/MAZombieAngerProcessor.cpp")
+        text = read(ZOMBIES / "Crowd/MAZombieAngerProcessor.cpp")
         start = text.find("if (Entry.bSees)")
         end = text.find("if (!bStimulated", start)
         self.assertGreater(start, 0)
@@ -79,15 +79,15 @@ class FlashAIContracts(unittest.TestCase):
         has-memory flag (or a sentinel outside the map) instead of IsZero()/IsNearlyZero().
         """
         ai = read(ZOMBIES / "AI/MAZombieAIController.cpp")
-        movement = read(ZOMBIES / "Mass/MAZombieMovementProcessor.cpp")
-        fragments = read(ZOMBIES / "Mass/MAZombieMassFragments.h")
+        movement = read(ZOMBIES / "Crowd/MAZombieMovementProcessor.cpp")
+        fragments = read(ZOMBIES / "Crowd/MAZombieMassFragments.h")
         self.assertNotIn("!Anger->LastStimulusLocation.IsZero()", ai)
         self.assertNotIn("!Anger.LastStimulusLocation.IsNearlyZero()", movement)
         self.assertIn("bHasStimulus", fragments)
-        anger = read(ZOMBIES / "Mass/MAZombieAngerProcessor.cpp")
+        anger = read(ZOMBIES / "Crowd/MAZombieAngerProcessor.cpp")
         self.assertNotRegex(anger, r"LastStimulusLocation\.Is(Nearly)?Zero\(\)")
         # every writer of the location sets the flag (cleared only where the memory is forgotten)
-        for rel in ("AI/MAHordeDirectorSubsystem.cpp", "Combat/MAZombieSpecialAbilities.cpp", "Mass/MAZombieMovementProcessor.cpp", "Mass/MAZombieAngerProcessor.cpp"):
+        for rel in ("AI/MAHordeDirectorSubsystem.cpp", "Attacks/MAZombieSpecialAbilities.cpp", "Crowd/MAZombieMovementProcessor.cpp", "Crowd/MAZombieAngerProcessor.cpp"):
             text = read(ZOMBIES / rel)
             writes = len(re.findall(r"LastStimulusLocation\s*=(?!\s*FVector::ZeroVector)", text))
             flags = len(re.findall(r"bHasStimulus\s*=\s*true", text))
@@ -98,9 +98,9 @@ class FlashAIContracts(unittest.TestCase):
         controller = read(ZOMBIES / "AI/MAZombieAIController.cpp")
         self.assertIn("VerticalCm <= AttackRangeCm", controller)
         self.assertIn("Local.Z <= -90.f", controller)
-        anger = read(ZOMBIES / "Mass/MAZombieAngerProcessor.cpp")
+        anger = read(ZOMBIES / "Crowd/MAZombieAngerProcessor.cpp")
         self.assertIn("TraceBudgetLeft <= 0", anger)
-        movement = read(ZOMBIES / "Mass/MAZombieMovementProcessor.cpp")
+        movement = read(ZOMBIES / "Crowd/MAZombieMovementProcessor.cpp")
         self.assertIn("Mode = EMAZombieSteerMode::Idle;", movement)
 
     def test_pure_perception_math_matches_review_cases(self):

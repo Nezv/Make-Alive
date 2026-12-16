@@ -1,4 +1,4 @@
-#include "MAHordeDirectorSubsystem.h"
+#include "Zombies/AI/MAHordeDirectorSubsystem.h"
 
 #include "AI/Navigation/NavigationTypes.h"
 #include "AbilitySystemComponent.h"
@@ -17,13 +17,13 @@
 #include "MassMovementFragments.h"
 #include "NavigationSystem.h"
 #include "UObject/UObjectIterator.h"
-#include "../../Data/MADataRegistry.h"
-#include "../MAZombieAttributeSet.h"
-#include "../MAZombieCharacter.h"
-#include "../MAZombiePoolSubsystem.h"
-#include "../Mass/MAZombieMassTrait.h"
-#include "../Mass/MAZombieRepresentationProcessor.h"
-#include "MAAcousticSubsystem.h"
+#include "Data/MADataRegistry.h"
+#include "Zombies/Body/MAZombieAttributeSet.h"
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Body/MAZombiePoolSubsystem.h"
+#include "Zombies/Crowd/MAZombieMassTrait.h"
+#include "Zombies/Crowd/MAZombieRepresentationProcessor.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(MAHordeDirectorSubsystem)
 

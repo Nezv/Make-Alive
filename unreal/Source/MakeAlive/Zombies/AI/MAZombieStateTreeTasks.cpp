@@ -1,4 +1,4 @@
-#include "MAZombieStateTreeTasks.h"
+#include "Zombies/AI/MAZombieStateTreeTasks.h"
 
 #include "AI/Navigation/NavigationTypes.h"
 #include "Engine/World.h"
@@ -6,11 +6,11 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "NavigationSystem.h"
 #include "StateTreeExecutionContext.h"
-#include "MAZombieAIController.h"
-#include "../MAZombieCharacter.h"
-#include "../Mass/MAZombieAngerProcessor.h"
-#include "../Mass/MAZombieRepresentationProcessor.h"
-#include "../../World/MADoorActor.h"
+#include "Zombies/AI/MAZombieAIController.h"
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Crowd/MAZombieAngerProcessor.h"
+#include "Zombies/Crowd/MAZombieRepresentationProcessor.h"
+#include "City/Interactables/MADoorActor.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(MAZombieStateTreeTasks)
 

@@ -1,4 +1,4 @@
-#include "MAFootstepComponent.h"
+#include "Physics/MAFootstepComponent.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -12,7 +12,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundConcurrency.h"
-#include "../Zombies/AI/MAAcousticSubsystem.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAFootstep, Log, All);
 

@@ -1,4 +1,4 @@
-#include "MAPhysicsAssetHelper.h"
+#include "Physics/MAPhysicsAssetHelper.h"
 
 #include "Engine/SkeletalMesh.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"

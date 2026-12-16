@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
-#include "MakeAlive/MASurvivorCharacter.h"
+#include "MakeAlive/Survivor/Character/MASurvivorCharacter.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"

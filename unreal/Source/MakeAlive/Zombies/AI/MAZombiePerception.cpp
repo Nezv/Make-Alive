@@ -1,4 +1,4 @@
-#include "MAZombiePerception.h"
+#include "Zombies/AI/MAZombiePerception.h"
 
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
@@ -10,10 +10,10 @@
 #include "MassCommonFragments.h"
 #include "MassExecutionContext.h"
 #include "UObject/UObjectIterator.h"
-#include "../../MASurvivorCharacter.h"
-#include "../../MASurvivorAttributes.h"
-#include "../../Physics/MAPhysicsTypes.h"
-#include "../Mass/MAZombieRepresentationProcessor.h"
+#include "Survivor/Character/MASurvivorCharacter.h"
+#include "Survivor/Character/MASurvivorAttributes.h"
+#include "Physics/MAPhysicsTypes.h"
+#include "Zombies/Crowd/MAZombieRepresentationProcessor.h"
 #include "MALightingRig.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(MAZombiePerception)

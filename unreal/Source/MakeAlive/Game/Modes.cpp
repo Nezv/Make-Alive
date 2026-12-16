@@ -1,0 +1,624 @@
+#include "Game/Modes.h"
+#include "UnrealClient.h"
+#include "HAL/IConsoleManager.h"
+
+#include "UI/Cards.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Game/MAGameState.h"
+#include "MALightingShots.h"
+#include "Survivor/Companions/MASurvivorAIController.h"
+#include "Survivor/Character/MASurvivorCharacter.h"
+#include "Survivor/Character/MASurvivorPlayerController.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Game/Options.h"
+#include "PipelineStateCache.h"
+#include "Styling/CoreStyle.h"
+#include "Survivor/Character/Survivor.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/Layout/SUniformGridPanel.h"
+#include "Widgets/SBoxPanel.h"
+#include "City/Runtime/MACityRuntime.h"
+#include "City/Runtime/MACityLoader.h" // P292: the city seed's roll and the [MACity] bRuntimeCity flag
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Body/MAZombiePoolSubsystem.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
+
+namespace
+{
+	using SurvivorCards::Words;
+	using SurvivorCards::Square;
+
+	TSharedRef<SWidget> Button(const FString& Text, TFunction<void()> Press, int32 Size = 20)
+	{
+		return SNew(SButton)
+			.ContentPadding(FMargin(Size * 2.f, Size * 0.55f))
+			.OnClicked_Lambda([Press]() { Press(); return FReply::Handled(); })
+			[Words(Text, Size, FLinearColor::Black, "Bold")];
+	}
+
+	/** A die face: nine places, the pips of 1 to 6. */
+	TSharedRef<SWidget> Face(int32 Number)
+	{
+		static const int32 Pips[6] = { 0x010, 0x044, 0x054, 0x145, 0x155, 0x16D };
+		TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(4));
+		for (int32 Place = 0; Place < 9; ++Place)
+		{
+			const bool bPip = (Pips[Number - 1] >> Place) & 1;
+			Grid->AddSlot(Place % 3, Place / 3)[Square(11, bPip ? FLinearColor::Black : FLinearColor::Transparent)];
+		}
+		return Grid;
+	}
+
+	int32 GZombiePoolSize = 56;
+	FAutoConsoleVariableRef CVarZombiePoolSize(TEXT("MA.Zombie.PoolSize"), GZombiePoolSize,
+		TEXT("W005: parked AMAZombieCharacter actors warmed when a Street game starts (default 56: the director's ActiveCap 20 plus margin, per REPORTS' P052 note). Read once at BeginPlay, clamped 0..128; restart the level to apply."), ECVF_Cheat);
+}
+
+AMenuMode::AMenuMode()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	DefaultPawnClass = nullptr;
+}
+
+void AMenuMode::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	ShowTitle();
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	{
+		Player->SetInputMode(FInputModeGameAndUI());
+		Player->bShowMouseCursor = true;
+	}
+	MAOptions::Begin(GetWorld());
+}
+
+void AMenuMode::Put(const TSharedRef<SWidget>& Screen)
+{
+	if (!GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	if (Menu)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
+	}
+	Menu = Screen;
+	GEngine->GameViewport->AddViewportWidgetContent(Screen);
+}
+
+void AMenuMode::SetMenuVisible(bool bVisible)
+{
+	if (Menu)
+	{
+		Menu->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Hidden);
+	}
+}
+
+void AMenuMode::ShowTitle()
+{
+	bDice = false;
+	Put(SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+		.BorderBackgroundColor(FLinearColor::Black)
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowDice(); }, 32)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 24, 0, 0)
+				[Button(TEXT("Options"), [this]() { MAOptions::Open(GetWorld(), false); }, 20)]
+		]);
+}
+
+void AMenuMode::ShowDice()
+{
+	bDice = true;
+	if (!Stage)
+	{
+		Stage = GetWorld()->SpawnActor<ADiceStage>();
+		if (Stage && !Stage->Build())
+		{
+			Stage->Destroy();
+			Stage = nullptr;
+		}
+	}
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Stage)
+	{
+		Player->SetViewTarget(Stage->Camera());
+	}
+	TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
+	auto At = [&Canvas](float X, float Y, const FMargin& Offset, const TSharedRef<SWidget>& What)
+	{
+		Canvas->AddSlot().Anchors(FAnchors(X, Y)).Alignment(FVector2D(0.5f, 1.f)).Offset(Offset).AutoSize(true)[What];
+	};
+	// The three stand at a quarter, the middle and three quarters of the way across: their cards under their feet.
+	for (int32 I = 0; I < 3; ++I)
+	{
+		At(0.27f + 0.23f * I, 1.f, FMargin(0, -108), SAssignNew(Cards[I], SBox));
+	}
+	At(0.5f, 1.f, FMargin(0, -18), SNew(SButton)
+		.ContentPadding(FMargin(8))
+		.ToolTipText(FText::FromString(TEXT("Roll all three (R)")))
+		.OnClicked_Lambda([this]() { Roll(FMath::Rand()); return FReply::Handled(); })
+		[SAssignNew(Die, SBox)]);
+	At(0.5f, 1.f, FMargin(0, -72), SAssignNew(CityLine, SBox)); // P292: the city seed this roll makes (Roll fills it)
+	At(0.88f, 1.f, FMargin(0, -30), Button(TEXT("Start"), [this]() { Start(); }));
+	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowTitle(); }));
+	if (!Stage)
+	{
+		At(0.5f, 0.5f, FMargin(0), Words(TEXT("Her model is not in this build."), 18, FLinearColor::Gray));
+	}
+	Put(Canvas);
+	int32 Asked = 0;
+	Roll(FParse::Value(FCommandLine::Get(), TEXT("MASeed="), Asked) ? Asked : static_cast<int32>(FPlatformTime::Cycles()));
+}
+
+void AMenuMode::Roll(int32 WithSeed)
+{
+	Seed = WithSeed;
+	Group = Dice::RollGroup(Seed);
+	CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), Seed); // P292: typed on the Dev page, else this roll's own seed
+	if (Stage)
+	{
+		Stage->Show(Group);
+	}
+	for (int32 I = 0; I < 3; ++I)
+	{
+		if (Cards[I])
+		{
+			Cards[I]->SetContent(SurvivorCards::Card(Group[I]));
+		}
+	}
+	if (Die)
+	{
+		Die->SetContent(Face(1 + static_cast<int32>(static_cast<uint32>(Seed) % 6)));
+	}
+	if (CityLine)
+	{
+		CityLine->SetContent(Words(FString::Printf(TEXT("City seed %d"), CitySeed), 16, FLinearColor::White));
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE rolled with seed %d, city seed %d"), Seed, CitySeed);
+}
+
+void AMenuMode::RollMap(int32 NewCitySeed)
+{
+	CitySeed = NewCitySeed;
+	if (CityLine)
+	{
+		CityLine->SetContent(Words(FString::Printf(TEXT("City seed %d"), CitySeed), 16, FLinearColor::White));
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map rolled: city seed %d"), CitySeed);
+}
+
+void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Menu && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
+	}
+	Menu.Reset();
+	MAOptions::Close();
+	Super::EndPlay(Reason);
+}
+
+void AMenuMode::Start()
+{
+	// All three go to the street (nothing is saved: SPECS 2.12). Without her models, the standard man alone.
+	if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
+	{
+		Kept->Chosen = Stage ? Group : TArray<FRolledSurvivor>();
+		Kept->CitySeed = CitySeed; // P292: carried to the runtime city (its loader reads it there)
+	}
+	// P292: [MACity] bRuntimeCity (DefaultGame.ini, default false) sends New Game to the empty
+	// RuntimeCity map, where the loader builds the rolled city before the survivors spawn.
+	const bool bRuntimeCity = MACityLoader::IsRuntimeCityEnabled();
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE start: %s (city seed %d)"),
+		bRuntimeCity ? TEXT("runtime city") : TEXT("baked street"), CitySeed);
+	UGameplayStatics::OpenLevel(this, bRuntimeCity ? TEXT("/Game/Maps/RuntimeCity") : TEXT("/Game/Maps/Street"));
+}
+
+void AMenuMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+	// Capture the actual menu including its Slate cards, without starting a world.
+	static FString PreviewDir;
+	static const bool bPreview = FParse::Value(FCommandLine::Get(), TEXT("MACharacterPreview="), PreviewDir);
+	if (bPreview)
+	{
+		static int32 Step = 0;
+		static float Age = 0.f;
+		Age += DeltaSeconds;
+		if (!bDice)
+		{
+			ShowDice();
+			Age = 0.f;
+		}
+		else if (Age > 3.f && Step % 2 == 0)
+		{
+			FScreenshotRequest::RequestScreenshot(PreviewDir / FString::Printf(TEXT("menu%d.png"), Step / 2), true, false);
+			++Step;
+			Age = 0.f;
+		}
+		else if (Age > 0.6f && Step % 2 == 1)
+		{
+			if (Step >= 7)
+			{
+				FPlatformMisc::RequestExit(false);
+				return;
+			}
+			auto& Console = IConsoleManager::Get();
+			if (Step == 3)
+			{
+				Console.FindConsoleVariable(TEXT("MA.BodyW2"))->Set(0, ECVF_SetByCode);
+				Console.FindConsoleVariable(TEXT("MA.WearClothes"))->Set(1, ECVF_SetByCode);
+			}
+			Console.FindConsoleVariable(TEXT("MA.MenuPoses"))->Set(Step == 3 ? 1 : 0, ECVF_SetByCode);
+			Roll(Seed);
+			++Step;
+			Age = 0.f;
+		}
+		return;
+	}
+	// Exercise both real menu actions once per process, including travel and the group seed.
+	static bool bProbeStarted = false;
+	if (!bProbeStarted && FParse::Param(FCommandLine::Get(), TEXT("MAProbeNewGame")))
+	{
+		bProbeStarted = true;
+		ShowDice();
+		Start();
+		return;
+	}
+#endif
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Player && Player->WasInputKeyJustPressed(EKeys::Escape))
+	{
+		if (bDice)
+		{
+			ShowTitle();
+		}
+		else
+		{
+			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+		}
+	}
+	else if (Player && bDice && Player->WasInputKeyJustPressed(EKeys::R))
+	{
+		Roll(FMath::Rand());
+	}
+	else if (Player && bDice && Player->WasInputKeyJustPressed(EKeys::Enter))
+	{
+		Start();
+	}
+}
+
+AStreetMode::AStreetMode()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	DefaultPawnClass = nullptr;
+	PlayerControllerClass = AMASurvivorPlayerController::StaticClass();
+	GameStateClass = AMAGameState::StaticClass();
+}
+
+void AStreetMode::BeginPlay()
+{
+	Super::BeginPlay();
+	WarmZombiePool(); // before the horde director's first tick seeds its entities
+	MAOptions::Begin(GetWorld());
+	SpawnCommunity();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (APlayerController* PC = It->Get(); PC && !PC->GetPawn())
+		{
+			AssignSurvivorToPlayer(PC);
+		}
+	}
+	if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); !City || !City->IsSpawned())
+	{
+		SendSurvivorsWalking(); // fixed waypoints belong to the baked street
+	}
+	if (!bAllowGateBypass && GEngine && GEngine->GameViewport && FApp::CanEverRender())
+	{
+		// Pipelines and shaders of the buildings compile while the first frames draw, and a mesh whose pipelines
+		// are not ready is not drawn: the first view showed only the lit windows. Cover it until they are.
+		SAssignNew(Gate, SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderBackgroundColor(FLinearColor::Black)
+			.Visibility(EVisibility::HitTestInvisible);
+		GEngine->GameViewport->AddViewportWidgetContent(Gate.ToSharedRef(), 100);
+		PipelineStateCache::PrecachePSOsBoostToHighestPriority(true); // nobody is playing yet: compile as fast as it can
+	}
+}
+
+/** W005 (closes the E001 gap): the one Configure + WarmUp call the game was missing. Authority only, once per game
+ *  world: clients get the pooled zombies replicated, and the pool subsystem is not even created outside game worlds. */
+void AStreetMode::WarmZombiePool()
+{
+	if (bZombiePoolWarmed)
+	{
+		return;
+	}
+	bZombiePoolWarmed = true;
+
+	UWorld* World = GetWorld();
+	if (!World || !HasAuthority() || World->GetNetMode() == NM_Client || !World->IsGameWorld())
+	{
+		return;
+	}
+	UMAZombiePoolSubsystem* Pool = UMAZombiePoolSubsystem::Get(World);
+	if (!Pool)
+	{
+		UE_LOG(LogMakeAlive, Warning, TEXT("Zombies: no zombie pool subsystem in this world; no zombie bodies will spawn"));
+		return;
+	}
+
+	int32 WorldSeed = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("MASeed="), WorldSeed); // the street's own seed, as SpawnCommunity has it
+
+	FMAZombiePoolConfig Config;
+	if (const auto* Loader = UMACityLoaderSubsystem::Get(GetWorld()); Loader && Loader->IsDone() && !Loader->HasFailed())
+	{
+		WorldSeed = Loader->GetSeed();
+	}
+	Config.WorldSeed = WorldSeed;
+	Config.ActorClass = AMAZombieCharacter::StaticClass();
+	Config.ActorPoolSize = FMath::Clamp(GZombiePoolSize, 0, 128);
+	// Placeholder until P042's CO_Zombie_F/M: the Wave 2 zombie body (MetaHuman skeleton, deceased material) for both
+	// sexes; on placeholders the pawn hides severed limbs' bones itself (the pool header's contract).
+	const TSoftObjectPtr<USkeletalMesh> Placeholder{ FSoftObjectPath(TEXT("/Game/Authored/Characters/BodyWave2/SKM_W2_Zombie.SKM_W2_Zombie")) };
+	Config.PlaceholderMeshesFemale.Add(Placeholder);
+	Config.PlaceholderMeshesMale.Add(Placeholder);
+
+	Pool->Configure(Config);
+	Pool->WarmUp();
+	UE_LOG(LogMakeAlive, Display, TEXT("Zombies: pool warming (seed %d, %d actors, placeholder mesh %s)"), WorldSeed, Config.ActorPoolSize, *Placeholder.GetAssetName());
+}
+
+void AStreetMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	SpawnCommunity();
+	AssignSurvivorToPlayer(NewPlayer);
+}
+
+void AStreetMode::SpawnCommunity()
+{
+	if (bCommunitySpawned)
+	{
+		return;
+	}
+	bCommunitySpawned = true;
+
+	UWorld* World = GetWorld();
+	AMAGameState* GS = GetGameState<AMAGameState>();
+	if (!World || !GS)
+	{
+		return;
+	}
+
+	FVector StartLoc(0.f, 320.f, 100.f);
+	FRotator StartRot(0.f, -90.f, 0.f);
+	if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); City && City->IsSpawned())
+	{
+		StartLoc = City->GetSpawnLocationCm() + FVector(0., 0., 100.); // capsule centre above road
+		StartRot = FRotator(0., City->GetSpawnYawDegrees(), 0.);
+	}
+	else if (AActor* StartSpot = FindPlayerStart(nullptr))
+	{
+		StartLoc = StartSpot->GetActorLocation();
+		StartRot = FRotator(0.f, StartSpot->GetActorRotation().Yaw, 0.f);
+	}
+
+	TArray<FRolledSurvivor> Profiles;
+	if (const USurvivorGroup* Chosen = GetGameInstance() ? GetGameInstance()->GetSubsystem<USurvivorGroup>() : nullptr;
+		Chosen && Chosen->Chosen.Num() == 3)
+	{
+		Profiles = Chosen->Chosen;
+	}
+	else if (GS->GetOrLoadWardrobe() != nullptr)
+	{
+		int32 StreetSeed = 1;
+		FParse::Value(FCommandLine::Get(), TEXT("MASeed="), StreetSeed);	// the pictures' own seed, as the menu has it
+		Profiles = Dice::RollGroup(StreetSeed);
+	}
+	else
+	{
+		// Build without MetaHuman hero assets: fall back to a single standard survivor, matching legacy behavior.
+		Profiles.AddDefaulted();
+	}
+
+	// P272: the two companions start in their follow slots (MASurvivorAIController::ComputeFormationSlot: rank 1
+	// 2.7 m behind and 2.3 m right, rank 2 3.5 m behind and 2.7 m left), facing your way. They used to stand
+	// 2.5 m ahead facing you; since P185 they walk to those slots behind you at once, straight through you: the
+	// first steps forward were blocked by a companion pressed against you, and a right-click at the start talked.
+	static const FVector Slots[] = { FVector::ZeroVector, FVector(-270.f, 230.f, 0.f), FVector(-350.f, -270.f, 0.f) };
+	const FRotator BaseFacing(0.f, StartRot.Yaw, 0.f);
+
+	for (int32 I = 0; I < Profiles.Num(); ++I)
+	{
+		const FVector SpawnLoc = StartLoc + BaseFacing.RotateVector(Slots[FMath::Min(I, 2)]);
+		const FRotator SpawnRot = BaseFacing;
+
+		FActorSpawnParameters How;
+		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		ASurvivorCharacter* Survivor = World->SpawnActor<ASurvivorCharacter>(SpawnLoc, SpawnRot, How);
+		if (!Survivor)
+		{
+			continue;
+		}
+		Survivor->SetSurvivorProfile(Profiles[I]);
+		GS->RegisterSurvivor(Survivor);
+
+		if (AMASurvivorAIController* AI = World->SpawnActor<AMASurvivorAIController>())
+		{
+			AI->Possess(Survivor);
+		}
+	}
+	UE_LOG(LogMakeAlive, Display, TEXT("STREET spawned %d community survivors"), GS->GetCommunity().Num());
+}
+
+void AStreetMode::AssignSurvivorToPlayer(APlayerController* NewPlayer)
+{
+	AMAGameState* GS = GetGameState<AMAGameState>();
+	if (!NewPlayer || NewPlayer->GetPawn() || !GS)
+	{
+		return;
+	}
+
+	ASurvivorCharacter* Target = nullptr;
+	for (ASurvivorCharacter* Candidate : GS->GetCommunity())
+	{
+		if (Candidate && !Cast<APlayerController>(Candidate->GetController()) && Candidate->GetPlayerState() == nullptr)
+		{
+			Target = Candidate;
+			break;
+		}
+	}
+
+	if (!Target && GetWorld())
+	{
+		FVector StartLoc(0.f, 320.f, 100.f);
+		FRotator StartRot(0.f, -90.f, 0.f);
+		if (const auto* City = UMACityRuntimeSubsystem::Get(GetWorld()); City && City->IsSpawned())
+		{
+			StartLoc = City->GetSpawnLocationCm() + FVector(0., 0., 100.); // capsule centre above road
+			StartRot = FRotator(0., City->GetSpawnYawDegrees(), 0.);
+		}
+		else if (AActor* StartSpot = FindPlayerStart(NewPlayer))
+		{
+			StartLoc = StartSpot->GetActorLocation();
+			StartRot = FRotator(0.f, StartSpot->GetActorRotation().Yaw, 0.f);
+		}
+		FActorSpawnParameters How;
+		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		Target = GetWorld()->SpawnActor<ASurvivorCharacter>(StartLoc, StartRot, How);
+		if (Target)
+		{
+			FRolledSurvivor ExtraProfile;
+			if (GS->GetOrLoadWardrobe() != nullptr)
+			{
+				const TArray<FRolledSurvivor> Rolled = Dice::RollGroup(100 + GS->GetCommunity().Num());
+				if (Rolled.Num() > 0)
+				{
+					ExtraProfile = Rolled[0];
+				}
+			}
+			Target->SetSurvivorProfile(ExtraProfile);
+			GS->RegisterSurvivor(Target);
+		}
+	}
+
+	if (!Target)
+	{
+		return;
+	}
+
+	if (AController* OldAI = Target->GetController())
+	{
+		OldAI->UnPossess();
+		OldAI->Destroy();
+	}
+
+	NewPlayer->Possess(Target);
+	const FRotator Facing(0.f, Target->GetActorRotation().Yaw, 0.f);
+	NewPlayer->SetControlRotation(Facing);
+	NewPlayer->ClientSetRotation(Facing, false);
+	Target->SettleView();
+}
+
+void AStreetMode::DropGate()
+{
+	if (Gate)
+	{
+		PipelineStateCache::PrecachePSOsBoostToHighestPriority(false);
+	}
+	if (Gate && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Gate.ToSharedRef());
+	}
+	Gate.Reset();
+}
+
+void AStreetMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	DropGate();
+	MAOptions::Close();
+	Super::EndPlay(Reason);
+}
+
+/** Black until the world is ready (nothing compiling, no distance fields in the queue) and had a few frames
+ *  of quiet, then a short fade. Uses a shorter timeout for the streaming city: a slow machine sees the street a little early rather than never. */
+void AStreetMode::TickGate(float DeltaSeconds)
+{
+	GateAge += DeltaSeconds;
+	++GateFrames;
+	if (!bGateOpen)
+	{
+		FString Busy;
+		GateQuiet = MALightingWorldReady(&Busy) ? GateQuiet + 1 : 0;
+		// A runtime city keeps streaming distant buildings after the start area is ready.
+		const auto* City = UMACityRuntimeSubsystem::Get(GetWorld());
+		const float MaxGateAge = City && City->IsSpawned() ? 8.f : 60.f;
+		if ((GateFrames > 40 && GateQuiet > 20 && GateAge > 1.5f) || GateAge > MaxGateAge)
+		{
+			bGateOpen = true;
+			UE_LOG(LogMakeAlive, Display, TEXT("STREET ready after %.1f s, %d frames%s"), GateAge, GateFrames,
+				GateAge > MaxGateAge ? TEXT(" (gave up waiting)") : TEXT(""));
+		}
+		return;
+	}
+	GateFade += DeltaSeconds;
+	if (Gate)
+	{
+		Gate->SetBorderBackgroundColor(FLinearColor(0, 0, 0, FMath::Max(0.f, 1.f - GateFade / 0.7f)));
+		if (GateFade > 0.7f)
+		{
+			DropGate();
+		}
+	}
+}
+
+/** The man on the left pavement, the woman on the right, up and down the near stretch from the moment of Start. */
+void AStreetMode::SendSurvivorsWalking()
+{
+	for (int32 Which = 0; Which < 2; ++Which)
+	{
+		const float X = Which ? 560.f : -560.f;
+		FActorSpawnParameters How;
+		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		AWalkingSurvivor* One = GetWorld()->SpawnActor<AWalkingSurvivor>(
+			FVector(X, -150.f, 130.f), FRotator(0, -90, 0), How);
+		if (One)
+		{
+			One->Walk(Which == 1, FVector(X, -1800.f, 130.f));
+			Walking.Add(One);
+		}
+	}
+}
+
+void AStreetMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (Gate)
+	{
+		TickGate(DeltaSeconds);
+	}
+}

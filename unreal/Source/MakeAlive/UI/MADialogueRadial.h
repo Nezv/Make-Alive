@@ -15,7 +15,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "../MASurvivorAIController.h" // P187: EMACompanionOrder (the dialogue's order options and acks)
+#include "Survivor/Companions/MASurvivorAIController.h" // P187: EMACompanionOrder (the dialogue's order options and acks)
 
 class ASurvivorCharacter;
 class AMASurvivorPlayerController;

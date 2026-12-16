@@ -54,8 +54,8 @@
 #include "MassEntityTypes.h"
 #include "MassProcessor.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
-#include "../Mass/MAZombieAngerProcessor.h"
-#include "../Mass/MAZombieMassFragments.h"
+#include "Zombies/Crowd/MAZombieAngerProcessor.h"
+#include "Zombies/Crowd/MAZombieMassFragments.h"
 #include "MAZombiePerception.generated.h"
 
 class AActor;

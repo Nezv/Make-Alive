@@ -13,7 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "MARagdollComponent.h"
+#include "Physics/MARagdollComponent.h"
 #include "PhysicsEngine/PhysicalAnimationComponent.h"
 #include "MAPhysicalHitReactionComponent.generated.h"
 

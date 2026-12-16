@@ -1,11 +1,11 @@
-#include "MADataRegistry.h"
+#include "Data/MADataRegistry.h"
 
-#include "MAFabricData.h"
-#include "MALootTableData.h"
-#include "MASurvivorData.h"
-#include "MASurvivorPersonaData.h"
-#include "MAWeaponData.h"
-#include "MAZombieData.h"
+#include "Data/MAFabricData.h"
+#include "Data/MALootTableData.h"
+#include "Data/MASurvivorData.h"
+#include "Data/MASurvivorPersonaData.h"
+#include "Data/MAWeaponData.h"
+#include "Data/MAZombieData.h"
 
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"

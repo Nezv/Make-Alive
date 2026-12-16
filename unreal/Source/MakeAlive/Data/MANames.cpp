@@ -1,4 +1,4 @@
-#include "MANames.h" // same folder (the module root is not an include path: Data files do not prefix)
+#include "Data/MANames.h" // same folder (the module root is not an include path: Data files do not prefix)
 
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"

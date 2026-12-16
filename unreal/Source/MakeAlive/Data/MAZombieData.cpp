@@ -1,4 +1,4 @@
-#include "MAZombieData.h"
+#include "Data/MAZombieData.h"
 
 FRandomStream UMAZombieArchetypeData::MakeSeedStream(int32 WorldSeed, int32 ZombieIndex)
 {

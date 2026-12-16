@@ -1,4 +1,4 @@
-#include "MAWeaponData.h"
+#include "Data/MAWeaponData.h"
 
 FPrimaryAssetId UMAWeaponData::GetPrimaryAssetId() const
 {

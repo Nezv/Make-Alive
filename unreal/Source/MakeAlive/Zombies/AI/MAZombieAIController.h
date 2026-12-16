@@ -43,7 +43,7 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "Mass/EntityHandle.h"
-#include "../Mass/MAZombieMassFragments.h"
+#include "Zombies/Crowd/MAZombieMassFragments.h"
 #include "MAZombieAIController.generated.h"
 
 class AMAZombieCharacter;

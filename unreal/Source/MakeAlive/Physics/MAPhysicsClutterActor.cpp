@@ -1,4 +1,4 @@
-#include "MAPhysicsClutterActor.h"
+#include "Physics/MAPhysicsClutterActor.h"
 
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -7,11 +7,11 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
-#include "MAPhysicsTypes.h"
+#include "Physics/MAPhysicsTypes.h"
 #include "Net/UnrealNetwork.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Sound/SoundBase.h"
-#include "../Zombies/AI/MAAcousticSubsystem.h"
+#include "Zombies/AI/MAAcousticSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAClutter, Log, All);
 

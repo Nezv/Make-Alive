@@ -1,0 +1,88 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Survivor/Creation/Dice.h"
+#include "GameFramework/GameModeBase.h"
+#include "Modes.generated.h"
+
+class AWalkingSurvivor;
+class SBorder;
+class SBox;
+class SWidget;
+
+/** The launch menu: black, New Game in the middle; Esc closes the game. New Game is the three survivors and the die
+ *  (S030, S104): R or the die rolls them, Enter or Start goes to the street, Esc goes back. */
+UCLASS()
+class MAKEALIVE_API AMenuMode : public AGameModeBase
+{
+	GENERATED_BODY()
+
+public:
+	AMenuMode();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	void ShowDice();
+	void Roll(int32 WithSeed);
+	/** P307: a new city for the same group (the verification routine's "roll map"; the screen's die rolls both). */
+	void RollMap(int32 NewCitySeed);
+	void Start();
+	bool IsShowingDice() const { return bDice; }
+	ADiceStage* GetStage() const { return Stage.Get(); }
+	const TArray<FRolledSurvivor>& GetGroup() const { return Group; }
+	void SetMenuVisible(bool bVisible);
+
+private:
+	void Put(const TSharedRef<SWidget>& Screen);
+	void ShowTitle();
+
+	TSharedPtr<SWidget> Menu;
+	TSharedPtr<SBox> Cards[3];
+	TSharedPtr<SBox> Die;
+	TSharedPtr<SBox> CityLine; // P292: the rolled city seed, under the die
+	UPROPERTY() TObjectPtr<ADiceStage> Stage;
+	TArray<FRolledSurvivor> Group;
+	int32 Seed = 0;
+	int32 CitySeed = 0; // P292: this roll's city seed (the Dev page may have typed it)
+	bool bDice = false;
+};
+
+/** The street (S029, F006): ambient pavement walkers and the shader-compile cover fade. */
+UCLASS()
+class MAKEALIVE_API AStreetMode : public AGameModeBase
+{
+	GENERATED_BODY()
+
+public:
+	AStreetMode();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+
+	bool IsGateOpen() const { return bGateOpen; }
+	bool HasGate() const { return Gate.IsValid(); }
+	void DropGate();
+	void SetAllowGateBypass(bool bAllow) { bAllowGateBypass = bAllow; }
+	const TArray<TObjectPtr<AWalkingSurvivor>>& GetWalking() const { return Walking; }
+
+private:
+	/** W005: configure + warm the zombie actor pool once, on the authority, at the start of a game world (before the horde director seeds). */
+	void WarmZombiePool();
+	void SpawnCommunity();
+	void AssignSurvivorToPlayer(APlayerController* NewPlayer);
+	void TickGate(float DeltaSeconds);
+	void SendSurvivorsWalking();
+
+	// The cover over the first seconds (F006): black until nothing is compiling, so the first frame has the street.
+	TSharedPtr<SBorder> Gate;
+	float GateAge = 0.f, GateFade = 0.f;
+	int32 GateFrames = 0, GateQuiet = 0;
+	bool bGateOpen = false;
+	bool bAllowGateBypass = false;
+	bool bCommunitySpawned = false;
+	bool bZombiePoolWarmed = false;
+
+	UPROPERTY() TArray<TObjectPtr<AWalkingSurvivor>> Walking;
+};

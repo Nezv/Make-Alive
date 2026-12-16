@@ -7,6 +7,8 @@ public class MakeAlive : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		// Each .cpp keeps its own anonymous-namespace helpers (Names, Grey, Words, Pace, ...): merged into one unity file they collide.
 		bUseUnity = false;
+		// The sources sit in feature folders and include each other from here: #include "Zombies/Body/MAZombieCharacter.h".
+		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "MALighting", "NightGuns", "GunSounds", "MakeAliveScope", "NightRain", "GroundWater", "HairStrandsCore", "CustomizableObject", "PhysicsCore", "StreetAcoustics", "MassCore", "MassEntity", "MassCommon", "MassMovement", "MassNavigation", "MassRepresentation", "MassSpawner", "MassActors", "StateTreeModule", "GameplayStateTreeModule", "ChaosVehicles" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "Json", "RHI", "RenderCore", "AssetRegistry" });
 		// NVIDIA DLSS (S116): only where tools\dlss.ps1 has unpacked NVIDIA's plugins; without them no DLSS lines.

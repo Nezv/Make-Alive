@@ -1,9 +1,9 @@
-#include "MAPhysicalHitReactionComponent.h"
+#include "Physics/MAPhysicalHitReactionComponent.h"
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
-#include "MARagdollComponent.h"
+#include "Physics/MARagdollComponent.h"
 #include "PhysicsEngine/BodyInstance.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 

@@ -1,4 +1,4 @@
-#include "MALootTableData.h"
+#include "Data/MALootTableData.h"
 
 void UMALootTableData::RollLoot(FRandomStream& Random, TArray<FMALootStack>& OutStacks) const
 {
