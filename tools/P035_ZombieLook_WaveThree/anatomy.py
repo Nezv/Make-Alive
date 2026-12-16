@@ -30,11 +30,10 @@ FORWARD, UP = np.array([0.0, -1.0, 0.0]), np.array([0.0, 0.0, 1.0])
 GIRTH = 1.04                    # bone thickness, the preset over the donor
 JAW = (1.525, 1.575)            # skin moves below the first height, not at all above the second (the face stays)
 
-# how far the skin lies outside a part's surface, mm (negative: that much of the muscle has wasted away)
-OFFSETS = [(r'sternocleidomastoid', 1.0), (r'intercostal', -5.0), (r'pectoralis', -9.0), (r'deltoid|trapezius', -7.0),
-           (r'oblique|abdomin|transvers', -10.0), (r'gluteus|vastus|femoris|adductor|semi|sartorius|gracilis|pectineus|fasciae', -8.0),
-           (r'gastrocnemius|soleus', -6.0), (r'biceps|triceps|brachialis', -5.0)]
-MUSCLE, BONE, CARTILAGE = -3.0, 2.5, 2.0
+# how far the skin lies outside a part's surface, mm: fat goes, muscle stays (below zero only where a zombie runs hollow)
+OFFSETS = [(r'intercostal', -4.0), (r'pectoralis', -3.0), (r'oblique|abdomin|transvers', -6.0),
+           (r'gluteus', -4.0), (r'vastus|femoris|adductor|semi|sartorius|gracilis|pectineus|fasciae', -2.0)]
+MUSCLE, BONE, CARTILAGE = 1.0, 2.5, 2.0
 INSIDE = (r'pharyn|palat|gloss|lingu|aryten|thyro|crico|stylo|hyo|digastric|diaphragm|perine|coccyg|levator ani|sphincter|'
           r'psoas|iliacus|rotator|interspinal|intertransvers|longus c|obturator|gemellus|piriformis|quadratus femoris|'
           r'(inferior|superior|medial|lateral) rectus|(inferior|superior) oblique|palpebrae|innermost|internal intercostal|'
@@ -272,6 +271,44 @@ def pose_anatomy(parts, maps):
     return used
 
 
+def latissimus(used, tgt, s):
+    """BodyParts3D has no latissimus dorsi, so it is drawn: from the lower spine and hip crest to the upper humerus, held
+    outside what lies under it."""
+    x = 1.0 if s == 'l' else -1.0
+    spine = [p['posed'] for name in ('seventh thoracic', 'eleventh thoracic', 'third lumbar')
+             for p in used if p['kind'] == 'bone' and p['name'] == f'{name} vertebra']
+    hip = np.concatenate([p['posed'] for p in used if p['kind'] == 'bone' and 'hip bone' in p['name'] and side(p) == s])
+    crest = hip[(hip[:, 2] > hip[:, 2].max() - 0.03) & (np.abs(hip[:, 0]) > 0.055)]
+    origin = [v[v[:, 1].argmax()] for v in spine] + [crest[crest[:, 1].argmax()]]
+    under, _, _ = target_tree(used, {'torso', f'scapula_{s}'})
+    ribs = np.concatenate([p['posed'] for p in used if p['kind'] == 'bone' and p['name'].endswith(' rib')])
+    centre = (ribs[:, 1].min() + ribs[:, 1].max()) / 2
+    arm = tgt[f'lowerarm_{s}'] - tgt[f'upperarm_{s}']
+    nu, nv = 25, 25
+    grid = np.zeros((nu, nv, 3))
+    for i, u in enumerate(np.linspace(0, 1, nu)):
+        start = np.array([np.interp(u, np.linspace(0, 1, len(origin)), [o[k] for o in origin]) for k in range(3)])
+        end = tgt[f'upperarm_{s}'] + arm * (0.23 - 0.10 * u) + np.array([-0.006 * x, -0.006, 0])
+        flank = np.array([x * (0.135 - 0.02 * u), centre + 0.045, end[2] - 0.08 - 0.20 * u])
+        for j, v in enumerate(np.linspace(0, 1, nv)):
+            q = (1 - v) ** 2 * start + 2 * v * (1 - v) * flank + v ** 2 * end
+            axis = np.array([0.0, centre, q[2]])
+            radius = np.linalg.norm(q - axis)
+            out = (q - axis) / radius
+            hit = under.ray_cast(Vector(axis + out * 0.4), Vector(-out), 0.4)
+            if hit[0] is not None:
+                held = min(1.0, (1 - v) / 0.25)
+                radius += max(0.0, 0.4 - hit[3] + 0.004 - radius) * held
+            grid[i, j] = axis + out * radius
+    tris = []
+    for i in range(nu - 1):
+        for j in range(nv - 1):
+            a, b, c, d = i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1
+            tris += [(a, b, c), (a, c, d)]
+    return {'kind': 'muscle', 'name': f'{s} latissimus dorsi', 'seg': 'torso', 'posed': grid.reshape(-1, 3),
+            't': np.array(tris)}
+
+
 def offset_of(p):
     if p['kind'] == 'bone':
         return (7.0 if 'hip bone' in p['name'] else BONE) / 1000     # the crest stands out as a shelf otherwise
@@ -281,15 +318,17 @@ def offset_of(p):
 
 
 def target_tree(used, segments):
-    verts, tris, offsets, at = [], [], [], 0
-    for p in used:
+    verts, tris, offsets, ids, at = [], [], [], [], 0
+    for number, p in enumerate(used):
         if p['seg'] in segments:
             verts.append(p['posed'])
             tris.append(p['t'] + at)
             offsets.append(np.full(len(p['t']), offset_of(p)))
+            ids.append(np.full(len(p['t']), number))
             at += len(p['posed'])
     tris = np.concatenate(tris)
-    return BVHTree.FromPolygons(np.concatenate(verts).tolist(), tris.tolist()), np.concatenate(offsets)
+    return (BVHTree.FromPolygons(np.concatenate(verts).tolist(), tris.tolist()), np.concatenate(offsets),
+            np.concatenate(ids))
 
 
 def reach(group):
@@ -480,16 +519,18 @@ def sink(points, tris, groups, held, fingers, joints, used):
     trees = {}
     depth, known, out = np.zeros(len(points)), np.zeros(len(points), bool), 0.025
     x, y, z = points.T
+    lies_on = np.full(len(points), -1)             # which part is under each skin point
     groin = (np.abs(x) < 0.08) & (z > 0.83) & (z < 0.975) & (y < 0)
     for i, (p, n, group) in enumerate(zip(points, rays, groups)):
         if groin[i]:
             continue
         if group not in trees:
             trees[group] = target_tree(used, reach(group))
-        tree, offsets = trees[group]
+        tree, offsets, ids = trees[group]
         hit = tree.ray_cast(Vector(p + n * out), Vector(-n), out + 0.065)
         if hit[0] is not None:
-            depth[i] = np.clip(hit[3] - out - offsets[hit[2]], -0.004, 0.045)
+            depth[i] = np.clip(hit[3] - out - offsets[hit[2]], -0.014, 0.045)
+            lies_on[i] = ids[hit[2]]
             known[i] = True
     missed = int((~known).sum())
     while not known.all():
@@ -510,27 +551,38 @@ def sink(points, tris, groups, held, fingers, joints, used):
     bell = np.sin(math.pi * np.clip((z - low) / (high - low), 0, 1)) ** 2
     front = np.clip(-surface.normals[:, 1] * 1.6, 0, 1)
     belly = bell * np.clip(1 - (x / 0.13) ** 2, 0, 1) * front
-    depth += 0.022 * belly
+    depth += 0.012 * belly
 
     # where skin folds or the donor's anatomy is thin, only the broad shape is kept
     def near(joint, radius, fade):
         d = np.minimum(*(np.linalg.norm(points - joints[f'{joint}_{s}'], axis=1) for s in 'lr'))
         return np.clip((radius - d) / fade, 0, 1)
 
-    armpit = near('upperarm', 0.19, 0.06)
-    creases = 0.7 * np.maximum(near('lowerarm', 0.08, 0.04), near('hand', 0.06, 0.03))
-    under_pecs = 0.7 * front * ((np.abs(x) < 0.17) & (z > joints['upperarm_l'][2] - 0.23) & (z < joints['upperarm_l'][2] - 0.13))
+    hollows = [joints[f'upperarm_{s}'] + np.array([-0.025 if s == 'l' else 0.025, 0, -0.085]) for s in 'lr']
+    armpit = np.clip((0.085 - np.minimum(*(np.linalg.norm(points - h, axis=1) for h in hollows))) / 0.035, 0, 1)
+    creases = 0.5 * np.maximum(near('lowerarm', 0.06, 0.03), near('hand', 0.06, 0.03))
     seat = ((np.abs(x) < 0.09) & (y > 0) & (z > 0.78) & (z < 1.03)).astype(float)
-    calm = np.maximum.reduce([armpit, np.clip(belly * 1.5, 0, 1), seat, creases, under_pecs])
+    # bone ends and crest edges would stand out as knobs and ledges
+    shoulder_top = near('upperarm', 0.12, 0.04) * np.clip((z - joints['upperarm_l'][2] + 0.01) / 0.02, 0, 1)
+    crest = np.clip((0.04 - np.abs(z - hips[:, 2].max() + 0.02)) / 0.02, 0, 1) * (np.abs(x) > 0.07)
+    calm = np.maximum.reduce([armpit, np.clip(belly * 1.2, 0, 1), seat, creases, 0.7 * shoulder_top, 0.7 * crest])
     calm = surface.smooth(calm[:, None], 8)[:, 0]
-    fine, broad = surface.smooth(depth[:, None], 4)[:, 0], surface.smooth(depth[:, None], 60)[:, 0]
-    depth = fine + (broad - fine) * calm
+    fine, broad = surface.smooth(depth[:, None], 3)[:, 0], surface.smooth(depth[:, None], 60)[:, 0]
+    # each muscle reads on its own: what stands out stands out more, and a furrow runs where one meets the next
+    relief = np.clip(fine - surface.smooth(fine[:, None], 30)[:, 0], -0.006, 0.006)
+    a, b = surface.edges.T
+    border = np.zeros(len(points))
+    border[a[(lies_on[a] >= 0) & (lies_on[b] >= 0) & (lies_on[a] != lies_on[b])]] = 1
+    furrow = np.clip(surface.smooth(border[:, None], 3)[:, 0] * 1.6, 0, 1)
+    detail = np.where([g.startswith(('forearm', 'hand')) for g in groups], 0.3, 1.0)    # thin tendons turn to noise
+    depth = fine + (0.7 * relief + 0.0025 * furrow) * detail * (1 - calm) + (broad - fine) * calm
+    depth = np.where(shoulder_top > 0, np.maximum(depth, -0.014 + 0.012 * shoulder_top), depth)
     depth = np.where(armpit > 0, np.minimum(depth, 0.045 - 0.025 * armpit), depth)
 
     strength = np.clip((JAW[1] - z) / (JAW[1] - JAW[0]), 0, 1) * np.clip(1 - held * 1.5, 0, 1)
     hand = np.array([g.startswith('hand') for g in groups])
     foot = np.array([g.startswith('foot') for g in groups])
-    depth = np.where(hand | foot, np.minimum(depth, 0.007), depth)
+    depth = np.where(hand | foot, np.clip(depth, -0.002, 0.007), depth)
     strength *= np.where(foot, 0.5, 1.0) * np.clip(1 - fingers * 1.6, 0, 1)
     strength = surface.smooth(strength[:, None], 6)[:, 0]
     strength[z > JAW[1]] = 0
@@ -604,6 +656,7 @@ def main():
 
     src = donor_joints(parts)
     used = pose_anatomy(parts, segment_maps(parts, src, tgt, donor_skin, points))
+    used += [latissimus(used, tgt, s) for s in 'lr']
     print(f'ANATOMY posed {len(used)} parts')
     move = sink(points, tris, groups, held, fingers, tgt, used)
     for mesh, to in zip((head, body), maps):

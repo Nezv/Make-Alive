@@ -11,7 +11,8 @@ Run in this order; everything lands in `work/gated/zombie_mh/`. `<blender>` is B
 
 - `anatomy_parts.py` needs `isa_BP3D_4.0_obj_99.zip` and `isa_element_parts.txt` in `work/gated/zombie_mh/anatomy/download/`
   ([BodyParts3D downloads](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html); credit: `CREDITS.md`).
-- `anatomy.py`: what wastes and by how much is `OFFSETS`. It doubles the body's triangles and keeps the rig's weights in
+- `anatomy.py`: muscle keeps its size; how far the skin lies off each part is `OFFSETS`. The data set has no latissimus
+  dorsi, so `latissimus()` draws one. It doubles the body's triangles and keeps the rig's weights in
   `<name>_lean.blend`.
 - `scream.py` needs HeroMale's face (`tools\unreal.ps1 -Hero`). The stage is temporary content, so nothing here changes what
   the game spawns.
