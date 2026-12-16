@@ -1,4 +1,5 @@
-"""Unreal editor (commandlet): make /Game/Maps/RuntimeCity, the empty map P292's New Game loads.
+"""Unreal editor (commandlet): the seeded city's maps, /Game/Maps/Menu and /Game/Maps/RuntimeCity (the empty map New
+Game loads). tools\\city.ps1 runs it.
 
     UnrealEditor-Cmd MakeAlive.uproject -run=pythonscript -script="tools/unreal/make_runtime_city_map.py"
 
@@ -60,6 +61,10 @@ def main():
     level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     assets = unreal.EditorAssetLibrary
+    menu = "/Game/Maps/Menu"  # empty: the menu draws itself (AMenuMode)
+    if not assets.does_asset_exist(menu):
+        if not level.new_level(menu) or not level.save_current_level():
+            raise RuntimeError("could not make the menu level")
     if (ROOT / "unreal/Content/Maps/RuntimeCity.umap").is_file() or assets.does_asset_exist(MAP):
         if not level.load_level(MAP):
             raise RuntimeError(f"could not load {MAP}")

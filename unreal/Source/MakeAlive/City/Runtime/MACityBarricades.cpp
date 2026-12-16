@@ -20,8 +20,8 @@
 namespace
 {
 	const TCHAR* VehiclePkg = TEXT("/Game/Vehicles");
-	const TCHAR* CoverPkg = TEXT("/Game/Street/Cover");
-	const TCHAR* MaterialsPkg = TEXT("/Game/Street/Materials");
+	const TCHAR* CoverPkg = TEXT("/Game/CityKit/Cover");
+	const TCHAR* MaterialsPkg = TEXT("/Game/CityKit/Materials");
 
 	UStaticMesh* LoadMeshQuiet(const FString& PackagePath)
 	{

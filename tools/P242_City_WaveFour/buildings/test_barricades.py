@@ -468,10 +468,10 @@ def check_place_barricades():
     cyl = Mesh("/Engine/BasicShapes/Cylinder", (-50, -50, -50), (50, 50, 50))
     ambulance = Mesh("/Game/Vehicles/ambulance_intact", (-100, -300, 0), (100, 200, 250))
     sedan = Mesh("/Game/Vehicles/sedan_intact", (-120, -270, 0), (120, 270, 140))
-    sandbag = Mesh("/Game/Street/Cover/sandbag_wall/sandbag_wall", (-150, -70, 0), (150, 70, 110))
+    sandbag = Mesh("/Game/CityKit/Cover/sandbag_wall/sandbag_wall", (-150, -70, 0), (150, 70, 110))
     assets_bank.update({"/Engine/BasicShapes/Cube": cube, "/Engine/BasicShapes/Cylinder": cyl,
                         "/Game/Vehicles/ambulance_intact": ambulance, "/Game/Vehicles/sedan_intact": sedan,
-                        "/Game/Street/Cover/sandbag_wall/sandbag_wall": sandbag})
+                        "/Game/CityKit/Cover/sandbag_wall/sandbag_wall": sandbag})
 
     path = ROOT / "tools" / "unreal" / "place_barricades.py"
     old = sys.modules.get("unreal")
@@ -528,7 +528,7 @@ def check_place_barricades():
     assert "/Game/Vehicles/sedan_crashed" in all_warn and "asset does not exist" in all_warn
     assert "import_vehicles.py FAMILY=sedan" in all_warn
     assert "2 item(s)" in all_warn and "i02" in all_warn and "i03" in all_warn
-    assert "/Game/Street/Cover/jersey_barrier/jersey_barrier" in all_warn
+    assert "/Game/CityKit/Cover/jersey_barrier/jersey_barrier" in all_warn
     assert "place_world_physics.py (cover)" in all_warn
     assert any("blockout-only kinds:" in line and "fallen_tree 1" in line for line in logs)
     assert any("missing mesh summary" in line and "2 asset(s) missing" in line for line in warnings), warnings

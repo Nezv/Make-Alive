@@ -1,5 +1,6 @@
 """Check editor Content or a UE -ListContainer CSV against the current city library."""
 import argparse
+import ast
 import csv
 import json
 import re
@@ -73,11 +74,17 @@ def main():
     trees = json.loads((ROOT / "assets/trees/trees.json").read_bytes())
     cover = json.loads((ROOT / "assets/props/street_cover/street_cover.json").read_bytes())
     heroes = ["MHC_HeroFemale", "MHC_HeroMale"]
+    placer = ast.parse((ROOT / "tools/unreal/place_barricades.py").read_text(encoding="utf-8"))
+    kinds = next(ast.literal_eval(n.value) for n in placer.body
+                 if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "KIND_GREY")
+    vehicles = [e["id"] for p in sorted((ROOT / "assets/vehicles").glob("*.json"))
+                for e in json.loads(p.read_bytes())["entries"]]
     hair = CONTENT / "Authored/Characters/Hair/Roster"
     checks = {
         "maps": ["Maps/Menu.umap", "Maps/RuntimeCity.umap"],
-        "trees": [f"Street/Trees/{s['id']}/{s['id']}.uasset" for s in trees],
-        "cover": [f"Street/Cover/{s['id']}/{s['id']}.uasset" for s in cover],
+        "trees": [f"CityKit/Trees/{s['id']}/{s['id']}.uasset" for s in trees],
+        "cover": [f"CityKit/Cover/{s['id']}/{s['id']}.uasset" for s in cover],
+        "barricade materials": [f"CityKit/Materials/M_Barricade_{k}.uasset" for k in kinds],
         "survivors": [f"Survivors/SK_{sex}_{part}.uasset" for sex in ("male", "female")
                       for part in ("body", "head")],
         "hero blueprints": [f"Characters/Hero/MetaHumans/{h}/BP_{h}.uasset" for h in heroes],
@@ -88,7 +95,7 @@ def main():
         "survivor presets": [f"Authored/Data/Survivors/DA_Survivor_{sex}.uasset"
                              for sex in ("Male", "Female")],
         "hair meshes": sorted(p.relative_to(CONTENT).as_posix() for p in hair.rglob("SKM_Hair_*.uasset")),
-        "vehicles": [f"Vehicles/{p.name}" for p in (CONTENT / "Vehicles").glob("*.uasset")],
+        "vehicles": [f"Vehicles/{v}.uasset" for v in vehicles],
         "library": ["CityLib/CityLibrary.uasset"],
         "buildings": [f"CityLib/{n}/{n}.uasset" for n in ids],
         "collision": [f"CityLib/{n}/{n}_col.uasset" for n in ids],
@@ -101,6 +108,11 @@ def main():
         failed |= not paths or bool(missing)
         print(f"{label}: {len(paths)-len(missing)}/{len(paths)}", *missing[:3])
     if not args.container:
+        lighting = ROOT / "unreal/Plugins/MALighting/Content/Materials"
+        for name in ("M_MAWindow", "M_MALampGlass", "M_MAPole", "M_MAGlass", "M_MABuilding"):
+            if not (lighting / f"{name}.uasset").is_file():
+                print("Missing lighting material", name)
+                failed = True
         for name in ids + ["library"]:
             path = CONTENT / "Authored/CityGen" / (name + ".json")
             if not path.exists() or path.read_bytes() != (LIB / path.name).read_bytes():

@@ -9,7 +9,7 @@ A street without that key gets nothing.
 
 Vehicles are the real static meshes of /Game/Vehicles (import_vehicles.py; run it per family first), turned to
 face their `dir` - the front sign is read off the ambulance mesh's bounds the way shots_heavy.py does it.
-Jersey blocks and sandbag walls use /Game/Street/Cover when place_world_physics has imported them. Everything
+Jersey blocks and sandbag walls use /Game/CityKit/Cover when place_world_physics has imported them. Everything
 else has no model yet and gets a simple blockout from the engine's Cube/Cylinder, sized from the item's
 `size_m`: a fallen tree is a horizontal cylinder (its trunk), razor wire a fat one, a checkpoint gate a thin
 arm at 1 m, furniture and crates scaled cubes. A vehicle whose mesh is not imported yet falls back to a cube
@@ -28,8 +28,8 @@ ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir(
 CITY_JSON = Path(os.environ.get("MA_STREET") or ROOT / "models/city") / "city.json"
 MAP = "/Game/Maps/Street"
 VEHICLE_PKG = "/Game/Vehicles"
-COVER_PKG = "/Game/Street/Cover"
-MATERIALS = "/Game/Street/Materials"
+COVER_PKG = "/Game/CityKit/Cover"
+MATERIALS = "/Game/CityKit/Materials"
 TAG = "MABarricade"
 WORLD_PROFILE = "MA_SimpleWorld"
 

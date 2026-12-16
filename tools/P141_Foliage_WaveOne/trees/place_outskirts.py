@@ -1,6 +1,6 @@
 """Unreal editor: the outskirts forest (S051) in /Game/Maps/Street. Safe to run again.
 
-Imports the six grey trees of assets/trees into /Game/Street/Trees (LOD0-2, a trunk capsule, no Nanite, no distance
+Imports the six grey trees of assets/trees into /Game/CityKit/Trees (LOD0-2, a trunk capsule, no Nanite, no distance
 field), makes their wind material, and puts them into the map as one actor with one HISM per species, where city.json's
 "forest" says. A legacy street.json has no forest: it gets a ring of trees outside its walls.
 
@@ -20,7 +20,7 @@ import unreal
 
 ROOT = Path(__file__).resolve().parents[3]
 MODELS = ROOT / "assets/trees"
-DIR = "/Game/Street/Trees"
+DIR = "/Game/CityKit/Trees"
 MAP = "/Game/Maps/Street"
 TAG = "MAOutskirtsForest"
 GROUND_Y = -0.05  # the top of the street's base slab (build_street.ground)

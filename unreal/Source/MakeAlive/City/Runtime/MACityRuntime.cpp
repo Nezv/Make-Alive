@@ -1025,7 +1025,7 @@ void UMACityRuntimeSubsystem::SpawnForest()
 		UStaticMesh* FallbackCylinder = nullptr;
 		for (const FNamedGroup& G : Groups)
 		{
-			UStaticMesh* Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/Street/Trees/%s/%s"), *G.Id, *G.Id));
+			UStaticMesh* Mesh = LoadMeshQuiet(FString::Printf(TEXT("/Game/CityKit/Trees/%s/%s"), *G.Id, *G.Id));
 			if (Mesh)
 			{
 				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Trees_%s"), *G.Id), Mesh, TEXT("BlockAll"), true, true))

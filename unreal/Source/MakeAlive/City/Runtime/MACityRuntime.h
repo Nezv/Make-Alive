@@ -10,7 +10,7 @@
 //   Buildings   one HISM per library/archetype, drawn mesh /Game/CityLib/<id>/<id> plus collision
 //               /Game/CityLib/<id>/<id>_col; while the library is not imported yet (P287) a grey box
 //               per lot from its footprint and height
-//   Forest      one HISM per species from /Game/Street/Trees/<species>/<species> (cylinder fallback)
+//   Forest      one HISM per species from /Game/CityKit/Trees/<species>/<species> (cylinder fallback)
 //   Lamps       HISM posts built from the engine's Cylinder/Cube exactly like AMALightingRig::BuildLamps
 //               (the baked map has no lamp mesh asset); collision on the foot and pole, lights deferred
 //   Barricades  box/cylinder blockouts from barricades.items' size_m and dir (real models: P290/P291)

@@ -970,7 +970,7 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 	{
 		const FMACityCover& Item = Layout.Cover[ItemIndex];
 		++Stats.CoverItems;
-		UStaticMesh* Mesh = LoadCached(FString::Printf(TEXT("/Game/Street/Cover/%s/%s"), *Item.Model, *Item.Model));
+		UStaticMesh* Mesh = LoadCached(FString::Printf(TEXT("/Game/CityKit/Cover/%s/%s"), *Item.Model, *Item.Model));
 		if (!Mesh)
 		{
 			++Stats.CoverMeshesMissing;

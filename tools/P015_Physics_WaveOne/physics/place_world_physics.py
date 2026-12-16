@@ -11,7 +11,7 @@ tools/P242_City_WaveFour/buildings/city_layout.py; a street without that data ge
   windows   AMABreakableWindowActor in every ground-floor window hole. The building's own glass above the ground floor
             stays; the ground floor's is hidden by a mask (M_GlassUpper: CutZ per archetype), the pane stands in its place.
   clutter   AMAPhysicsClutterActor tin cans, boxes, buckets and bottles in the alleys and the back rooms (asleep until kicked).
-  cover     the six street_cover models (assets/props/street_cover): imported once into /Game/Street/Cover, their UCX hulls
+  cover     the six street_cover models (assets/props/street_cover): imported once into /Game/CityKit/Cover, their UCX hulls
             made the simple collision (PM_Metal / PM_Concrete / PM_DirtGrass), placed along Main Spine, Harbour Blvd, at the
             police roadblocks and in front of the military gate.
 Nothing here calls quit_editor; it runs through live.py (or inside build_street.py).
@@ -29,7 +29,8 @@ CITY_JSON = Path(os.environ.get("MA_STREET") or ROOT / "models/city") / "city.js
 COVER_DIR = ROOT / "assets/props/street_cover"
 MAP = "/Game/Maps/Street"
 MESHES = "/Game/Street/Buildings"
-COVER_PKG = "/Game/Street/Cover"
+COVER_PKG = "/Game/CityKit/Cover"
+COVER_MATERIALS = "/Game/CityKit/Materials"  # the city's own: nothing it draws is under /Game/Street
 MATERIALS = "/Game/Street/Materials"
 PHYSICS = "/Game/Authored/Physics"
 PROP_MATS = "/Game/Props/Materials"
@@ -255,7 +256,7 @@ def import_cover():
             kind = next((k for k in SLOT_GREY if k in name), "plastic")
             ready = SLOT_MATERIAL.get(kind)
             material = assets.load_asset(f"{PROP_MATS}/{ready}") if ready and assets.does_asset_exist(f"{PROP_MATS}/{ready}") else None
-            mesh.set_material(i, material or grey(f"M_Cover_{kind}", SLOT_GREY[kind]))
+            mesh.set_material(i, material or grey(f"M_Cover_{kind}", SLOT_GREY[kind], COVER_MATERIALS))
         hulls = glb_hulls(stem)
         if not hulls:
             raise RuntimeError(f"{stem}: no UCX_ hulls in the glb")

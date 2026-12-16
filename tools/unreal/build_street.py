@@ -969,9 +969,10 @@ def main():
     start.set_actor_label("Spawn")
     in_map = len(actors.get_all_level_actors())
     level.save_current_level()
-    if not level.new_level("/Game/Maps/Menu"):  # empty: the menu draws itself (AMenuMode)
-        raise RuntimeError("could not make the menu level")
-    level.save_current_level()
+    if not assets.does_asset_exist("/Game/Maps/Menu"):  # empty: the menu draws itself (AMenuMode); the city's build makes it too
+        if not level.new_level("/Game/Maps/Menu"):
+            raise RuntimeError("could not make the menu level")
+        level.save_current_level()
     if CITY:
         unreal.log(f"STREET ground: {surfaces}")
         unreal.log(f"STREET built: {len(STREET['buildings'])} buildings from {len(meshes)} models, "

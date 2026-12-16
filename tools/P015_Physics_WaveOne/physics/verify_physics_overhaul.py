@@ -143,7 +143,7 @@ def build_set():
     for i in range(8):
         S.stairs.append(cube_at(eas, V(i * 45, 0, 10 + i * 20), (45, 300, 20 + i * 40), "P032_Stair%d" % i, "PM_Concrete", grey=0.3))
     # car wreck
-    wreck = unreal.load_asset("/Game/Street/Cover/sedan_wreck/sedan_wreck/StaticMeshes/sedan_wreck")
+    wreck = unreal.load_asset("/Game/CityKit/Cover/sedan_wreck/sedan_wreck/StaticMeshes/sedan_wreck")
     car = eas.spawn_actor_from_class(unreal.StaticMeshActor, V(1000, -700, 0))
     car.static_mesh_component.set_static_mesh(wreck)
     car.static_mesh_component.set_collision_profile_name("MA_SimpleWorld")

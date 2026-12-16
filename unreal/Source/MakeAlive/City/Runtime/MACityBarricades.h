@@ -1,7 +1,7 @@
 // P290: runtime barricade spawner. Places FMACityLayout barricade items (tools/P242_City_WaveFour/buildings/barricades.py
 // -> city.json barricades.items, or MABarricadeGen) into a world, mirroring tools/unreal/place_barricades.py:
 // vehicles from /Game/Vehicles/<model> turned to face their dir (long-axis + front-sign off the mesh
-// bounds), jersey blocks and sandbag walls from /Game/Street/Cover, everything else a blockout from the
+// bounds), jersey blocks and sandbag walls from /Game/CityKit/Cover, everything else a blockout from the
 // engine Cube/Cylinder sized from size_m (fallen tree and razor wire as horizontal cylinders, the
 // checkpoint gate arm at 1 m). Missing meshes fall back to the blockout cube, as the Python placer does.
 //

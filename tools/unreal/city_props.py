@@ -89,7 +89,7 @@ def is_current(name):
 # InstancedStaticMeshes! Default Material will be used in game": M_Building, M_Glass and NightGlass' window in P294's
 # runs), and the editor only sets the flag on its own when it may save. Its creators (city_library.py, build_street.py,
 # prop_materials.py, tools/P246_RainAndGlass_WaveOne/S092/build_assets.py) leave it off, so it is set here on what they made.
-INSTANCED_FOLDERS = ["/Game/CityLib/Materials", "/Game/Props/Materials", "/Game/Street", "/Game/Vehicles",
+INSTANCED_FOLDERS = ["/Game/CityLib/Materials", "/Game/Props/Materials", "/Game/CityKit", "/Game/Street", "/Game/Vehicles",
                      "/NightGlass/Materials"]
 
 

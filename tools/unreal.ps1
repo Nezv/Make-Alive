@@ -1,7 +1,7 @@
 # The grey street in Unreal. No window opens.
-#   tools\unreal.ps1 -Build    prepare the building models, then regenerate unreal\Content's generated folders (Street, Maps,
-#                              Survivors, Props) from models\street. unreal\Content\Authored (hand-made, Git LFS),
-#                              Characters, Dice, Developers and Collections are kept
+#   tools\unreal.ps1 -Build    the OLD fixed street: prepare its building models, then regenerate Content\Street, its map and
+#                              Survivors from models\street, adding the street's props. The seeded city's content is
+#                              kept (it has its own build: tools\city.ps1), as are Authored, Characters and Dice
 #              -CleanAll    with -Build: delete everything in unreal\Content except Authored first (Characters and Dice
 #                              too: -Hero and -Dice make them again)
 #   tools\unreal.ps1 -Render   pictures into work\gated\S039\
@@ -25,7 +25,8 @@
 #              -HeroScript <file>  runs another script of tools\P256_SurvivorBodies_WaveThree\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
 #   tools\unreal.ps1 -HeroSignIn  ONCE, Nez presses it: opens the editor and Epic's login page. MetaHuman's face rig and textures come from Epic's cloud
 #   tools\unreal.ps1 -Night    the night's plugins' content (the guns, the gun sounds, the scope's material) and the lighting into the Street map (also part of -Build)
-param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both', [switch]$CleanAll, [switch]$City, [switch]$CityLib)
+#   tools\unreal.ps1 -PluginContent  only the plugins' content, no street (tools\city.ps1 uses it)
+param([switch]$Compile, [switch]$Build, [switch]$Check, [switch]$Render, [switch]$Package, [switch]$Play, [switch]$Survivors, [switch]$Night, [switch]$Hero, [switch]$HeroSignIn, [string]$HeroScript = 'build_hero.py', [switch]$HeroRender, [switch]$Dice, [string]$DiceWho = 'both', [switch]$CleanAll, [switch]$City, [switch]$CityLib, [switch]$PluginContent)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
@@ -157,8 +158,10 @@ if ($Build) {
     if (Test-Path $content) {
         # Authored is made by hand and no script remakes it: never deleted
         Get-ChildItem -LiteralPath $content -Force | Where-Object {
-            if ($CleanAll) { $_.Name -ne 'Authored' } else { $_.PSIsContainer -and $_.Name -in 'Street', 'Maps', 'Survivors', 'Props' }
+            if ($CleanAll) { $_.Name -ne 'Authored' } else { $_.PSIsContainer -and $_.Name -in 'Street', 'Survivors' }
         } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+        # only the street's own map: the menu and the seeded city's map stay (tools\city.ps1 makes them)
+        Get-ChildItem -Path (Join-Path $content 'Maps\Street*') -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
     }
     $script = (Join-Path $PSScriptRoot 'unreal\build_street.py') -replace '\\', '/'
     Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'STREET built'
@@ -187,7 +190,7 @@ if ($Build -or $Survivors) {
     if (Test-Path $old) { Remove-Item -Recurse -Force $old }
     Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'SURVIVOR built'
 }
-if ($Build -or $Night) {
+if ($Build -or $Night -or $PluginContent) {
     # The night's plugins (unreal\Plugins): the guns' models and materials, the gun sounds, and the lighting rig
     # placed in the Street map (that needs the full editor, drawn off screen, and a start-up script).
     $env:NIGHTGUNS_ROOT = $root
@@ -229,7 +232,7 @@ if ($Build -or $Night) {
         $script = (Join-Path $PSScriptRoot 'P246_RainAndGlass_WaveOne\S092\build_assets.py') -replace '\\', '/'
         Invoke-Unreal @("-ExecCmds=`"py '$script'`"", '-RenderOffScreen') 'NGBUILD done'
     }
-    if ((Test-Path (Join-Path $plugins 'MALighting')) -and (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) {
+    if (($Build -or $Night) -and (Test-Path (Join-Path $plugins 'MALighting')) -and (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) {
         $py = Join-Path $root 'unreal\Content\Python'
         New-Item -ItemType Directory -Force $py | Out-Null
         Copy-Item (Join-Path $PSScriptRoot 'P245_Lighting_WaveOne\S089\init_unreal.py') $py -Force
@@ -237,7 +240,7 @@ if ($Build -or $Night) {
         try { Invoke-Unreal @('-RenderOffScreen') 'MAPLACE done' } finally { Remove-Item Env:MA_JOB; Remove-Item -Recurse -Force $py }
         if ($City -and -not ((Get-Content $log) -match 'TREES placed')) { throw "The city has no forest; log: $log" }
     }
-    if (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap')) {
+    if (($Build -or $Night) -and (Test-Path (Join-Path $root 'unreal\Content\Maps\Street.umap'))) {
         # The generated city manifest or the original demonstration flat.
         $blender = & (Join-Path $PSScriptRoot 'blender.ps1')
         & $blender -b --factory-startup --python-exit-code 1 --python (Join-Path $PSScriptRoot 'unreal\props_join.py') -- (Join-Path $root 'assets\props') (Join-Path $root 'unreal\Source_models\props') | Select-String '^JOIN |Error'

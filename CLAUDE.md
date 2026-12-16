@@ -26,7 +26,8 @@
 | Command | What |
 |---|---|
 | `tools\unreal.ps1 -Compile` | The C++ for the editor. Needed before `-Build`, `-Check`, `-Render` |
-| `tools\unreal.ps1 -Build` | Regenerates only the disposable folders of `unreal\Content` (`Street`, `Maps`, `Survivors`, `Props`) from `models\street`, then does `-Survivors` and `-Night`. Keeps `Authored` (Git LFS), `Characters` and `Dice`. With `-CleanAll` it first deletes everything in `unreal\Content` except `Authored` (then run `-Hero` and `-Dice` again) |
+| `tools\city.ps1` | **The seeded city's own build** (P312): `models\library`, `/Game/CityLib`, `CityKit` (trees, cover, barricade materials), `Props`, `Vehicles`, `Survivors`, the two maps, the plugins' content, then an audit that every model is there. `-Only kit,maps` for some steps. Nothing in it needs the old street |
+| `tools\unreal.ps1 -Build` | The **old fixed street** only (to be deleted): regenerates `Content\Street`, its map and `Survivors` from `models\street`, adds the street's props, then does `-Survivors` and `-Night`. The seeded city's content is kept. With `-CleanAll` it first deletes everything in `unreal\Content` except `Authored` (then run `city.ps1`, `-Hero` and `-Dice`) |
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
 | `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
