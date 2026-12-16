@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Materials/MaterialInterface.h"
 
 #include <cmath>
 
@@ -55,6 +56,20 @@ namespace MACityParts
 		Comp->SetupAttachment(Actor->GetRootComponent());
 		Comp->RegisterComponent();
 		return Comp;
+	}
+
+	void Dress(UMeshComponent* Comp, const TCHAR* Surface)
+	{
+		const FString Path = FString::Printf(TEXT("/Game/CityKit/Materials/MI_City%s.MI_City%s"), Surface, Surface);
+		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+		if (Comp && Material)
+		{
+			Comp->SetMaterial(0, Material);
+		}
+		else if (!Material)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME no ground material %s: run tools\\city.ps1 -Only kit"), *Path);
+		}
 	}
 
 	FTransform SlabTransform(const FVector2D& A, const FVector2D& B, double WidthM, double TopM, double ThickM)

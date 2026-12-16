@@ -179,6 +179,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 		const double Top = Layout.Ground.YM;
 		const double Thick = Top - FMath::Min(BedY, Top - 1.0);
 		UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("GroundBase"), Cube, TEXT("MA_SimpleWorld"), true, true);
+		Dress(Comp, TEXT("Grass"));
 		if (Comp && !Water.HasWater())
 		{
 			Comp->AddInstances({ RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Top, Thick) }, false, false, true);
@@ -196,7 +197,6 @@ void UMACityRuntimeSubsystem::SpawnGround()
 			auto Vert = [&](const FVector2D& P, double Y, const FVector& Normal)
 			{
 				Normals.Add(Normal);
-				// the cube's own material, as on the slabs: its pattern follows these, so keep them as wide as a slab's
 				Uvs.Add(P / 1000.0);
 				return Verts.Add(FVector(P.X, P.Y, Y) * 100.0);
 			};
@@ -295,7 +295,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 				Shore->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
 				Shore->SetCanEverAffectNavigation(true);
 				Shore->CreateMeshSection(0, Verts, Tris, Normals, Uvs, TArray<FColor>(), TArray<FProcMeshTangent>(), true);
-				Shore->SetMaterial(0, Cube->GetMaterial(0));
+				Dress(Shore, TEXT("Grass"));
 				Shore->RegisterComponent();
 			}
 		}
@@ -338,6 +338,7 @@ void UMACityRuntimeSubsystem::SpawnWater()
 		}
 		if (UHierarchicalInstancedStaticMeshComponent* Bed = MakeHism(Actor, TEXT("WaterBed"), Cube, TEXT("MA_SimpleWorld"), true, false))
 		{
+			Dress(Bed, TEXT("Bed"));
 			Bed->SetCanEverAffectNavigation(false);
 			AddRects(Bed, Water, Rects, BedY, 0.2);
 		}
@@ -457,6 +458,7 @@ void UMACityRuntimeSubsystem::SpawnWater()
 			}
 			if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, Name, Cube, TEXT("MA_SimpleWorld"), true, true))
 			{
+				Dress(Comp, TEXT("Concrete"));
 				Comp->SetCanEverAffectNavigation(bNav);
 				Comp->AddInstances(Transforms, false, false, true);
 			}

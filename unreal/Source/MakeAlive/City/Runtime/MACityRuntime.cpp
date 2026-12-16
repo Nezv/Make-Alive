@@ -531,6 +531,7 @@ void UMACityRuntimeSubsystem::SpawnRoads()
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("RoadsAsphalt"), Cube, TEXT("MA_SimpleWorld"), true, true))
 					{
+						Dress(Comp, TEXT("Asphalt"));
 						Comp->AddInstances(Asphalt, false, false, true);
 					}
 				}
@@ -538,6 +539,7 @@ void UMACityRuntimeSubsystem::SpawnRoads()
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("RoadsDirt"), Cube, TEXT("MA_SimpleWorld"), true, true))
 					{
+						Dress(Comp, TEXT("Dirt"));
 						Comp->AddInstances(Dirt, false, false, true);
 					}
 				}
@@ -653,6 +655,7 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Pavements"), Cube, TEXT("MA_SimpleWorld"), true, true))
 					{
+						Dress(Comp, TEXT("Pavement"));
 						Comp->AddInstances(PavementTransforms, false, false, true);
 					}
 				}
@@ -660,6 +663,7 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("LotPads"), Cube, TEXT("MA_SimpleWorld"), true, true))
 					{
+						Dress(Comp, TEXT("Lot"));
 						Comp->AddInstances(LotPadTransforms, false, false, true);
 					}
 				}
@@ -673,7 +677,8 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 void UMACityRuntimeSubsystem::SpawnPlazas()
 {
 	const double T0 = FPlatformTime::Seconds();
-	TArray<FTransform> Transforms;
+	TArray<FTransform> Paved;
+	TArray<FTransform> Lawns;
 	for (const FMACityPlaza& P : Layout.Plazas)
 	{
 		FVector2D Min, Max;
@@ -682,10 +687,10 @@ void UMACityRuntimeSubsystem::SpawnPlazas()
 			continue;
 		}
 		const double Thick = FMath::Max(0.05, P.YM - Layout.Ground.YM);
-		Transforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, P.YM, Thick));
+		(P.Kind == TEXT("greensward") ? Lawns : Paved).Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, P.YM, Thick));
 		++Stats.Plazas;
 	}
-	if (Transforms.Num() > 0)
+	if (Paved.Num() > 0 || Lawns.Num() > 0)
 	{
 		if (AActor* Actor = SpawnStageActor(GetWorld()))
 		{
@@ -694,7 +699,13 @@ void UMACityRuntimeSubsystem::SpawnPlazas()
 			{
 				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Plazas"), Cube, TEXT("MA_SimpleWorld"), true, true))
 				{
-					Comp->AddInstances(Transforms, false, false, true);
+					Dress(Comp, TEXT("Plaza"));
+					Comp->AddInstances(Paved, false, false, true);
+				}
+				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Lawns"), Cube, TEXT("MA_SimpleWorld"), true, true))
+				{
+					Dress(Comp, TEXT("Lawn"));
+					Comp->AddInstances(Lawns, false, false, true);
 				}
 			}
 		}
@@ -707,6 +718,7 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 {
 	const double T0 = FPlatformTime::Seconds();
 	TArray<FTransform> FieldTransforms;
+	TArray<FTransform> PastureTransforms;
 	TArray<FTransform> RowTransforms;
 	const double RowSpacing = 4.0;
 	const double RowWidth = 0.6;
@@ -720,7 +732,7 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 			continue;
 		}
 		const double FieldThick = FMath::Max(0.04, F.YM - Layout.Ground.YM + 0.02);
-		FieldTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, F.YM, FieldThick));
+		(F.Kind == TEXT("crop") ? FieldTransforms : PastureTransforms).Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, F.YM, FieldThick));
 		++Stats.Farms;
 
 		if (F.Polygon.Num() < 3 || F.Kind != TEXT("crop"))
@@ -788,7 +800,7 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 			}
 		}
 	}
-	if (FieldTransforms.Num() > 0 || RowTransforms.Num() > 0)
+	if (FieldTransforms.Num() > 0 || PastureTransforms.Num() > 0 || RowTransforms.Num() > 0)
 	{
 		if (AActor* Actor = SpawnStageActor(GetWorld()))
 		{
@@ -799,13 +811,23 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Farms"), Cube, TEXT("MA_SimpleWorld"), true, true))
 					{
+						Dress(Comp, TEXT("Crop"));
 						Comp->AddInstances(FieldTransforms, false, false, true);
+					}
+				}
+				if (PastureTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Pastures"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Dress(Comp, TEXT("Pasture"));
+						Comp->AddInstances(PastureTransforms, false, false, true);
 					}
 				}
 				if (RowTransforms.Num() > 0)
 				{
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("FarmRows"), Cube, TEXT("NoCollision"), true, true))
 					{
+						Dress(Comp, TEXT("CropRow"));
 						Comp->AddInstances(RowTransforms, false, false, true);
 					}
 				}

@@ -5,6 +5,7 @@
 
 class AActor;
 class UHierarchicalInstancedStaticMeshComponent;
+class UMeshComponent;
 class UStaticMesh;
 class UWorld;
 
@@ -16,6 +17,8 @@ namespace MACityParts
 	AActor* SpawnStageActor(UWorld* World);
 	UHierarchicalInstancedStaticMeshComponent* MakeHism(AActor* Actor, const FString& Name, UStaticMesh* Mesh,
 		const TCHAR* Profile, bool bVisible, bool bCastShadow);
+	/** One of the city kit's ground surfaces (tools\unreal\city_kit.py: "Grass", "Asphalt", ...) on the component. */
+	void Dress(UMeshComponent* Comp, const TCHAR* Surface);
 	/** A unit cube as a strip from A to B (city metres), its top at TopM. */
 	FTransform SlabTransform(const FVector2D& A, const FVector2D& B, double WidthM, double TopM, double ThickM);
 	FTransform RectSlabTransform(double X0, double Z0, double X1, double Z1, double TopM, double ThickM);

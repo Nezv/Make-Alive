@@ -86,6 +86,8 @@ def main():
         "cover": [f"CityKit/Cover/{s['id']}/{s['id']}.uasset" for s in cover],
         "barricade materials": [f"CityKit/Materials/M_Barricade_{k}.uasset" for k in kinds],
         "water": ["CityKit/Materials/M_CityWater.uasset"],
+        "ground surfaces": [f"CityKit/Materials/MI_City{s}.uasset" for s in
+                            "Grass Lawn Asphalt Dirt Pavement Plaza Lot Crop CropRow Pasture Concrete Bed".split()],
         "survivors": [f"Survivors/SK_{sex}_{part}.uasset" for sex in ("male", "female")
                       for part in ("body", "head")],
         "hero blueprints": [f"Characters/Hero/MetaHumans/{h}/BP_{h}.uasset" for h in heroes],

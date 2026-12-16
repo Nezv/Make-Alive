@@ -4437,72 +4437,89 @@ namespace
 			MarginOk[I] = (FMath::Min(FMath::Min(D1, D2), FMath::Min(D3, D4)) >= PlayableMargin) ? 1 : 0;
 		}
 
-		TArray<double> Dist;
-		Dist.Init((double)InfDist, N);
-		TArray<int32> Parent;
-		Parent.Init(-1, N);
+		// Each road leaves the network built so far (at first the capital alone) wherever that reaches its town cheapest,
+		// so two roads are never laid side by side. The way already travelled from the capital counts for a little, or a
+		// town would be tied to the far end of another road and reached the long way round. Keep that weight well under 1:
+		// two roads can then run side by side for no more than a cell or two. A bridge's own cells are no place to branch.
+		const double DetourWeight = JGetD(RoadRules, TEXT("detour_weight"), 0.25);
+		TArray<double> Travelled;
+		Travelled.Init(0.0, N);
 		const int32 Source = Placed[Largest].CentreCell;
-		Dist[Source] = 0.0;
-		std::priority_queue<FHeapDblInt, std::vector<FHeapDblInt>, FHeapDblIntGreater> Heap;
-		Heap.push({0.0, Source});
-		while (!Heap.empty())
-		{
-			const FHeapDblInt Top = Heap.top();
-			Heap.pop();
-			const double D = Top.A;
-			const int32 Cur = Top.B;
-			if (D != Dist[Cur]) continue;
-			int32 CC = 0, CR = 0;
-			ColRow(Cur, Cols, CC, CR);
-			for (int32 K = 0; K < 8; ++K)
-			{
-				const int32 Dc = Neigh8[K][0], Dr = Neigh8[K][1];
-				const int32 Nc = CC + Dc, Nr = CR + Dr;
-				if (!(Nc >= 0 && Nc < Cols && Nr >= 0 && Nr < Rows)) continue;
-				const int32 Nb = IdxOf(Nc, Nr, Cols);
-				if (WaterKind[Nb] == TEXT('S') || WaterKind[Nb] == TEXT('L')) continue;
-				if (!MarginOk[Nb]) continue;
-				double Diag = 1.0;
-				if (Dc && Dr)
-				{
-					Diag = std::sqrt(2.0);
-					const TCHAR SideA = WaterKind[IdxOf(CC + Dc, CR, Cols)];
-					const TCHAR SideB = WaterKind[IdxOf(CC, CR + Dr, Cols)];
-					const bool bSideAWet = SideA == TEXT('S') || SideA == TEXT('L');
-					const bool bSideBWet = SideB == TEXT('S') || SideB == TEXT('L');
-					if (bSideAWet && bSideBWet) continue;
-					if (WaterKind[Nb] != TEXT('R') && (SideA == TEXT('R') || SideB == TEXT('R'))) continue;
-				}
-				double Step = (double)CellM * Diag * (1.0 + SlopeCost * std::abs((double)(Heights[Nb] - Heights[Cur])));
-				if (WaterKind[Nb] == TEXT('R'))
-				{
-					Step += RiverCost;
-				}
-				const double Nd = D + Step;
-				if (Nd < Dist[Nb] - 1e-12)
-				{
-					Dist[Nb] = Nd;
-					Parent[Nb] = Cur;
-					Heap.push({Nd, Nb});
-				}
-			}
-		}
-
+		TArray<uint8> Network;
+		Network.Init(0, N);
+		Network[Source] = 1;
+		// the new road's cells, from where it leaves the network to Target; none if Target is on it or out of reach
 		auto RoadPath = [&](int32 Target) -> TArray<int32>
 		{
-			if (Target == Source) return {Source};
 			TArray<int32> Path;
-			int32 Cur = Target;
-			TArray<uint8> Seen;
-			Seen.Init(0, N);
-			while (Cur != -1 && !Seen[Cur])
+			if (Network[Target]) return Path;
+			TArray<double> Dist;
+			Dist.Init((double)InfDist, N);
+			TArray<int32> Parent;
+			Parent.Init(-1, N);
+			std::priority_queue<FHeapDblInt, std::vector<FHeapDblInt>, FHeapDblIntGreater> Heap;
+			for (int32 I = 0; I < N; ++I)
+			{
+				if (Network[I] && (I == Source || !RiverMask[I]))
+				{
+					Dist[I] = DetourWeight * Travelled[I];
+					Heap.push({Dist[I], I});
+				}
+			}
+			while (!Heap.empty())
+			{
+				const FHeapDblInt Top = Heap.top();
+				Heap.pop();
+				const double D = Top.A;
+				const int32 Cur = Top.B;
+				if (D != Dist[Cur]) continue;
+				if (Cur == Target) break;
+				int32 CC = 0, CR = 0;
+				ColRow(Cur, Cols, CC, CR);
+				for (int32 K = 0; K < 8; ++K)
+				{
+					const int32 Dc = Neigh8[K][0], Dr = Neigh8[K][1];
+					const int32 Nc = CC + Dc, Nr = CR + Dr;
+					if (!(Nc >= 0 && Nc < Cols && Nr >= 0 && Nr < Rows)) continue;
+					const int32 Nb = IdxOf(Nc, Nr, Cols);
+					if (WaterKind[Nb] == TEXT('S') || WaterKind[Nb] == TEXT('L')) continue;
+					if (!MarginOk[Nb]) continue;
+					double Diag = 1.0;
+					if (Dc && Dr)
+					{
+						Diag = std::sqrt(2.0);
+						const TCHAR SideA = WaterKind[IdxOf(CC + Dc, CR, Cols)];
+						const TCHAR SideB = WaterKind[IdxOf(CC, CR + Dr, Cols)];
+						const bool bSideAWet = SideA == TEXT('S') || SideA == TEXT('L');
+						const bool bSideBWet = SideB == TEXT('S') || SideB == TEXT('L');
+						if (bSideAWet && bSideBWet) continue;
+						if (WaterKind[Nb] != TEXT('R') && (SideA == TEXT('R') || SideB == TEXT('R'))) continue;
+					}
+					double Step = (double)CellM * Diag * (1.0 + SlopeCost * std::abs((double)(Heights[Nb] - Heights[Cur])));
+					if (WaterKind[Nb] == TEXT('R'))
+					{
+						Step += RiverCost;
+					}
+					const double Nd = D + Step;
+					if (Nd < Dist[Nb] - 1e-12)
+					{
+						Dist[Nb] = Nd;
+						Parent[Nb] = Cur;
+						Heap.push({Nd, Nb});
+					}
+				}
+			}
+			if (Dist[Target] >= (double)InfDist) return Path;
+			for (int32 Cur = Target; Cur != -1; Cur = Parent[Cur])
 			{
 				Path.Add(Cur);
-				Seen[Cur] = 1;
-				if (Cur == Source) break;
-				Cur = Parent[Cur];
 			}
 			std::reverse(Path.GetData(), Path.GetData() + Path.Num());
+			for (int32 Cell : Path)
+			{
+				if (!Network[Cell]) Travelled[Cell] = Travelled[Path[0]] + Dist[Cell] - Dist[Path[0]];
+				Network[Cell] = 1;
+			}
 			return Path;
 		};
 
@@ -4530,17 +4547,21 @@ namespace
 		};
 
 		const int32 Second = ByRank.Num() > 1 ? ByRank[1] : -1;
-		if (Second >= 0 && Dist[Placed[Second].CentreCell] < (double)InfDist)
+		if (Second >= 0)
 		{
-			AddRoad(TEXT("highway"), RoadPath(Placed[Second].CentreCell),
-				FString::Printf(TEXT("%s - %s highway"), *Placed[Largest].Name, *Placed[Second].Name));
+			const TArray<int32> Cells = RoadPath(Placed[Second].CentreCell);
+			if (Cells.Num() > 1)
+			{
+				AddRoad(TEXT("highway"), Cells, FString::Printf(TEXT("%s - %s highway"), *Placed[Largest].Name, *Placed[Second].Name));
+			}
 		}
 		for (int32 K = 1; K < ByRank.Num(); ++K)
 		{
 			const int32 SIdx = ByRank[K];
 			if (Second >= 0 && SIdx == Second) continue;
-			if (Dist[Placed[SIdx].CentreCell] >= (double)InfDist) continue;
-			AddRoad(TEXT("main"), RoadPath(Placed[SIdx].CentreCell),
+			const TArray<int32> Cells = RoadPath(Placed[SIdx].CentreCell);
+			if (Cells.Num() < 2) continue;
+			AddRoad(TEXT("main"), Cells,
 				FString::Printf(TEXT("%s - %s main road"), *Placed[Largest].Name, *Placed[SIdx].Name));
 		}
 		TArray<uint8> CellSetMask;
