@@ -178,6 +178,12 @@
       "work/gated/characters/zombie_face_ref",
       "assets/characters/zombie_face_ref"
      ]
+    },
+    "WaveThree": {
+     "what": "zombie from a MetaHuman preset (P318)",
+     "sources": [
+      "work/gated/zombie_mh"
+     ]
     }
    }
   },
