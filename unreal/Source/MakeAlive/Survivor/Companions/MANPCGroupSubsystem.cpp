@@ -1,5 +1,6 @@
 #include "Survivor/Companions/MANPCGroupSubsystem.h" // same folder (the module root is not an include path: root files prefix AI/, files in AI\ do not)
 
+#include "City/Runtime/MACityLoader.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -140,7 +141,8 @@ bool UMANPCGroupSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
 	// Game worlds that are not clients (the authority spawns and moves the strays, as the horde director does).
-	return Super::ShouldCreateSubsystem(Outer) && World && World->IsGameWorld() && World->GetNetMode() != NM_Client;
+	return Super::ShouldCreateSubsystem(Outer) && World && World->IsGameWorld() && World->GetNetMode() != NM_Client
+		&& !MACityLoader::IsWorldOnly();
 }
 
 void UMANPCGroupSubsystem::Initialize(FSubsystemCollectionBase& Collection)

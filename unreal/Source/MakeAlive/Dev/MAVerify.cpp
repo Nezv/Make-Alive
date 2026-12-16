@@ -203,7 +203,9 @@ void UMAVerifySubsystem::TickCity(double Waited)
 	switch (Phase)
 	{
 	case 0: // the city and a survivor in it
-		if (Loader && Gameplay && Loader->IsDone() && Player && Cast<ASurvivorCharacter>(Player->GetPawn()))
+		// The world routine has a fly camera instead of a survivor.
+		if (Loader && Gameplay && Loader->IsDone() && Player
+			&& (MACityLoader::IsWorldOnly() ? Player->GetPawn() != nullptr : Cast<ASurvivorCharacter>(Player->GetPawn()) != nullptr))
 		{
 			UE_LOG(LogVerify, Display, TEXT("VERIFY control after %.1f s, seed %d"), Waited, Loader->GetSeed());
 			Next();
@@ -415,6 +417,14 @@ bool UMAVerifySubsystem::WriteLayout() const
 		W->WriteObjectStart();
 		W->WriteValue(TEXT("kind"), F.Kind);
 		Polygon(W, TEXT("polygon"), F.Polygon);
+		W->WriteObjectEnd();
+	}
+	W->WriteArrayEnd();
+	W->WriteArrayStart(TEXT("rivers"));
+	for (const FMACityRiver& R : L.Rivers)
+	{
+		W->WriteObjectStart();
+		Polygon(W, TEXT("points"), R.Points);
 		W->WriteObjectEnd();
 	}
 	W->WriteArrayEnd();

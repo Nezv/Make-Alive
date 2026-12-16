@@ -1,4 +1,5 @@
 #include "Zombies/AI/MAHordeDirectorSubsystem.h"
+#include "City/Runtime/MACityLoader.h"
 
 #include "AI/Navigation/NavigationTypes.h"
 #include "AbilitySystemComponent.h"
@@ -246,7 +247,8 @@ bool UMAHordeDirectorSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
 	// Game worlds only, and never a client: Mass entities are the authority's (the server's bus feeds its zombies).
-	return Super::ShouldCreateSubsystem(Outer) && World && World->IsGameWorld() && World->GetNetMode() != NM_Client;
+	return Super::ShouldCreateSubsystem(Outer) && World && World->IsGameWorld() && World->GetNetMode() != NM_Client
+		&& !MACityLoader::IsWorldOnly();
 }
 
 TStatId UMAHordeDirectorSubsystem::GetStatId() const

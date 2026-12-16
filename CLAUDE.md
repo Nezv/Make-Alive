@@ -33,6 +33,7 @@
 | `tools\unreal.ps1 -Night` | The plugins' content, and the lighting rig into the Street map |
 | `tools\unreal.ps1 -Check` | Walks every front door, stair and fire escape |
 | `python tools\verify.py` | **Verification routine** (P307): New Game, roll group, roll map, four teleports; six pictures from the game into `work\gated\verify\<run>\`. `--manual`: choose the teleports yourself from the rolled layout. `--packaged`: the installed game |
+| `python tools\verify.py --world` | **Terrain routine** (P315): no dice screen, survivors, zombies or buildings; six views of the ground. Buildings back: `--buildings`, or `[MAWorld] bBuildings=True` in `DefaultGame.ini`. To fly it yourself: `tools\play.ps1 -World` (`-Seed 7`, `-Buildings`) |
 | `tools\unreal.ps1 -Render` | Pictures into `work\gated\S039\` |
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\P256_SurvivorBodies_WaveThree\characters\NOTES.md` |

@@ -7,6 +7,9 @@
     python tools\\verify.py summary <run>    what is in the rolled city, for choosing views
     --show (a window instead of offscreen), --group-seed N, --city-seed N (replay a run), --views file.json
 
+    python tools\\verify.py --world   the world routine (P315): no dice screen, survivors, zombies or buildings
+                                      ([MAWorld] bBuildings or --buildings draws them); six views of the terrain
+
 Pictures: work\\gated\\verify\\<run>\\ 1_group, 2_map, 3_.. to 6_.., sheet.png. Exit 0 when all six are there.
 
 views.json: {"views": [{"name": "plaza", "cam": [x, z, height], "look": [x, z, height], "fov": 75, "stand": [x, z]}]}
@@ -143,6 +146,34 @@ def pick_views(layout):
     return [v for v in views if v]
 
 
+def world_views(layout):
+    """Six views of the ground itself: the whole map from above, two obliques, water, farm, street level."""
+    ends = [r[k] for r in layout["roads"] for k in ("a", "b")]
+    x0, x1 = min(p[0] for p in ends), max(p[0] for p in ends)
+    z0, z1 = min(p[1] for p in ends), max(p[1] for p in ends)
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    high = max((x1 - x0) / 1.45, (z1 - z0) / 0.8)
+    views = [
+        {"name": "map", "cam": [cx, cz + 1, high], "look": [cx, cz, 0.0], "fov": 75},
+        {"name": "south", "cam": [cx, z1 + 250, 550.0], "look": [cx, cz, 0.0], "fov": 75},
+        {"name": "north_west", "cam": [x0 - 150, z0 - 150, 450.0], "look": [cx, cz, 0.0], "fov": 75},
+    ]
+    points = [p for r in layout.get("rivers", []) for p in r["points"] if x0 <= p[0] <= x1 and z0 <= p[1] <= z1]
+    if points:
+        x, z = min(points, key=lambda p: math.hypot(p[0] - cx, p[1] - cz))
+        views.append({"name": "water", "cam": [x - 90, z + 110, 75.0], "look": [x, z, 0.0], "fov": 75})
+    farms = [centroid(f["polygon"]) for f in layout.get("farms", []) if len(f["polygon"]) > 2]
+    if farms:
+        x, z = min(farms, key=lambda p: math.hypot(p[0] - cx, p[1] - cz))
+        views.append({"name": "farm", "cam": [x - 70, z + 90, 45.0], "look": [x, z, 0.0], "fov": 75})
+    spawn = layout["spawn"]
+    views.append({"name": "ground", "cam": [spawn[0], spawn[2] + 12, 3.0], "look": [spawn[0], spawn[2] - 40, 1.5], "fov": 80})
+    for name, dx, dz in (("east", x1 + 250, cz), ("west", x0 - 250, cz)):
+        if len(views) < 6:
+            views.append({"name": name, "cam": [dx, dz, 400.0], "look": [cx, cz, 0.0], "fov": 75})
+    return views[:6]
+
+
 def summary(run):
     layout = read_json(run / "layout.json")
     print(f"seed {layout['seed']} · {layout['name']} · spawn [x,z] {layout['spawn'][0]:.0f},{layout['spawn'][2]:.0f}")
@@ -211,7 +242,12 @@ def play(args):
     ]
     if args.group_seed:
         command.append(f"-MAVerifyGroup={args.group_seed}")
-    if args.city_seed:
+    if args.world:
+        command.append("-MAWorld")
+        command.append(f"-MACitySeed={args.city_seed or random.randint(1, 999999)}")
+        if args.buildings:
+            command.append("-MABuildings=1")
+    elif args.city_seed:
         command.append(f"-MAVerifyCity={args.city_seed}")
     print(f"verify: run folder {run}", flush=True)
     process = subprocess.Popen([sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--no-watch", "--"]
@@ -234,19 +270,21 @@ def play(args):
                 summary(run)
                 print(f"verify: write {run / 'views.json'} (15 minutes)", flush=True)
             else:
-                write_json(run / "views.json", {"views": pick_views(read_json(run / "layout.json"))})
+                pick = world_views if args.world else pick_views
+                write_json(run / "views.json", {"views": pick(read_json(run / "layout.json"))})
 
     shots = sorted(run.glob("[1-9]_*.png"))
+    wanted = 6 if args.world else 2 + VIEWS
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     bad = [ln for ln in text.splitlines() if "Fatal error" in ln or "Ensure condition failed" in ln or ": Error:" in ln]
     for line in [ln for ln in text.splitlines() if "LogVerify" in ln or "DICE " in ln]:
         print("  " + line[30:200])
-    print(f"verify: {len(shots)} of {2 + VIEWS} pictures, {len(bad)} error lines in game.log")
+    print(f"verify: {len(shots)} of {wanted} pictures, {len(bad)} error lines in game.log")
     for line in list(dict.fromkeys(ln[30:220] for ln in bad))[:8]:
         print("  " + line)
     made = sheet(run, shots) if shots else None
     print(f"verify: {made or run}")
-    return 0 if len(shots) >= 2 + VIEWS else 1
+    return 0 if len(shots) >= wanted else 1
 
 
 def main():
@@ -256,6 +294,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--packaged", action="store_true")
     parser.add_argument("--manual", action="store_true")
+    parser.add_argument("--world", action="store_true", help="terrain only: no characters, no buildings")
+    parser.add_argument("--buildings", action="store_true", help="with --world: draw the buildings")
     parser.add_argument("--show", action="store_true")
     parser.add_argument("--group-seed", type=int)
     parser.add_argument("--city-seed", type=int)

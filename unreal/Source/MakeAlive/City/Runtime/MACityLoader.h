@@ -51,6 +51,18 @@ namespace MACityLoader
 	 * else the survivor seed itself (so -MASeed=2611 rolls city 2611 too), else a fresh Dice::RollCitySeed.
 	 */
 	MAKEALIVE_API int32 CitySeedForRoll(const UWorld* World, int32 SurvivorSeed);
+
+	/**
+	 * P315: the world routine for terrain work (-MAWorld; verify.py --world, play.ps1 -World): no dice screen,
+	 * no survivors, no zombies; a fly camera over the city.
+	 */
+	MAKEALIVE_API bool IsWorldOnly();
+
+	/**
+	 * P315: false leaves out the buildings and everything in them. Always true in the normal game; the world
+	 * routine reads [MAWorld] bBuildings (DefaultGame.ini). -MABuildings=0|1 wins over both.
+	 */
+	MAKEALIVE_API bool AreBuildingsDrawn();
 }
 
 /** The staged runtime-city build of one world (see the file header). Ticks only while a build runs. */
@@ -135,12 +147,16 @@ class MAKEALIVE_API AMACityRuntimeMode : public AStreetMode
 public:
 	AMACityRuntimeMode();
 
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void BeginPlay() override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	void BeginStreetIfReady();
+	/** World routine: every player gets the fly camera over the spawn, and no street begins. */
+	void BeginWorldView();
+	void TickWorldView();
 
 	bool bStreetBegun = false;
 	float WaitedSeconds = 0.f;

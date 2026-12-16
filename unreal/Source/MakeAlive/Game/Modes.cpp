@@ -76,6 +76,17 @@ AMenuMode::AMenuMode()
 void AMenuMode::BeginPlay()
 {
 	Super::BeginPlay();
+	if (MACityLoader::IsWorldOnly())
+	{
+		// P315: the world routine has no dice screen and no survivors: straight to the city.
+		if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
+		{
+			Kept->CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), 0);
+			UE_LOG(LogMakeAlive, Display, TEXT("DICE world only: city seed %d"), Kept->CitySeed);
+		}
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/RuntimeCity"));
+		return;
+	}
 	if (!GEngine || !GEngine->GameViewport)
 	{
 		return;

@@ -27,9 +27,11 @@
      ]
     },
     "WaveFour": {
-     "what": "civic exteriors (P293)",
+     "what": "civic exteriors (P293), street layout preview (P314)",
      "sources": [
-      "work/gated/P293"
+      "work/gated/P293",
+       "work/gated/street_preview",
+       "work/gated/city_preview"
      ]
     }
    }

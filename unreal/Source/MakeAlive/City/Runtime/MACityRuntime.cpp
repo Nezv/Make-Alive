@@ -1,4 +1,5 @@
 #include "City/Runtime/MACityRuntime.h"
+#include "City/Runtime/MACityLoader.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 
 #include "AI/Navigation/NavigationBounds.h"
@@ -414,6 +415,10 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	}
 	Clear();
 	Layout = InLayout;
+	if (!MACityLoader::AreBuildingsDrawn())
+	{
+		Layout.Buildings.Empty(); // P315: gameplay reads this layout too, so no doors, windows, climbs or furniture
+	}
 	Stats = FMACitySpawnStats();
 	bSpawned = false;
 	if (CVarRuntimeNav.GetValueOnGameThread() != 0 && WantsInvokerMode())

@@ -21,6 +21,10 @@
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityRuntime.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "GameFramework/FloatingPawnMovement.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpectatorPawn.h"
 
 namespace
 {
@@ -81,6 +85,25 @@ namespace
 			OutLibrary = Library;
 		}
 	}
+}
+
+bool MACityLoader::IsWorldOnly()
+{
+	return FParse::Param(FCommandLine::Get(), TEXT("MAWorld"));
+}
+
+bool MACityLoader::AreBuildingsDrawn()
+{
+	if (int32 Typed = 0; FParse::Value(FCommandLine::Get(), TEXT("MABuildings="), Typed))
+	{
+		return Typed != 0;
+	}
+	if (!IsWorldOnly())
+	{
+		return true;
+	}
+	bool bDrawn = false;
+	return GConfig && GConfig->GetBool(TEXT("MAWorld"), TEXT("bBuildings"), bDrawn, GGameIni) && bDrawn;
 }
 
 bool MACityLoader::IsRuntimeCityEnabled()
@@ -344,6 +367,15 @@ AMACityRuntimeMode::AMACityRuntimeMode()
 	PrimaryActorTick.bCanEverTick = true;
 }
 
+void AMACityRuntimeMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+	if (MACityLoader::IsWorldOnly())
+	{
+		PlayerControllerClass = APlayerController::StaticClass(); // no survivor HUD or keys
+	}
+}
+
 void AMACityRuntimeMode::BeginPlay()
 {
 	// Not the street's BeginPlay yet: no survivors until the city (and its PlayerStart) exist.
@@ -351,7 +383,7 @@ void AMACityRuntimeMode::BeginPlay()
 
 void AMACityRuntimeMode::PostLogin(APlayerController* NewPlayer)
 {
-	if (!bStreetBegun)
+	if (!bStreetBegun || MACityLoader::IsWorldOnly())
 	{
 		return; // deferred: the street's BeginPlay loop assigns every waiting player its survivor
 	}
@@ -365,6 +397,57 @@ void AMACityRuntimeMode::Tick(float DeltaSeconds)
 	{
 		WaitedSeconds += DeltaSeconds;
 		BeginStreetIfReady();
+	}
+	else if (MACityLoader::IsWorldOnly())
+	{
+		TickWorldView();
+	}
+}
+
+void AMACityRuntimeMode::BeginWorldView()
+{
+	AGameModeBase::BeginPlay();
+	UWorld* World = GetWorld();
+	MAOptions::Begin(World);
+	const UMACityRuntimeSubsystem* City = UMACityRuntimeSubsystem::Get(World);
+	const FVector At = (City ? City->GetSpawnLocationCm() : FVector::ZeroVector) + FVector(0.0, 0.0, 6000.0);
+	const FRotator Facing(-25.0, City ? City->GetSpawnYawDegrees() : 0.0, 0.0);
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* Player = It->Get();
+		if (!Player)
+		{
+			continue;
+		}
+		if (ASpectatorPawn* Camera = World->SpawnActor<ASpectatorPawn>(At, Facing))
+		{
+			Player->Possess(Camera);
+			Player->SetControlRotation(Facing);
+			Player->SetInputMode(FInputModeGameOnly());
+			Player->bShowMouseCursor = false;
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("WORLD view: WASD and mouse, E up, Q down, Shift fast, Esc quits (buildings %s)"),
+		MACityLoader::AreBuildingsDrawn() ? TEXT("on") : TEXT("off"));
+}
+
+void AMACityRuntimeMode::TickWorldView()
+{
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const APawn* Camera = Player ? Player->GetPawn() : nullptr;
+	if (!Camera)
+	{
+		return;
+	}
+	if (UFloatingPawnMovement* Movement = Cast<UFloatingPawnMovement>(Camera->GetMovementComponent()))
+	{
+		Movement->MaxSpeed = Player->IsInputKeyDown(EKeys::LeftShift) ? 30000.f : 5000.f; // 300 or 50 m/s
+		Movement->Acceleration = Movement->MaxSpeed * 4.f;
+		Movement->Deceleration = Movement->MaxSpeed * 4.f;
+	}
+	if (Player->WasInputKeyJustPressed(EKeys::Escape))
+	{
+		UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 	}
 }
 
@@ -381,6 +464,11 @@ void AMACityRuntimeMode::BeginStreetIfReady()
 	{
 		UE_LOG(LogTemp, Error, TEXT("CITYLOADER city unavailable after %.1f s, returning to menu"), WaitedSeconds);
 		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Menu"));
+		return;
+	}
+	if (MACityLoader::IsWorldOnly())
+	{
+		BeginWorldView();
 		return;
 	}
 	AStreetMode::BeginPlay();
