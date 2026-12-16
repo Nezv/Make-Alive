@@ -561,6 +561,25 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 	const double GroundY = Layout.Ground.YM;
 	const double LotThick = FMath::Max(0.05, Layout.PavementY - GroundY);
 
+	// a town has well over a thousand road segments: each pavement sample only looks at the ones near it
+	const double CellM = 32.0;
+	const double ReachM = 12.0;
+	TMap<FIntPoint, TArray<int32>> Beside;
+	for (int32 j = 0; j < Layout.Roads.Num(); ++j)
+	{
+		if (!Ends[j].bValid)
+		{
+			continue;
+		}
+		for (int32 X = FMath::FloorToInt32((Ends[j].Min.X - ReachM) / CellM); X <= FMath::FloorToInt32((Ends[j].Max.X + ReachM) / CellM); ++X)
+		{
+			for (int32 Y = FMath::FloorToInt32((Ends[j].Min.Y - ReachM) / CellM); Y <= FMath::FloorToInt32((Ends[j].Max.Y + ReachM) / CellM); ++Y)
+			{
+				Beside.FindOrAdd(FIntPoint(X, Y)).Add(j);
+			}
+		}
+	}
+
 	for (int32 i = 0; i < Layout.Roads.Num(); ++i)
 	{
 		const FMACityRoad& R = Layout.Roads[i];
@@ -585,9 +604,14 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 				{
 					return false;
 				}
-				for (int32 j = 0; j < Layout.Roads.Num(); ++j)
+				const TArray<int32>* Close = Beside.Find(FIntPoint(FMath::FloorToInt32(P.X / CellM), FMath::FloorToInt32(P.Y / CellM)));
+				if (!Close)
 				{
-					if (j == i || !Ends[j].bValid)
+					return true;
+				}
+				for (const int32 j : *Close)
+				{
+					if (j == i)
 					{
 						continue;
 					}
@@ -637,8 +661,19 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 
 	for (const FMACityBuilding& B : Layout.Buildings)
 	{
+		// lots stand at the angle of their street: lay the pad along the lot's own sides, not its bounding box
+		const bool bRect = B.Lot.Num() == 4
+			&& FMath::IsNearlyEqual(FVector2D::Distance(B.Lot[0], B.Lot[1]), FVector2D::Distance(B.Lot[3], B.Lot[2]), 0.1)
+			&& FMath::IsNearlyEqual(FVector2D::Distance(B.Lot[0], B.Lot[3]), FVector2D::Distance(B.Lot[1], B.Lot[2]), 0.1)
+			&& FMath::IsNearlyEqual(FVector2D::Distance(B.Lot[0], B.Lot[2]), FVector2D::Distance(B.Lot[1], B.Lot[3]), 0.1);
 		FVector2D Min, Max;
-		if (PolygonBounds(B.Lot, Min, Max))
+		if (bRect)
+		{
+			LotPadTransforms.Add(SlabTransform((B.Lot[0] + B.Lot[3]) * 0.5, (B.Lot[1] + B.Lot[2]) * 0.5,
+				FVector2D::Distance(B.Lot[0], B.Lot[3]), Layout.PavementY, LotThick));
+			++Stats.LotPads;
+		}
+		else if (PolygonBounds(B.Lot, Min, Max))
 		{
 			LotPadTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.PavementY, LotThick));
 			++Stats.LotPads;

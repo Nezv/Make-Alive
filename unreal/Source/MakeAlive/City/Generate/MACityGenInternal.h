@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "City/Generate/MACityLayout.h"
+#include "City/Generate/MACityStreets.h"
 #include "City/Generate/MAWorldRoll.h"
 #include "City/Generate/MAPyRandom.h"
 
@@ -301,7 +302,6 @@ namespace MACityGenDetail
 
 	const TArray<FArchetypeDef>& ArchetypeDefs();
 	const TArray<FString>& SpeciesList();
-	const TArray<FString>& PoolRoles(const FString& Zone);
 	const TArray<double>& TreeWeightFringe();
 	const TArray<double>& TreeWeightInner();
 
@@ -335,6 +335,8 @@ namespace MACityGenDetail
 		bool bMilitaryAccess = false;
 		bool bMilitaryParade = false;
 		bool bBridge = false;
+		int32 Street = -1;  // index into Town.Streets
+		double Along = 0.0; // metres from the street's start to A
 	};
 
 	struct FPlacement
@@ -535,6 +537,8 @@ namespace MACityGenDetail
 
 		TArray<FRoad> Roads;
 		FIndex RoadIndex;
+		MACityStreets::FTown Town;
+		TArray<TArray<int32>> StreetRoads; // the road segments of each street, inside the crop
 
 		TArray<FPlaza> Plazas;
 		FIndex PlazaIndex;
@@ -592,10 +596,9 @@ namespace MACityGenDetail
 		bool HitsWater(const TArray<FVector2D>& Poly, double Tol = 1.0) const;
 		bool HitsWaterPoints(const TArray<FVector2D>& Poly) const;
 		void BuildFarms();
-		void BuildWorldRoads();
-		bool PromoteMainStreet();
 		void BuildStreets();
-		void EnsureMainStreet();
+		FVector2D Heart() const;
+		bool PromoteMainStreet();
 		void BuildFarmTracks();
 		FString ZoneOf(const FVector2D& C) const;
 		FString DistrictLegacy(const FVector2D& C) const;

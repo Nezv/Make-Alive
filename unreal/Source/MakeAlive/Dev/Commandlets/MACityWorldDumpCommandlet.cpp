@@ -5,6 +5,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "City/Generate/MAWorldRoll.h"
+#include "City/Generate/MACityStreets.h"
 
 namespace
 {
@@ -164,6 +165,15 @@ int32 UMACityWorldDumpCommandlet::Main(const FString& Params)
 			{
 				IFileManager::Get().MakeDirectory(*Dir, true);
 			}
+		}
+		if (FParse::Param(*Params, TEXT("streets")))
+		{
+			const double T0 = FPlatformTime::Seconds();
+			const MACityStreets::FTown Town = MACityStreets::Grow(Result);
+			const FString StreetsPath = FPaths::Combine(FPaths::GetPath(OutPath), FString::Printf(TEXT("streets_%d.json"), Seed));
+			FFileHelper::SaveStringToFile(MACityStreets::ToJson(Town), *StreetsPath);
+			UE_LOG(LogTemp, Display, TEXT("CITYWORLD streets seed=%d streets=%d slots=%d %.0f ms -> %s"), Seed,
+				Town.Streets.Num(), Town.Slots.Num(), (FPlatformTime::Seconds() - T0) * 1000.0, *StreetsPath);
 		}
 		if (!MAWorldRoll::WriteResultJson(Result, OutPath))
 		{

@@ -279,558 +279,6 @@ namespace MACityGenDetail
 		return Out;
 	}
 
-	// ------------------------------------------------------------------ lots
-
-	bool FRollCity::BuildLots(FString& OutError)
-	{
-		UsedIds.Reset();
-		TArray<int32> Spine;
-		for (int32 I = 0; I < Roads.Num(); ++I)
-		{
-			if (Roads[I].bMainStreet) Spine.Add(I);
-		}
-		if (Spine.Num() == 0)
-		{
-			for (int32 I = 0; I < Roads.Num(); ++I)
-			{
-				if (Roads[I].Name == TEXT("Central Spine")) Spine.Add(I);
-			}
-		}
-		if (Spine.Num() == 0)
-		{
-			OutError = FString::Printf(TEXT("city %d: no Central Spine road"), Seed);
-			return false;
-		}
-		const FVector2D Center = WorldToLocal(Settlements[TargetIdx].Centre);
-		bool bHasSeg = false;
-		double BestScore = 0.0;
-		int32 MainR = -1;
-		double MainT = 0.0;
-		FVector2D MainP = FVector2D::ZeroVector;
-		FVector2D MainU = FVector2D(1.0, 0.0);
-		for (int32 RI : Spine)
-		{
-			const FRoad& R = Roads[RI];
-			const double L = Dist(R.A, R.B);
-			if (L < 1e-6) continue;
-			const FVector2D U((R.B.X - R.A.X) / L, (R.B.Y - R.A.Y) / L);
-			const double TM = FMath::Max(0.15 * L, FMath::Min(0.85 * L, (Center.X - R.A.X) * U.X + (Center.Y - R.A.Y) * U.Y));
-			const FVector2D P(R.A.X + U.X * TM, R.A.Y + U.Y * TM);
-			if (WaterCharAt(P) != TEXT(".")) continue;
-			const double Score = Dist(P, Center);
-			if (!bHasSeg || Score < BestScore)
-			{
-				bHasSeg = true;
-				BestScore = Score;
-				MainR = RI;
-				MainT = TM;
-				MainP = P;
-				MainU = U;
-			}
-		}
-		if (!bHasSeg)
-		{
-			MainR = Spine[0];
-			MainT = Dist(Roads[MainR].A, Roads[MainR].B) * 0.5;
-			MainP = Roads[MainR].A;
-			MainU = FVector2D(1.0, 0.0);
-		}
-		SpawnAt = FVector(R2(MainP.X), RoadY, R2(MainP.Y));
-		SpawnFacing = FVector2D(R2(MainU.X), R2(MainU.Y));
-		FMAPyRandom Rng0(FString::Printf(TEXT("citygen:%d:b0"), Seed));
-		const int32 B0Choice = Rng0.ChoiceIndex(2);
-		const FString Arch0 = RoleToArch.FindRef(B0Choice == 0 ? TEXT("walkup_a") : TEXT("walkup_c"));
-		FLot G0;
-		bool bHasG0 = false;
-		const double Dts[6] = {0.0, 0.0, 8.0, -8.0, 8.0, -8.0};
-		const int32 Sides[6] = {1, -1, 1, 1, -1, -1};
-		for (int32 K = 0; K < 6; ++K)
-		{
-			const double T = MainT + Dts[K];
-			if (T < 0.0 || T > Dist(Roads[MainR].A, Roads[MainR].B)) continue;
-			FLot Try;
-			Candidate(Arch0, Roads[MainR], T, Sides[K], Try);
-			Try.RoadIndex = MainR;
-			if (Fits(Try))
-			{
-				G0 = Try;
-				bHasG0 = true;
-				break;
-			}
-		}
-		if (!bHasG0)
-		{
-			struct FOpt { double D; int32 Road; int32 T; FVector2D P; FVector2D Dir; };
-			TArray<FOpt> Options;
-			for (int32 RI : Spine)
-			{
-				const FRoad& R = Roads[RI];
-				const double Length = Dist(R.A, R.B);
-				if (Length < 2.0) continue;
-				const FVector2D Dir((R.B.X - R.A.X) / Length, (R.B.Y - R.A.Y) / Length);
-				for (int32 T = 1; T < (int32)Length; T += 4)
-				{
-					const FVector2D Point(R.A.X + T * Dir.X, R.A.Y + T * Dir.Y);
-					if (WaterCharAt(Point) == TEXT("."))
-					{
-						Options.Add(FOpt{Dist(Point, Center), RI, T, Point, Dir});
-					}
-				}
-			}
-			Options.StableSort([](const FOpt& A, const FOpt& B) { return A.D < B.D; });
-			for (const FOpt& O : Options)
-			{
-				for (int32 Side : {1, -1})
-				{
-					FLot Trial;
-					Candidate(Arch0, Roads[O.Road], (double)O.T, Side, Trial);
-					Trial.RoadIndex = O.Road;
-					if (Fits(Trial))
-					{
-						G0 = Trial;
-						bHasG0 = true;
-						MainR = O.Road;
-						MainT = (double)O.T;
-						MainP = O.P;
-						MainU = O.Dir;
-						SpawnAt = FVector(R2(O.P.X), RoadY, R2(O.P.Y));
-						SpawnFacing = FVector2D(R2(O.Dir.X), R2(O.Dir.Y));
-						break;
-					}
-				}
-				if (bHasG0) break;
-			}
-		}
-		if (!bHasG0)
-		{
-			OutError = FString::Printf(TEXT("city %d: buildings[0] does not fit beside the spawn"), Seed);
-			return false;
-		}
-		const FString FirstId = FString::Printf(TEXT("c%d_l000"), Seed);
-		PlaceLot(G0, FirstId, true, false, FString(), FString(), TArray<FString>(), FString());
-		UsedIds.Add(FirstId);
-		LotSeq = 1;
-
-		auto RoadTouchesSettlement = [this](const FRoad& R, const FSettlementOut& S)
-		{
-			const double Ts[4] = {0.0, 0.33, 0.66, 1.0};
-			for (double T : Ts)
-			{
-				const FVector2D P(R.A.X + (R.B.X - R.A.X) * T, R.A.Y + (R.B.Y - R.A.Y) * T);
-				if (SettlementAt(P) == S.Id)
-				{
-					return true;
-				}
-			}
-			return false;
-		};
-		TArray<int32> UrbanRoads;
-		for (int32 I = 0; I < Roads.Num(); ++I)
-		{
-			const FRoad& R = Roads[I];
-			if (R.Tier > 4 || R.bMilitaryAccess || R.bMilitaryParade) continue;
-			bool bTouch = false;
-			for (int32 SI : Included)
-			{
-				if (RoadTouchesSettlement(R, Settlements[SI]))
-				{
-					bTouch = true;
-					break;
-				}
-			}
-			if (bTouch) UrbanRoads.Add(I);
-		}
-		TArray<int32> Tier2;
-		for (int32 I = 0; I < Roads.Num(); ++I)
-		{
-			if (Roads[I].Tier == 2) Tier2.Add(I);
-		}
-
-		struct FPoiSpec { const TCHAR* Type; const TCHAR* Key; const TCHAR* Role; const TCHAR* Label; bool bYard; bool bStrict; };
-		static const FPoiSpec PoiSpecs[] = {
-			{TEXT("hospital"), TEXT("hospital"), TEXT("hospital"), TEXT("HOSPITAL"), false, false},
-			{TEXT("police_station"), TEXT("police"), TEXT("police"), nullptr, false, true},
-			{TEXT("fire_station"), TEXT("fire_station"), TEXT("fire_station"), TEXT("FIRE STATION"), false, false},
-			{TEXT("school"), TEXT("school"), TEXT("school"), nullptr, true, false},
-			{TEXT("supermarket"), TEXT("supermarket"), TEXT("supermarket"), TEXT("SUPERMARKET"), false, false},
-			{TEXT("pharmacy"), TEXT("shop"), TEXT("pharmacy"), TEXT("PHARMACY"), false, false},
-			{TEXT("gas_station"), TEXT("armory"), TEXT("gas_station"), TEXT("GAS"), false, false},
-			{TEXT("mall"), TEXT("supermarket"), TEXT("mall"), TEXT("MALL"), false, false},
-			{TEXT("church"), TEXT("townhall"), TEXT("church"), TEXT("CHURCH"), false, false},
-			{TEXT("harbour_port"), TEXT("warehouse"), TEXT("harbour_warehouse"), nullptr, false, false},
-		};
-		TMap<FString, int32> Counters;
-		const FVector2D CenterTarget = WorldToLocal(Settlements[TargetIdx].Centre);
-
-		if (bHasMilitaryPad)
-		{
-			struct FMilRole { const TCHAR* Label; const TCHAR* Key; const TCHAR* Role; };
-			static const FMilRole MilRoles[4] = {
-				{TEXT("MILITARY HQ"), TEXT("military_hq"), TEXT("military")},
-				{TEXT("ARMORY"), TEXT("armory"), TEXT("military")},
-				{TEXT("BARRACKS 1"), TEXT("barracks"), TEXT("military")},
-				{TEXT("BARRACKS 2"), TEXT("barracks"), TEXT("military")},
-			};
-			TArray<int32> MilRoads;
-			for (int32 I = 0; I < Roads.Num(); ++I)
-			{
-				if (Roads[I].Name == TEXT("Military Access") || Roads[I].Name == TEXT("Military Parade"))
-				{
-					MilRoads.Add(I);
-				}
-			}
-			for (int32 K = 0; K < 4; ++K)
-			{
-				const FVector2D Target = K < MilitaryCandidates.Num() ? MilitaryCandidates[K] : CenterTarget;
-				const FString Key = MilRoles[K].Key;
-				const FString LotId = UniqueId(FString(Key) == TEXT("barracks")
-					? FString::Printf(TEXT("prov_military_%s_%d"), *FString(Key), K + 1)
-					: FString::Printf(TEXT("prov_military_%s"), *FString(Key)));
-				TArray<FString> Needs;
-				ProvisionExtra(MilRoles[K].Role, MilRoles[K].Label, Needs);
-				FString Err;
-				if (!Search(RoleToArch.FindRef(Key), Target, MilRoads, LotId, true, MilRoles[K].Role, MilRoles[K].Label, Needs,
-					false, true, nullptr, false, 80.0, false, nullptr, Err))
-				{
-					Gaps.Add(FString::Printf(TEXT("military provision %s could not be placed inside the compound"), MilRoles[K].Label));
-				}
-			}
-		}
-
-		for (const FMAWorldPoiOut& P : World.Pois)
-		{
-			const FString PType = P.Type;
-			if (PType == TEXT("military_outpost")) continue;
-			const FPoiSpec* Spec = nullptr;
-			for (const FPoiSpec& S : PoiSpecs)
-			{
-				if (PType == S.Type)
-				{
-					Spec = &S;
-					break;
-				}
-			}
-			if (!Spec) continue;
-			const FVector2D L = WorldToLocal(P.At);
-			if (!(MinX <= L.X && L.X <= MaxX && MinZ <= L.Y && L.Y <= MaxZ)) continue;
-			const FString Key = Spec->Key;
-			const FString Role = Spec->Role;
-			Counters.FindOrAdd(PType)++;
-			const int32 Count = Counters[PType];
-			FString Label = Spec->Label ? FString(Spec->Label) : FString();
-			if (Label.IsEmpty())
-			{
-				if (PType == TEXT("police_station")) Label = FString::Printf(TEXT("POLICE %d"), Count);
-				else if (PType == TEXT("school")) Label = FString::Printf(TEXT("SCHOOL %d"), Count);
-				else if (PType == TEXT("harbour_port")) Label = FString::Printf(TEXT("HARBOUR %d"), Count);
-				else
-				{
-					Label = PType.Replace(TEXT("_"), TEXT(" ")).ToUpper();
-				}
-			}
-			TArray<FString> Needs;
-			ProvisionExtra(Role, Label, Needs);
-			if (PType == TEXT("school"))
-			{
-				Needs = {TEXT("classrooms"), TEXT("gym"), TEXT("lockers"), TEXT("fenced yard and playground"), TEXT("backpack loot")};
-			}
-			const TArray<int32>& RoadsAllowed = (PType == TEXT("gas_station") && Tier2.Num() > 0) ? Tier2 : UrbanRoads;
-			FString BaseId;
-			if ((PType == TEXT("hospital") || PType == TEXT("fire_station") || PType == TEXT("supermarket")) && Count == 1)
-			{
-				BaseId = FString::Printf(TEXT("prov_%s"), *PType);
-			}
-			else
-			{
-				BaseId = FString::Printf(TEXT("prov_%s_%d"), *PType, Count);
-			}
-			const FString LotId = UniqueId(BaseId);
-			const bool bYard = Spec->bYard;
-			const bool bStrict = Spec->bStrict && (PType == TEXT("harbour_port") || PType == TEXT("church"));
-			FString Err;
-			if (!Search(RoleToArch.FindRef(Key), L, RoadsAllowed, LotId, true, Role, Label, Needs,
-				false, false, nullptr, bYard, 180.0, bStrict, nullptr, Err))
-			{
-				FString Err2;
-				if (!Search(RoleToArch.FindRef(Key), L, UrbanRoads, LotId, true, Role, Label, Needs,
-					false, false, nullptr, bYard, 220.0, false, nullptr, Err2))
-				{
-					Gaps.Add(FString::Printf(TEXT("POI %s (%s) could not place its provision building"), *P.Id, *PType));
-				}
-			}
-		}
-
-		// farmsteads from the rolled farm fields
-		{
-			TArray<int32> FarmOrder;
-			for (int32 I = 0; I < FarmSteads.Num(); ++I) FarmOrder.Add(I);
-			FarmOrder.StableSort([this](int32 IA, int32 IB)
-			{
-				const FFarmStead& A = FarmSteads[IA];
-				const FFarmStead& B = FarmSteads[IB];
-				const int32 C = A.Id.Compare(B.Id, ESearchCase::CaseSensitive);
-				if (C != 0) return C < 0;
-				if (A.At.X != B.At.X) return A.At.X < B.At.X;
-				return A.At.Y < B.At.Y;
-			});
-			int32 FarmN = 0;
-			for (int32 FI : FarmOrder)
-			{
-				const FFarmStead& Fs = FarmSteads[FI];
-				++FarmN;
-				const FString Key = (FarmN % 2 == 1) ? FString(TEXT("barn")) : FString(TEXT("house_c"));
-				const FString LotId = UniqueId(FString::Printf(TEXT("prov_farmstead_%d"), FarmN));
-				const FVector2D Target = Fs.At;
-				TArray<int32> Near;
-				for (int32 RI : RoadIndex.Near(BBoxOfPoint(Target, 180.0)))
-				{
-					if (Roads[RI].Tier <= 5 && PointSegment(Target, Roads[RI].A, Roads[RI].B) < 180.0)
-					{
-						Near.Add(RI);
-					}
-				}
-				if (Near.Num() == 0)
-				{
-					for (int32 I = 0; I < Roads.Num(); ++I)
-					{
-						if (Roads[I].bFarmTrack) Near.Add(I);
-					}
-				}
-				if (Near.Num() == 0)
-				{
-					Gaps.Add(FString::Printf(TEXT("farmstead %s: no road/farm track found"), *LotId));
-					continue;
-				}
-				const TArray<FVector2D> Within = InsetPoly(Farms[Fs.FarmIndex].Polygon, 2.5);
-				TArray<FString> Needs = FarmNeeds();
-				const FString Label = FString::Printf(TEXT("FARM %d"), FarmN);
-				FString Err;
-				if (!Search(RoleToArch.FindRef(Key), Target, Near, LotId, true, TEXT("farmstead"), Label, Needs,
-					false, false, &Within, false, 80.0, false, nullptr, Err))
-				{
-					FString Err2;
-					if (!Search(RoleToArch.FindRef(TEXT("house_c")), Target, Near, LotId, true, TEXT("farmstead"), Label, Needs,
-						false, false, &Within, false, 120.0, false, nullptr, Err2))
-					{
-						Gaps.Add(FString::Printf(TEXT("farmstead %s: no room inside its field"), *LotId));
-					}
-				}
-			}
-		}
-
-		// civic/military/warehouse archetypes the pools never pick get one site each
-		TSet<FString> PoolRoleSet;
-		for (const TCHAR* Z : {TEXT("core"), TEXT("mid"), TEXT("border")})
-		{
-			for (const FString& P : PoolRoles(Z)) PoolRoleSet.Add(P);
-		}
-		auto ComputeUsedRoles = [this]()
-		{
-			TSet<FString> U;
-			for (const FLot& L : Lots) U.Add(RoleOfArch(L.Arch));
-			return U;
-		};
-		TSet<FString> UsedRoles = ComputeUsedRoles();
-		TArray<FVector2D> FallbackTargets;
-		FallbackTargets.Add(CenterTarget);
-		{
-			TArray<int32> SortedUrban = UrbanRoads;
-			SortedUrban.StableSort([this](int32 IA, int32 IB)
-			{
-				const double LA = -Dist(Roads[IA].A, Roads[IA].B);
-				const double LB = -Dist(Roads[IB].A, Roads[IB].B);
-				if (LA != LB) return LA < LB;
-				return Roads[IA].Id.Compare(Roads[IB].Id, ESearchCase::CaseSensitive) < 0;
-			});
-			const int32 Take = FMath::Min(8, SortedUrban.Num());
-			for (int32 K = 0; K < Take; ++K)
-			{
-				const FRoad& R = Roads[SortedUrban[K]];
-				FallbackTargets.Add(FVector2D((R.A.X + R.B.X) / 2.0, (R.A.Y + R.B.Y) / 2.0));
-			}
-		}
-		TArray<int32> AllRoadIdxs;
-		for (int32 I = 0; I < Roads.Num(); ++I) AllRoadIdxs.Add(I);
-		for (const FArchetypeDef& Def : ArchetypeDefs())
-		{
-			if (UsedRoles.Contains(Def.Key) || PoolRoleSet.Contains(Def.Key)) continue;
-			bool bPlaced = false;
-			for (const FVector2D& TT : FallbackTargets)
-			{
-				const FString LotId = UniqueId(FString::Printf(TEXT("c%d_l%03d"), Seed, LotSeq));
-				FString Err;
-				if (Search(RoleToArch.FindRef(Def.Key), TT, UrbanRoads.Num() > 0 ? UrbanRoads : AllRoadIdxs, LotId,
-					false, FString(), FString(), TArray<FString>(), false, false, nullptr, false, 140.0, false, nullptr, Err))
-				{
-					++LotSeq;
-					Notes.Add(FString::Printf(TEXT("archetype role %s placed as an extra copy to keep all 22 archetypes in use"), *Def.Key));
-					bPlaced = true;
-					break;
-				}
-			}
-			if (!bPlaced)
-			{
-				Gaps.Add(FString::Printf(TEXT("archetype role %s has no free site in the crop"), *Def.Key));
-			}
-			UsedRoles = ComputeUsedRoles();
-		}
-
-		// fill the rest along the streets
-		const int32 TotalCap = 420;
-		TMap<FString, int32> Budgets;
-		for (int32 SI : Included)
-		{
-			const FSettlementOut& S = Settlements[SI];
-			int32 Vis = 0;
-			for (int32 Cell : S.Cells)
-			{
-				if (InCropCell(Cell % Cols, Cell / Cols)) ++Vis;
-			}
-			const double AreaVis = (double)Vis * (double)CellM * (double)CellM / 1e6;
-			int32 Want = 0;
-			if (SI == TargetIdx)
-			{
-				Want = ClampI(RoundInt(AreaVis * 165.0), 34, 240);
-			}
-			else
-			{
-				Want = ClampI(RoundInt(AreaVis * 110.0), 6, 70);
-			}
-			int32 Count = 0;
-			for (const FLot& L : Lots)
-			{
-				const FString Sid = SettlementAt(L.Centre);
-				const FString Owner = Sid.IsEmpty() ? S.Id : Sid;
-				if (Owner == S.Id) ++Count;
-			}
-			Budgets.Add(S.Id, FMath::Max(0, Want - Count));
-		}
-		TArray<int32> OtherRoads;
-		for (int32 RI : UrbanRoads)
-		{
-			if (!Roads[RI].bMainStreet) OtherRoads.Add(RI);
-		}
-		Rng.Shuffle(OtherRoads);
-		TArray<int32> RoadOrder;
-		RoadOrder.Append(Spine);
-		RoadOrder.Append(OtherRoads);
-		TMap<FString, TArray<FString>> PoolByZone;
-		for (const TCHAR* Z : {TEXT("core"), TEXT("mid"), TEXT("border")})
-		{
-			TArray<FString>& Arr = PoolByZone.Add(Z);
-			for (const FString& Role : PoolRoles(Z))
-			{
-				Arr.Add(RoleToArch.FindRef(Role));
-			}
-		}
-		TArray<int32> SettlementOrder = Included;
-		SettlementOrder.StableSort([this](int32 IA, int32 IB)
-		{
-			const int32 Fa = IA == TargetIdx ? 0 : 1;
-			const int32 Fb = IB == TargetIdx ? 0 : 1;
-			if (Fa != Fb) return Fa < Fb;
-			return Settlements[IA].Id.Compare(Settlements[IB].Id, ESearchCase::CaseSensitive) < 0;
-		});
-		bool bHasPrev = false;
-		FString Prev;
-		const double Shares[3] = {16.0 / 56.0, 24.0 / 56.0, 1.0 - 16.0 / 56.0 - 24.0 / 56.0};
-		const TCHAR* Zones[3] = {TEXT("core"), TEXT("mid"), TEXT("border")};
-		for (int32 SI : SettlementOrder)
-		{
-			const FSettlementOut& S = Settlements[SI];
-			const int32 Budget = FMath::Min(Budgets.FindRef(S.Id), TotalCap - Lots.Num());
-			if (Budget <= 0) continue;
-			const int32 ExtraTotal = TotalCap - Lots.Num();
-			if (ExtraTotal <= 0) break;
-			int32 Caps[3];
-			Caps[0] = RoundInt(Budget * Shares[0]);
-			Caps[1] = RoundInt(Budget * Shares[1]);
-			Caps[2] = FMath::Max(0, Budget - Caps[0] - Caps[1]);
-			for (int32 Zi = 0; Zi < 3; ++Zi)
-			{
-				const FString Zone = Zones[Zi];
-				if (Caps[Zi] <= 0) continue;
-				int32 PlacedZone = 0;
-				for (int32 RI : RoadOrder)
-				{
-					if (PlacedZone >= Caps[Zi]) break;
-					const FRoad& R = Roads[RI];
-					const double L = Dist(R.A, R.B);
-					if (L < 8.0) continue;
-					for (int32 Side : {-1, 1})
-					{
-						double T = 2.0;
-						while (T < L - 2.0 && PlacedZone < Caps[Zi] && Lots.Num() < TotalCap)
-						{
-							TArray<FString> Choice = PoolByZone.FindRef(Zone);
-							Rng.Shuffle(Choice);
-							Choice.StableSort([&Prev, bHasPrev](const FString& A, const FString& B)
-							{
-								const int32 Ka = (bHasPrev && A == Prev) ? 1 : 0;
-								const int32 Kb = (bHasPrev && B == Prev) ? 1 : 0;
-								return Ka < Kb;
-							});
-							bool bDone = false;
-							for (const FString& ArchId : Choice)
-							{
-								const double W = Arch(ArchId).LotW;
-								if (T + W / 2.0 > L + 2.0) continue;
-								FLot G;
-								Candidate(ArchId, R, T + W / 2.0, Side, G);
-								G.RoadIndex = RI;
-								const FString Sid = SettlementAt(G.Centre);
-								if (Sid != S.Id) continue;
-								if (Fits(G, false, nullptr, &Zone, nullptr))
-								{
-									const FString LotId = UniqueId(FString::Printf(TEXT("c%d_l%03d"), Seed, LotSeq));
-									PlaceLot(G, LotId, R.bMainStreet, false, FString(), FString(), TArray<FString>(), S.Id);
-									++LotSeq;
-									++PlacedZone;
-									Prev = ArchId;
-									bHasPrev = true;
-									T += W + 0.2;
-									bDone = true;
-									break;
-								}
-							}
-							if (!bDone)
-							{
-								T += 3.0;
-							}
-						}
-					}
-				}
-			}
-		}
-
-		// any archetype still missing gets one fallback copy along the streets
-		UsedRoles = ComputeUsedRoles();
-		for (const FArchetypeDef& Def : ArchetypeDefs())
-		{
-			if (UsedRoles.Contains(Def.Key)) continue;
-			bool bPlaced = false;
-			for (const FVector2D& TT : FallbackTargets)
-			{
-				const FString LotId = UniqueId(FString::Printf(TEXT("c%d_l%03d"), Seed, LotSeq));
-				FString Err;
-				if (Search(RoleToArch.FindRef(Def.Key), TT, UrbanRoads.Num() > 0 ? UrbanRoads : AllRoadIdxs, LotId,
-					false, FString(), FString(), TArray<FString>(), false, false, nullptr, false, 180.0, false, nullptr, Err))
-				{
-					++LotSeq;
-					Notes.Add(FString::Printf(TEXT("archetype role %s placed as an extra copy to keep all 22 archetypes in use"), *Def.Key));
-					bPlaced = true;
-					break;
-				}
-			}
-			if (!bPlaced)
-			{
-				Gaps.Add(FString::Printf(TEXT("archetype role %s has no free site in the crop"), *Def.Key));
-			}
-			UsedRoles = ComputeUsedRoles();
-		}
-		return true;
-	}
-
 	// ------------------------------------------------------------------ wave 3 parcels
 
 	void FRollCity::BuildWave3()
@@ -1227,9 +675,10 @@ namespace MACityGenDetail
 				if (L < 8.0) continue;
 				const FVector2D U((R.B.X - R.A.X) / L, (R.B.Y - R.A.Y) / L);
 				const double Off = R.RoadW / 2.0 + 0.7;
-				double T = Start + Step / 2.0;
-				int32 K = 0;
-				while (T < L - 4.0)
+				const double First = Start + Step / 2.0;
+				int32 K = FMath::Max(0, (int32)std::ceil((R.Along - First) / Step));
+				double T = First + K * Step - R.Along;
+				while (T < (R.Street >= 0 ? L : L - 4.0))
 				{
 					const int32 Side = bBoth ? (K % 2 == 0 ? 1 : -1) : 1;
 					const FVector2D M(-U.Y * Side, U.X * Side);
@@ -1305,7 +754,7 @@ namespace MACityGenDetail
 			LampsOut.Add(L);
 		}
 		FMAPyRandom RngL(FString::Printf(TEXT("lamps:%d"), Seed));
-		const int32 Cap = ClampI(RoundInt((double)Lots.Num() * (44.0 / 78.0)), 24, 160);
+		const int32 Cap = ClampI(RoundInt((double)Lots.Num() * 0.5), 24, 700);
 		while (LampsOut.Num() > Cap)
 		{
 			const int32 Idx = (int32)RngL.RandRange(LampsOut.Num());
@@ -1441,10 +890,10 @@ namespace MACityGenDetail
 			{
 				const FRoad& R = Roads[RI];
 				const double L = Dist(R.A, R.B);
-				if (L < Start + 4.0) continue;
+				if (L < 0.5) continue;
 				const FVector2D U((R.B.X - R.A.X) / L, (R.B.Y - R.A.Y) / L);
-				double T = Start;
-				while (T <= L - 4.0)
+				double T = Start + FMath::Max(0.0, std::ceil((R.Along - Start) / Step)) * Step - R.Along;
+				while (T <= (R.Street >= 0 ? L - 0.01 : L - 4.0))
 				{
 					Out.Add(FRoadAlong{RI, FVector2D(R.A.X + U.X * T, R.A.Y + U.Y * T), U});
 					T += Step;
@@ -1500,13 +949,13 @@ namespace MACityGenDetail
 		}
 		{
 			TArray<int32> Sel;
-			for (int32 I = 0; I < Roads.Num() && Sel.Num() < 8; ++I)
+			for (int32 I = 0; I < Roads.Num(); ++I)
 			{
 				if (Roads[I].Tier == 2 || Roads[I].Tier == 3) Sel.Add(I);
 			}
 			static const TCHAR* Models[4] = {TEXT("shipping_container"), TEXT("dumpster_closed"), TEXT("sedan_wreck"), TEXT("pickup_wreck")};
 			const TArray<FRoadAlong> List = AlongPoly(Sel, 58.0, 18.0);
-			for (int32 K = 0; K < List.Num(); ++K)
+			for (int32 K = 0, Put = 0; K < List.Num() && Put < 24; ++K)
 			{
 				const FRoadAlong& It = List[K];
 				const FRoad& R = Roads[It.Road];
@@ -1519,6 +968,7 @@ namespace MACityGenDetail
 				if (SitesFree(Q, Rad, Spawn2D, &R))
 				{
 					AddSite(Q, Model, It.U, RoadY, Rad, TEXT("street_cover"));
+					++Put;
 				}
 			}
 		}
@@ -1759,19 +1209,11 @@ namespace MACityGenDetail
 		Wave3Index.Reset(40.0);
 		BuildLandWater();
 		BuildFarms();
-		BuildWorldRoads();
-		PromoteMainStreet();
 		BuildStreets();
-		EnsureMainStreet();
-		if (Roads.Num() > 0 && !Roads[0].bMainStreet)
+		if (!PromoteMainStreet())
 		{
-			bool bHasMain = false;
-			for (const FRoad& R : Roads) if (R.bMainStreet) { bHasMain = true; break; }
-			if (!bHasMain)
-			{
-				OutError = FString::Printf(TEXT("city seed %d: could not lay a main street near the centre"), Seed);
-				return false;
-			}
+			OutError = FString::Printf(TEXT("city seed %d: could not lay a main street near the centre"), Seed);
+			return false;
 		}
 		BuildFarmTracks();
 		BuildMilitary();
@@ -1823,10 +1265,9 @@ namespace MACityGenDetail
 			B.Placement = FVector(L.Pl.X, L.Pl.Y, L.Pl.Rot);
 			B.OriginM = FVector(L.Pl.X, FloorY, R2(-L.Pl.Y));
 			B.RotationYDeg = L.Pl.Rot;
-			for (const FVector2D& P : RectPoints(0.0, 0.0, S.LotW, S.LotD))
+			for (const FVector2D& P : L.LotPoly)
 			{
-				const FVector Sp = StreetPoint(S, P.X, P.Y, 0.0);
-				B.Lot.Add(FVector2D(Sp.X, Sp.Z));
+				B.Lot.Add(FVector2D(R2(P.X), R2(P.Y)));
 			}
 			for (const FVector2D& P : S.Footprint)
 			{

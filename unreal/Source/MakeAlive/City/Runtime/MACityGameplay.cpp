@@ -31,6 +31,9 @@ namespace
 	TAutoConsoleVariable<float> CVarGameplayBudgetMs(TEXT("MA.City.GameplayBudgetMs"), 4.0f,
 		TEXT("P294: milliseconds per frame the runtime city spends streaming in doors, windows and loot containers (nearest the player first)."),
 		ECVF_Default);
+	TAutoConsoleVariable<float> CVarGameplayRadiusM(TEXT("MA.City.GameplayRadiusM"), 200.0f,
+		TEXT("P314: buildings farther than this from the player get their doors, windows and containers only as the player nears."),
+		ECVF_Default);
 	TAutoConsoleVariable<float> CVarGameplayNearMs(TEXT("MA.City.GameplayNearMs"), 800.0f,
 		TEXT("P294: milliseconds spent before control streaming the buildings around the spawn (0 = none; all stream after)."),
 		ECVF_Default);
@@ -548,18 +551,22 @@ void UMACityGameplaySubsystem::BeginStreaming()
 	CursorPhase = 0;
 	CursorIndex = 0;
 	bStreaming = StreamQueue.Num() > 0;
+	bFarOnly = false;
+	bNearLogged = false;
 }
 
-double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds)
+double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds, bool bAll)
 {
 	const double Start = FPlatformTime::Seconds();
 	const double Deadline = Start + BudgetSeconds;
 	const FVector Focus = StreamFocus();
+	const double ReachSq = FMath::Square((double)CVarGameplayRadiusM.GetValueOnGameThread() * 100.0);
+	bFarOnly = false;
 	while (bStreaming)
 	{
 		if (CursorBuilding < 0)
 		{
-			// The nearest building to the player that still waits (a linear scan: a few hundred entries).
+			// The nearest building to the player that still waits (a linear scan: a thousand or so entries).
 			int32 BestQueueIndex = INDEX_NONE;
 			double BestDist = TNumericLimits<double>::Max();
 			for (int32 q = 0; q < StreamQueue.Num(); ++q)
@@ -574,6 +581,11 @@ double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds)
 			if (BestQueueIndex == INDEX_NONE)
 			{
 				bStreaming = false;
+				break;
+			}
+			if (!bAll && BestDist > ReachSq)
+			{
+				bFarOnly = true;
 				break;
 			}
 			CursorBuilding = StreamQueue[BestQueueIndex];
@@ -636,8 +648,9 @@ double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds)
 		}
 	}
 	const double Used = FPlatformTime::Seconds() - Start;
-	if (!bStreaming)
+	if ((!bStreaming || bFarOnly) && !bNearLogged)
 	{
+		bNearLogged = true;
 		const FMACityGameplayStats& S = Stats;
 		UE_LOG(LogTemp, Display,
 			TEXT("CITYGAMEPLAY stream done: buildings=%d door_slots=%d door_leaves=%d windows=%d containers=%d near=%.1f ms stream=%.1f ms (%d ticks, worst %.1f ms)"),
@@ -670,7 +683,8 @@ TStatId UMACityGameplaySubsystem::GetStatId() const
 
 void UMACityGameplaySubsystem::StreamAllNow()
 {
-	const double Used = StreamFor(1.0e9) * 1000.0;
+	bNearLogged = false; // log the totals again once everything is in
+	const double Used = StreamFor(1.0e9, true) * 1000.0;
 	Stats.StreamMs += Used;
 	++Stats.StreamTicks;
 }

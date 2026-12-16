@@ -112,7 +112,8 @@ public:
 
 	/** Runs the streaming stage to the end now (the commandlet check; a game lets Tick do it over frames). */
 	void StreamAllNow();
-	bool IsStreaming() const { return bStreaming; }
+	/** True while a building within MA.City.GameplayRadiusM of the player still waits; farther ones wait for the player. */
+	bool IsStreaming() const { return bStreaming && !bFarOnly; }
 	int32 StreamPending() const { return StreamQueue.Num(); }
 
 	/** Loads a city.json and places its gameplay pieces (no ground/buildings: use SpawnGameplayForRuntimeCity for a full city). */
@@ -149,7 +150,7 @@ private:
 	bool SpawnContainer(const FMACityBuilding& B, int32 ItemIndex);
 	UStaticMesh* LoadPropMeshCached(const FString& Model);
 	/** Streams until BudgetSeconds is spent or the queue is empty. Returns the seconds used. */
-	double StreamFor(double BudgetSeconds);
+	double StreamFor(double BudgetSeconds, bool bAll = false);
 	FVector StreamFocus() const;
 	void PlaceClimbs();
 	void PlaceFurniture();
@@ -163,6 +164,8 @@ private:
 
 	// P294 streaming state: building indices still waiting, and the cursor of the one in progress.
 	bool bStreaming = false;
+	bool bFarOnly = false; // only buildings out of the radius are left
+	bool bNearLogged = false;
 	TArray<int32> StreamQueue;
 	int32 CursorBuilding = -1;
 	int32 CursorPhase = 0; // 0 doors, 1 windows, 2 containers
