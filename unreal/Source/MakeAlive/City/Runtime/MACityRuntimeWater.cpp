@@ -173,6 +173,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 	ShoreEdges.Reset();
 	Water.Init(Layout);
 	Terrain.Init(Layout, Water);
+	GroundMap.Init(Layout, Water, Terrain);
 	AActor* Actor = (Max.X > Min.X && Max.Y > Min.Y) ? SpawnStageActor(GetWorld()) : nullptr;
 	if (Actor)
 	{
@@ -232,6 +233,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 				const int32 I1 = FMath::Min(I0 + Span, NumX), K1 = FMath::Min(K0 + Span, NumZ), Row = I1 - I0 + 1;
 				TArray<FVector> Verts, Normals;
 				TArray<FVector2D> Uvs;
+				TArray<FColor> Blends;
 				TArray<int32> Land, Under;
 				for (int32 K = K0; K <= K1; ++K)
 				{
@@ -244,6 +246,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 						Verts.Add(FVector(P.X, P.Y, Terrain.At(I, K)) * 100.0);
 						Normals.Add(FVector(-Dx, -Dz, 1.0).GetSafeNormal());
 						Uvs.Add(P / 1000.0);
+						Blends.Add(GroundMap.Blend(I, K));
 					}
 				}
 				for (int32 K = K0; K < K1; ++K)
@@ -267,7 +270,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 				{
 					if (Part.Key->Num() > 0)
 					{
-						Mesh->CreateMeshSection(Section, Verts, *Part.Key, Normals, Uvs, TArray<FColor>(), TArray<FProcMeshTangent>(), true);
+						Mesh->CreateMeshSection(Section, Verts, *Part.Key, Normals, Uvs, Blends, TArray<FProcMeshTangent>(), true);
 						Mesh->SetMaterial(Section++, Part.Value);
 					}
 				}

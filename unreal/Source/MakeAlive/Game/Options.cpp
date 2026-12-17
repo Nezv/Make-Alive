@@ -327,6 +327,8 @@ namespace
 			Out.Add({ TEXT("FPS Counter"), { TEXT("Off"), TEXT("On") },
 				[Options]() { return Options.IsValid() && Options->ShowFps() ? 1 : 0; },
 				[Options](int32 I) { if (Options.IsValid()) { Options->Keep(TEXT("ShowFps"), I); } } });
+			Out.Add(Numbers(Options, TEXT("Grass"), TEXT("Grass"), { TEXT("Off"), TEXT("Low"), TEXT("High") }, { 0, 1, 2 },
+				[]() { return Setting(TEXT("MA.City.Grass")); }));
 			if (HasSM6())
 			{
 				Out.Add(Numbers(Options, TEXT("Lighting"), TEXT("Lighting"), { TEXT("SM5"), TEXT("SM6") }, { 5, 6 },
@@ -1008,6 +1010,7 @@ void UMAOptionsSubsystem::CaptureDefaults()
 	DefaultAntiAliasing = Setting(TEXT("r.AntiAliasingMethod"));
 	DefaultMaxFps = Setting(TEXT("t.MaxFPS"));
 	DefaultLighting = Setting(TEXT("r.Shadow.Virtual.Enable")) > 0.f ? 6 : 5;
+	DefaultGrass = FMath::RoundToInt(Setting(TEXT("MA.City.Grass")));
 #if MA_WITH_DLSS
 	DefaultDlss = static_cast<int32>(UDLSSMode::Off);
 	if (HasFrameGen())
@@ -1180,6 +1183,7 @@ void UMAOptionsSubsystem::ResetDefaults(UWorld* World)
 	Shipped.Add(TEXT("RenderScale"), 0);
 	Shipped.Add(TEXT("FpsLimit"), FMath::RoundToInt(DefaultMaxFps));
 	Shipped.Add(TEXT("Lighting"), DefaultLighting);
+	Shipped.Add(TEXT("Grass"), DefaultGrass);
 #if MA_WITH_DLSS
 	Shipped.Add(TEXT("Dlss"), DefaultDlss);
 	Shipped.Add(TEXT("FrameGen"), DefaultFrameGen);
@@ -1205,6 +1209,10 @@ void UMAOptionsSubsystem::Apply(UWorld* World)
 		Set(TEXT("r.DynamicGlobalIlluminationMethod"), bFull ? 1 : 0); // Lumen, or none
 		Set(TEXT("r.ReflectionMethod"), bFull ? 1 : 2);                // Lumen, or screen space
 		Set(TEXT("r.Shadow.DistanceScale"), bFull ? 1.f : 0.5f);       // Speed.cpp's half is for the old shadows
+	}
+	if (const int32* Value = Saved.Find(TEXT("Grass")))
+	{
+		Set(TEXT("MA.City.Grass"), *Value);
 	}
 	if (const int32* Value = Saved.Find(TEXT("AntiAliasing")))
 	{

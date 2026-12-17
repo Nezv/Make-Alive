@@ -1,0 +1,395 @@
+"""Unreal editor: the seeded city's photo ground and its grass clumps (P320) into /Game/CityKit. city_kit.py runs it
+after its own ground().
+
+    /Game/CityKit/Ground/T_Ground_{Colour,Normal,Rough}   six surfaces each, from assets/textures/ground (fetch.py)
+    /Game/CityKit/Materials/M_CityLand                    the ground: the surfaces blended by the mesh's vertex colours
+                                                          (FMACityGroundMap) and by slope. MI_CityGrass (the land),
+                                                          MI_CityLawn, MI_CityPasture and MI_CityDirt are its instances
+    /Game/CityKit/Materials/M_CityBlade, MI_CityBlade_*   the clumps: two-sided, in the wind, parted by whoever walks
+    /Game/CityKit/Grass/<kit>[_lod1]/<kit>[_lod1]         turf patches (assets/foliage/turf, turf.py) and two tufts
+                                                          of assets/foliage/groundcover (P141)
+"""
+from pathlib import Path
+
+import unreal
+
+ROOT = Path(__file__).resolve().parents[2]
+TEXTURES = ROOT / "assets/textures/ground"
+FOLIAGE = ROOT / "assets/foliage"
+GROUND = "/Game/CityKit/Ground"
+GRASS = "/Game/CityKit/Grass"
+MATERIALS = "/Game/CityKit/Materials"
+MPC = "/Game/Authored/Environment/Foliage/MPC_FoliageInteraction"
+
+assets = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+MP = unreal.MaterialProperty
+
+# the layers, in the shader's order: how many metres one picture covers, and its tint (linear)
+LAYERS = (
+    ("meadow", 2.6, (0.52, 0.84, 0.42)),
+    ("lawn", 2.2, (0.42, 0.66, 0.34)),
+    ("dirt", 2.0, (0.85, 0.85, 0.85)),
+    ("forest", 2.4, (0.55, 0.62, 0.45)),
+    ("shore", 3.0, (0.85, 0.85, 0.85)),
+    ("rock", 16.0, (0.90, 0.90, 0.88)),
+)
+# the slabs that are one surface only: instance -> layer
+SLABS = {"Grass": -1, "Lawn": 1, "Pasture": 0, "Dirt": 2}
+
+# Inputs: Position (world), Normal (vertex), Depth, VC (vertex colour: lawn, forest, shore), Bare (its alpha: dirt),
+# Only (-1: blend; else that layer alone), Tile0..5 (metres), Tint0..5, and the three texture arrays.
+LAND_CODE = """struct FLand
+{
+	float H(float2 C)
+	{
+		uint2 Q = uint2(int2(C)) * uint2(1597334673u, 3812015801u);
+		return float((Q.x ^ Q.y) * 1597334673u) * (1.0 / 4294967295.0);
+	}
+	float N(float2 P)
+	{
+		float2 I = floor(P), F = P - I;
+		F = F * F * (3.0 - 2.0 * F);
+		return lerp(lerp(H(I), H(I + float2(1, 0)), F.x), lerp(H(I + float2(0, 1)), H(I + float2(1, 1)), F.x), F.y);
+	}
+};
+FLand G;
+float2 P = Position.xy;
+float2 Dx = ddx(P), Dy = ddy(P);
+float3 Nv = normalize(Normal);
+OutNormal = Nv;
+OutRough = 0.95;
+if (abs(Nv.z) < 0.5)
+{
+	return float3(0.070, 0.048, 0.030) * (0.7 + 0.6 * G.N(float2(Position.x + Position.y, Position.z) / float2(120.0, 25.0)));
+}
+float W[6] = { 0, 0, 0, 0, 0, 0 };
+if (Only < -0.5)
+{
+	// the blend's edges broken up, so the 10 m corners they are kept on do not show
+	float Ragged = (G.N(P / 420.0) - 0.5) * 0.7 + (G.N(P / 110.0 + 31.0) - 0.5) * 0.4;
+	float Lawn = smoothstep(0.3, 0.7, VC.r + Ragged);
+	float Wood = smoothstep(0.3, 0.7, VC.g + Ragged);
+	float Shore = smoothstep(0.3, 0.7, VC.b + Ragged * 0.6);
+	float Dirt = smoothstep(0.3, 0.7, Bare + Ragged);
+	// hillsides show earth, then rock
+	Dirt = max(Dirt, smoothstep(0.945, 0.89, Nv.z + Ragged * 0.04));
+	float Rock = smoothstep(0.87, 0.79, Nv.z + Ragged * 0.06);
+	float Left = 1.0;
+	W[5] = Rock * Left;	Left -= W[5];
+	W[4] = Shore * Left;	Left -= W[4];
+	W[2] = Dirt * Left;	Left -= W[2];
+	W[3] = Wood * Left;	Left -= W[3];
+	W[1] = Lawn * Left;	Left -= W[1];
+	W[0] = Left;
+}
+else
+{
+	W[int(Only + 0.5)] = 1.0;
+}
+float Tile[6] = { Tile0, Tile1, Tile2, Tile3, Tile4, Tile5 };
+float3 Tint[6] = { Tint0, Tint1, Tint2, Tint3, Tint4, Tint5 };
+float Far = smoothstep(1200.0, 6000.0, Depth);
+float3 C = 0;
+float2 Lean = 0;
+float Rough = 0;
+[unroll]
+for (int i = 0; i < 6; i++)
+{
+	[branch]
+	if (W[i] > 0.004)
+	{
+		float Cm = Tile[i] * 100.0;
+		float3 UV = float3(P / Cm, i);
+		// the same picture again much larger and turned: its blotches hide the repeats
+		float3 Big = float3(float2(P.x * 0.8 - P.y * 0.6, P.x * 0.6 + P.y * 0.8) / (Cm * 6.3), i);
+		float2 Bx = float2(Dx.x * 0.8 - Dx.y * 0.6, Dx.x * 0.6 + Dx.y * 0.8) / (Cm * 6.3);
+		float2 By = float2(Dy.x * 0.8 - Dy.y * 0.6, Dy.x * 0.6 + Dy.y * 0.8) / (Cm * 6.3);
+		float3 Near = Colour.SampleGrad(ColourSampler, UV, Dx / Cm, Dy / Cm).rgb;
+		float3 Wide = Colour.SampleGrad(ColourSampler, Big, Bx, By).rgb;
+		C += W[i] * Tint[i] * lerp(Near, Wide, lerp(0.35, 0.8, Far));
+		Lean += W[i] * (Bumps.SampleGrad(BumpsSampler, UV, Dx / Cm, Dy / Cm).rg * 2.0 - 1.0);
+		Rough += W[i] * Rougher.SampleGrad(RougherSampler, UV, Dx / Cm, Dy / Cm).r;
+	}
+}
+// wide, slow changes of light and dryness
+float Broad = G.N(P / 2600.0 + 71.0) * 0.65 + G.N(P / 850.0 + 13.0) * 0.35;
+C *= lerp(float3(0.78, 0.80, 0.78), float3(1.22, 1.16, 1.02), Broad);
+Lean *= lerp(1.0, 0.25, Far);
+float2 Tilt = Nv.xy + Lean * 0.9;
+OutNormal = normalize(float3(Tilt, max(Nv.z * sqrt(saturate(1.0 - dot(Lean, Lean))), 0.2)));
+OutRough = saturate(Rough);
+return C;"""
+
+# The clumps. VC: the kit's wind weights (B: height, 0 at the root), sRGB on the way in (as the bushes').
+SWAY_CODE = """
+float3 Stored = saturate(VC.rgb);
+float Root = lerp(Stored.b / 12.92, pow((Stored.b + 0.055) / 1.055, 2.4), step(0.04045, Stored.b));
+float2 Dir = WindA.xy;
+float Strength = saturate(WindA.z / 8.0);
+float Calm = 0.15 + 0.85 * Strength;
+float Phase = dot(VertPos.xy, float2(0.0029, 0.0021));
+float Front = dot(VertPos.xy, Dir) * 0.004;
+float Lean = sin(TimeSec * 1.8 - Front + Phase) * 0.6 + sin(TimeSec * 3.7 + Phase * 2.3) * 0.25 + 0.5 * Strength;
+float3 Move = float3(Dir * (Lean * 11.0 * Calm), 0.0) * Root * Root;
+float4 P[8] = {P0, P1, P2, P3, P4, P5, P6, P7};
+float2 Pushed = float2(0.0, 0.0);
+float Down = 0.0;
+[unroll]
+for (int i = 0; i < 8; i++)
+{
+    if (P[i].w > 1.0)
+    {
+        float2 D = VertPos.xy - P[i].xy;
+        float Dist = length(D);
+        if (Dist < P[i].w && abs(VertPos.z - P[i].z) < 160.0)
+        {
+            float T = 1.0 - Dist / P[i].w;
+            float Amount = T * T * (3.0 - 2.0 * T) * Root * 34.0;
+            Pushed += (Dist > 2.0 ? D / Dist : Dir) * Amount;
+            Down += Amount;
+        }
+    }
+}
+Move.xy += Pushed;
+Move.z -= min(Down, 34.0) * 0.6;
+// the furthest sink into the ground, so none pops into being
+float Gone = smoothstep(FadeFromCm, FadeToCm, distance(VertPos.xy, Eye.xy));
+Move.z -= Root * 75.0 * Gone;
+return Move;
+"""
+
+SHADE_CODE = """
+float3 Stored = saturate(VC.rgb);
+float Root = lerp(Stored.b / 12.92, pow((Stored.b + 0.055) / 1.055, 2.4), step(0.04045, Stored.b));
+float2 P = Position.xy / 850.0;
+float Broad = sin(P.x * 1.7 + sin(P.y * 0.9) * 2.0) * sin(P.y * 1.3 + sin(P.x * 0.7) * 2.0) * 0.5 + 0.5;
+return Tint * lerp(0.6, 1.25, saturate(Root)) * lerp(0.82, 1.18, Rand) * lerp(float3(0.85, 0.95, 0.85), float3(1.25, 1.12, 0.9), Broad);
+"""
+
+# the kits the game stands on the ground (MACityGrass.cpp) and where they are, and their material slots (linear)
+USED = {"turf": "turf", "turf_dry": "turf", "tall_verge_grass": "groundcover", "coastal_dune_grass": "groundcover"}
+BLADES = {"grass_dark": (0.052, 0.082, 0.020), "grass_light": (0.120, 0.165, 0.042), "dry": (0.230, 0.185, 0.072)}
+
+
+def made(path, cls, factory):
+    """The asset at path, made if it is not there."""
+    if assets.does_asset_exist(path):
+        return assets.load_asset(path)
+    folder, name = path.rsplit("/", 1)
+    asset = tools.create_asset(name, folder, cls, factory)
+    if not asset:
+        raise RuntimeError(f"cannot make {path}")
+    return asset
+
+
+def save(asset):
+    if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError(f"Failed to save {asset.get_name()}")
+
+
+def imported(path, folder, name):
+    task = unreal.AssetImportTask()
+    task.filename = str(path)
+    task.destination_path = folder
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+    tools.import_asset_tasks([task])
+    tex = assets.load_asset(f"{folder}/{name}")
+    if not tex:
+        raise RuntimeError(f"cannot import {path}")
+    return tex
+
+
+def arrays():
+    """The three texture arrays, a slice per layer."""
+    out = {}
+    packs = (("Colour", "colour", True, unreal.TextureCompressionSettings.TC_DEFAULT),
+             ("Normal", "normal", False, unreal.TextureCompressionSettings.TC_NORMALMAP),
+             ("Rough", "rough", False, unreal.TextureCompressionSettings.TC_MASKS))
+    for title, suffix, srgb, compression in packs:
+        slices = []
+        for surface, _, _ in LAYERS:
+            tex = imported(TEXTURES / f"{surface}_{suffix}.jpg", f"{GROUND}/Source", f"T_{surface}_{suffix}")
+            tex.set_editor_property("compression_settings", compression)
+            tex.set_editor_property("srgb", srgb)
+            save(tex)
+            slices.append(tex)
+        array = made(f"{GROUND}/T_Ground_{title}", unreal.Texture2DArray, unreal.Texture2DArrayFactory())
+        array.set_editor_property("compression_settings", compression)
+        array.set_editor_property("srgb", srgb)
+        array.set_editor_property("source_textures", slices)
+        save(array)
+        out[title] = array
+    return out
+
+
+class Graph:
+    def __init__(self, mat):
+        self.mat = mat
+        self.y = 0
+        mel.delete_all_material_expressions(mat)
+
+    def node(self, kind, **values):
+        out = mel.create_material_expression(self.mat, getattr(unreal, "MaterialExpression" + kind), -1100, self.y)
+        self.y += 110
+        for key, value in values.items():
+            out.set_editor_property(key, value)
+        return out
+
+    def scalar(self, name, default):
+        return self.node("ScalarParameter", parameter_name=name, default_value=default)
+
+    def vector(self, name, value):
+        return self.node("VectorParameter", parameter_name=name, default_value=unreal.LinearColor(*value, 1.0))
+
+    def custom(self, code, inputs, kind, extra=()):
+        """inputs: (name, node, output pin); extra: (name, type) of further outputs."""
+        pins = []
+        for name, _, _ in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", name)
+            pins.append(pin)
+        outputs = []
+        for name, output_type in extra:
+            one = unreal.CustomOutput()
+            one.set_editor_property("output_name", name)
+            one.set_editor_property("output_type", output_type)
+            outputs.append(one)
+        out = self.node("Custom", code=code, output_type=kind, inputs=pins, additional_outputs=outputs)
+        for name, source, pin in inputs:
+            if not mel.connect_material_expressions(source, pin, out, name):
+                raise RuntimeError(f"{self.mat.get_name()}: cannot wire {name}")
+        return out
+
+    def finish(self):
+        errors = mel.recompile_material(self.mat)
+        if errors:
+            raise RuntimeError(f"{self.mat.get_name()} does not compile: {list(errors)}")
+        save(self.mat)
+
+
+def land(textures):
+    mat = made(f"{MATERIALS}/M_CityLand", unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mat.set_editor_property("tangent_space_normal", False)
+    g = Graph(mat)
+    colour = g.node("VertexColor")
+    inputs = [("Position", g.node("WorldPosition"), ""), ("Normal", g.node("VertexNormalWS"), ""),
+              ("Depth", g.node("PixelDepth"), ""), ("VC", colour, ""), ("Bare", colour, "A"), ("Only", g.scalar("Only", -1.0), "")]
+    for i, (_, tile, tint) in enumerate(LAYERS):
+        inputs.append((f"Tile{i}", g.scalar(f"Tile{i}", tile), ""))
+        inputs.append((f"Tint{i}", g.vector(f"Tint{i}", tint), ""))
+    samplers = {"Colour": ("Colour", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),
+                "Bumps": ("Normal", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
+                "Rougher": ("Rough", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)}
+    for pin, (title, sampler) in samplers.items():
+        inputs.append((pin, g.node("TextureObjectParameter", parameter_name=title, texture=textures[title],
+                                   sampler_type=sampler), ""))
+    one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    shader = g.custom(LAND_CODE, inputs, three, (("OutNormal", three), ("OutRough", one)))
+    for pin, prop in (("return", MP.MP_BASE_COLOR), ("OutNormal", MP.MP_NORMAL), ("OutRough", MP.MP_ROUGHNESS)):
+        if not mel.connect_material_property(shader, "" if pin == "return" else pin, prop):
+            raise RuntimeError(f"M_CityLand: cannot connect {pin}")
+    mel.connect_material_property(g.node("Constant", r=0.2), "", MP.MP_SPECULAR)
+    g.finish()
+
+    for surface, only in SLABS.items():
+        mi = made(f"{MATERIALS}/MI_City{surface}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, mat)
+        mel.clear_all_material_instance_parameters(mi)
+        mel.set_material_instance_scalar_parameter_value(mi, "Only", float(only))
+        mel.update_material_instance(mi)
+        save(mi)
+
+
+def blades():
+    mpc = assets.load_asset(MPC)
+    if not mpc:
+        raise RuntimeError(f"no {MPC}: run tools\\P141_Foliage_WaveOne\\foliage_unreal\\build_foliage_materials.py")
+    mat = made(f"{MATERIALS}/M_CityBlade", unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mat.set_editor_property("two_sided", True)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    mat.set_editor_property("tangent_space_normal", False)
+    g = Graph(mat)
+    colour, position = g.node("VertexColor"), g.node("WorldPosition")
+    three = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    sway = [("VC", colour, ""), ("VertPos", position, ""), ("TimeSec", g.node("Time"), ""),
+            ("Eye", g.node("CameraPositionWS"), ""),
+            ("WindA", g.node("CollectionParameter", collection=mpc, parameter_name="WindDirectionSpeedGust"), ""),
+            ("FadeFromCm", g.scalar("FadeFromCm", 3600.0), ""), ("FadeToCm", g.scalar("FadeToCm", 4600.0), "")]
+    for i in range(8):
+        sway.append((f"P{i}", g.node("CollectionParameter", collection=mpc, parameter_name=f"InteractorPosRadius_{i}"), ""))
+    mel.connect_material_property(g.custom(SWAY_CODE, sway, three), "", MP.MP_WORLD_POSITION_OFFSET)
+    shade = g.custom(SHADE_CODE, [("VC", colour, ""), ("Position", position, ""), ("Rand", g.node("PerInstanceRandom"), ""),
+                                  ("Tint", g.vector("Tint", BLADES["grass_light"]), "")], three)
+    mel.connect_material_property(shade, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(shade, "", MP.MP_SUBSURFACE_COLOR)
+    # lit as the ground is: blades that face sideways would go black under a high sun
+    normal = g.custom("return normalize(lerp(normalize(Normal), float3(0, 0, 1), 0.8));",
+                      [("Normal", g.node("VertexNormalWS"), "")], three)
+    mel.connect_material_property(normal, "", MP.MP_NORMAL)
+    mel.connect_material_property(g.scalar("Roughness", 0.85), "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(g.node("Constant", r=0.1), "", MP.MP_SPECULAR)
+    g.finish()
+
+    out = {}
+    for slot, tint in BLADES.items():
+        mi = made(f"{MATERIALS}/MI_CityBlade_{slot}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, mat)
+        mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*tint, 1.0))
+        mel.update_material_instance(mi)
+        save(mi)
+        out[slot] = mi
+    return out
+
+
+def clumps(materials):
+    meshes = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    count = 0
+    for file in (FOLIAGE / folder / f"{kit}{detail}.glb" for kit, folder in USED.items() for detail in ("", "_lod1")):
+        name = file.stem
+        path = f"{GRASS}/{name}/{name}"
+        if not assets.does_asset_exist(path):
+            scratch = f"{GRASS}/_import_{name}"
+            task = unreal.AssetImportTask()
+            task.filename = str(file)
+            task.destination_path = scratch
+            task.automated = True
+            task.replace_existing = True
+            task.save = False
+            tools.import_asset_tasks([task])
+            found = [assets.load_asset(p) for p in assets.list_assets(scratch, recursive=True)]
+            mesh = next((a for a in found if isinstance(a, unreal.StaticMesh)), None)
+            if not mesh or not assets.rename_asset(mesh.get_path_name().split(".")[0], path):
+                raise RuntimeError(f"{name}: import failed")
+            assets.delete_directory(scratch)
+        mesh = assets.load_asset(path)
+        nanite = mesh.get_editor_property("nanite_settings")
+        nanite.set_editor_property("enabled", False)
+        mesh.set_editor_property("nanite_settings", nanite)
+        meshes.remove_collisions(mesh)
+        for i, slot in enumerate(mesh.get_editor_property("static_materials")):
+            label = str(slot.get_editor_property("imported_material_slot_name")).lower()
+            key = next((k for k in materials if k in label), None)
+            if key is None:
+                raise RuntimeError(f"{name}: unknown material slot '{label}'")
+            mesh.set_material(i, materials[key])
+        save(mesh)
+        count += 1
+    return count
+
+
+def build():
+    missing = [f"{s}_{m}.jpg" for s, _, _ in LAYERS for m in ("colour", "normal", "rough")
+               if not (TEXTURES / f"{s}_{m}.jpg").exists()]
+    if missing:
+        raise RuntimeError(f"no ground textures ({missing[0]} ...): python -I tools/P320_Ground_WaveOne/fetch.py")
+    land(arrays())
+    count = clumps(blades())
+    unreal.log(f"CITYLAND built: {len(LAYERS)} ground surfaces, {count} grass clumps")
+    return count

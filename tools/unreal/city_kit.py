@@ -1,5 +1,5 @@
 """Unreal editor: the seeded city's own kit into /Game/CityKit - its trees, its street cover and its barricades'
-materials, its water and its ground. tools\\city.ps1 runs it (step "kit").
+materials, its water and its ground (the photo ground and grass clumps: city_land.py). tools\\city.ps1 runs it (step "kit").
 
 Needs the full editor (-ExecutePythonScript): the trees' LODs need its mesh editor subsystem. The cover takes the
 props' shared materials, so the props step comes first. What is already there is kept.
@@ -249,6 +249,8 @@ def ground():
 
 def main():
     counts = trees(), cover(), barricade_materials(), water(), ground()
+    # after ground(): the land, lawn, pasture and dirt instances move to the photo ground (P320)
+    runpy.run_path(str(TOOLS / "unreal/city_land.py"))["build"]()
     unreal.log("CITYKIT built: %d tree species, %d cover meshes, %d barricade materials, %d water material, "
                "%d ground surfaces" % counts)
 

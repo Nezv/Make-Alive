@@ -26,7 +26,7 @@
 | Command | What |
 |---|---|
 | `tools\unreal.ps1 -Compile` | The C++ for the editor. Needed before `-Build`, `-Check`, `-Render` |
-| `tools\city.ps1` | **The seeded city's own build** (P312): `models\library`, `/Game/CityLib`, `CityKit` (trees, cover, barricade materials, water, ground surfaces), `Props`, `Vehicles`, `Survivors`, the two maps, the plugins' content, then an audit that every model is there. `-Only kit,maps` for some steps. Nothing in it needs the old street |
+| `tools\city.ps1` | **The seeded city's own build** (P312): `models\library`, `/Game/CityLib`, `CityKit` (trees, cover, barricade materials, water, ground surfaces, photo ground textures and grass clumps), `Props`, `Vehicles`, `Survivors`, the two maps, the plugins' content, then an audit that every model is there. `-Only kit,maps` for some steps. Nothing in it needs the old street |
 | `python tools\P242_City_WaveFour\preview.py --seeds 7` | **City previews:** the game's own generator (C++, compiled editor) makes the layout and draws it, into `work\gated\city_preview\` (`1-5` for several, `--json <city.json>` draws a file). There is no Python city or world generator any more |
 | `tools\unreal.ps1 -Build` | The **old fixed street** only (to be deleted): regenerates `Content\Street`, its map and `Survivors` from `models\street`, adds the street's props, then does `-Survivors` and `-Night`. The seeded city's content is kept. With `-CleanAll` it first deletes everything in `unreal\Content` except `Authored` (then run `city.ps1`, `-Hero` and `-Dice`) |
 | `tools\unreal.ps1 -Survivors` | Rigs the standard survivors onto Unreal's mannequin and imports them. Bodies and faces are in `assets\bodies\` |

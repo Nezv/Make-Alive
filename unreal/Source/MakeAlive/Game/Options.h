@@ -140,7 +140,7 @@ private:
 	bool bCapturedDefaults = false;
 	int32 DefaultWidth = 0, DefaultHeight = 0, DefaultWindowMode = 0;
 	float DefaultVSync = 0.f, DefaultAntiAliasing = 0.f, DefaultMaxFps = 0.f;
-	int32 DefaultLighting = 5, DefaultDlss = 0, DefaultFrameGen = 0, DefaultReflex = 0;
+	int32 DefaultLighting = 5, DefaultGrass = 2, DefaultDlss = 0, DefaultFrameGen = 0, DefaultReflex = 0;
 	// P274 dev cheats (session only, above): never written to the file, off at every launch.
 	bool bDevGodMode = false, bDevZombiesOff = false, bDevFreezeZombies = false, bDevFly = false, bDevInfiniteAmmo = false;
 	float DevTimeScaleValue = 1.f;

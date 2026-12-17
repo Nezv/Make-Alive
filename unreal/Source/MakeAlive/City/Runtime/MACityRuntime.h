@@ -29,6 +29,7 @@
 #include "Commandlets/Commandlet.h"
 #include "Containers/Ticker.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "City/Generate/MACityGroundMap.h"
 #include "City/Generate/MACityLayout.h"
 #include "City/Generate/MACityTerrain.h"
 #include "City/Generate/MACityWater.h"
@@ -135,6 +136,7 @@ private:
 	void SpawnForest();
 	void SpawnLamps();
 	void SpawnBarricades();
+	void SpawnGrass();
 	void ConfigureRuntimeNavmesh();
 
 	/** P298: navigation generated only around invokers (the survivors and the active zombies), see MACityRuntime.cpp. */
@@ -148,6 +150,8 @@ private:
 
 	FMACityWater Water;
 	FMACityTerrain Terrain;
+	/** What lies where on the ground: the textures' blend and the grass (P320). */
+	FMACityGroundMap GroundMap;
 	/** The unseen wall along the banks, piece by piece (city metres), found when the ground is cut. */
 	TArray<TPair<FVector2D, FVector2D>> ShoreEdges;
 

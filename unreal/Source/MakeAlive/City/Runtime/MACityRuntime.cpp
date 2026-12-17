@@ -1,4 +1,5 @@
 #include "City/Runtime/MACityRuntime.h"
+#include "City/Runtime/MACityGrass.h"
 #include "City/Runtime/MACityLoader.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 
@@ -439,6 +440,7 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	SpawnLamps();
 	SpawnBarricades();
 	SpawnWater();
+	SpawnGrass();
 	ConfigureRuntimeNavmesh();
 	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 	bSpawned = true;
@@ -480,6 +482,16 @@ FVector UMACityRuntimeSubsystem::GetSpawnLocationCm() const
 double UMACityRuntimeSubsystem::GetSpawnYawDegrees() const
 {
 	return std::atan2(Layout.Spawn.Facing.Y, Layout.Spawn.Facing.X) * (180.0 / PI);
+}
+
+void UMACityRuntimeSubsystem::SpawnGrass()
+{
+	if (AMACityGrass* Grass = GetWorld()->SpawnActor<AMACityGrass>())
+	{
+		Grass->Tags.Add(TEXT("MACityRuntime"));
+		Grass->Init(&GroundMap);
+		TrackActor(Grass);
+	}
 }
 
 void UMACityRuntimeSubsystem::LogSummary() const

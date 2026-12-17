@@ -371,6 +371,19 @@
     }
    }
   },
+  "P320_Ground": {
+   "title": "Ground textures and grass",
+   "waves": {
+    "WaveOne": {
+     "what": "photo ground (Poly Haven, CC0) and grass clumps",
+     "sources": [
+      "assets/textures/ground",
+      "assets/foliage/turf",
+      "work/gated/P320"
+     ]
+    }
+   }
+  },
   "P168_Props": {
    "title": "Furniture and props",
    "waves": {

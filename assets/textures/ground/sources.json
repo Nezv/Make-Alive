@@ -1,0 +1,12 @@
+{
+  "license": "CC0",
+  "from": "https://polyhaven.com",
+  "sets": {
+    "meadow": "grass_ground",
+    "lawn": "leafy_grass",
+    "dirt": "brown_mud_dry",
+    "forest": "forrest_ground_01",
+    "shore": "coast_sand_03",
+    "rock": "aerial_rocks_02"
+  }
+}
