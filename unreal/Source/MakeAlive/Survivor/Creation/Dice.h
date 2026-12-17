@@ -167,8 +167,9 @@ namespace Dice
 {
 	constexpr int32 Skins = 6, EyeColours = 5, Hairs = 10, HairColours = 8, Tops = 5, Bottoms = 2, ClothColours = 10, BootColours = 3;
 	constexpr int32 Beards = 7; // none and six
-	constexpr float Shortest = 158.f, Tallest = 182.f;
-	constexpr float ShortestMan = 168.f, TallestMan = 192.f;
+	/** Nez 12-17: every survivor, either sex, is 165 cm give or take 3. The built heights (BuiltHeightOf) only set the scale: a man built at 178.9 shrinks a little, nobody is stretched tall. */
+	constexpr float Shortest = 162.f, Tallest = 168.f;
+	constexpr float ShortestMan = Shortest, TallestMan = Tallest;
 
 	/** True when the man's model and his dice content are in this build (-Hero with hero_male.json, then -Dice): the roll draws men only then. */
 	MAKEALIVE_API bool HasMen();

@@ -298,7 +298,7 @@ MALE_BEARDS = [("Beards", "Beard_S_Stubble"), ("Beards", "Goatee_S_ChinStrap"), 
                ("Beards", "Beard_S_Uneven"), ("Mustaches", "Mustache_S_Full"), ("Beards", "Goatee_S_SoulpatchStrip")]
 
 SURVIVORS = [
-    dict(asset="DA_Survivor_Female", id="Female", male=False, min_h=158.0, max_h=182.0, built=169.8, beard=0.0, skirt=0.2,
+    dict(asset="DA_Survivor_Female", id="Female", male=False, min_h=162.0, max_h=168.0, built=169.8, beard=0.0, skirt=0.2,
          cls=HERO + "/MHC_HeroFemale/BP_MHC_HeroFemale.BP_MHC_HeroFemale_C",
          body=HERO + "/MHC_HeroFemale/Body/SKM_MHC_HeroFemale_BodyMesh.SKM_MHC_HeroFemale_BodyMesh",
          hair_mat=HERO + "/MHC_HeroFemale/Grooms/MI_WI_Hair_M_SideSweptFringe_Hair.MI_WI_Hair_M_SideSweptFringe_Hair",
@@ -307,7 +307,7 @@ SURVIVORS = [
          beard_grooms=[], beard_bindings=[],
          hair_meshes=_hair_roster("F"),
          w2_body=W2 + "/SKM_W2_Female.SKM_W2_Female", w2_skins=[W2 + "/MI_W2_Female.MI_W2_Female", W2 + "/MI_W2_Female_Black.MI_W2_Female_Black"]),
-    dict(asset="DA_Survivor_Male", id="Male", male=True, min_h=168.0, max_h=192.0, built=178.9, beard=0.55, skirt=0.0,
+    dict(asset="DA_Survivor_Male", id="Male", male=True, min_h=162.0, max_h=168.0, built=178.9, beard=0.55, skirt=0.0,
          cls=HERO + "/MHC_HeroMale/BP_MHC_HeroMale.BP_MHC_HeroMale_C",
          body=HERO + "/MHC_HeroMale/Body/SKM_MHC_HeroMale_BodyMesh.SKM_MHC_HeroMale_BodyMesh",
          hair_mat=HERO + "/MHC_HeroMale/Grooms/MI_WI_Hair_S_SlickBack_Hair.MI_WI_Hair_S_SlickBack_Hair",

@@ -259,8 +259,7 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 			One.Culture = Name.Culture;
 		}
 		const UMASurvivorPresetData* Preset = One.bMale && MalePreset ? MalePreset : FemalePreset;
-		One.Height = Preset ? Random.FRandRange(Preset->MinHeightCm, Preset->MaxHeightCm)
-			: (One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest));
+		One.Height = One.bMale ? Random.FRandRange(ShortestMan, TallestMan) : Random.FRandRange(Shortest, Tallest); // Nez 12-17: 165 +- 3 for all; the presets' Min/MaxHeightCm no longer decide it
 		const int32 BeardCount = Preset ? Preset->BeardGrooms.Num() : 0; // Beard 0 is clean-shaven, 1 to BeardCount the grooms
 		One.Beard = One.bMale && BeardCount > 0 && Random.FRand() < Preset->BeardChance ? Random.RandRange(1, BeardCount) : 0;
 		const int32 SkinCount = Preset && Preset->SkinTones.Num() > 0 ? Preset->SkinTones.Num() : Skins;
@@ -1256,6 +1255,7 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		}
 		HairMesh->SetRelativeTransform(HeadAtRest.Inverse());
 		HairMesh->SetVisibility(true);
+		HairMesh->SetForcedLOD(bCloseUp ? 1 : 0); // Nez 12-17: the screen is theirs, so LOD0 (the hair drew faceted at a coarse LOD); 0 is automatic in the street
 		HairMesh->EmptyOverrideMaterials();
 		UMaterialInterface* Style = Kit.HairMeshMaterials.IsValidIndex(Who.Hair) ? Kit.HairMeshMaterials[Who.Hair] : nullptr;
 		for (int32 I = 0; I < HairMesh->GetNumMaterials(); ++I)
