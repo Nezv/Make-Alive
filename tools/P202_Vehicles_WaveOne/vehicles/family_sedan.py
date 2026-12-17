@@ -36,6 +36,10 @@ REFERENCE = {
 }
 
 
+# the shaping per LOD (kit.soften): edges split to ~0.5 m, a 1.8 % crown on the big panels, 3 cm rounded creases
+SOFT = {0: dict(lmax=0.5, crown=0.018, crown_side=0.05, bevel=0.04, bevel_seg=2), 1: dict(lmax=1.1, crown=0.012, bevel=0)}
+
+
 def top_z(y):
     """The belt / hood / trunk top along the body (it rises a little from the nose to the windscreen and the deck)."""
     pts = [(BUMP_R, 0.88), (L_REAR, 0.88), (-2.52, 0.92), (C_BASE, 0.945), (WS_BASE, 0.93), (2.52, 0.885), (L_FRONT, 0.86),
@@ -46,27 +50,42 @@ def top_z(y):
     return pts[0][1] if y < pts[0][0] else pts[-1][1]
 
 
+ARCH_R = 0.43                          # the wheel arches are round: radius round the wheel's centre
+
+
+def arch_well(y, lod):
+    """The arch's top at y (None outside both arches): a circle ARCH_R round each wheel's centre."""
+    if lod == 2:
+        return None
+    for ay in (AXLE_F, AXLE_R):
+        dy = y - ay
+        h = TYRE_R + math.sqrt(max(ARCH_R ** 2 - dy * dy, 0.0)) if abs(dy) < ARCH_R else None
+        if h is not None and h > ZB + 0.09:
+            return h
+    return None
+
+
 def stations(lod):
     """(y, kind, well height) along the body, front to back; kind 'r' regular, 'a' arch (the bottom up at `well`).
-    The cabin's stations are the greenhouse's (so the glass sits on the shell's own vertices)."""
+    The cabin's stations are the greenhouse's (so the glass sits on the shell's own vertices); the arches' stations
+    follow a circle."""
     if lod == 2:
         return [(L_FRONT, "r", 0), (2.50, "r", 0), (WS_BASE, "r", 0), (ROOF_F, "r", 0), (ROOF_R, "r", 0), (C_BASE, "r", 0),
                 (-2.50, "r", 0), (L_REAR, "r", 0)]
-    f = AXLE_F
-    if lod == 0:
-        front_arch = [(f + 0.50, "r", 0), (f + 0.48, "a", 0.30), (f + 0.38, "a", 0.62), (f + 0.18, "a", 0.77),
-                      (f - 0.20, "a", 0.77), (f - 0.42, "a", 0.62), (f - 0.48, "a", 0.30), (f - 0.50, "r", 0)]
-        rear_arch = [(-0.92, "r", 0), (-0.94, "a", 0.30), (ROOF_R, "a", 0.50), (-1.04, "a", 0.64), (-1.24, "a", 0.77),
-                     (C_BASE, "a", 0.77), (-1.84, "a", 0.62), (-1.90, "a", 0.30), (-1.92, "r", 0)]
-        mid = [(ROOF_F, "r", 0), (B_F, "r", 0), (B_R, "r", 0)]
-    else:
-        front_arch = [(f + 0.50, "r", 0), (f + 0.38, "a", 0.62), (f + 0.18, "a", 0.77), (f - 0.20, "a", 0.77),
-                      (f - 0.42, "a", 0.62), (f - 0.50, "r", 0)]
-        rear_arch = [(-0.92, "r", 0), (ROOF_R, "a", 0.50), (-1.24, "a", 0.77), (C_BASE, "a", 0.77), (-1.84, "a", 0.62),
-                     (-1.92, "r", 0)]
-        mid = [(ROOF_F, "r", 0)]
-    return ([(L_FRONT, "r", 0), (2.52, "r", 0)] + front_arch + [(WS_BASE, "r", 0)] + mid + rear_arch +
-            [(-2.52, "r", 0), (L_REAR, "r", 0)])
+    need = [L_FRONT, 2.52, WS_BASE, ROOF_F, ROOF_R, C_BASE, -2.52, L_REAR] + ([B_F, B_R] if lod == 0 else [])
+    steps = (0.44, 0.41, 0.35, 0.27, 0.15, 0.0) if lod == 0 else (0.44, 0.40, 0.24, 0.0)
+    ys = set(need)
+    for ay in (AXLE_F, AXLE_R):
+        for d in steps:
+            for sgn in (1, -1):
+                y = round(ay + sgn * d, 3)
+                if all(abs(y - q) > 0.035 for q in need):
+                    ys.add(y)
+    out = []
+    for y in sorted(ys, reverse=True):
+        w = arch_well(y, lod)
+        out.append((y, "a" if w else "r", w or 0))
+    return out
 
 
 def half_ring(y, kind, well, lod):
@@ -102,6 +121,7 @@ def is_door_face(y_mid, i, n_half, lod):
 
 def build(model, state, lod):
     b = Builder(LIVERY[model], lod, state)
+    b.detail = True
     intact, crashed, burned = state == "intact", state == "crashed", state == "burned"
     st = stations(lod)
     rings = [full_ring(y, k, w, lod) for y, k, w in st]
@@ -116,9 +136,13 @@ def build(model, state, lod):
         return DOOR if is_door_face(ym, i, nh, lod) else BODY
 
     # the shell: sides, wells and the flat underside, faces sorted into body and driver's door
+    open_doors = burned and lod == 0                         # a burned-out shell: the front doors' skins are gone
     for k in range(len(rings) - 1):
         for i in range(n - 1):
             a, c = rings[k], rings[k + 1]
+            ym = (st[k][0] + st[k + 1][0]) / 2
+            if open_doors and B_F < ym < WS_BASE - 0.02 and (i <= nh - 4 or i >= n - 4):
+                continue
             b.face([a[i], a[i + 1], c[i + 1], c[i]], "paint", part_of_face(k, i), 0)
     # front and rear panels (paint behind the lamps and grille)
     b.face(list(reversed(rings[0])), "paint", BODY, 0, out=(0, 1, 0))
@@ -126,7 +150,7 @@ def build(model, state, lod):
     # hood and trunk: the top between the top edges, nose to windscreen, deck to tail
     for k in range(len(st) - 1):
         y0, y1 = st[k][0], st[k + 1][0]
-        if y1 >= WS_BASE - 1e-6 or y0 <= C_BASE + 1e-6:
+        if (y1 >= WS_BASE - 1e-6 and not (burned and lod == 0)) or y0 <= C_BASE + 1e-6:
             a, c = rings[k], rings[k + 1]
             b.face([a[-1], a[0], c[0], c[-1]], "paint", BODY, 0, out=(0, 0, 1))
     zt_ws, zt_c = top_z(WS_BASE), top_z(C_BASE)
@@ -166,9 +190,14 @@ def build(model, state, lod):
             s = g_slot(k, i)
             if s is None:
                 continue
+            if lod == 0 and s == "glass":
+                continue                       # set into its frame below (kit.window_glass)
             a, c = grings[k], grings[k + 1]
             f = b.face([a[i], a[i + 1], c[i + 1], c[i]], s, BODY, 0)
             gfaces.append((f, s))
+    if lod == 0:
+        kit.window_glass(b, grings, g_slot, state,
+                         broken=(lambda i, k0, k1: {2: 0.9, 0: 0.5}.get(i, 0.0)) if crashed else None)
     # inside: the headliner and the pillars' inner skin (looking in through the glass), 3-4 cm inside the outer one,
     # and rubber-lined jambs round every window opening joining the two: no paper-thin edges with the glass gone
     def inner(p):
@@ -228,8 +257,26 @@ def build(model, state, lod):
     if lod == 0:
         kit.panel_box(b, -0.16, 0.16, 0.30, 0.44, BUMP_F + 0.022, 0.006, "plate")
         kit.panel_box(b, -0.15, 0.15, 0.585, 0.735, L_REAR - 0.008, 0.006, "plate", front=False)
-        kit.mirror(b, -1, 0.80, 0.97, part=DOOR)
-        kit.mirror(b, 1, 0.80, 0.97)
+        kit.mirror(b, -1, 0.78, 0.95, part=DOOR, x=-0.99)
+        kit.mirror(b, 1, 0.78, 0.95, x=0.99)
+        # door handles (front door's is on the swinging door), bezels, wipers, the underside
+        kit.door_handle(b, -1, -0.995, -0.14, 0.77, part=DOOR)
+        kit.door_handle(b, 1, 0.995, -0.14, 0.77)
+        kit.door_handle(b, -1, -0.995, -1.20, 0.77)
+        kit.door_handle(b, 1, 0.995, -1.20, 0.77)
+        for sx in (-1, 1):
+            x0, x1 = sorted((sx * 0.57, sx * 0.90))
+            kit.bezel(b, x0, x1, 0.60, 0.77, L_FRONT, 0.03, 0.016)
+        kit.bezel(b, -0.52, 0.52, 0.52, 0.76, L_FRONT, 0.034, 0.02)
+        zt = top_z(WS_BASE)
+        sl = math.atan2(ROOF - 0.07 - zt, WS_BASE - ROOF_F)
+        along = (0.0, -math.cos(sl), math.sin(sl))
+        nrm = (0.0, math.sin(sl), math.cos(sl))
+        kit.wipers(b, (-0.55, WS_BASE - 0.01, zt + 0.012), (-0.02, WS_BASE - 0.01, zt + 0.012), along, nrm, 0.5)
+        kit.underside(b, AXLE_F, AXLE_R, track=TRACK, tail_y=BUMP_R + 0.06)
+
+    if burned and lod == 0:
+        kit.engine_bay(b, WS_BASE, L_FRONT - 0.2, ZB + 0.12, 0.70)
     if model == "taxi":
         _taxi_sign(b)
     if police:
@@ -274,18 +321,24 @@ def _interior(b, model, state, st):
     cab = [s[0] for s in st if C_BASE - 1e-6 <= s[0] <= WS_BASE + 1e-6]
     for sx in (-1, 1):
         for ya, yb in zip(cab, cab[1:]):
-            q = [(sx * 0.95, ya, top_z(ya)), (sx * 0.95, yb, top_z(yb)), (sx * 0.87, yb, FLOOR), (sx * 0.87, ya, FLOOR)]
+            za, zb_ = max(FLOOR, (arch_well(ya, 0) or 0) + 0.03), max(FLOOR, (arch_well(yb, 0) or 0) + 0.03)
+            q = [(sx * 0.95, ya, top_z(ya)), (sx * 0.95, yb, top_z(yb)), (sx * 0.87, yb, zb_), (sx * 0.87, ya, za)]
             part = DOOR if (sx < 0 and B_F <= yb and ya <= WS_BASE + 1e-6 and yb >= B_F - 1e-6) else INTERIOR
             b.face(q, "interior", part, M("door_card"), out=(-sx, 0, 0))
     # benches: front at y 0.05..-0.45, rear at -0.95..-1.45 (seat boxes and backs)
-    for y_front, y_back in ((0.02, -0.48), (-0.98, -1.48)):
-        b.box(-0.84, 0.84, y_back + 0.10, y_front, FLOOR, 0.62, "interior", INTERIOR, seat, skip=("-z",))
-        b.hexa([(-0.84, y_back, FLOOR + 0.18), (0.84, y_back, FLOOR + 0.18), (0.84, y_back + 0.14, FLOOR + 0.18),
-                (-0.84, y_back + 0.14, FLOOR + 0.18)],
-               [(-0.84, y_back - 0.10, 1.04), (0.84, y_back - 0.10, 1.04), (0.84, y_back + 0.02, 1.04),
-                (-0.84, y_back + 0.02, 1.04)], "interior", INTERIOR, seat, skip=("bottom",))
+    for y_front, y_back, xs, ztop in (((0.02, -0.48, ((-0.82, -0.04), (0.04, 0.82)), 1.04)),
+                                      ((-0.98, -1.48, ((-0.70, 0.70),), 0.97))):
+        for x0, x1 in xs:
+            b.box(x0, x1, y_back + 0.10, y_front, FLOOR, 0.62, "interior", INTERIOR, seat, skip=("-z",))
+            b.hexa([(x0, y_back, FLOOR + 0.18), (x1, y_back, FLOOR + 0.18), (x1, y_back + 0.14, FLOOR + 0.18),
+                    (x0, y_back + 0.14, FLOOR + 0.18)],
+                   [(x0, y_back - 0.10, ztop), (x1, y_back - 0.10, ztop), (x1, y_back + 0.02, ztop),
+                    (x0, y_back + 0.02, ztop)], "interior", INTERIOR, seat, skip=("bottom",))
+            if y_front > 0:                      # headrests on the front seats
+                xm = (x0 + x1) / 2
+                b.box(xm - 0.12, xm + 0.12, y_back - 0.08, y_back + 0.0, ztop, ztop + 0.14, "interior", INTERIOR, seat)
     # parcel shelf behind the rear bench
-    b.face([(-0.92, C_BASE, zt_c), (0.92, C_BASE, zt_c), (0.92, -1.48, 1.04 - 0.02), (-0.92, -1.48, 1.04 - 0.02)],
+    b.face([(-0.74, C_BASE + 0.02, zt_c - 0.02), (0.74, C_BASE + 0.02, zt_c - 0.02), (0.74, -1.48, 0.95), (-0.74, -1.48, 0.95)],
            "interior", INTERIOR, M("seat_dark"), out=(0, 0, 1))
     # dash: a slab across under the windscreen, the gauges facing the driver
     gauges = b.mode("ifit", "char" if burned else "gauges", "-y", "char" if burned else "dash")

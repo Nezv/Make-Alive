@@ -27,12 +27,15 @@ import kit  # noqa: E402
 ROOT = HERE.parents[2]
 OUT = ROOT / "assets" / "vehicles"
 FAMILIES = {"sedan": "family_sedan"}
-BUDGET = {"sedan": {"lod0": 2500, "lod1": 900, "lod2": 250, "states_extra": 0.10}}
+BUDGET = {"sedan": {"lod0": 12000, "lod1": 3000, "lod2": 400, "interior": 1500, "states_extra": 0.10}}
 
 
 def build_lod(fam, model, state, lod, mats):
     b = fam.build(model, state, lod)
     bmesh.ops.remove_doubles(b.bm, verts=b.bm.verts, dist=1e-4)
+    soft = getattr(fam, "SOFT", {}).get(lod)
+    if soft:
+        kit.soften(b, **soft)
     kit.assign_uvs(b, fam.colour(b))
     if state == "intact" and lod == 0:
         door = fam.door_faces(b)

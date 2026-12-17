@@ -131,6 +131,9 @@ def build_model(model):
     mats = kit.make_materials()
     b = fam.build(model, "intact", 0)
     bmesh.ops.remove_doubles(b.bm, verts=b.bm.verts, dist=1e-4)
+    soft = getattr(fam, "SOFT", {}).get(0)
+    if soft:
+        kit.soften(b, **soft)
     kit.assign_uvs(b, fam.colour(b))
     # no door_ajar, no deform_for: the doors shut and the body level on round tyres
     groups = wheel_groups(b.wheels)

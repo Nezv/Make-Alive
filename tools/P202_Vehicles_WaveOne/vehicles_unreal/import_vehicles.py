@@ -172,7 +172,7 @@ def slot_materials(model, state):
     burned = state == "burned"
     colour = DEFAULT_COLOUR[model] + ("_Burned" if burned else "")
     return {"paint": material(f"Paint_{colour}"), "trim": material(f"Paint_{colour}"),
-            "glass": material("Glass_Broken" if state == "crashed" else "Glass"), "glass_far": material("GlassFar"),
+            "glass": material("Glass_Broken" if state == "crashed" else "Glass_Burned" if burned else "Glass"), "glass_far": material("GlassFar"),
             "interior": material("Interior_Burned" if burned else "Interior")}
 
 

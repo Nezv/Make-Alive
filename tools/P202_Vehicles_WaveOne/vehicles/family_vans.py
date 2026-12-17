@@ -18,7 +18,7 @@ FAMILY = "vans"
 MODELS = ("van", "ambulance", "suv4x4", "pickup")
 LIVERY = {m: m for m in MODELS}
 PAINT = {"van": "White", "ambulance": "OffWhite", "suv4x4": "Khaki", "pickup": "FadedBrown"}
-BUDGET = {"lod0": 3000, "lod1": 1100, "lod2": 300, "states_extra": 0.10}
+BUDGET = {"lod0": 12000, "lod1": 3000, "lod2": 400, "interior": 1500, "states_extra": 0.10}
 REAR = 4          # the rear doors' part (one island, its hinge empty `rear_doors`)
 
 # The reference ratios, read off the three-quarter views of refs 7 (van, ambulance) and 5 (4x4) with the wheel as the
@@ -130,6 +130,10 @@ BODY_SIZE = {m: {"length": round(s.BUMP_F - s.BUMP_R + (0.15 if m == "suv4x4" el
              for m, s in SPECS.items()}
 
 
+# the shaping per LOD (kit.soften): edges split to ~0.55 m, a crown on the big panels, rounded creases
+SOFT = {0: dict(lmax=0.55, crown=0.016, crown_side=0.035, bevel=0.04, bevel_seg=2), 1: dict(lmax=1.2, crown=0.01, bevel=0)}
+
+
 # ------------------------------------------------------------------ profiles
 
 def top_z(s, y):
@@ -143,12 +147,22 @@ def top_z(s, y):
 
 
 def arch_profile(s, ax, A, lod, zb):
-    W = 2 * s.TYRE_R + 0.12
+    """The arch's outline front to rear [(y, top z)]: a circle (radius tyre + 12 cm) round the wheel's centre, the ends
+    on the shell's bottom at +-A (a little wider than the circle there, a steep jamb)."""
+    Rw = s.TYRE_R + 0.12
+    W = Rw + s.TYRE_R
     if lod == 0:
-        prof = [(A, zb), (0.96 * A, zb + 0.02), (0.76 * A, 0.80 * W), (0.36 * A, W), (-0.40 * A, W), (-0.84 * A, 0.80 * W),
-                (-0.96 * A, zb + 0.02), (-A, zb)]
+        fr = (0.97, 0.88, 0.74, 0.55, 0.32, 0.0, -0.32, -0.55, -0.74, -0.88, -0.97)
     else:
-        prof = [(A, zb), (0.76 * A, 0.80 * W), (0.36 * A, W), (-0.40 * A, W), (-0.84 * A, 0.80 * W), (-A, zb)]
+        fr = (0.93, 0.70, 0.35, 0.0, -0.35, -0.70, -0.93)
+    half = math.sqrt(max(Rw * Rw - (zb - s.TYRE_R) ** 2, 0.0))
+    d_end = min(A, half + 0.01)
+    prof = [(A, zb)]
+    for f in fr:
+        dy = f * d_end
+        z = s.TYRE_R + math.sqrt(max(Rw * Rw - dy * dy, 0.0))
+        prof.append((dy, max(z, zb + 0.02)))
+    prof.append((-A, zb))
     return [(ax + d, w) for d, w in prof]
 
 
@@ -214,7 +228,7 @@ def quad(b, pts, slot, part, mode, out=None):
     return b.face(clean, slot, part, mode, out=out)
 
 
-def shell(b, ys, rings, door=None, top_caps=(), extra_edge=None, plain=None, part_of=None):
+def shell(b, ys, rings, door=None, top_caps=(), extra_edge=None, plain=None, part_of=None, gone=None):
     """Rings (front to rear) skinned; top caps between the two top edges where top_caps(y0, y1) says so (extra points
     along a cap's edge at y: extra_edge(y) -> list from left to right)."""
     n = len(rings[0])
@@ -226,6 +240,8 @@ def shell(b, ys, rings, door=None, top_caps=(), extra_edge=None, plain=None, par
             part = BODY
             if door and door[1] < ym < door[0] and i <= nh - 4 and b.lod == 0:
                 part = DOOR
+            if gone and gone(ym, i, n):
+                continue
             quad(b, [a[i], a[i + 1], c[i + 1], c[i]], "paint", part, 0)
         if top_caps(ys[k], ys[k + 1]):
             ea = extra_edge(ys[k]) if extra_edge else []
@@ -292,7 +308,12 @@ def greenhouse(b, s, gst, state, lod):
             if slot is None:
                 continue
             mode = plain if (i == 2 and slot == "paint") else 0
+            if lod == 0 and slot == "glass":
+                continue                                  # set into its frame (kit.window_glass)
             quad(b, [a[i], a[i + 1], c[i + 1], c[i]], slot, BODY, mode)
+    if lod == 0:
+        kit.window_glass(b, grings, g_slot, state,
+                         broken=(lambda i, k0, k1: {2: 0.9, 0: 0.5}.get(i, 0.0)) if state == "crashed" else None)
     if lod != 0:
         return grings
 
@@ -328,13 +349,8 @@ def greenhouse(b, s, gst, state, lod):
 # ------------------------------------------------------------------ parts
 
 def mirror(b, side, x, y, z, tall=0.22, part=BODY):
-    if b.lod >= 1:
-        return
-    m = b.mode("solid", "black_plastic")
-    xs = sorted((x, x + side * 0.16))
-    b.box(xs[0], xs[1], y - 0.05, y + 0.03, z, z + tall, "trim", part, m)
-    xs = sorted((x - side * 0.02, x + side * 0.05))
-    b.box(xs[0], xs[1], y - 0.03, y + 0.01, z - 0.05, z + 0.02, "trim", part, m)
+    """A van-sized door mirror (kit.mirror, bigger)."""
+    kit.mirror(b, side, y, z, part, x=x, tall=tall * 0.75)
 
 
 def rack(b, s, y0, y1, hw, z0, posts, bars, lamps=0):
@@ -465,6 +481,32 @@ def front_end(b, s, model, chrome, guards):
         kit.panel_box(b, x0, x1, zg0, zg0 + 0.07, s.L_FRONT, 0.015, "amber")
     if b.lod == 0:
         kit.panel_box(b, -0.16, 0.16, z0 + 0.04, z0 + 0.18, s.BUMP_F + 0.022, 0.006, "plate")
+        kit.bezel(b, -0.50, 0.50, zg0, zg1, s.L_FRONT, 0.034, 0.02)
+        for sx in (-1, 1):
+            x0, x1 = sorted((sx * 0.54, sx * (hw - 0.09)))
+            kit.bezel(b, x0, x1, zg1 - 0.17, zg1, s.L_FRONT, 0.03, 0.016)
+
+
+def details(b, s, model, state):
+    """Door handles (where the atlas paints them), wipers, the underside, a burned-out engine bay."""
+    if b.lod:
+        return
+    hw = s.HW
+    doors = {"van": [("front", hw), ("slide", hw)], "ambulance": [("front", hw), ("side", s.hw_box or hw)],
+             "suv4x4": [("front", hw), ("rear", hw)], "pickup": [("front", hw)]}[model]
+    for name, x in doors:
+        ya, yb, za, zb = DOORS[model][name]
+        yh, zh = yb + 0.12, min(zb - 0.16, za + 0.64)
+        for side in (-1, 1):
+            kit.door_handle(b, side, side * (x + 0.012), yh, zh, 0.15, part=DOOR if (side < 0 and name == "front") else BODY)
+    zt = top_z(s, s.WS_BASE)
+    sl = math.atan2(s.ROOF - zt, s.WS_BASE - s.ROOF_F)
+    kit.wipers(b, (-0.55, s.WS_BASE - 0.01, zt + 0.012), (-0.02, s.WS_BASE - 0.01, zt + 0.012),
+               (0.0, -math.cos(sl), math.sin(sl)), (0.0, math.sin(sl), math.cos(sl)), 0.55)
+    kit.underside(b, s.AXLE_F, s.AXLE_R, hw=0.5, zb=s.ZB, track=s.TRACK, tail_y=s.BUMP_R + 0.06, wheel_r=s.TYRE_R,
+                  tail_pipe_x=-0.6)
+    if state == "burned":
+        kit.engine_bay(b, s.WS_BASE, s.L_FRONT - 0.2, s.ZB + 0.10, 0.72)
 
 
 def rear_doors_detail(b, s, y, z0, z1, hw, win):
@@ -500,6 +542,7 @@ def stations(s, lod, lo, hi, arches, extra):
 def build(model, state, lod):
     s = SPECS[model]
     b = Builder(LIVERY[model], lod, state)
+    b.detail = True
     b.notes["model"] = model
     intact, crashed, burned = state == "intact", state == "crashed", state == "burned"
     plain = b.mode("solid", "plain_paint")
@@ -526,13 +569,17 @@ def build(model, state, lod):
 
     def caps(y0, y1):
         if y1 >= s.WS_BASE - 1e-6:
-            return True                                   # the hood
+            return not (burned and lod == 0)              # the hood (burned away: the engine shows)
         if model == "pickup" and y0 <= s.GST[-1][0] + 1e-6 and y1 >= s.BED_F - 1e-6:
             return True                                   # the strip between the cab and the bed
         if model == "suv4x4" and y0 <= g_last + 1e-6:
             return True                                   # the tailgate's top lip
         return False
-    shell(b, ys, rings, door=s.DOOR if lod == 0 else None, top_caps=caps, extra_edge=base_edge(s, gst), plain=plain)
+    def gone(ym, i, n):
+        """A burned-out shell: the front doors' skins are gone (open frames, the cab's inside shows)."""
+        return burned and lod == 0 and s.DOOR[1] < ym < s.DOOR[0] and (i <= n // 2 - 4 or i >= n - 4)
+    shell(b, ys, rings, door=s.DOOR if lod == 0 else None, top_caps=caps, extra_edge=base_edge(s, gst), plain=plain,
+          gone=gone)
     # the front panel
     b.face(list(reversed(rings[0])), "paint", BODY, plain, out=(0, 1, 0))
     grings = greenhouse(b, s, gst, state, lod)
@@ -624,6 +671,7 @@ def build(model, state, lod):
         yz = s.WS_BASE - 0.06
         mirror(b, -1, -s.HW, yz, top_z(s, yz) + 0.02, 0.26, part=DOOR if False else BODY)
         mirror(b, 1, s.HW, yz, top_z(s, yz) + 0.02, 0.26)
+    details(b, s, model, state)
     _hulls_and_anchors(b, s, model)
     b.notes.update({"flats": flats, "drop_flat": drop_flat})
     return b

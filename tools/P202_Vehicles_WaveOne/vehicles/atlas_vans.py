@@ -49,19 +49,19 @@ def _door(a, at, name, side, ya, yb, za, zb, handle=True, alpha=205):
     d = a.d
     P = lambda y, z: at.side_px(name, side, y, z)  # noqa: E731
     pts = [P(ya, za), P(yb, za), P(yb, zb), P(ya, zb)]
-    d.line(pts + [pts[0]], fill=(14, 14, 14, alpha), width=2)
+    at.shut_line(a, pts + [pts[0]])
     if handle:
         yh = yb + 0.12
         zh = min(zb - 0.16, za + 0.64)
         x0, y0 = P(yh + 0.07, zh + 0.02)
         x1, y1 = P(yh - 0.07, zh - 0.02)
-        d.rectangle([min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], fill=(150, 150, 146, 255))
+        at.part_box(a, [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], (196, 196, 192), 0.22, 1.0)
 
 
 def _marker(a, at, name, side, y, z, col):
     x0, y0 = at.side_px(name, side, y + 0.05, z + 0.03)
     x1, y1 = at.side_px(name, side, y - 0.05, z - 0.03)
-    a.d.rectangle([min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], fill=col + (255,))
+    at.part_box(a, [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], col, 0.08, 0.0)
 
 
 def draw(a, at):

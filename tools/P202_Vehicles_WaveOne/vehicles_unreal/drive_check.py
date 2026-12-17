@@ -5,7 +5,11 @@ away and back as TAB does (MA.Vehicles.Switch), presses E to get out, and takes 
     python tools/night/turn.py --ue -- python tools/P202_Vehicles_WaveOne/vehicles_unreal/drive_check.py [--seconds 12]
     python tools/night/turn.py --ue -- python tools/P202_Vehicles_WaveOne/vehicles_unreal/drive_check.py --import [--models sedan,pickup]
 Out: work/gated/P273/drive/<shot>.png, run.log; the DRIVE/DRIVETEST/DRIVEINFO lines printed;
-work/gated/P273/P273_drive.png (the pictures, 2 a row)."""
+work/gated/P273/P273_drive.png (the pictures, 2 a row).
+
+P319c: the project's default map is the Menu now, so the run names /Game/Maps/Street itself (the walker needs a player survivor).
+    ... drive_check.py --spawn sedan,pickup,van    spawns each model 6 m in front of the player (MA.Vehicles.Spawn), then the
+        scripted drive in it (MA.Vehicles.TestDrive), in one game, a far-apart spot for each -> work/gated/P319/finish/drive/"""
 import argparse
 import os
 import re
@@ -61,6 +65,27 @@ wait 1
 """
 
 
+SPAWN_ROUTE = """wait 1
+jump {x} 1 {z} -90
+wait 1.5
+cmd MA.Vehicles.Spawn {model}
+wait 2
+shot s_{model}_parked
+cmd MA.Vehicles.Info
+cmd MA.Vehicles.TestDrive {seconds}
+wait {t1}
+shot s_{model}_pulling_away
+wait {t2}
+shot s_{model}_cruising
+wait {t3}
+shot s_{model}_braking
+wait {t4}
+shot s_{model}_done
+cmd MA.Vehicles.Info
+"""
+SPOTS = [(1.4, -3), (1.4, -30), (1.4, -50), (-1.4, -20), (-1.4, -40), (1.4, -15)]
+
+
 def import_standalone(models):
     """import_drivable.py in a visible editor of its own (inside this process's Unreal turn), which quits at the end."""
     script = (ROOT / "tools/P202_Vehicles_WaveOne/vehicles_unreal/import_drivable.py").as_posix()
@@ -83,6 +108,9 @@ def import_standalone(models):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seconds", type=float, default=12.0)
+    ap.add_argument("--spawn", help="models to spawn and drive, comma separated (instead of the parked sedan's route)")
+    ap.add_argument("--offscreen", action="store_true", help="-RenderOffScreen -unattended instead of a visible window")
+    ap.add_argument("--map", default="/Game/Maps/Street")
     ap.add_argument("--import", dest="do_import", action="store_true")
     ap.add_argument("--models", default="sedan,pickup,van,taxi,police,ambulance,suv4x4,firetruck,bus,military_truck")
     a = ap.parse_args()
@@ -90,19 +118,25 @@ def main():
     if a.do_import:
         import_standalone(a.models)
         return
-    folder = OUT / "drive"
+    folder = (ROOT / "work" / "gated" / "P319" / "finish" / "drive") if a.spawn else OUT / "drive"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.png"):
         old.unlink()
     s = a.seconds
     route = ROUTE.format(seconds=s, t1=round(s * 0.25, 2), t2=round(s * 0.28, 2), t3=round(s * 0.25, 2), t4=round(s * 0.30, 2))
+    if a.spawn:
+        route = ""
+        for i, model in enumerate(a.spawn.split(",")):
+            x, z = SPOTS[i % len(SPOTS)]
+            route += SPAWN_ROUTE.format(x=x, z=z, model=model, seconds=s, t1=round(s * 0.25, 2), t2=round(s * 0.28, 2),
+                                        t3=round(s * 0.25, 2), t4=round(s * 0.30 + 1.5, 2))
     route_file = OUT / "drive_route.txt"
     route_file.write_text(route, encoding="utf-8")
     log = folder / "run.log"
     log.unlink(missing_ok=True)
-    cmd = [str(ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe"), str(ROOT / "unreal/MakeAlive.uproject"), "-game",
+    cmd = [str(ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe"), str(ROOT / "unreal/MakeAlive.uproject"), a.map, "-game",
            f"-MAWalk={folder}", f"-MAWalkRoute={route_file}", "-MASeed=3", "-MATime=noon", "-windowed", "-ResX=1920", "-ResY=1080",
-           "-NoSound", "-nosplash", f"-abslog={log}"]
+           "-NoSound", "-nosplash", f"-abslog={log}"] + (["-RenderOffScreen", "-unattended"] if a.offscreen else [])
     game = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(window.show(game.pid, running=lambda: game.poll() is None) or "WINDOW none appeared", flush=True)
     deadline = time.monotonic() + 600
@@ -118,9 +152,9 @@ def main():
         print(line)
     for m in re.finditer(r"^.*(?:Error|error).*(?:MADrive|Drivable|Chaos).*$", text, re.M):
         print("ERR", m.group(0)[:300])
-    shots = sorted(folder.glob("p*.png"))
+    shots = sorted(folder.glob("s_*.png" if a.spawn else "p*.png"))
     if shots:
-        subprocess.run([sys.executable, str(SHEET), str(OUT / "P273_drive.png"), "2", "|".join(["", ""]),
+        subprocess.run([sys.executable, str(SHEET), str((folder.parent / "drive_sheet.png") if a.spawn else (OUT / "P273_drive.png")), "2", "|".join(["", ""]),
                         *[str(p) for p in shots], "--captions", "|".join(p.stem for p in shots)], check=False)
     print(f"{len(shots)} pictures in {folder}")
 

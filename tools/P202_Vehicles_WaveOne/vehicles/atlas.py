@@ -150,41 +150,51 @@ def top_px(name, x, y):
     return x0 + (y - ya) / (yb - ya) * (x1 - x0), y0 + (xb - x) / (xb - xa) * (y1 - y0)
 
 
+def shut_line(a, pts, strength=1.0):
+    """A panel gap: a dark core with a faint light lip under it (P319b), drawn as livery over the paint."""
+    a.d.line([(x, y + 2) for x, y in pts], fill=(255, 255, 255, int(46 * strength)), width=1)
+    a.d.line(pts, fill=(8, 8, 8, int(235 * strength)), width=3)
+
+
+def part_box(a, box, rgb, rough, metal, ao=255):
+    """A part that is not paint (handle, lamp): its colour in the livery picture, its own roughness and metal in the orm."""
+    a.d.rectangle(box, fill=tuple(rgb) + (255,))
+    a.o.rectangle(box, fill=(ao, int(rough * 255), int(metal * 255), 0))
+
+
 def sedan_lines(a, name):
     """Shut lines, handles and the fuel flap of the sedan family's sides, drawn as livery (a dark line over the paint)."""
-    from PIL import ImageDraw
     d = a.d
-    line = (14, 14, 14, 205)
     for side in ("L", "R"):
         def P(y, z):
             return side_px(name, side, y, z)
-        w = 2
         # front door: 0.94 .. -0.30 ; rear door: -0.34 .. -1.48 (y), sill 0.30 to belt 0.93
         for ya, yb in ((0.92, -0.30), (-0.36, -1.40)):
             pts = [P(ya, 0.33), P(yb, 0.33), P(yb, 0.92), P(ya, 0.92)]
-            d.line(pts + [pts[0]], fill=line, width=w)
-        # handles
+            shut_line(a, pts + [pts[0]])
+        # handles: a chrome bar with a dark shadow under it
         for yh in (-0.12, -1.20):
             x0, y0 = P(yh + 0.07, 0.80)
             x1, y1 = P(yh - 0.07, 0.765)
-            d.rectangle([min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], fill=(150, 150, 146, 255))
-            d.line([P(yh + 0.07, 0.765), P(yh - 0.07, 0.765)], fill=(20, 20, 20, 255), width=1)
+            box = [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]
+            d.rectangle([box[0], box[1] + 2, box[2], box[3] + 3], fill=(8, 8, 8, 150))
+            part_box(a, box, (196, 196, 192), 0.22, 1.0)
+            d.line([(box[0], box[1]), (box[2], box[1])], fill=(250, 250, 246, 255), width=1)
         # hood and trunk side shut lines (a short line where hood meets fender, near the belt)
-        d.line([P(2.45, 0.88), P(0.98, 0.915)], fill=(14, 14, 14, 120), width=1)
-        d.line([P(-1.62, 0.925), P(-2.50, 0.905)], fill=(14, 14, 14, 120), width=1)
+        shut_line(a, [P(2.45, 0.88), P(0.98, 0.915)], 0.55)
+        shut_line(a, [P(-1.62, 0.925), P(-2.50, 0.905)], 0.55)
         # fuel flap on the right rear quarter
         if side == "R":
             cx, cy = P(-1.98, 0.80)
-            d.rectangle([cx - 9, cy - 9, cx + 9, cy + 9], outline=line, width=1)
-        # side marker lamps
+            shut_line(a, [(cx - 9, cy - 9), (cx + 9, cy - 9), (cx + 9, cy + 9), (cx - 9, cy + 9), (cx - 9, cy - 9)], 0.8)
+        # side marker lamps: glossy lenses
         for yy, col in ((2.40, (210, 120, 20)), (-2.45, (150, 18, 14))):
             x0, y0 = P(yy + 0.05, 0.74)
             x1, y1 = P(yy - 0.05, 0.69)
-            d.rectangle([min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], fill=col + (255,))
+            part_box(a, [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)], col, 0.08, 0.0)
     # top: hood and trunk shut lines across
-    x0, y0, x1, y1 = PX[f"top_{name}"]
     for y in (0.98, -1.62):
-        d.line([top_px(name, 0.92, y), top_px(name, -0.92, y)], fill=(14, 14, 14, 150), width=2)
+        shut_line(a, [top_px(name, 0.92, y), top_px(name, -0.92, y)], 0.65)
 
 
 def draw_text_fit(a, box, text, rgb, alpha=255, bold=True, mirror=False):
@@ -471,6 +481,9 @@ def main():
     cabin.save(out / "T_VehicleInterior_D.png")
     build_grunge().save(out / "T_VehicleGrunge.png")
     build_crack().save(out / "T_VehicleGlassCrack.png")
+    for plug in PLUGINS:
+        if hasattr(plug, "extra_textures"):
+            plug.extra_textures(out, sys.modules[__name__])
     (out / "atlas.json").write_text(json.dumps({"size": SIZE, "interior_size": ISIZE, "cells_px": PX, "interior_cells_px": IPX,
                                                  "side_span": SIDE_SPAN, "top_span": TOP_SPAN}, indent=1) + "\n",
                                     encoding="utf-8", newline="\n")

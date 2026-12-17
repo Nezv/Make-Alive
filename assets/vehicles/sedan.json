@@ -11,9 +11,10 @@
   "burned"
  ],
  "budget": {
-  "lod0": 2500,
-  "lod1": 900,
-  "lod2": 250,
+  "lod0": 12000,
+  "lod1": 3000,
+  "lod2": 400,
+  "interior": 1500,
   "states_extra": 0.1
  },
  "slots_contract": {
@@ -89,32 +90,32 @@
     ]
    },
    "triangles": {
-    "lod0": 1544,
-    "lod1": 548,
+    "lod0": 7055,
+    "lod1": 1182,
     "lod2": 158
    },
    "triangles_no_interior": {
-    "lod0": 1336,
-    "lod1": 548,
+    "lod0": 6788,
+    "lod1": 1182,
     "lod2": 158
    },
-   "interior_triangles": 208,
+   "interior_triangles": 267,
    "size_m": [
-    2.451,
+    2.521,
     5.45,
-    1.399
+    1.41
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.331,
+     -1.341,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.73,
-     1.399
+     1.41
     ]
    },
    "hulls": [
@@ -208,32 +209,32 @@
     ]
    },
    "triangles": {
-    "lod0": 1500,
-    "lod1": 548,
+    "lod0": 7054,
+    "lod1": 1182,
     "lod2": 158
    },
    "triangles_no_interior": {
-    "lod0": 1264,
-    "lod1": 548,
+    "lod0": 6762,
+    "lod1": 1182,
     "lod2": 158
    },
-   "interior_triangles": 236,
+   "interior_triangles": 292,
    "size_m": [
-    2.24,
+    2.375,
     5.14,
-    1.4
+    1.422
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.42,
-     1.4
+     1.422
     ]
    },
    "hulls": [
@@ -325,32 +326,32 @@
     ]
    },
    "triangles": {
-    "lod0": 1436,
-    "lod1": 536,
+    "lod0": 5239,
+    "lod1": 1272,
     "lod2": 146
    },
    "triangles_no_interior": {
-    "lod0": 1248,
-    "lod1": 536,
+    "lod0": 4951,
+    "lod1": 1272,
     "lod2": 146
    },
-   "interior_triangles": 188,
+   "interior_triangles": 288,
    "size_m": [
-    2.24,
+    2.375,
     5.45,
-    1.24
+    1.234
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.73,
-     1.24
+     1.234
     ]
    },
    "hulls": [
@@ -444,30 +445,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1566,
-    "lod1": 570,
+    "lod0": 7075,
+    "lod1": 1204,
     "lod2": 180
    },
    "triangles_no_interior": {
-    "lod0": 1358,
-    "lod1": 570,
+    "lod0": 6808,
+    "lod1": 1204,
     "lod2": 180
    },
-   "interior_triangles": 208,
+   "interior_triangles": 267,
    "size_m": [
-    2.451,
+    2.521,
     5.45,
     1.522
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.331,
+     -1.341,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.73,
      1.522
     ]
@@ -563,30 +564,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1522,
-    "lod1": 570,
+    "lod0": 7076,
+    "lod1": 1204,
     "lod2": 180
    },
    "triangles_no_interior": {
-    "lod0": 1286,
-    "lod1": 570,
+    "lod0": 6784,
+    "lod1": 1204,
     "lod2": 180
    },
-   "interior_triangles": 236,
+   "interior_triangles": 292,
    "size_m": [
-    2.24,
+    2.375,
     5.14,
     1.57
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.42,
      1.57
     ]
@@ -680,30 +681,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1458,
-    "lod1": 558,
+    "lod0": 5261,
+    "lod1": 1294,
     "lod2": 168
    },
    "triangles_no_interior": {
-    "lod0": 1270,
-    "lod1": 558,
+    "lod0": 4973,
+    "lod1": 1294,
     "lod2": 168
    },
-   "interior_triangles": 188,
+   "interior_triangles": 288,
    "size_m": [
-    2.24,
+    2.375,
     5.45,
     1.374
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.73,
      1.374
     ]
@@ -799,30 +800,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1604,
-    "lod1": 628,
+    "lod0": 7115,
+    "lod1": 1270,
     "lod2": 190
    },
    "triangles_no_interior": {
-    "lod0": 1396,
-    "lod1": 628,
+    "lod0": 6848,
+    "lod1": 1270,
     "lod2": 190
    },
-   "interior_triangles": 208,
+   "interior_triangles": 267,
    "size_m": [
-    2.451,
+    2.521,
     5.57,
     1.545
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.331,
+     -1.341,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.85,
      1.545
     ]
@@ -918,30 +919,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1560,
-    "lod1": 628,
+    "lod0": 7114,
+    "lod1": 1270,
     "lod2": 190
    },
    "triangles_no_interior": {
-    "lod0": 1324,
-    "lod1": 628,
+    "lod0": 6822,
+    "lod1": 1270,
     "lod2": 190
    },
-   "interior_triangles": 236,
+   "interior_triangles": 292,
    "size_m": [
-    2.24,
+    2.375,
     5.14,
     1.55
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.42,
      1.55
     ]
@@ -1035,30 +1036,30 @@
     ]
    },
    "triangles": {
-    "lod0": 1496,
-    "lod1": 616,
+    "lod0": 5299,
+    "lod1": 1360,
     "lod2": 178
    },
    "triangles_no_interior": {
-    "lod0": 1308,
-    "lod1": 616,
+    "lod0": 5011,
+    "lod1": 1360,
     "lod2": 178
    },
-   "interior_triangles": 188,
+   "interior_triangles": 288,
    "size_m": [
-    2.24,
+    2.375,
     5.57,
     1.369
    ],
    "min_z_m": 0.0,
    "bounds_m": {
     "min": [
-     -1.12,
+     -1.195,
      -2.72,
      0.0
     ],
     "max": [
-     1.12,
+     1.18,
      2.85,
      1.369
     ]
