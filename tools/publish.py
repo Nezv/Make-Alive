@@ -37,7 +37,7 @@ def files_of(source, claimed):
         return
     inner = [c for c in claimed if c.startswith(source + "/")]
     for folder, folders, names in os.walk(base):
-        folders[:] = [d for d in folders if d != "__pycache__"]
+        folders[:] = [d for d in folders if d not in ("__pycache__", "cache")]      # a tool's own intermediates
         for name in names:
             rel = (Path(folder) / name).relative_to(ROOT).as_posix()
             if not is_log(name) and not any(under(rel, c) for c in inner):

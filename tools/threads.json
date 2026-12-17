@@ -184,6 +184,12 @@
      "sources": [
       "work/gated/zombie_mh"
      ]
+    },
+    "WaveFour": {
+     "what": "rework of your Tripo zombie (P318)",
+     "sources": [
+      "work/gated/zombie_w4"
+     ]
     }
    }
   },
