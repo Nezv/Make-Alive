@@ -97,6 +97,7 @@ def main():
             fh, fc, ff = mm.facing(rig)
             ce, cn = mm.torso_clearance(rig)
             r[who] = {"feet_z_cm": round(mm.feet_z(rig) * 100, 2), "facing_hips_chest_face_deg": [round(fh), round(fc), round(ff)],
+                      "contacts_cm": {s: round(z * 100, 2) for s, z in mm.foot_contacts(rig).items()},
                       "torso_clearance": round(ce, 2), "grip_off_axis_cm": {}}
             objs, att = [], []
             for h in e["held"]:
@@ -110,9 +111,9 @@ def main():
                             "world_rot_wxyz": [round(v, 5) for v in M.to_quaternion()]})
                 for gi in h["grips"]:
                     s = gi["bone"][-1]
-                    d = mm.line_dist(rig.grip_centre(s), M.translation, M.col[2].to_3d())
+                    d = mm.line_dist(rig.grip_centre(s), M.translation, mm.grip_axis(h["item"], M))
                     r[who]["grip_off_axis_cm"][gi["bone"]] = round(d * 100, 1)
-            attach.setdefault(pid, {"number": nn, "name": e["name"], "story": e["story"]})[who] = att
+            attach.setdefault(pid, {"number": nn, "name": e["name"], "story": e["story"], "role": e["role"]})[who] = att
             # the front picture, then the one-frame FBX
             mm.shoot(rig, objs, str(TMP / f"{pid}_{who}"), ("front",))
             act = key_pose(rig, e, f"AS_Melee_{nn}_{pid}")
@@ -134,7 +135,7 @@ def main():
         for e in poses:
             src = TMP / f"{e['id']}_{who}_front.png"
             (tmp / f"{e['id']}.png").write_bytes(src.read_bytes())
-        subprocess.check_call([sys.executable, "-I", str(HERE.parent / "sheet.py"), str(tmp), str(HERE / "poses_melee.json"),
+        subprocess.check_call(["python", str(HERE.parent / "sheet.py"), str(tmp), str(HERE / "poses_melee.json"),
                                str(GATED / f"melee_poses_{tag}_5x2.png"), f"S119 P010 melee poses 11-20, {label}, front", "10"])
     print("DONE", OUT)
 

@@ -3,23 +3,31 @@
   "her": {
    "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    -2,
-    -5,
+    -9,
+    5,
     -1
    ],
-   "torso_clearance": 1.3,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 2.08,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.02,
+   "feet_z_cm": 0.04,
    "facing_hips_chest_face_deg": [
-    -2,
-    -5,
+    -9,
+    5,
     -1
    ],
-   "torso_clearance": 1.42,
+   "contacts_cm": {
+    "l": 0.04,
+    "r": 0.06
+   },
+   "torso_clearance": 2.2,
    "grip_off_axis_cm": {
     "hand_r": 0.3
    }
@@ -27,51 +35,67 @@
  },
  "crowbar_low": {
   "her": {
-   "feet_z_cm": 0.0,
+   "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    5,
-    9,
-    0
+    10,
+    -5,
+    7
    ],
-   "torso_clearance": 1.55,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 1.78,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.02,
+   "feet_z_cm": -0.01,
    "facing_hips_chest_face_deg": [
-    5,
-    9,
-    0
+    10,
+    -5,
+    7
    ],
-   "torso_clearance": 1.69,
+   "contacts_cm": {
+    "l": -0.01,
+    "r": 0.03
+   },
+   "torso_clearance": 1.89,
    "grip_off_axis_cm": {
-    "hand_r": 0.3
+    "hand_r": 0.2
    }
   }
  },
  "machete_hip": {
   "her": {
-   "feet_z_cm": -0.0,
+   "feet_z_cm": 0.0,
    "facing_hips_chest_face_deg": [
-    -6,
-    1,
-    0
+    -10,
+    5,
+    -3
    ],
-   "torso_clearance": 1.46,
+   "contacts_cm": {
+    "l": 0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 1.74,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.05,
+   "feet_z_cm": 0.07,
    "facing_hips_chest_face_deg": [
-    -6,
-    1,
-    0
+    -10,
+    5,
+    -3
    ],
-   "torso_clearance": 1.58,
+   "contacts_cm": {
+    "l": 0.07,
+    "r": 0.07
+   },
+   "torso_clearance": 1.85,
    "grip_off_axis_cm": {
     "hand_r": 0.3
    }
@@ -79,25 +103,33 @@
  },
  "axe_shoulder": {
   "her": {
-   "feet_z_cm": 0.03,
+   "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    -5,
-    1,
-    0
+    -11,
+    6,
+    9
    ],
-   "torso_clearance": 1.48,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 1.8,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.05,
+   "feet_z_cm": 0.02,
    "facing_hips_chest_face_deg": [
-    -5,
-    1,
-    0
+    -11,
+    6,
+    9
    ],
-   "torso_clearance": 1.62,
+   "contacts_cm": {
+    "l": 0.04,
+    "r": 0.02
+   },
+   "torso_clearance": 1.34,
    "grip_off_axis_cm": {
     "hand_r": 0.3
    }
@@ -108,22 +140,30 @@
    "feet_z_cm": 0.0,
    "facing_hips_chest_face_deg": [
     8,
-    -1,
-    0
+    -5,
+    -2
    ],
-   "torso_clearance": 1.85,
+   "contacts_cm": {
+    "l": 0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 1.76,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.01,
+   "feet_z_cm": -0.04,
    "facing_hips_chest_face_deg": [
     8,
-    -1,
-    0
+    -5,
+    -2
    ],
-   "torso_clearance": 1.95,
+   "contacts_cm": {
+    "l": 0.01,
+    "r": -0.04
+   },
+   "torso_clearance": 1.85,
    "grip_off_axis_cm": {
     "hand_r": 0.3
    }
@@ -131,57 +171,71 @@
  },
  "pipe_low": {
   "her": {
-   "feet_z_cm": -0.0,
+   "feet_z_cm": 0.0,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
-    0
+    12,
+    -10,
+    -1
    ],
-   "torso_clearance": 2.09,
+   "contacts_cm": {
+    "l": 0.0,
+    "r": 0.0
+   },
+   "torso_clearance": 2.38,
    "grip_off_axis_cm": {
     "hand_r": 0.0,
     "hand_l": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.01,
+   "feet_z_cm": 0.06,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
-    0
+    12,
+    -10,
+    -1
    ],
-   "torso_clearance": 2.21,
+   "contacts_cm": {
+    "l": 0.06,
+    "r": 0.08
+   },
+   "torso_clearance": 2.34,
    "grip_off_axis_cm": {
     "hand_r": 0.3,
-    "hand_l": 0.3
+    "hand_l": 0.0
    }
   }
  },
  "sledge_rest": {
   "her": {
-   "feet_z_cm": 0.0,
+   "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
+    -7,
+    9,
     0
    ],
-   "torso_clearance": 1.41,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": -0.0
+   },
+   "torso_clearance": 1.21,
    "grip_off_axis_cm": {
-    "hand_r": 0.0,
-    "hand_l": 0.8
+    "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.01,
+   "feet_z_cm": 0.05,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
+    -7,
+    9,
     0
    ],
-   "torso_clearance": 1.52,
+   "contacts_cm": {
+    "l": 0.06,
+    "r": 0.05
+   },
+   "torso_clearance": 1.33,
    "grip_off_axis_cm": {
-    "hand_r": 0.3,
-    "hand_l": 4.7
+    "hand_r": 0.3
    }
   }
  },
@@ -190,24 +244,32 @@
    "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
     -6,
-    -8,
+    -12,
     -3
    ],
-   "torso_clearance": 1.44,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": 0.06
+   },
+   "torso_clearance": 1.86,
    "grip_off_axis_cm": {
-    "hand_l": 3.0
+    "hand_l": 0.0
    }
   },
   "his": {
    "feet_z_cm": 0.03,
    "facing_hips_chest_face_deg": [
     -6,
-    -8,
+    -12,
     -3
    ],
-   "torso_clearance": 1.41,
+   "contacts_cm": {
+    "l": 0.03,
+    "r": 0.07
+   },
+   "torso_clearance": 1.98,
    "grip_off_axis_cm": {
-    "hand_l": 2.9
+    "hand_l": 0.3
    }
   }
  },
@@ -215,51 +277,67 @@
   "her": {
    "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
-    0
+    -12,
+    6,
+    -2
    ],
-   "torso_clearance": 1.46,
+   "contacts_cm": {
+    "l": 0.0,
+    "r": -0.0
+   },
+   "torso_clearance": 1.28,
    "grip_off_axis_cm": {
     "hand_r": 0.0,
     "hand_l": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.07,
+   "feet_z_cm": 0.08,
    "facing_hips_chest_face_deg": [
-    0,
-    0,
-    0
+    -12,
+    6,
+    -2
    ],
-   "torso_clearance": 1.5,
+   "contacts_cm": {
+    "l": 0.08,
+    "r": 0.1
+   },
+   "torso_clearance": 1.39,
    "grip_off_axis_cm": {
     "hand_r": 0.3,
-    "hand_l": 3.4
+    "hand_l": 0.0
    }
   }
  },
  "tireiron_belt": {
   "her": {
-   "feet_z_cm": 0.0,
+   "feet_z_cm": -0.0,
    "facing_hips_chest_face_deg": [
-    -8,
-    -4,
-    -1
+    -12,
+    4,
+    -5
    ],
-   "torso_clearance": 1.47,
+   "contacts_cm": {
+    "l": -0.0,
+    "r": -0.0
+   },
+   "torso_clearance": 1.39,
    "grip_off_axis_cm": {
     "hand_r": 0.0
    }
   },
   "his": {
-   "feet_z_cm": 0.01,
+   "feet_z_cm": 0.04,
    "facing_hips_chest_face_deg": [
-    -8,
-    -4,
-    -1
+    -12,
+    4,
+    -5
    ],
-   "torso_clearance": 1.61,
+   "contacts_cm": {
+    "l": 0.06,
+    "r": 0.04
+   },
+   "torso_clearance": 1.54,
    "grip_off_axis_cm": {
     "hand_r": 0.3
    }

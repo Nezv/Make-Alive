@@ -35,3 +35,38 @@ with a gentle curl (index least, little finger most); a shovel or hammer is lean
 8. `shovel_lean` leaning on a shovel: one hand on top, hip pushed out, head tilted.
 9. `hockey_port` hockey stick in port arms: two-handed hold, torso twist.
 10. `tireiron_hidden` tire iron kept low and back, other arm folded across the belly: a defensive, shy stance.
+
+## P323 front-view direction
+
+The older S119 list above is historical. These studies guide the new silhouettes. Roles describe the pose, independent of the rolled survivor's biography.
+
+| Study | What I took from it |
+|---|---|
+| [The Last of Us cover](https://tvline.com/lists/the-last-of-us-video-games-how-to-play/) | A low weapon leaves the face and shoulders free to tell us who is watching for danger. The scout keeps the machete below the belt and raises the other palm. |
+| [State of Decay 2 selection](https://www.techtudo.com.br/dicas-e-tutoriais/2018/05/state-of-decay-2-veja-dicas-para-mandar-bem-no-jogo.ghtml) | Read the people together at card size. Separate the pipe's rising diagonal, katana's high tip and planted tools from the legs. |
+| [Days Gone, Deacon in rain](https://x.com/G_Assassin90/status/1478221972249067520) | An alert head turn can carry the action even with a weapon stowed. Give the axe carrier a sight line past the next doorway. |
+| [The Walking Dead, Negan promo](https://www.tvguide.com/news/the-walking-dead-negan-promo-image/) | A weapon can sit casually on a shoulder while the other hand conducts the encounter. The bat carrier asks for payment. |
+| [Hannibal, Savoureux](https://www.inverse.com/culture/hannibal-season-1-finale-10-year-anniversary) | Composure under pressure is unsettling. Give the knife a small, deliberate gesture and leave the opposite wrist slack. Keep the hammer still while the owner waits. |
+| [Western duel](https://chadhowsefitness.com/2013/12/every-man-is-an-outlaw/) | The gap between elbow and flank makes the drawing arm legible. Freeze the sheriff a beat earlier with the iron still in its ring. |
+| [National Galleries of Scotland, contrapposto](https://www.nationalgalleries.org/art-and-artists/glossary-terms/contrapposto) | Move the pelvis toward the supporting foot and counter the hip slope through the ribs. Let the trailing foot and head tilt distinguish the prowler from the gravedigger. |
+
+### Rebuilding the poses
+
+Run `make_melee.py` in Blender for both rigs, then `sheets.py melee` with system Python and `export_melee.py` in Blender. The male rig fits the second hand to the pipe and katana and lowers the hammer and shovel to the floor. The shovel check uses its crossbar. The per-foot measurements in `report.json` use the lower of the ankle and ball displacements from rest.
+
+Run `sync_melee.py --write` with system Python to refresh the table in Dice.cpp. Omit `--write` to check for drift. The two rigs share each bone-local offset. The world positions in `attachments.json` record the Blender result for comparison. Using the local offset keeps the prop on the wrist during a wardrobe swap. Import both sets with `REPLACE=1` and compile before checking in the game.
+
+### P323 game checks
+
+Replay with `python tools/verify.py --group-seed N --city-seed 4242`. Each folder under `work/gated/verify/` contains `1_group.png`. The table lists the three slots from camera left to right. F and M identify the body. Seed 25 uses the second capture after sliding the axe through the fist so its blade clears the head in the right slot.
+
+| Group seed | Folder | Left | Center | Right |
+|---|---|---|---|---|
+| 25 | `P323b_25` | 18 F `shovel_lean` | 11 M `bat_shoulder` | 14 M `axe_shoulder` |
+| 15 | `P323_15` | 19 M `katana_low_guard` | 17 F `sledge_rest` | 15 F `knife_lips` |
+| 22 | `P323_22` | 19 F `katana_low_guard` | 12 F `crowbar_low` | 16 M `pipe_low` |
+| 24 | `P323_24` | 20 F `tireiron_belt` | 17 M `sledge_rest` | 18 M `shovel_lean` |
+| 11 | `P323_11` | 12 M `crowbar_low` | 14 F `axe_shoulder` | 11 F `bat_shoulder` |
+| 42 | `P323_42` | 13 F `machete_hip` | 15 M `knife_lips` | 18 F `shovel_lean` |
+| 3 | `P323_3` | 15 F `knife_lips` | 16 F `pipe_low` | 14 F `axe_shoulder` |
+| 7 | `P323_7` | 13 M `machete_hip` | 20 M `tireiron_belt` | 15 F `knife_lips` |

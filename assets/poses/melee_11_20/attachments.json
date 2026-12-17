@@ -4,7 +4,8 @@
   "bat_shoulder": {
    "number": 11,
    "name": "Bat on the shoulder",
-   "story": "Waiting, bored, the bat laid over one shoulder, the weight on one leg, the free hand loose.",
+   "story": "The toll collector tips a bat back and offers an empty palm for the price of passage.",
+   "role": "villain",
    "her": [
     {
      "item": "baseball_bat",
@@ -16,21 +17,21 @@
       -0.0834
      ],
      "rot_wxyz": [
-      0.72909,
-      -0.12776,
-      0.14172,
-      -0.65729
+      0.92915,
+      -0.06155,
+      0.18061,
+      -0.31666
      ],
      "world_loc_m": [
-      -0.2244,
-      -0.2181,
-      1.1458
+      -0.2742,
+      -0.2536,
+      1.1644
      ],
      "world_rot_wxyz": [
-      0.92432,
-      -0.35608,
-      0.12805,
-      -0.04934
+      0.91393,
+      -0.39137,
+      0.09882,
+      -0.04231
      ]
     }
    ],
@@ -45,21 +46,21 @@
       -0.0834
      ],
      "rot_wxyz": [
-      0.72909,
-      -0.12776,
-      0.14172,
-      -0.65729
+      0.92915,
+      -0.06155,
+      0.18061,
+      -0.31666
      ],
      "world_loc_m": [
-      -0.2585,
-      -0.2289,
-      1.2135
+      -0.3123,
+      -0.2688,
+      1.2344
      ],
      "world_rot_wxyz": [
-      0.92432,
-      -0.35608,
-      0.12805,
-      -0.04934
+      0.91393,
+      -0.39137,
+      0.09882,
+      -0.0423
      ]
     }
    ]
@@ -67,33 +68,34 @@
   "crowbar_low": {
    "number": 12,
    "name": "Crowbar hanging",
-   "story": "Walks the corridor with the crowbar hanging by his side, listening to something to the left.",
+   "story": "The prowler lets the hook trail wide and listens for a footstep before taking the next stride.",
+   "role": "villain",
    "her": [
     {
      "item": "crowbar",
      "mesh": "props/SM_crowbar.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.015,
+      -0.0014,
       -0.0284,
-      -0.0816
+      0.0737
      ],
      "rot_wxyz": [
-      0.05338,
-      0.21612,
-      -0.01183,
-      -0.97484
+      0.23772,
+      0.58405,
+      -0.75396,
+      -0.18415
      ],
      "world_loc_m": [
-      -0.215,
-      -0.008,
-      0.914
+      -0.2438,
+      -0.0615,
+      0.927
      ],
      "world_rot_wxyz": [
-      0.31622,
-      0.63247,
-      0.63245,
-      -0.31622
+      0.13184,
+      -0.96286,
+      -0.03198,
+      0.23346
      ]
     }
    ],
@@ -103,26 +105,26 @@
      "mesh": "props/SM_crowbar.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.015,
+      -0.0014,
       -0.0284,
-      -0.0816
+      0.0737
      ],
      "rot_wxyz": [
-      0.05338,
-      0.21612,
-      -0.01183,
-      -0.97484
+      0.23772,
+      0.58405,
+      -0.75396,
+      -0.18415
      ],
      "world_loc_m": [
-      -0.2414,
-      -0.0225,
-      0.9634
+      -0.2714,
+      -0.069,
+      0.9747
      ],
      "world_rot_wxyz": [
-      0.31622,
-      0.63247,
-      0.63245,
-      -0.31622
+      0.13184,
+      -0.96286,
+      -0.03198,
+      0.23346
      ]
     }
    ]
@@ -130,7 +132,8 @@
   "machete_hip": {
    "number": 13,
    "name": "Machete held at the hip",
-   "story": "Stands braced with the machete out at the hip, blade to the side, the free arm loose: ready, not swinging.",
+   "story": "The point scout holds the blade clear and signals the people behind to stay back.",
+   "role": "hero",
    "her": [
     {
      "item": "machete",
@@ -142,21 +145,21 @@
       -0.0676
      ],
      "rot_wxyz": [
-      0.28428,
-      -0.12505,
-      -0.03743,
-      0.94982
+      0.34061,
+      -0.12258,
+      -0.04484,
+      0.9311
      ],
      "world_loc_m": [
-      -0.1753,
-      -0.2285,
-      0.9958
+      -0.2248,
+      -0.2066,
+      1.0505
      ],
      "world_rot_wxyz": [
-      0.09966,
-      0.7728,
-      0.12542,
-      -0.61409
+      0.14376,
+      0.831,
+      0.2516,
+      -0.47483
      ]
     }
    ],
@@ -171,21 +174,21 @@
       -0.0676
      ],
      "rot_wxyz": [
-      0.28428,
-      -0.12505,
-      -0.03743,
-      0.94982
+      0.34061,
+      -0.12258,
+      -0.04484,
+      0.9311
      ],
      "world_loc_m": [
-      -0.2135,
-      -0.2483,
-      1.0527
+      -0.2583,
+      -0.2277,
+      1.1095
      ],
      "world_rot_wxyz": [
-      0.09966,
-      0.7728,
-      0.12542,
-      -0.61409
+      0.14376,
+      0.831,
+      0.2516,
+      -0.47483
      ]
     }
    ]
@@ -193,7 +196,8 @@
   "axe_shoulder": {
    "number": 14,
    "name": "Fire axe over the shoulder",
-   "story": "Stopped mid-stride with the axe over the shoulders, a fist at one shoulder and the haft behind the neck, staring: carrying it, not swinging it.",
+   "story": "The rescue captain checks the next doorway while carrying the axe home across one shoulder.",
+   "role": "hero",
    "her": [
     {
      "item": "fire_axe",
@@ -202,24 +206,24 @@
      "loc_m": [
       -0.053,
       -0.0284,
-      -0.2
+      -0.085
      ],
      "rot_wxyz": [
-      0.97575,
+      0.97675,
+      -0.0,
       0.0,
-      0.0,
-      0.21887
+      0.2144
      ],
      "world_loc_m": [
-      -0.445,
-      -0.1794,
-      1.3313
+      -0.3615,
+      -0.1094,
+      1.3775
      ],
      "world_rot_wxyz": [
-      0.76729,
-      -0.16196,
-      0.58271,
-      0.21325
+      0.74874,
+      -0.16667,
+      0.60783,
+      0.20531
      ]
     }
    ],
@@ -231,24 +235,24 @@
      "loc_m": [
       -0.053,
       -0.0284,
-      -0.2
+      -0.085
      ],
      "rot_wxyz": [
-      0.97575,
+      0.97675,
+      -0.0,
       0.0,
-      0.0,
-      0.21887
+      0.2144
      ],
      "world_loc_m": [
-      -0.4833,
-      -0.188,
-      1.4086
+      -0.4023,
+      -0.1188,
+      1.4571
      ],
      "world_rot_wxyz": [
-      0.76729,
-      -0.16196,
-      0.58271,
-      0.21325
+      0.74874,
+      -0.16667,
+      0.60783,
+      0.20531
      ]
     }
    ]
@@ -256,7 +260,8 @@
   "knife_lips": {
    "number": 15,
    "name": "Knife to the lips",
-   "story": "Slack and loose, the head dropped to one side and the weight on one hip, the blade stood up against the lips like a finger for 'shh', staring: not nervous, not right.",
+   "story": "The smiling intruder lifts the knife for silence and waits for an answer.",
+   "role": "villain",
    "her": [
     {
      "item": "kitchen_knife",
@@ -268,21 +273,21 @@
       -0.0564
      ],
      "rot_wxyz": [
-      0.45054,
-      -0.15441,
-      0.07944,
-      -0.87571
+      0.52716,
+      -0.14667,
+      0.09295,
+      -0.83183
      ],
      "world_loc_m": [
-      0.0256,
-      -0.3453,
-      1.1768
+      -0.0339,
+      -0.3229,
+      1.2031
      ],
      "world_rot_wxyz": [
-      0.97042,
-      -0.23374,
-      0.0587,
-      -0.01414
+      0.97411,
+      -0.19722,
+      0.10835,
+      -0.02192
      ]
     }
    ],
@@ -297,21 +302,21 @@
       -0.0564
      ],
      "rot_wxyz": [
-      0.45054,
-      -0.15441,
-      0.07944,
-      -0.87571
+      0.52716,
+      -0.14667,
+      0.09295,
+      -0.83183
      ],
      "world_loc_m": [
-      0.0023,
-      -0.3708,
-      1.2497
+      -0.0602,
+      -0.3452,
+      1.2766
      ],
      "world_rot_wxyz": [
-      0.97042,
-      -0.23374,
-      0.0587,
-      -0.01413
+      0.97411,
+      -0.19722,
+      0.10835,
+      -0.02192
      ]
     }
    ]
@@ -319,33 +324,34 @@
   "pipe_low": {
    "number": 16,
    "name": "Pipe in two hands",
-   "story": "Carries the pipe across the hips with both hands, shoulders dropped, tired.",
+   "story": "The last guard raises one end of the pipe to bar a narrow stair while the others climb.",
+   "role": "hero",
    "her": [
     {
      "item": "lead_pipe",
      "mesh": "props/SM_lead_pipe.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.053,
+      -0.0789,
       -0.0284,
-      -0.1
+      -0.0966
      ],
      "rot_wxyz": [
-      0.98215,
-      -0.0,
-      0.0,
-      0.18811
+      0.91338,
+      0.05077,
+      0.12025,
+      0.38561
      ],
      "world_loc_m": [
-      -0.3,
-      -0.2,
-      0.96
+      -0.25,
+      -0.26,
+      0.93
      ],
      "world_rot_wxyz": [
-      1e-05,
-      -0.7071,
-      0.0,
-      -0.70711
+      0.04091,
+      0.48927,
+      -0.02297,
+      0.87087
      ]
     }
    ],
@@ -355,26 +361,26 @@
      "mesh": "props/SM_lead_pipe.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.053,
+      -0.0789,
       -0.0284,
-      -0.1
+      -0.0966
      ],
      "rot_wxyz": [
-      0.98215,
-      -0.0,
-      0.0,
-      0.18811
+      0.91338,
+      0.05077,
+      0.12025,
+      0.38561
      ],
      "world_loc_m": [
-      -0.3277,
-      -0.2218,
-      1.0151
+      -0.2796,
+      -0.2802,
+      0.9887
      ],
      "world_rot_wxyz": [
-      1e-05,
-      -0.7071,
-      0.0,
-      -0.70711
+      0.0409,
+      0.48927,
+      -0.02297,
+      0.87087
      ]
     }
    ]
@@ -382,33 +388,34 @@
   "sledge_rest": {
    "number": 17,
    "name": "Sledgehammer resting",
-   "story": "The sledgehammer head on the ground, both hands stacked on the end of the handle, leaning on it.",
+   "story": "The enforcer rests the hammer beside one boot and gives the debtor time to reconsider.",
+   "role": "villain",
    "her": [
     {
      "item": "sledgehammer",
      "mesh": "props/SM_sledgehammer.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.0393,
+      -0.0166,
       -0.0284,
-      0.0376
+      0.0539
      ],
      "rot_wxyz": [
-      0.1735,
-      -0.04044,
-      -0.98398,
-      0.00713
+      0.21747,
+      0.63917,
+      -0.71132,
+      -0.19541
      ],
      "world_loc_m": [
-      0.02,
-      -0.22,
-      0.88
+      -0.27,
+      -0.17,
+      0.9345
      ],
      "world_rot_wxyz": [
-      0.16107,
-      0.98694,
-      -0.0,
-      -1e-05
+      0.07831,
+      0.99617,
+      -0.00306,
+      -0.03884
      ]
     }
    ],
@@ -418,26 +425,26 @@
      "mesh": "props/SM_sledgehammer.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.0393,
+      -0.0166,
       -0.0284,
-      0.0376
+      0.0539
      ],
      "rot_wxyz": [
-      0.1735,
-      -0.04044,
-      -0.98398,
-      0.00713
+      0.21747,
+      0.63917,
+      -0.71132,
+      -0.19541
      ],
      "world_loc_m": [
-      0.0008,
-      -0.2438,
-      0.9264
+      -0.2994,
+      -0.1888,
+      0.9345
      ],
      "world_rot_wxyz": [
-      0.16107,
-      0.98694,
-      -0.0,
-      -1e-05
+      0.0783,
+      0.99617,
+      -0.00306,
+      -0.03884
      ]
     }
    ]
@@ -445,33 +452,34 @@
   "shovel_lean": {
    "number": 18,
    "name": "Leaning on a shovel",
-   "story": "The shovel planted upright in front of her, both forearms laid on its top, the chest and weight leaning on it, one leg stood wide, the head turned away: a long day.",
+   "story": "The gravedigger leans in over the planted shovel to hear a last request.",
+   "role": "villain",
    "her": [
     {
      "item": "shovel",
      "mesh": "props/SM_shovel.fbx",
      "bone": "hand_l",
      "loc_m": [
-      0.0608,
+      0.053,
       0.0284,
-      -0.029
+      -0.03
      ],
      "rot_wxyz": [
-      0.70385,
-      -0.69741,
-      -0.06781,
-      -0.11667
+      0.70679,
+      -0.70679,
+      0.02108,
+      -0.02108
      ],
      "world_loc_m": [
-      0.15,
-      -0.27,
-      1.065
+      0.235,
+      -0.3,
+      1.0678
      ],
      "world_rot_wxyz": [
-      7e-05,
-      -0.70538,
-      0.70711,
-      -0.04932
+      0.01415,
+      -0.70486,
+      0.70697,
+      -0.05625
      ]
     }
    ],
@@ -481,26 +489,26 @@
      "mesh": "props/SM_shovel.fbx",
      "bone": "hand_l",
      "loc_m": [
-      0.0608,
+      0.053,
       0.0284,
-      -0.029
+      -0.03
      ],
      "rot_wxyz": [
-      0.70385,
-      -0.69741,
-      -0.06781,
-      -0.11667
+      0.70679,
+      -0.70679,
+      0.02108,
+      -0.02108
      ],
      "world_loc_m": [
-      0.1746,
-      -0.3006,
-      1.1212
+      0.2632,
+      -0.3331,
+      1.0678
      ],
      "world_rot_wxyz": [
-      7e-05,
-      -0.70538,
-      0.70711,
-      -0.04932
+      0.01415,
+      -0.70486,
+      0.70697,
+      -0.05625
      ]
     }
    ]
@@ -508,33 +516,34 @@
   "katana_low_guard": {
    "number": 19,
    "name": "Katana, low guard",
-   "story": "Squared up to what is coming, knees bent, the katana low in both hands, the blade reaching out and up towards it, chin down and staring: ready to cut.",
+   "story": "The rear guard sinks onto the leading leg and keeps the blade between danger and the convoy.",
+   "role": "hero",
    "her": [
     {
      "item": "katana",
      "mesh": "props/SM_katana.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.053,
+      0.0027,
       -0.0284,
-      -0.215
+      -0.2077
      ],
      "rot_wxyz": [
-      0.50266,
-      0.0,
-      -0.0,
-      0.86449
+      0.48355,
+      -0.11395,
+      -0.06366,
+      0.86553
      ],
      "world_loc_m": [
-      -0.1881,
-      -0.3014,
-      0.8905
+      -0.0993,
+      -0.255,
+      0.9422
      ],
      "world_rot_wxyz": [
-      0.06766,
-      0.22501,
-      0.27989,
-      -0.93083
+      0.08219,
+      0.31542,
+      0.23841,
+      -0.91483
      ]
     }
    ],
@@ -544,26 +553,26 @@
      "mesh": "props/SM_katana.fbx",
      "bone": "hand_r",
      "loc_m": [
-      -0.053,
+      0.0027,
       -0.0284,
-      -0.215
+      -0.2077
      ],
      "rot_wxyz": [
-      0.50266,
-      0.0,
-      -0.0,
-      0.86449
+      0.48355,
+      -0.11395,
+      -0.06366,
+      0.86553
      ],
      "world_loc_m": [
-      -0.2222,
-      -0.336,
-      0.9523
+      -0.1352,
+      -0.2881,
+      1.0071
      ],
      "world_rot_wxyz": [
-      0.06767,
-      0.22501,
-      0.27989,
-      -0.93083
+      0.08219,
+      0.31542,
+      0.23841,
+      -0.91483
      ]
     }
    ]
@@ -571,7 +580,8 @@
   "tireiron_belt": {
    "number": 20,
    "name": "Tire iron on the belt",
-   "story": "The tire iron hung through a ring on the belt, the hand closed on it like on a holstered gun, the weight on that leg, watching something to the left: not drawing it yet.",
+   "story": "The sheriff turns to meet a stranger with a hand on the iron and leaves it in the ring.",
+   "role": "hero",
    "her": [
     {
      "item": "tire_iron",
@@ -584,20 +594,20 @@
      ],
      "rot_wxyz": [
       0.0,
-      -0.99858,
-      0.05329,
+      -0.99866,
+      0.05184,
       -0.0
      ],
      "world_loc_m": [
-      -0.268,
-      -0.0691,
-      0.9804
+      -0.2444,
+      -0.0511,
+      0.9745
      ],
      "world_rot_wxyz": [
-      0.11856,
-      -0.6929,
-      -0.69711,
-      -0.14099
+      0.18407,
+      -0.70576,
+      -0.68273,
+      -0.04368
      ]
     },
     {
@@ -607,7 +617,7 @@
      "loc_m": [
       0.0201,
       -0.0033,
-      -0.0
+      0.0
      ],
      "rot_wxyz": [
       0.70699,
@@ -616,15 +626,15 @@
       0.01267
      ],
      "world_loc_m": [
-      -0.0485,
-      -0.027,
-      0.9225
+      -0.0537,
+      -0.0264,
+      0.9157
      ],
      "world_rot_wxyz": [
-      0.99576,
-      0.02973,
-      0.05288,
-      -0.06915
+      0.99307,
+      0.01414,
+      0.05486,
+      -0.10294
      ]
     }
    ],
@@ -640,20 +650,20 @@
      ],
      "rot_wxyz": [
       0.0,
-      -0.99858,
-      0.05329,
+      -0.99866,
+      0.05184,
       -0.0
      ],
      "world_loc_m": [
-      -0.2978,
-      -0.0789,
-      1.0295
+      -0.2733,
+      -0.0601,
+      1.025
      ],
      "world_rot_wxyz": [
-      0.11856,
-      -0.6929,
-      -0.69711,
-      -0.14099
+      0.18407,
+      -0.70576,
+      -0.68273,
+      -0.04368
      ]
     },
     {
@@ -663,7 +673,7 @@
      "loc_m": [
       0.0201,
       -0.0033,
-      -0.0
+      0.0
      ],
      "rot_wxyz": [
       0.70699,
@@ -672,15 +682,15 @@
       0.01267
      ],
      "world_loc_m": [
-      -0.0485,
-      -0.0298,
-      0.9282
+      -0.0537,
+      -0.0293,
+      0.9213
      ],
      "world_rot_wxyz": [
-      0.99576,
-      0.02973,
-      0.05288,
-      -0.06915
+      0.99307,
+      0.01414,
+      0.05486,
+      -0.10294
      ]
     }
    ]

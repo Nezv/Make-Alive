@@ -4,8 +4,8 @@
     (start it through tools/night/turn.py)
 
 Poses are made on her (models/dice/her_rig.blend) with a small solver (two-bone IK for arms and legs, grips that close
-round a weapon, spine/neck bends), recorded with common.record, then the same bone rotations are put on him
-(models/dice_male/his_rig.blend), the weapon follows his hand with the same offset, and the grip misses on him are printed.
+round a weapon, spine/neck bends), recorded with common.record, then fitted to his reach on
+(models/dice_male/his_rig.blend). The weapon follows his hand with the same local offset.
 Characters' left is +X in the rig, front is -Y; P(left, forward, up) writes a point the way a person would say it.
 """
 import json
@@ -320,6 +320,10 @@ class Weapon:
         M.translation = self.B
         self.obj.matrix_world = M
 
+    def plant(self):
+        self.B.z -= min((self.obj.matrix_world @ v.co).z for v in self.obj.data.vertices)
+        self.obj.matrix_world.translation = self.B
+
     def at(self, s):
         return self.B + self.A * s
 
@@ -493,7 +497,7 @@ class Rig:
         F2 = best
         wrist = G - (F2 * GA + N * GB) * self.hs
         self.arm_to(s, wrist, F2, N, pole, k)
-        self.fingers(s, FIST, curl * 0.85, 0.0, (18 * curl, 30 * curl, 30 * curl), tadd=42 * curl)
+        self.fingers(s, FIST, curl * 1.01, 0.0, (18 * curl, 30 * curl, 30 * curl), tadd=42 * curl)
         return {"bone": f"hand_{s}", "s_m": round(along, 3), "tip": tip}
 
     def grip_centre(self, s):
@@ -527,8 +531,18 @@ def torso_clearance(r):
     return worst
 
 
+def foot_contacts(r):
+    # A lifted heel still has contact at the ball. Check each foot separately.
+    return {s: min(r.pb[b].head.z - r.H0[b].z for b in (f"foot_{s}", f"ball_{s}")) for s in "lr"}
+
+
 def feet_z(r):
-    return min(r.pb[f"foot_{s}"].head.z - r.H0[f"foot_{s}"].z for s in "lr")
+    return min(foot_contacts(r).values())
+
+
+def grip_axis(item, matrix):
+    # The shovel is held across its T bar, perpendicular to the shaft.
+    return matrix.col[1 if item == "shovel" else 2].to_3d().normalized()
 
 
 def facing(r):
@@ -556,35 +570,35 @@ REF = {
 
 
 def pose_bat(r):
-    r.pelvis(P(0.035, 0, -0.015), 0, -4, -2)
-    r.spine(-1, 3.5, -3)
+    r.pelvis(P(0.055, 0, -0.03), 0, -6, -9)
+    r.spine(-3, 8, 15)
     r.clav(l_raise=-1.5, r_raise=3.5)
-    r.head(3, -3, 5)                                       # facing the front (Nez, 12-09)
+    r.head(6, 9, -6)
     r.foot("l", (0.115, 0.0), 6)
-    r.foot("r", (-0.19, 0.09), -20)
+    r.foot("r", (-0.18, 0.14), -23)
     w = Weapon("baseball_bat")
-    G = P(-0.20, 0.16, 1.21)
-    A = (P(-0.12, -0.03, 1.42) - G).normalized()          # through the top of the right shoulder
+    G = P(-0.255, 0.19, 1.225)
+    A = (P(-0.19, -0.025, 1.43) - G).normalized()
     s = 0.09
     w.place(G - A * s, A, P(1, 0, 0))
     g = r.grip("r", w, s, tip="thumb", pole=P(-0.6, -0.3, -0.8))
-    r.hang("l", P(0.205, 0.05, 0.80), P(0.05, 0.35, -0.93), P(-1, 0, 0), P(1, -0.5, -0.3))
+    r.hang("l", P(0.32, 0.29, 1.035), P(0.21, 1, 0.1), P(0, 0, 1), P(1, -0.6, -1), curl=0.28)
     return [w.held(r, "hand_r", [g])]
 
 
 def pose_crowbar(r):
-    r.pelvis(P(-0.035, 0, -0.015), 0, 4, 5)
-    r.spine(2, -3.5, 4)
+    r.pelvis(P(-0.055, 0, -0.028), 2, 5, 10)
+    r.spine(6, -9, -15)
     r.clav(l_raise=1, r_raise=-1.5)
-    r.head(5, 6, -9)                                       # facing the front (Nez, 12-09), the head cocked, listening
+    r.head(3, 13, 10)
     r.foot("r", (-0.115, 0.0), -6)
-    r.foot("l", (0.17, 0.10), 18, heel=12)
+    r.foot("l", (0.14, 0.16), 14, heel=9)
     w = Weapon("crowbar")
-    A = P(0.0, 0.80, -0.60).normalized()
+    A = P(-0.46, -0.24, -0.86).normalized()
     s = 0.09
-    w.place(P(-0.215, 0.08, 0.86) - A * s, A, P(0, -1, 0))
-    g = r.grip("r", w, s, tip="thumb", pole=P(-0.5, -0.8, -0.2), obl=25)
-    r.hang("l", P(0.215, 0.03, 0.80), P(0.0, 0.35, -0.93), P(-1, 0, 0.05), P(1, -0.4, -0.3), curl=0.25)
+    w.place(P(-0.285, 0.04, 0.85) - A * s, A, P(1, 0, 0))
+    g = r.grip("r", w, s, tip="pinky", F=P(0, 1, -1), pole=P(-0.5, -0.8, -0.2), obl=35)
+    r.hang("l", P(0.215, 0.03, 0.83), P(0.0, 0.35, -0.93), P(-1, 0, 0.05), P(1, -0.4, -0.3), curl=0.25)
     return [w.held(r, "hand_r", [g])]
 
 
@@ -592,23 +606,19 @@ REF["pexels_14934136"] = "https://www.pexels.com/photo/shirtless-man-standing-in
 
 
 def pose_machete(r):
-    # S119 repair (agent A), after work/gated/S119/refs/melee/13_machete_hip/target.jpg: braced on the front leg, the weapon-side foot back and
-    # out, shoulders square to the viewer, the machete hand at the hip with the forearm forward and the blade out to the side, the free arm hanging.
-    # The knees give a little (the pelvis drops 3.5 cm), the chest leans forward over the hips, the upper arm hangs by the ribs and the forearm
-    # comes forward, so the fist sits in front of the hip bone with the elbow bent near a right angle, as in the target.
-    r.pelvis(P(0.03, 0, -0.035), 0, -5, -6)
-    r.spine(7, 4, 7)
+    r.pelvis(P(-0.03, 0, -0.04), 0, 3, -10)
+    r.spine(5, -5, 14)
     r.clav(l_raise=-1.5, r_raise=-0.5, l_fwd=3, r_fwd=4)
-    r.head(-3, -3, 0)                                      # facing the front (Nez, 12-09)
+    r.head(-4, 1, -7)
     r.foot("l", (0.13, -0.11), 8)
     r.foot("r", (-0.20, 0.10), -22)
     w = Weapon("machete")
-    A = P(-0.90, 0.30, -0.22).normalized()                 # the blade out to her right, a little forward and down, its edge underneath
+    A = P(-0.72, 0.48, -0.51).normalized()
     s = 0.07
-    G = P(-0.24, 0.25, 0.98)
+    G = P(-0.275, 0.24, 1.015)
     w.place(G - A * s, A, P(0, 0, -1))
     g = r.grip("r", w, s, tip="thumb", pole=P(-0.2, -0.5, -0.85), obl=15)
-    r.hang("l", P(0.215, 0.04, 0.80), P(-0.05, 0.2, -0.97), P(-1, -0.1, 0.0), P(0.6, -0.6, -0.3), curl=0.45)
+    r.hang("l", P(0.35, 0.28, 1.16), P(0.28, 0.52, 0.82), P(0, 1, -0.5), P(1, -0.4, -1), curl=0.12)
     return [w.held(r, "hand_r", [g])]
 
 
@@ -616,21 +626,16 @@ REF["pexels_29898851"] = "https://www.pexels.com/photo/rural-farmer-walking-in-f
 
 
 def pose_axe(r):
-    # S119 repair (agent A), after work/gated/S119/refs/melee/14_axe_shoulder/target.jpg: stopped mid-stride, front foot ahead, the right fist at the
-    # right shoulder, the haft across the back of the neck and the head hanging over the other shoulder, the free arm loose, a hard stare to the front.
-    r.pelvis(P(0.03, 0, -0.012), 0, -3, -5)
-    r.spine(0, 3, 6)
+    r.pelvis(P(0.045, 0, -0.03), 1, -4, -11)
+    r.spine(-2, 6, 18)
     r.clav(l_raise=-1, r_raise=4)
-    r.head(4, -2, 0)
+    r.head(1, -3, 3)
     r.foot("l", (0.115, -0.12), 6)
-    r.foot("r", (-0.16, 0.12), -14, heel=8)
+    r.foot("r", (-0.135, 0.17), -12, heel=6)
     w = Weapon("fire_axe")
-    # The fist in front of the right shoulder at collar height, the forearm near upright and the upper arm hanging by the ribs (elbow down,
-    # not out in front of the chest); the haft rests on the top of the right shoulder beside the neck, passes behind the nape at chin
-    # height and the head rides behind the left shoulder at about nose height, clear of the head.
-    A = P(0.83, -0.50, 0.27).normalized()
-    s = 0.20                                               # the butt sticks out a hand's width past the fist, as in the target
-    G = P(-0.28, 0.08, 1.385)
+    A = P(0.86, -0.51, 0.21).normalized()
+    s = 0.085  # clear the head silhouette even in the rightmost camera slot
+    G = P(-0.29, 0.067, 1.395)
     w.place(G - A * s, A, P(0, 0, -1))                     # the blade hangs below the haft, its broad face to the front
     g = r.grip("r", w, s, tip="thumb", F=P(-0.1, -0.4, 0.9), pole=P(-0.3, 0.25, -1.0), obl=0)
     r.hang("l", P(0.215, 0.05, 0.86), P(-0.05, 0.25, -0.97), P(-1, 0.1, 0.0), P(0.6, -0.6, -0.3), curl=0.45)   # by the thigh, not over the groin
@@ -648,14 +653,14 @@ def pose_knife(r):
     against the lips like a finger for 'shh'; the other arm hangs, wrist limp. Target: refs/melee/15_knife_lips (Chucky for the body, the
     lips picture for the knife)."""
     r.pelvis(P(0.07, 0.0, -0.025), 3, -7, 8)
-    r.spine(8, 13, -11)
+    r.spine(5, 10, -15)
     r.clav(l_raise=-5, r_raise=4, l_fwd=3, r_fwd=5)
-    r.head(12, -23, 4)                                     # facing the front (Nez, 12-09)
+    r.head(1, -19, 7)
     r.foot("l", (0.115, 0.0), 4)
     r.foot("r", (-0.21, 0.04), -30, heel=10)
     w = Weapon("kitchen_knife")
-    A = P(0.12, -0.45, 0.88).normalized()                  # up, the tip leaning in to the face, a little to her left
-    T = _mouth(r) + P(-0.01, 0.0, 0.0)
+    A = P(0.22, -0.38, 0.90).normalized()
+    T = _mouth(r) + P(-0.012, 0.025, 0.005)
     s = 0.06
     w.place(T - A * 0.34, A, P(1, 0, 0))                   # edge to her left, the flat of the blade to the front
     g = r.grip("r", w, s, tip="thumb", pole=P(-0.9, -0.2, -0.5), obl=20)
@@ -671,35 +676,36 @@ REF.update({
 
 
 def pose_pipe(r):
-    r.pelvis(P(0.0, 0.01, -0.020), 4, 0, 0)
-    r.spine(7, 0, 0)
-    r.clav(l_raise=-3, r_raise=-3, l_fwd=3, r_fwd=3)
-    r.head(10, 0, 0)
-    r.foot("l", (0.125, 0.0), 8)
-    r.foot("r", (-0.125, 0.0), -8)
+    r.pelvis(P(0.045, 0.01, -0.045), 2, -4, 12)
+    r.spine(4, 7, -20)
+    r.clav(l_raise=2, r_raise=-3, l_fwd=6, r_fwd=3)
+    r.head(-5, -3, 8)
+    r.foot("l", (0.16, -0.12), 8)
+    r.foot("r", (-0.205, 0.09), -22)
     w = Weapon("lead_pipe")
-    A = P(1, 0, 0)
-    w.place(P(-0.30, 0.20, 0.96), A, P(0, 0, 1))
+    A = P(0.85, 0.08, 0.52).normalized()
+    w.place(P(-0.25, 0.26, 0.93), A, P(0, 0, 1))
     g1 = r.grip("r", w, 0.10, tip="thumb", pole=P(-0.8, -0.3, -0.5), obl=15)
     g2 = r.grip("l", w, 0.50, tip="pinky", pole=P(0.8, -0.3, -0.5), obl=15)
     return [w.held(r, "hand_r", [g1, g2])]
 
 
 def pose_sledge(r):
-    r.pelvis(P(0.0, 0.015, -0.015), 3, 0, 0)
-    r.spine(14, 0, 0)
-    r.clav(l_raise=-3, r_raise=-3, l_fwd=4, r_fwd=4)
-    r.head(-4, 3, 0)
-    r.foot("l", (0.12, 0.0), 10)
-    r.foot("r", (-0.12, 0.0), -10)
+    r.pelvis(P(-0.065, 0.01, -0.035), 1, 5, -7)
+    r.spine(4, -9, 14)
+    r.clav(l_raise=1, r_raise=-4, r_fwd=5)
+    r.head(5, -5, -8)
+    r.foot("l", (0.22, 0.09), 24)
+    r.foot("r", (-0.13, -0.04), -8)
     w = Weapon("sledgehammer")
-    head = P(0.02, 0.50, 0.045)
-    butt = P(0.02, 0.22, 0.88)
+    head = P(-0.34, 0.31, 0.05)
+    butt = P(-0.27, 0.17, 0.935)
     A = (head - butt).normalized()
     w.place(butt, A, P(1, 0, 0))
-    g1 = r.grip("r", w, 0.04, tip="pinky", pole=P(-0.8, -0.3, -0.5), obl=20)
-    g2 = r.grip("l", w, 0.12, tip="pinky", pole=P(0.8, -0.3, -0.5), obl=20)
-    return [w.held(r, "hand_r", [g1, g2])]
+    w.plant()
+    g = r.grip("r", w, 0.065, tip="pinky", F=P(0, 1, -1), pole=P(-0.5, -1, -0.3), obl=34)
+    r.hang("l", P(0.17, 0.12, 0.98), P(-0.7, 0.25, -0.67), P(0, -1, 0), P(1, -0.5, 0), curl=0.38)
+    return [w.held(r, "hand_r", [g])]
 
 
 REF.update({
@@ -719,26 +725,24 @@ class Bar:
 
 
 def pose_shovel(r):
-    """18 shovel_lean (S119 repair, agent C), after refs/melee/18_shovel_lean/target.jpg: the shovel planted upright in front of her, both forearms laid
-    on its T grip, the chest and the weight leaning on it; the weight on the shovel-side leg, the other leg stood wide, the shoulders tilted
-    down to the shovel, the head turned away over the free shoulder."""
     r.pelvis(P(0.07, -0.01, -0.035), 6, 4, -6)
-    r.spine(20, 8, -4)
+    r.spine(14, 6, -7)
     r.clav(l_raise=-3, r_raise=2, l_fwd=10, r_fwd=8)
-    r.head(-6, -6, 11)                                     # facing the front (Nez, 12-09), not away over the shoulder
+    r.head(-12, -17, 15)
     r.foot("l", (0.15, -0.01), 8)
-    r.foot("r", (-0.28, 0.03), -28)
+    r.foot("r", (-0.205, 0.09), -28)
     w = Weapon("shovel")
-    Bc = P(0.15, 0.27, 1.065)                              # the top of the T grip at her belt, out in front of her left hip
-    A = P(0.07, 0.07, -1.0).normalized()                   # planted out to her left-front, nearly upright
+    Bc = P(0.235, 0.30, 1.067)
+    A = P(0.10, 0.06, -1.0).normalized()
     w.place(Bc, A, P(0, 1, 0))
     bar = w.A.cross(w.X)                                   # the T grip's direction
     if bar.x < 0:
         bar = -bar                                         # towards her left
-    gl = Bar(Bc, bar)
+    w.plant()
+    gl = Bar(w.B, bar)
     g = r.grip("l", gl, 0.03, tip="pinky", F=P(0, 1, 0), pole=P(0.9, -0.2, -0.4), obl=15)   # the left hand grips the bar, palm down
-    Gc = gl.at(0.03)                                       # the right hand lies on the back of the left, relaxed
-    r.hang("r", Gc + P(-0.035, -0.045, 0.07), P(0.1, 1, -0.3), P(0, 0.3, -1), P(-1, -0.3, -0.2), curl=0.4)
+
+    r.hang("r", P(-0.17, 0.19, 0.855), P(0.15, 0.5, -0.85), P(1, 0, 0), P(-1, -0.5, 0), curl=0.24)
     return [w.held(r, "hand_l", [g])]
 
 
@@ -749,19 +753,16 @@ REF.update({
 
 
 def pose_katana(r):
-    """19 katana_low_guard (S119, task K), after refs/melee/19_katana_low_guard/target.jpg: square to what is coming, knees bent, the
-    left foot a little ahead; the katana in both hands low in front of the right hip, right hand under the guard, left hand at the
-    pommel, the blade reaching forward and out to her right with the tip rising to shoulder height, edge down; chin down, staring."""
-    r.pelvis(P(0.0, 0.0, -0.06), 6, -1, 0)
-    r.spine(10, 1, 0)
+    r.pelvis(P(0.045, -0.035, -0.07), 5, -3, -12)
+    r.spine(7, 6, 18)
     r.clav(l_raise=-1, r_raise=-1, l_fwd=7, r_fwd=6)
-    r.head(4, 0, 0)                                        # chin down, looking at the viewer from under the brows
-    r.foot("l", (0.16, 0.12), 14)
-    r.foot("r", (-0.17, -0.08), -18)
+    r.head(-8, -3, -8)
+    r.foot("l", (0.145, -0.19), 7)
+    r.foot("r", (-0.215, 0.105), -24)
     w = Weapon("katana")
-    A = P(-0.38, 0.55, 0.74).normalized()                  # forward, out to her right and up: the tip at face height, clear of it
+    A = P(-0.54, 0.49, 0.69).normalized()
     s1, s2 = 0.215, 0.065                                  # the right hand just under the guard, the left at the pommel
-    Gr = P(-0.27, 0.42, 1.05)
+    Gr = P(-0.215, 0.36, 1.09)
     edge = A.cross(P(0, 1, 0))                             # the flat of the blade to the front, so its curve shows; the edge down
     w.place(Gr - A * s1, A, -edge if edge.z > 0 else edge)
     g1 = r.grip("r", w, s1, tip="thumb", pole=P(-0.6, -0.2, -0.8), obl=15)
@@ -786,46 +787,42 @@ REF.update({
 
 
 def pose_tire_iron(r):
-    """20 tireiron_belt (S119 repair, agent B), after refs/melee/20_tireiron_belt/target.jpg (left: the baton hung through a belt ring,
-    right: the hand resting on the holstered gun): the tire iron hangs socket-up through a ring on the right hip, her hand closed on it
-    under the socket, elbow back, as on a holstered weapon; the weight on that leg, the left foot forward, the head turned left to
-    whatever is coming, not drawing it yet."""
-    r.pelvis(P(-0.05, 0.0, -0.025), 3, 6, -8)
-    r.spine(7, -10, 7)
+    r.pelvis(P(-0.055, 0, -0.032), 1, 6, -12)
+    r.spine(-2, -8, 18)
     r.clav(l_raise=-2, r_raise=-3, l_fwd=4, r_fwd=-1)
-    r.head(7, 4, -1)                                       # facing the front (Nez, 12-09)
+    r.head(1, 2, -12)
     r.foot("r", (-0.10, 0.0), -12)
-    r.foot("l", (0.17, 0.155), 18)
+    r.foot("l", (0.205, 0.115), 21)
     belt, ring = _wear_belt(r)
     w = Weapon("tire_iron")
-    A = P(0.03, -0.36, -0.93).normalized()                # tipped in the ring by her hand: the socket forward, the pry end back
+    A = P(-0.19, -0.32, -0.93).normalized()
     w.place(ring - A * 0.13, A, P(0, -1, 0))               # the ring 13 cm from the socket end, the pry end's bend to the back
     g = r.grip("r", w, 0.06, tip="pinky", F=P(0.1, 1, 0), pole=P(-0.3, -1, 0.1), obl=0)   # the forearm from behind, elbow back
-    r.hang("l", P(0.215, 0.07, 0.83), P(0.05, 0.3, -0.95), P(-1, 0, 0), P(1, -0.5, -0.3), curl=0.55)
+    r.hang("l", P(0.235, 0.13, 0.86), P(0.15, 0.52, -0.83), P(-1, 0, 0), P(1, -0.7, -0.3), curl=0.25)
     return [w.held(r, "hand_r", [g]), belt.held(r, "pelvis", [])]
 
 
 POSES = [
-    # id, name, story, refs, cam, function
-    ("bat_shoulder", "Bat on the shoulder", "Waiting, bored, the bat laid over one shoulder, the weight on one leg, the free hand loose.",
+    # id, name, role, story, refs, cam, function
+    ("bat_shoulder", "Bat on the shoulder", "villain", "The toll collector tips a bat back and offers an empty palm for the price of passage.",
      ["stand", "bat", "weapon"], "three_r", pose_bat),
-    ("crowbar_low", "Crowbar hanging", "Walks the corridor with the crowbar hanging by his side, listening to something to the left.",
+    ("crowbar_low", "Crowbar hanging", "villain", "The prowler lets the hook trail wide and listens for a footstep before taking the next stride.",
      ["stand", "hold", "weapon"], "three_r", pose_crowbar),
-    ("machete_hip", "Machete held at the hip", "Stands braced with the machete out at the hip, blade to the side, the free arm loose: ready, not swinging.",
+    ("machete_hip", "Machete held at the hip", "hero", "The point scout holds the blade clear and signals the people behind to stay back.",
      ["pexels_14934136"], "three_r", pose_machete),
-    ("axe_shoulder", "Fire axe over the shoulder", "Stopped mid-stride with the axe over the shoulders, a fist at one shoulder and the haft behind the neck, staring: carrying it, not swinging it.",
+    ("axe_shoulder", "Fire axe over the shoulder", "hero", "The rescue captain checks the next doorway while carrying the axe home across one shoulder.",
      ["pexels_29898851"], "three_r", pose_axe),
-    ("knife_lips", "Knife to the lips", "Slack and loose, the head dropped to one side and the weight on one hip, the blade stood up against the lips like a finger for 'shh', staring: not nervous, not right.",
+    ("knife_lips", "Knife to the lips", "villain", "The smiling intruder lifts the knife for silence and waits for an answer.",
      ["chucky_commons", "pexels_19315228", "pexels_10111580"], "three_r", pose_knife),
-    ("pipe_low", "Pipe in two hands", "Carries the pipe across the hips with both hands, shoulders dropped, tired.",
+    ("pipe_low", "Pipe in two hands", "hero", "The last guard raises one end of the pipe to bar a narrow stair while the others climb.",
      ["weapon", "hold"], "three", pose_pipe),
-    ("sledge_rest", "Sledgehammer resting", "The sledgehammer head on the ground, both hands stacked on the end of the handle, leaning on it.",
+    ("sledge_rest", "Sledgehammer resting", "villain", "The enforcer rests the hammer beside one boot and gives the debtor time to reconsider.",
      ["axe2", "stand2"], "three", pose_sledge),
-    ("shovel_lean", "Leaning on a shovel", "The shovel planted upright in front of her, both forearms laid on its top, the chest and weight leaning on it, one leg stood wide, the head turned away: a long day.",
+    ("shovel_lean", "Leaning on a shovel", "villain", "The gravedigger leans in over the planted shovel to hear a last request.",
      ["pexels_7299935", "pexels_40365036", "pexels_10584938"], "three_r", pose_shovel),
-    ("katana_low_guard", "Katana, low guard", "Squared up to what is coming, knees bent, the katana low in both hands, the blade reaching out and up towards it, chin down and staring: ready to cut.",
+    ("katana_low_guard", "Katana, low guard", "hero", "The rear guard sinks onto the leading leg and keeps the blade between danger and the convoy.",
      ["pakutaso_K1_S4996", "pakutaso_PUBGIMGL8336"], "three", pose_katana),
-    ("tireiron_belt", "Tire iron on the belt", "The tire iron hung through a ring on the belt, the hand closed on it like on a holstered gun, the weight on that leg, watching something to the left: not drawing it yet.",
+    ("tireiron_belt", "Tire iron on the belt", "hero", "The sheriff turns to meet a stranger with a hand on the iron and leaves it in the ring.",
      ["pexels_7714971", "pexels_7714979", "pexels_12275025"], "three_r", pose_tire_iron),
 ]
 
@@ -876,6 +873,33 @@ def apply_entry(r, entry):
         if "loc" in d:
             pb.location = Vector(d["loc"])
     r.upd()
+    if r.who != "his":
+        return
+
+    # Fit his reach without twisting the wrist or flipping the elbow plane.
+    def shift_hand(bone, delta):
+        side = bone[-1]
+        wrist = r.pb[bone].head + delta
+        pole = r.pb["lowerarm_" + side].head - r.pb["upperarm_" + side].head
+        hand = r.world(bone)
+        sign = 1 if side == "l" else -1
+        r.arm_to(side, wrist, hand.col[0] * sign, hand.col[1] * sign, pole)
+        if (r.pb[bone].head - wrist).length > 0.005:
+            raise ValueError(f"{entry['id']}: {bone} cannot reach the grip")
+
+    for h in entry["held"]:
+        bone = h["bone"]
+        world = r.pb[bone].matrix @ Matrix.LocRotScale(Vector(h["loc"]), Quaternion(h["rot"]), Vector((1, 1, 1)))
+        if h["item"] in ("shovel", "sledgehammer"):
+            # His longer torso raises the tool. Lower its bottom corner to the floor.
+            tool = Weapon(h["item"])
+            dz = min((world @ v.co).z for v in tool.obj.data.vertices)
+            bpy.data.objects.remove(tool.obj)
+            shift_hand(bone, Vector((0, 0, -dz)))
+        for g in h["grips"]:
+            if g["bone"] != bone:
+                target = world @ Vector((0, 0, g["s_m"]))
+                shift_hand(g["bone"], target - r.grip_centre(g["bone"][-1]))
 
 
 def main():
@@ -886,12 +910,13 @@ def main():
         entries = {e["id"]: e for e in json.loads(JSON_OUT.read_text())["poses"]}
     # ---- her
     her = Rig("her")
-    for pid, name, story, refs, cam, fn in todo:
+    for pid, name, role, story, refs, cam, fn in todo:
         her.reset()
         her.log = []
         held = fn(her)
         e = common.record(her.arm, pid, name, story, [REF[k] for k in refs], held)
         e["camera"] = cam
+        e["role"] = role
         ce, cn = torso_clearance(her)
         fh, fc, ff = facing(her)
         print(f"HER {pid}: feet z {feet_z(her) * 100:+.1f} cm, torso clearance {ce:.2f} ({cn}), facing hips {fh:+.0f} chest {fc:+.0f} face {ff:+.0f} deg")
@@ -901,7 +926,7 @@ def main():
             w = next(o for o in bpy.data.objects if o.name.startswith(h["item"]))
             for gi in h["grips"]:
                 s = gi["bone"][-1]
-                d = line_dist(her.grip_centre(s), w.matrix_world.translation, w.matrix_world.col[2].to_3d())
+                d = line_dist(her.grip_centre(s), w.matrix_world.translation, grip_axis(h["item"], w.matrix_world))
                 print(f"   grip {gi['bone']} on {h['item']}: centre {d * 100:.1f} cm off the axis")
         entries[pid] = e
         shoot(her, [o for o in bpy.data.objects if any(o.name.startswith(h["item"]) for h in held)], str(PICS / f"{pid}_her"), (cam, "front"))
@@ -920,7 +945,7 @@ def main():
         return
     # ---- him: the same bone rotations, the weapon follows his hand
     him = Rig("his")
-    for pid, name, story, refs, cam, fn in todo:
+    for pid, name, role, story, refs, cam, fn in todo:
         e = entries[pid]
         apply_entry(him, e)
         dz = feet_z(him)
@@ -935,7 +960,7 @@ def main():
             objs.append(w.obj)
             for gi in h["grips"]:
                 s = gi["bone"][-1]
-                d = line_dist(him.grip_centre(s), w.obj.matrix_world.translation, w.obj.matrix_world.col[2].to_3d())
+                d = line_dist(him.grip_centre(s), w.obj.matrix_world.translation, grip_axis(h["item"], w.obj.matrix_world))
                 print(f"   grip {gi['bone']} on {h['item']}: centre {d * 100:.1f} cm off the axis")
                 e["his"]["grip_off_axis_cm"][gi["bone"]] = round(d * 100, 1)
         shoot(him, objs, str(PICS / f"{pid}_his"), (cam, "front"))
