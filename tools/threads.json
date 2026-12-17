@@ -76,6 +76,12 @@
       "work/gated/characters/M1_polo",
       "assets/garments"
      ]
+    },
+    "WaveFour": {
+     "what": "the bomber jacket: mannequin off, retopo, LOD0-4 (P258)",
+     "sources": [
+      "work/gated/P258_jacket"
+     ]
     }
    }
   },

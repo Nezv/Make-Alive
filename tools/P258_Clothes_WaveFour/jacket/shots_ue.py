@@ -1,0 +1,183 @@
+"""Unreal editor: pictures of SM_Jacket at each of its LODs (P258, Wave Four).
+
+    python tools/unreal/live.py run tools/P258_Clothes_WaveFour/jacket/shots_ue.py [ANGLES=30,210] [LIFT=0.85]
+
+On a blank map of its own (the city is never loaded, nothing is saved): concrete underfoot, two far walls, the sun and a
+sky, Simulate. The jacket hangs at the height it has on a 165 cm woman (its cuffs LIFT m up), alone: it is not fitted to
+a body yet. The camera and the sun stay put (the sun over the camera's shoulder, a weak fill from the other side) and the
+jacket turns. For every LOD, forced, a lit view from each of ANGLES (degrees round the jacket, 0 = straight at its front)
+and the same views in wireframe, the jacket alone on black -> work/gated/P258_jacket/shots/lod<n>_<angle>.png and lod<n>_<angle>_wire.png.
+The game mode is plain GameModeBase on this map and the capture draws only the stage's own actors, so the game's
+survivors never stand in the picture. Every actor it makes is removed again before it ends.
+"""
+import math
+import os
+import traceback
+from pathlib import Path
+
+import unreal as ue
+
+ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
+OUT = ROOT / "work/gated/P258_jacket/shots"
+OUT.mkdir(parents=True, exist_ok=True)
+MESH = "/Game/Authored/Clothes/Jacket/SM_Jacket"
+W, H = 1000, 1150
+ANGLES = [float(a) for a in os.environ.get("ANGLES", "30,210").split(",")]
+LIFT = float(os.environ.get("LIFT", "0.85")) * 100.0      # cm
+FRONT = float(os.environ.get("FRONT", "-90"))     # the jacket's yaw that turns its front (+Y after the glTF import) to the camera
+RADIUS, EYE, AIM = 125.0, 150.0, LIFT + 34.0             # cm
+EV = float(os.environ.get("EV", "5.4"))
+TAG = "P258s"
+
+actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
+level = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
+ues = ue.get_editor_subsystem(ue.UnrealEditorSubsystem)
+made = []
+
+
+def look_rot(eye, at):
+    d = at - eye
+    return ue.Rotator(roll=0.0, pitch=math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))),
+                      yaw=math.degrees(math.atan2(d.y, d.x)))
+
+
+def spawn(cls, loc, rot=None, tag="stage"):
+    a = actors.spawn_actor_from_class(cls, loc, rot or ue.Rotator(0.0, 0.0, 0.0))
+    a.tags = [TAG, f"{TAG}_{tag}"]
+    made.append(a)
+    return a
+
+
+def box(loc, scale, colour, tag="stage"):
+    a = actors.spawn_actor_from_object(ue.load_asset("/Engine/BasicShapes/Cube"), loc, ue.Rotator(0.0, 0.0, 0.0))
+    a.set_actor_scale3d(scale)
+    a.tags = [TAG, f"{TAG}_{tag}"]
+    mat = ue.load_asset("/Engine/BasicShapes/BasicShapeMaterial")
+    mid = ue.MaterialLibrary.create_dynamic_material_instance(ues.get_editor_world(), mat)
+    mid.set_vector_parameter_value("Color", ue.LinearColor(*colour, 1.0))
+    a.static_mesh_component.set_material(0, mid)
+    made.append(a)
+    return a
+
+
+def tagged(world, tag):
+    return list(ue.GameplayStatics.get_all_actors_with_tag(world, tag))
+
+
+def run():
+    ue.EditorLoadingAndSavingUtils.new_blank_map(False)
+    ues.get_editor_world().get_world_settings().set_editor_property("default_game_mode", ue.GameModeBase.static_class())
+    box(ue.Vector(0, 0, -50), ue.Vector(60.0, 60.0, 1.0), (0.16, 0.155, 0.15))             # concrete
+    box(ue.Vector(1400, 0, 600), ue.Vector(4.0, 30.0, 12.0), (0.32, 0.30, 0.27), "wall")
+    box(ue.Vector(-1400, 0, 600), ue.Vector(4.0, 30.0, 12.0), (0.30, 0.27, 0.24), "wall")
+    # the camera looks down -X; a light's rotation is the way its light travels
+    for tag, pitch, yaw, lux, shadows in (("sun", -40.0, 215.0, 90.0, True), ("fill", -15.0, 125.0, 18.0, False)):
+        light = spawn(ue.DirectionalLight, ue.Vector(0, 0, 3000), ue.Rotator(roll=0.0, pitch=pitch, yaw=yaw), tag)
+        lc = light.get_component_by_class(ue.DirectionalLightComponent)
+        lc.set_mobility(ue.ComponentMobility.MOVABLE)
+        lc.set_editor_property("intensity", lux)
+        lc.set_editor_property("cast_shadows", shadows)
+        if tag == "fill":
+            lc.set_editor_property("atmosphere_sun_light", False)
+    spawn(ue.SkyAtmosphere, ue.Vector(0, 0, 0), None, "sky")
+    sl = spawn(ue.SkyLight, ue.Vector(0, 0, 1000), None, "skylight")
+    c = sl.get_component_by_class(ue.SkyLightComponent)
+    c.set_mobility(ue.ComponentMobility.MOVABLE)
+    c.set_editor_property("real_time_capture", True)
+    jacket = actors.spawn_actor_from_object(ue.load_asset(MESH), ue.Vector(0, 0, LIFT), ue.Rotator(0, 0, 0))
+    jacket.tags = [TAG, f"{TAG}_jacket"]
+    jacket.static_mesh_component.set_mobility(ue.ComponentMobility.MOVABLE)
+    made.append(jacket)
+    eye, at = ue.Vector(RADIUS, 0, EYE), ue.Vector(0, 0, AIM)
+    spawn(ue.SceneCapture2D, eye, look_rot(eye, at), "cam")
+    for _ in range(30):
+        yield
+    level.editor_play_simulate()
+    for _ in range(30):
+        yield
+    world = ues.get_game_world()
+    if world is None:
+        raise RuntimeError("Simulate did not start")
+    for pawn in ue.GameplayStatics.get_all_actors_of_class(world, ue.Pawn):
+        pawn.set_actor_hidden_in_game(True)
+    cam = tagged(world, f"{TAG}_cam")[0]
+    jacket = tagged(world, f"{TAG}_jacket")[0]
+    mesh = jacket.get_component_by_class(ue.StaticMeshComponent)
+    lods = mesh.get_editor_property("static_mesh").get_num_lods()
+    comp = cam.get_component_by_class(ue.SceneCaptureComponent2D)
+    for k, v in (("capture_every_frame", False), ("capture_on_movement", False),
+                 ("capture_source", ue.SceneCaptureSource.SCS_FINAL_COLOR_LDR), ("always_persist_rendering_state", True)):
+        comp.set_editor_property(k, v)
+    rt = ue.RenderingLibrary.create_render_target2d(world, W, H, ue.TextureRenderTargetFormat.RTF_RGBA8)
+    rt.set_editor_property("target_gamma", 2.2)
+    comp.set_editor_property("texture_target", rt)
+    comp.set_editor_property("primitive_render_mode", ue.SceneCapturePrimitiveRenderMode.PRM_USE_SHOW_ONLY_LIST)
+    stage = [a for a in tagged(world, TAG) if a.get_component_by_class(ue.StaticMeshComponent)]
+    comp.set_editor_property("fov_angle", 40.0)
+    pp = comp.get_editor_property("post_process_settings")
+    pp.set_editor_property("override_auto_exposure_method", True)
+    pp.set_editor_property("auto_exposure_method", ue.AutoExposureMethod.AEM_MANUAL)
+    pp.set_editor_property("override_auto_exposure_bias", True)
+    pp.set_editor_property("auto_exposure_bias", EV)
+    comp.set_editor_property("post_process_settings", pp)
+    comp.set_editor_property("post_process_blend_weight", 1.0)
+    for _ in range(200):
+        yield
+    for i in range(lods):
+        mesh.set_forced_lod_model(i + 1)
+        for ang in ANGLES:
+            if not jacket.set_actor_rotation(ue.Rotator(roll=0.0, pitch=0.0, yaw=FRONT - ang), False):
+                raise RuntimeError("the jacket would not turn")
+            for wire in (False, True):
+                comp.set_editor_property("show_only_actors", [jacket] if wire else stage)
+                comp.set_editor_property("show_flag_settings", [
+                    ue.EngineShowFlagsSetting(show_flag_name="Wireframe", enabled=wire),
+                    ue.EngineShowFlagsSetting(show_flag_name="Atmosphere", enabled=not wire)])
+                for _ in range(24):
+                    comp.capture_scene()
+                    yield
+                name = f"lod{i}_{int(ang)}{'_wire' if wire else ''}.png"
+                ue.RenderingLibrary.export_render_target(world, rt, str(OUT), name)
+                yield
+    ue.log(f"[P258] {lods} LODs pictured into {OUT}")
+
+
+def finish(error=None):
+    try:
+        if level.is_in_play_in_editor():
+            level.editor_request_end_play()
+    except Exception:
+        pass
+    wait = {"n": 0}
+
+    def later(dt):                           # actors can only be removed once Simulate has ended
+        wait["n"] += 1
+        if level.is_in_play_in_editor() and wait["n"] < 600:
+            return
+        ue.unregister_slate_post_tick_callback(wait["h"])
+        for a in made:
+            try:
+                actors.destroy_actor(a)
+            except Exception:
+                pass
+        done(error) if error else done()
+    wait["h"] = ue.register_slate_post_tick_callback(later)
+
+
+done = LIVE.defer()
+gen = run()
+
+
+def tick(dt):
+    try:
+        next(gen)
+        return
+    except StopIteration:
+        error = None
+    except Exception:
+        error = traceback.format_exc()
+    ue.unregister_slate_post_tick_callback(handle)
+    finish(error)
+
+
+handle = ue.register_slate_post_tick_callback(tick)
