@@ -4933,6 +4933,102 @@ namespace
 		return Out;
 	}
 
+	// P322: a field is a block of farmland, and the countryside around a town is a patchwork of parcels cut from it
+	// (the Barkhead map). Each cut runs across the long side of the piece, a few degrees off square, a hedgerow's width
+	// wide, so the parcels come out as trapezoids with rows of their own. Pieces are convex, so a parcel stays inside
+	// the field it came from and everything that cleared the field clears the parcel.
+	struct FFarmParcel
+	{
+		TArray<FVector2D> Poly;
+		double RowAngleDeg = 0.0;
+	};
+
+	// the part of a convex polygon with Normal . P <= C (bBelow) or >= C
+	TArray<FVector2D> FarmClipHalfPlane(const TArray<FVector2D>& Poly, const FVector2D& Normal, double C, bool bBelow)
+	{
+		TArray<FVector2D> Out;
+		const int32 N = Poly.Num();
+		const double Sign = bBelow ? 1.0 : -1.0;
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector2D& A = Poly[I];
+			const FVector2D& B = Poly[(I + 1) % N];
+			const double Da = (FVector2D::DotProduct(Normal, A) - C) * Sign;
+			const double Db = (FVector2D::DotProduct(Normal, B) - C) * Sign;
+			if (Da <= 0.0) Out.Add(A);
+			if ((Da < 0.0 && Db > 0.0) || (Da > 0.0 && Db < 0.0))
+			{
+				Out.Add(A + (B - A) * (Da / (Da - Db)));
+			}
+		}
+		return Out;
+	}
+
+	// the smallest rectangle on one of the polygon's edges: its long axis and its sides
+	void FarmBestBox(const TArray<FVector2D>& Poly, FVector2D& OutLong, double& OutLu, double& OutLv)
+	{
+		double BestArea = 1e300;
+		OutLong = FVector2D(1.0, 0.0);
+		OutLu = OutLv = 0.0;
+		const int32 N = Poly.Num();
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector2D Edge = Poly[(I + 1) % N] - Poly[I];
+			const double Len = Edge.Size();
+			if (Len < 1e-6) continue;
+			const FVector2D Dir = Edge / Len;
+			const FVector2D Perp(-Dir.Y, Dir.X);
+			double MinU = 1e300, MaxU = -1e300, MinV = 1e300, MaxV = -1e300;
+			for (const FVector2D& P : Poly)
+			{
+				const double U = FVector2D::DotProduct(P, Dir);
+				const double V = FVector2D::DotProduct(P, Perp);
+				MinU = FMath::Min(MinU, U); MaxU = FMath::Max(MaxU, U);
+				MinV = FMath::Min(MinV, V); MaxV = FMath::Max(MaxV, V);
+			}
+			const double Eu = MaxU - MinU, Ev = MaxV - MinV;
+			if (Eu * Ev < BestArea)
+			{
+				BestArea = Eu * Ev;
+				if (Eu >= Ev) { OutLong = Dir; OutLu = Eu; OutLv = Ev; }
+				else { OutLong = Perp; OutLu = Ev; OutLv = Eu; }
+			}
+		}
+	}
+
+	void FarmSplitField(const TArray<FVector2D>& Poly, double LeafAreaM2, FMAPyRandom& Rng, int32 Depth, TArray<FFarmParcel>& Out)
+	{
+		if (Poly.Num() < 3) return;
+		const double Area = std::abs(FarmPolyArea(Poly));
+		if (Area < 600.0) return; // a sliver between two cuts
+		FVector2D Long;
+		double Lu = 0.0, Lv = 0.0;
+		FarmBestBox(Poly, Long, Lu, Lv);
+		if (Depth >= 8 || Area <= LeafAreaM2 * 1.3 || Lu < 56.0)
+		{
+			// one parcel: rows along its long side, now and then across it
+			const double Along = Degrees(std::atan2(Long.Y, Long.X)) + (Rng.Random() < 0.3 ? 90.0 : 0.0);
+			FFarmParcel Parcel;
+			Parcel.Poly = Poly;
+			Parcel.RowAngleDeg = FarmNormAngle(Along + Rng.Uniform(-5.0, 5.0));
+			Out.Add(MoveTemp(Parcel));
+			return;
+		}
+		const double Tilt = Radians(Rng.Uniform(-11.0, 11.0));
+		const FVector2D Normal(Long.X * std::cos(Tilt) - Long.Y * std::sin(Tilt), Long.X * std::sin(Tilt) + Long.Y * std::cos(Tilt));
+		double Lo = 1e300, Hi = -1e300;
+		for (const FVector2D& P : Poly)
+		{
+			const double D = FVector2D::DotProduct(Normal, P);
+			Lo = FMath::Min(Lo, D);
+			Hi = FMath::Max(Hi, D);
+		}
+		const double At = Lo + (Hi - Lo) * Rng.Uniform(0.36, 0.64);
+		const double HedgeHalf = 2.0; // a 4 m hedgerow and ditch between neighbours
+		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At - HedgeHalf, true), LeafAreaM2, Rng, Depth + 1, Out);
+		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At + HedgeHalf, false), LeafAreaM2, Rng, Depth + 1, Out);
+	}
+
 	void FWorldRoller::BuildFarms(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
 		const TArray<uint8>& Forest, const TArray<int32>& Slopes, const TArray<int32>& DistSettlement,
 		const TArray<int32>& DistRoadMain, const TArray<uint8>& SettlementMask, const FMAWorldMountain& Mountains,
@@ -6574,6 +6670,59 @@ namespace
 			{
 				Fo.FarmsteadAt = CellCentre(F.FarmsteadCell, Cols, CellM);
 				Fo.FarmsteadCell = F.FarmsteadCell;
+			}
+			// P322: the field as a patchwork of parcels. Its own random stream (from where the field lies), so the rest of the roll is
+			// the one it always was.
+			{
+				double Cx = 0.0, Cy = 0.0;
+				for (const FVector2D& P : F.Polygon) { Cx += P.X; Cy += P.Y; }
+				Cx /= (double)FMath::Max(F.Polygon.Num(), 1);
+				Cy /= (double)FMath::Max(F.Polygon.Num(), 1);
+				FMAPyRandom ParcelRng(((int64)std::llround(Cx * 10.0) * 1000003LL) ^ ((int64)std::llround(Cy * 10.0) * 7919LL) ^ 0x5eedfa12LL);
+				TArray<FFarmParcel> Parcels;
+				FarmSplitField(F.Polygon, ParcelRng.Uniform(4200.0, 9500.0), ParcelRng, 0, Parcels);
+				if (Parcels.Num() == 0)
+				{
+					FFarmParcel Whole;
+					Whole.Poly = F.Polygon;
+					Whole.RowAngleDeg = F.RowAngleDeg;
+					Parcels.Add(MoveTemp(Whole));
+				}
+				int32 FarmsteadParcel = -1;
+				double FarmsteadD = 1e300;
+				for (int32 Pj = 0; F.bHasFarmstead && Pj < Parcels.Num(); ++Pj)
+				{
+					const FVector2D& Pt = Fo.FarmsteadAt;
+					double D = 1e300;
+					if (FarmPointInPoly(Pt.X, Pt.Y, Parcels[Pj].Poly)) D = 0.0;
+					else
+					{
+						for (int32 K = 0; K < Parcels[Pj].Poly.Num(); ++K)
+						{
+							const FVector2D& A = Parcels[Pj].Poly[K];
+							const FVector2D& B = Parcels[Pj].Poly[(K + 1) % Parcels[Pj].Poly.Num()];
+							D = FMath::Min(D, FarmPointSegDist(Pt.X, Pt.Y, A.X, A.Y, B.X, B.Y));
+						}
+					}
+					if (D < FarmsteadD) { FarmsteadD = D; FarmsteadParcel = Pj; }
+				}
+				for (int32 Pj = 0; Pj < Parcels.Num(); ++Pj)
+				{
+					FMAWorldFarmOut Po;
+					Po.Id = Fo.Id;
+					// neighbours mostly share the field's use, with the odd other one among them
+					Po.Kind = ParcelRng.Random() < 0.72 ? F.Kind : (F.Kind == TEXT("crop") ? FString(TEXT("pasture")) : FString(TEXT("crop")));
+					for (const FVector2D& P : Parcels[Pj].Poly) Po.Polygon.Add(FVector2D(R2(P.X), R2(P.Y)));
+					Po.RowAngleDeg = R2(Parcels[Pj].RowAngleDeg);
+					Po.AreaKm2 = std::abs(FarmPolyArea(Parcels[Pj].Poly)) / 1e6;
+					if (Pj == FarmsteadParcel)
+					{
+						Po.bHasFarmstead = true;
+						Po.FarmsteadAt = Fo.FarmsteadAt;
+						Po.FarmsteadCell = Fo.FarmsteadCell;
+					}
+					Out.FarmParcels.Add(MoveTemp(Po));
+				}
 			}
 			Out.Farms.Add(MoveTemp(Fo));
 		}

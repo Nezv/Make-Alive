@@ -771,28 +771,22 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 	const double RowSpacing = 4.0;
 	const double RowWidth = 0.6;
 	const double RowThick = 0.06;
-	FieldTransforms.Reserve(Layout.Farms.Num());
+	FieldTransforms.Reserve(Layout.Farms.Num() * 24);
+	// P322: a field is its polygon, not its box: slabs in strips along the rows, each cut where the polygon's edges are
+	const double StripWidth = 1.0;
 	for (const FMACityFarm& F : Layout.Farms)
 	{
-		FVector2D Min, Max;
-		if (!PolygonBounds(F.Polygon, Min, Max))
+		if (F.Polygon.Num() < 3)
 		{
 			continue;
 		}
 		const double FieldThick = FMath::Max(0.04, F.YM - Layout.Ground.YM + 0.02);
-		(F.Kind == TEXT("crop") ? FieldTransforms : PastureTransforms).Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, F.YM, FieldThick));
-		++Stats.Farms;
-
-		if (F.Polygon.Num() < 3 || F.Kind != TEXT("crop"))
-		{
-			continue;
-		}
+		const bool bCrop = F.Kind == TEXT("crop");
 		const double Rad = F.RowAngleDeg * (PI / 180.0);
 		const FVector2D Along(std::cos(Rad), std::sin(Rad));
 		const FVector2D Perp(-Along.Y, Along.X);
 		double VMin = 0.0;
 		double VMax = 0.0;
-		bool bFirstV = true;
 		TArray<double> UCoord;
 		UCoord.SetNum(F.Polygon.Num());
 		TArray<double> VCoord;
@@ -802,21 +796,13 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 			const FVector2D& P = F.Polygon[i];
 			UCoord[i] = P.X * Along.X + P.Y * Along.Y;
 			VCoord[i] = P.X * Perp.X + P.Y * Perp.Y;
-			if (bFirstV)
-			{
-				VMin = VMax = VCoord[i];
-				bFirstV = false;
-			}
-			else
-			{
-				VMin = FMath::Min(VMin, VCoord[i]);
-				VMax = FMath::Max(VMax, VCoord[i]);
-			}
+			VMin = i == 0 ? VCoord[i] : FMath::Min(VMin, VCoord[i]);
+			VMax = i == 0 ? VCoord[i] : FMath::Max(VMax, VCoord[i]);
 		}
-		const double FirstV = std::ceil(VMin / RowSpacing) * RowSpacing;
-		for (double RowV = FirstV; RowV < VMax; RowV += RowSpacing)
+		// where the line at RowV (along the rows) is inside the polygon: pairs of U
+		auto Crossings = [&](double RowV, TArray<double>& Cross)
 		{
-			TArray<double> Cross;
+			Cross.Reset();
 			const int32 N = F.Polygon.Num();
 			for (int32 i = 0; i < N; ++i)
 			{
@@ -825,11 +811,38 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 				const double V2 = VCoord[J];
 				if ((V1 <= RowV && V2 > RowV) || (V2 <= RowV && V1 > RowV))
 				{
-					const double T = (RowV - V1) / (V2 - V1);
-					Cross.Add(UCoord[i] + (UCoord[J] - UCoord[i]) * T);
+					Cross.Add(UCoord[i] + (UCoord[J] - UCoord[i]) * ((RowV - V1) / (V2 - V1)));
 				}
 			}
 			Cross.Sort();
+		};
+		TArray<double> Cross;
+		++Stats.Farms;
+		for (double SlabV = (std::floor(VMin / StripWidth) + 0.5) * StripWidth; SlabV - StripWidth * 0.5 < VMax; SlabV += StripWidth)
+		{
+			Crossings(SlabV, Cross);
+			for (int32 K = 0; K + 1 < Cross.Num(); K += 2)
+			{
+				const double U0 = Cross[K];
+				const double U1 = Cross[K + 1];
+				if (U1 - U0 < 0.5)
+				{
+					continue;
+				}
+				const double Uc = (U0 + U1) * 0.5;
+				(bCrop ? FieldTransforms : PastureTransforms).Add(FTransform(FRotator(0.0, F.RowAngleDeg, 0.0),
+					FVector((Uc * Along.X + SlabV * Perp.X) * 100.0, (Uc * Along.Y + SlabV * Perp.Y) * 100.0, (F.YM - FieldThick * 0.5) * 100.0),
+					FVector(U1 - U0, StripWidth + 0.02, FieldThick)));
+			}
+		}
+		if (!bCrop)
+		{
+			continue;
+		}
+		const double FirstV = std::ceil(VMin / RowSpacing) * RowSpacing;
+		for (double RowV = FirstV; RowV < VMax; RowV += RowSpacing)
+		{
+			Crossings(RowV, Cross);
 			for (int32 K = 0; K + 1 < Cross.Num(); K += 2)
 			{
 				const double U0 = Cross[K];

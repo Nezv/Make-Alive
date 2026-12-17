@@ -734,7 +734,9 @@ namespace MACityGenDetail
 	void FRollCity::BuildFarms()
 	{
 		int32 Fid = 0;
-		for (const FMAWorldFarmOut& F : World.Farms)
+		// P322: the field's parcels when the roll made them, else the fields themselves
+		const TArray<FMAWorldFarmOut>& FarmSource = World.FarmParcels.Num() > 0 ? World.FarmParcels : World.Farms;
+		for (const FMAWorldFarmOut& F : FarmSource)
 		{
 			if (F.Polygon.Num() == 0)
 			{

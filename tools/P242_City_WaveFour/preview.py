@@ -69,7 +69,10 @@ def draw(js: dict, out: Path) -> Path:
     # farm plots, hatched
     for f in surf["farms"]:
         pts = f["polygon"]
-        poly(pts, fill=FARM[f["kind"]], outline=(140, 160, 100))
+        # parcels in two or three greens, as a patchwork (Barkhead): the shade follows where the parcel lies
+        tone = (round(pts[0][0]) * 31 + round(pts[0][1]) * 17) % 3 * 7 - 7
+        base = FARM[f["kind"]]
+        poly(pts, fill=(base[0] + tone, base[1] + tone // 2, base[2] + tone), outline=(124, 146, 88))
         angle = math.radians(f.get("row_angle_deg", -45.0))
         dx, dz = math.cos(angle), math.sin(angle)
         across = [z * dx - x * dz for x, z in pts]

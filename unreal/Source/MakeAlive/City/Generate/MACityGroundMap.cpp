@@ -115,9 +115,8 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		}
 		const bool bCrop = Farm.Kind == TEXT("crop");
 		PastureY = bCrop ? PastureY : FMath::Max(PastureY, Farm.YM);
-		// the slab drawn is the polygon's box
-		const FBox2D Box(Farm.Polygon);
-		Paint(Box.Min, Box.Max, bCrop ? EMACityCover::None : EMACityCover::Pasture, All);
+		// the slabs drawn follow the polygon (P322)
+		PaintPolygon(Farm.Polygon, bCrop ? EMACityCover::None : EMACityCover::Pasture);
 	}
 	for (const FMACityPlaza& Plaza : Layout.Plazas)
 	{

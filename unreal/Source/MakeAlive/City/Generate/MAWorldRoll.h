@@ -208,6 +208,8 @@ struct MAKEALIVE_API FMAWorldRollResult
 	TArray<FMAWorldRiverOut> Rivers;
 	TArray<FMAWorldSettlementOut> Settlements;
 	TArray<FMAWorldFarmOut> Farms;
+	/** P322: each field cut into parcels (the patchwork the game draws); Id is the field's. Empty on older results. */
+	TArray<FMAWorldFarmOut> FarmParcels;
 	TArray<FMAWorldPoiOut> Pois;
 	TArray<FMAWorldRoadOut> Roads;
 	TArray<FMAWorldBridgeOut> Bridges;
