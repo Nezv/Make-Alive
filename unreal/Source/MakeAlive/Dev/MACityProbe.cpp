@@ -263,6 +263,7 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		ClimbBestZ = Foot.Z;
 		ClimbTime = 0.f;
 		Teleport(Pawn, Foot + Best->Out * 30.f, (-Best->Out).Rotation().Yaw);
+		Pawn->ConsumeMovementInputVector(); // no stair-walk input left over
 		UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: route %s, %d points, foot z=%.0f top z=%.0f, length %.0f"), *Best->GetName(), Best->Points.Num(), Foot.Z, ClimbRouteTopZ, Best->Length());
 		++Phase;
 		Clock = -0.6f;
@@ -273,6 +274,14 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		ClimbTime += DeltaTime;
 		const FVector Feet = Pawn->GetActorLocation() - FVector(0, 0, HalfH);
 		ClimbBestZ = FMath::Max(ClimbBestZ, Feet.Z);
+		if (ClimbRoute.IsValid() && !Pawn->IsClimbing() && ClimbTime < 3.f && FVector::Dist2D(Feet, ClimbRoute->At(0.f)) > 70.f)
+		{
+			// A slow frame (streaming, a busy PC) can carry the pawn out of the ladder's 90 cm reach before the first
+			// push: stand it at the foot again.
+			Teleport(Pawn, ClimbRoute->At(0.f) + ClimbRoute->Out * 30.f, (-ClimbRoute->Out).Rotation().Yaw);
+			Pawn->ConsumeMovementInputVector();
+			UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: pawn drifted %.0f cm from the ladder foot, stood at it again"), FVector::Dist2D(Feet, ClimbRoute->At(0.f)));
+		}
 		if (ClimbRoute.IsValid() && !Pawn->IsClimbing() && ClimbTime < 3.f)
 		{
 			if (PC) PC->SetControlRotation(FRotator(0.0, (-ClimbRoute->Out).Rotation().Yaw, 0.0));
