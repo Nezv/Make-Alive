@@ -93,7 +93,8 @@ namespace
 
 	/** MA.MenuPoses: 1 the new-game screen's three stand in melee poses (S119), 0 in the idle they had. Built beside the idle: it stays until Nez passes the poses. */
 	TAutoConsoleVariable<int32> CVarWearClothes(TEXT("MA.WearClothes"), 0, TEXT("0: survivors wear no garments, only the body (its painted underwear), until Nez remodels the clothes and Astra refits them to wave 2's bodies (12-14); 1: the clothes MA.Clothes picks."), ECVF_Default);
-	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 1, TEXT("1: survivors wear wave 2's body (SKM_W2, Astra), head and painted skin included, under the sewn clothes; 0: the MetaHuman body, wave 3's wardrobe."), ECVF_Default);
+	/** MA.BodyW2: ARCHIVED (Nez, 12-17). The MetaHuman body is the default again, with Astra's parametric hair; wave 2's simplified body stays, off, with its welded head and its skins: see tools/P256_SurvivorBodies_WaveFour/characters/body_wave2/ARCHIVE.md. */
+	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 0, TEXT("0 (default): the MetaHuman body and face, wave 3's wardrobe; 1: archived, survivors wear wave 2's simplified body (SKM_W2, Astra), welded head and painted skin included, under the sewn clothes."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
 
 	/** P270: MA.Names.Sample [count]: logs the first survivor's rolled name for seeds 1..count (default 10). */
