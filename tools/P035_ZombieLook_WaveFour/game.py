@@ -158,9 +158,11 @@ nodes = target_mat.node_tree.nodes
 slot = nodes.new('ShaderNodeTexImage')
 nodes.active = slot
 images = {}
+FILL = {'basecolor': (0.30, 0.27, 0.23, 1), 'normal': (0.5, 0.5, 1.0, 1), 'roughness': (0.75, 0.75, 0.75, 1)}   # where a ray finds nothing
 for name, space in (('basecolor', 'sRGB'), ('normal', 'Non-Color'), ('roughness', 'Non-Color')):
     images[name] = bpy.data.images.new(f'zombie_{name}', SIZE, SIZE, alpha=False)
     images[name].colorspace_settings.name = space
+    images[name].generated_color = FILL[name]
 
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 4
@@ -184,7 +186,7 @@ def bake(name, kind):
     slot.image = images[name]
     nodes.active = slot
     select(low, high, legs)
-    bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=0.008, max_ray_distance=0.03, margin=6)
+    bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=0.008, max_ray_distance=0.03, margin=6, use_clear=False)
     images[name].filepath_raw = str(OUT / f'zombie_{name}.png')
     images[name].file_format = 'PNG'
     images[name].save()

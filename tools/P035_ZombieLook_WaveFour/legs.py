@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / 'work/gated/zombie_w4/cache'
 LEAN = ROOT / 'work/gated/zombie_mh/Lorenzo_lean.blend'
 TO_KNEE, SHIN = 0.14, 0.41      # m, from the cut to the knee and from the knee to the ankle
-HEM = 0.40                      # m of jeans below the cut
+HEM = 0.14                      # m of cloth below the cut: shorts, torn off above the knee
 MIRROR = 0.09                   # m of thigh whose folds repeat downwards
 AROUND = 360
 
@@ -205,12 +205,12 @@ def jeans(loop, label, skins):
     # the hem: torn, ragged, a few long slits
     drop = np.array([noise.noise(Vector((a * 2.2, 7.0, x * 3))) * 0.030 + noise.noise(Vector((a * 11, 3.0, x))) * 0.012
                      for a in ANGLES])
-    for centre_angle, depth in ((0.7 * x, 0.085), (-2.3, 0.055), (2.6, 0.04)):
+    for centre_angle, depth in ((0.7 * x, 0.05), (-2.3, 0.035), (2.6, 0.03)):
         away = np.abs(np.angle(np.exp(1j * (ANGLES - centre_angle))))
         drop += depth * np.clip(1 - away / 0.22, 0, 1)
     cut_at = HEM - 0.04 - drop
-    usual = shades[4:12].mean((0, 1))                      # the texture darkens towards the old cut
-    at_cut = shades[1] * np.clip(usual / np.maximum(shades[1].mean(0), 1e-3), 0.9, 1.35)
+    around = np.median(shades[0:7], axis=0)                 # the cloth's light and dark all the way round, level down the leg
+    at_cut = shades[0]
     ROWS = 60
     rings, colours = [], []
     for k in range(1, ROWS + 1):
@@ -222,7 +222,7 @@ def jeans(loop, label, skins):
             i, f = int(row), row - int(row)
             shape = table[i] * (1 - f) + table[i + 1] * f
             shade = shades[i] * (1 - f) + shades[i + 1] * f
-            mean = float(np.interp(s, [0.0, TO_KNEE, TO_KNEE + 0.10, HEM], [first.mean(), 0.068, 0.060, 0.063]))
+            mean = float(np.interp(s, [0.0, HEM], [first.mean(), 0.076]))
             near = min(1.0, s / 0.05)
             radius = first[j] * (1 - near) + mean * np.clip(shape[j] / shape.mean(), 0.82, 1.2) * near
             normal = unit(path(s + 0.004) - path(max(0.0, s - 0.004)))
@@ -231,25 +231,20 @@ def jeans(loop, label, skins):
             f_axis, a_axis = ring_frame(normal)
             centre = path(s)
             d = f_axis * math.cos(a) + a_axis * math.sin(a)
-            hit = skins.ray_cast(Vector(centre + d * 0.14), Vector(-d), 0.14) if s > TO_KNEE else (None,)
+            hit = skins.ray_cast(Vector(centre + d * 0.14), Vector(-d), 0.14)
             if hit[0] is not None:
                 radius = max(radius, 0.14 - hit[3] + 0.007)
-            behind = math.exp(-((s - TO_KNEE) / 0.05) ** 2)                                     # folds behind the knee
+            behind = 0.0
             fold = noise.noise(Vector((a * 1.3, s * 55, x))) * 0.0035 * near
             fold += max(0.0, -math.cos(a)) * behind * 0.006 * math.sin(s * 260 + 3 * noise.noise(Vector((a, s * 9, x))))
             point = centre + d * (radius + fold)
             ring.append(point)
             # the thigh's light and dark, at the level of the cloth at the cut
             seam = max(0.0, 1 - s / 0.05)
-            tone = usual * np.clip(shade[j] / shade.mean(0), 0.8, 1.2)
+            tone = around[j]
             shade_ring.append(mottled(tone * (1 - seam) + at_cut[j] * seam, point, 0.16 * (1 - seam)))
         rings.append(np.array(ring))
         colours.append(np.array(shade_ring))
-
-    # the cloth turned in, so the hem has an edge
-    inner = rings[-1] - (rings[-1] - rings[-1].mean(0)) * 0.07
-    rings += [inner, inner + np.array([0, 0, 0.035])]
-    colours += [colours[-1] * 0.85, colours[-1] * 0.65]
 
     n = len(edge)
     verts = list(edge) + [p for r in rings for p in r]
@@ -284,18 +279,30 @@ def bare_legs(targets, skin):
     verts = np.array([v.co[:] for v in body.data.vertices])
     faces = [list(p.vertices) for p in body.data.polygons]
     made, floor = [], []
-    for knee, ankle, x in targets:
-        k0, a0 = np.array([0.116 * x, -0.016, 0.527]), np.array([0.135 * x, 0.001, 0.094])
-        keep = (verts[:, 2] < k0[2] - 0.07) & (verts[:, 0] * x > 0)
+    for start, knee, ankle, x in targets:
+        k0, a0, h0 = np.array([0.116 * x, -0.016, 0.527]), np.array([0.135 * x, 0.001, 0.094]), np.array([0.095 * x, -0.025, 0.979])
+        keep = (verts[:, 2] < k0[2] + 0.30) & (verts[:, 0] * x > 0)
         scale = np.linalg.norm(ankle - knee) / np.linalg.norm(a0 - k0)
         turn = np.array(Vector(a0 - k0).rotation_difference(Vector(ankle - knee)).to_matrix())
+        lift = np.array(Vector(k0 - h0).rotation_difference(Vector(knee - start)).to_matrix())
         yaw = np.array(Matrix.Rotation(math.radians(14 * x), 3, 'Z'))          # toes turn out
         v = verts[keep]
-        shin = (v - a0) @ turn.T * scale + ankle
+
+        def smooth(t):
+            t = np.clip(t, 0, 1)[:, None]
+            return t * t * (3 - 2 * t)
+        thigh = (v - k0) @ lift.T * scale + knee
+        shin = (v - k0) @ turn.T * scale + knee
         foot = (v - a0) @ yaw.T * scale + ankle
-        w = np.clip((v[:, 2] - a0[2]) / 0.09, 0, 1)[:, None]
-        w = w * w * (3 - 2 * w)
-        out = foot * (1 - w) + shin * w
+        at_knee = smooth((v[:, 2] - (k0[2] - 0.05)) / 0.10)
+        leg = shin * (1 - at_knee) + thigh * at_knee
+        at_foot = smooth((v[:, 2] - a0[2]) / 0.09)
+        out = foot * (1 - at_foot) + leg * at_foot
+        up = unit(start - knee)                                                  # nothing above the shorts' top
+        inside = (out - knee) @ up < np.linalg.norm(start - knee) - 0.015
+        keep[np.where(keep)[0][~inside]] = False
+        v = verts[keep]
+        out = out[inside]
         index = -np.ones(len(verts), int)
         index[keep] = np.arange(keep.sum())
         chosen = [index[f].tolist() for f in faces if (index[f] >= 0).all()]
@@ -310,7 +317,7 @@ skin = skin_colour()
 print('LEGS skin colour', skin.round(3))
 loops = boundary_loops()
 targets = [limb(loop) for loop in loops]
-bare, floor = bare_legs([(t[1], t[2], t[3]) for t in targets], skin)
+bare, floor = bare_legs(targets, skin)
 points, faces, at = [], [], 0
 for o in bare:
     points += [v.co[:] for v in o.data.vertices]
