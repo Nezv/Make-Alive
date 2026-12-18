@@ -23,6 +23,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from items import CACHE, ITEM  # noqa: E402
 
+REACH = 0.008        # m: how far kept_at looks for a guide face facing the quad's way
 SLIT = 0.25          # a hole rounder than this (4π area / length², 1 for a circle) gets rings of quads, a slit one strip
 
 bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'retopo.blend'))
@@ -39,8 +40,12 @@ bmesh.ops.delete(cloth, geom=[f for f in cloth.faces if not f[cloth.faces.layers
 on_cloth = BVHTree.FromBMesh(cloth)
 
 
-def kept_at(p):
-    return bg.faces[tree.find_nearest(p)[2]][keep_layer]
+def kept_at(p, facing):
+    """Whether the guide under p stays: the nearest guide face that faces the same way as the quad (within REACH), so
+    a quad over a zip's narrow channel reads the cloth beside it, not the channel's walls."""
+    near = [h for h in tree.find_nearest_range(p, REACH) if h[1].dot(facing) > 0.3]
+    hit = min(near, key=lambda h: h[3]) if near else tree.find_nearest(p)
+    return bg.faces[hit[2]][keep_layer]
 
 
 bm = bmesh.new()
@@ -48,7 +53,7 @@ bm.from_mesh(quads.data)
 off = []
 for f in bm.faces:
     c = f.calc_center_median()
-    votes = kept_at(c) * 2 + sum(kept_at(c.lerp(v.co, 0.7)) for v in f.verts)
+    votes = kept_at(c, f.normal) * 2 + sum(kept_at(c.lerp(v.co, 0.7), f.normal) for v in f.verts)
     if votes < 3:
         off.append(f)
 bmesh.ops.delete(bm, geom=off, context='FACES')

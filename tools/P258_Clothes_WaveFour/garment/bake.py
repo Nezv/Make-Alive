@@ -241,6 +241,8 @@ if ITEM.get('roughness'):                      # the source's own roughness read
     rough = lo + (hi - lo) * np.clip((rough - a) / max(b - a, 1e-3), 0, 1)
 packed[..., 1] = rough
 packed[..., 2] = pixels(images['metallic'])[..., 0]
+if ITEM.get('metallic') is not None:          # Tripo sprinkles 0.1-0.4 metallic over plain cloth: capped
+    packed[..., 2] = np.minimum(packed[..., 2], ITEM['metallic'])
 orm.pixels.foreach_set(packed.ravel())
 for name, img in (('basecolor', images['basecolor']), ('normal', images['normal']), ('orm', orm)):
     img.filepath_raw = str(TEX / f'{NAME}_{name}.png')

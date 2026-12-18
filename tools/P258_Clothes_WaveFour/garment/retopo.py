@@ -17,6 +17,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from items import CACHE, ITEM  # noqa: E402
@@ -74,6 +75,13 @@ guide = closed.copy()
 guide.data = closed.data.copy()
 guide.name = guide.data.name = 'guide'
 scene.collection.objects.link(guide)
+if ITEM.get('voxel'):                          # close channels narrower than a voxel (a zip); the face attribute
+    remesh = guide.modifiers.new('remesh', 'REMESH')   # `keep` is lost and comes back from the nearest face that
+    remesh.mode, remesh.voxel_size = 'VOXEL', ITEM['voxel']  # faces the same way
+    select(guide)
+    t = time.time()
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+    report(guide, f'guide remeshed in {ITEM["voxel"] * 1000:.0f} mm voxels ({time.time() - t:.0f} s)')
 mod = guide.modifiers.new('decimate', 'DECIMATE')
 mod.ratio = GUIDE / len(guide.data.polygons)
 select(guide)
@@ -119,6 +127,22 @@ me.update()
 print(f'RETOPO guide smoothed: mean shift {np.linalg.norm(co - start, axis=1).mean() * 1000:.2f} mm, '
       f'max {np.linalg.norm(co - start, axis=1).max() * 1000:.1f} mm')
 clean(guide)
+if ITEM.get('voxel'):
+    source = bmesh.new()
+    source.from_mesh(closed.data)
+    source.faces.ensure_lookup_table()
+    side = source.faces.layers.int['keep']
+    found = BVHTree.FromBMesh(source)
+    keep = np.zeros(len(me.polygons), np.int32)
+    for poly in me.polygons:
+        near = [h for h in found.find_nearest_range(poly.center, ITEM['voxel'] * 2) if h[1].dot(poly.normal) > 0.3]
+        hit = min(near, key=lambda h: h[3]) if near else found.find_nearest(poly.center)
+        keep[poly.index] = source.faces[hit[2]][side]
+    source.free()
+    if 'keep' not in me.attributes:
+        me.attributes.new('keep', 'INT', 'FACE')
+    me.attributes['keep'].data.foreach_set('value', keep)
+    print(f'RETOPO keep carried onto the remeshed guide: {keep.mean() * 100:.0f} % of its faces')
 report(guide, 'guide')
 
 low = guide.copy()

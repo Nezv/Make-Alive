@@ -7,11 +7,13 @@ Reads the item's reference in library/references/ (only reads). Writes work/gate
 source.blend (the ~4.9M-triangle mesh `source`, its material and textures), mesh.npz (positions, triangles) and the
 three source textures as PNG.
 """
+import math
 import sys
 from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from items import CACHE, ITEM, SOURCE as SRC  # noqa: E402
@@ -22,7 +24,7 @@ CACHE.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(SRC))
 src = next(o for o in bpy.data.objects if o.type == 'MESH')
-world = src.matrix_world.copy()
+world = Matrix.Rotation(math.radians(ITEM.get('turn', 0)), 4, 'Z') @ src.matrix_world   # front to -y, arms along x
 src.parent = None
 src.data.transform(world)
 src.matrix_world.identity()

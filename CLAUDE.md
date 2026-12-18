@@ -45,7 +45,7 @@
 | `tools\props.ps1` | The room's furniture into `assets\props\` (`-Sheet`, `-Batch 1`; checks: `python tools\P168_Props_WaveThree\props\check.py`) |
 | `python tools\P245_Lighting_WaveThree\lighting\run.py [in3\|out]` | The lighting comparisons (SPECS 6.22), 3x2 each (`sharp`: walked, FPS measured in a test copy of the game), into `work\gated\lighting\`. Nez's picks go into `[MALighting.Chosen]` of `unreal\Config\DefaultGame.ini` |
 | `python tools\quick_check.py` | The building generator's plain-Python checks, about 10 s (`--full`: minutes) |
-| `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open:** runs an editor script in it, opening it first if needed. `stop`, `status` |
+| `python tools\unreal\live.py run <script.py> [NAME=value]` | **The editor kept open, headless** (`-RenderOffScreen -unattended`: no window, the GPU still draws, so SceneCapture pictures and Simulate work): runs an editor script in it, opening it first if needed. `--show` for a window only when Nez asks to watch. `stop`, `status` |
 | `python tools\night\turn.py --ue -- <exe> <args>` | Waits for the one Unreal slot (without `--ue`: one of three Blender slots) |
 | `python tools\glb_info.py <glb...>` | Node, mesh and triangle counts |
 | `python tools\publish.py` | **Run after any tool that made something:** links it from `work\gated` and `assets` into `library\outputs\<tag>_<thread>\<wave>\` (which folder is whose: `tools\threads.json`; a new item folder must be added there). `--check` only reports |

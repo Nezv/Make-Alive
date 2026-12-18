@@ -1,7 +1,11 @@
-"""The editor kept open, in a window (CLAUDE.md): open it once, then every script runs in it in seconds instead of starting Unreal again.
+"""The editor kept open (CLAUDE.md): open it once, then every script runs in it in seconds instead of starting Unreal again.
 
-    python tools/unreal/live.py run <script.py> [NAME=value ...] [--timeout MIN]   opens the editor first if none is open
-    python tools/unreal/live.py start | stop | status
+    python tools/unreal/live.py run <script.py> [NAME=value ...] [--timeout MIN] [--show]   opens the editor first if none is open
+    python tools/unreal/live.py start [--show] | stop | status
+
+Headless by default: `-RenderOffScreen -unattended`, no window and no dialogs, but the GPU still draws, so scene captures
+and Simulate work (pictures go through SceneCapture, never the screen). `--show` opens it in a window instead, only when
+someone asks to watch; an editor already open stays as it was opened.
 
 It holds the one Unreal slot (tools/night/turn.py) while open: `stop` before anything else needs Unreal (tools/unreal.ps1 and
 tools/unreal/shots.py do that themselves). Scripts and what they may use: tools/unreal/live_editor.py."""
@@ -102,8 +106,8 @@ def _kill_tree(pid):
     subprocess.call(["taskkill", "/F", "/T", "/PID", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def run_editor(owner_pid=None):
-    """The long half, under turn.py: the editor window itself."""
+def run_editor(owner_pid=None, show=False):
+    """The long half, under turn.py: the editor itself, headless unless `show`."""
     if owner_pid and not _pid_alive(owner_pid):
         print(f"live: caller {owner_pid} is gone before slot was granted; skipping editor launch", flush=True)
         return 0
@@ -115,11 +119,16 @@ def run_editor(owner_pid=None):
            # a covered window would tick a few times a second and every picture would wait
            ' -ini:EditorSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False'
            % (ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe", ROOT / "unreal/MakeAlive.uproject", script))
+    if not show:
+        cmd += " -RenderOffScreen -unattended"
     try:
         BOX.mkdir(parents=True, exist_ok=True)
         editor = subprocess.Popen(cmd)
         PID_FILE.write_text(str(editor.pid), encoding="utf-8")
-        print(window.show(editor.pid, running=lambda: editor.poll() is None) or "WINDOW none appeared", flush=True)
+        if show:
+            print(window.show(editor.pid, running=lambda: editor.poll() is None) or "WINDOW none appeared", flush=True)
+        else:
+            print("live: headless editor (-RenderOffScreen -unattended), pid %d" % editor.pid, flush=True)
         return editor.wait()
     finally:
         ALIVE.unlink(missing_ok=True)
@@ -127,7 +136,7 @@ def run_editor(owner_pid=None):
         BUSY.unlink(missing_ok=True)
 
 
-def start(timeout_min=15):
+def start(timeout_min=15, show=False):
     if editor_pid():
         return
     BOX.mkdir(parents=True, exist_ok=True)
@@ -142,7 +151,7 @@ def start(timeout_min=15):
                 f.unlink(missing_ok=True)
         ALIVE.unlink(missing_ok=True)
         cmd = [sys.executable, str(MAIN / "tools/night/turn.py"), "--ue", "--",
-               sys.executable, str(Path(__file__).resolve()), "_editor", "--owner", str(os.getpid())]
+               sys.executable, str(Path(__file__).resolve()), "_editor", "--owner", str(os.getpid())] + (["--show"] if show else [])
         # its own hidden console, outside this process's job, so the editor stays open after the caller ends
         flags = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW, CREATE_NEW_PROCESS_GROUP
         with open(BOX / "editor.out", "w") as out:
@@ -166,7 +175,7 @@ def start(timeout_min=15):
         if holder is not None and not editor_pid():
             _kill_tree(holder.pid)
         raise
-    print("live: editor open", flush=True)
+    print("live: editor open" + ("" if show or existing else " (headless)"), flush=True)
 
 
 def send(job, name):
@@ -228,11 +237,11 @@ def stop(force=False):
     print("live: editor closed", flush=True)
 
 
-def run(script, env, timeout_min):
+def run(script, env, timeout_min, show=False):
     script = Path(script).resolve()
     if not script.exists():
         sys.exit("live: no script %s" % script)
-    start()
+    start(show=show)
     seen = LOG.stat().st_size if LOG.exists() else 0
     name = send({"script": script.as_posix(), "env": env}, script.stem)
     end = time.time() + timeout_min * 60
@@ -291,21 +300,24 @@ def main():
         at = args.index("--timeout")
         timeout = float(args[at + 1])
         del args[at:at + 2]
+    show = "--show" in args
+    if show:
+        args.remove("--show")
     owner_pid = None
     if "--owner" in args:
         at = args.index("--owner")
         owner_pid = int(args[at + 1])
         del args[at:at + 2]
     if what == "_editor":
-        sys.exit(run_editor(owner_pid))
+        sys.exit(run_editor(owner_pid, show))
     elif what == "start":
-        start()
+        start(show=show)
     elif what == "stop":
         stop(force=force)
     elif what == "status":
         status()
     elif what == "run" and args:
-        run(args[0], dict(a.split("=", 1) for a in args[1:]), timeout)
+        run(args[0], dict(a.split("=", 1) for a in args[1:]), timeout, show)
     else:
         sys.exit(__doc__)
 

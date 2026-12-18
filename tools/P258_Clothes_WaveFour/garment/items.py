@@ -39,6 +39,22 @@ ITEMS = {
         guide=400000,
         lift=0.9,               # m: the hem
     ),
+    'zippered': dict(
+        title='Zippered jacket',
+        source='library/references/ref_3D_zippered.glb',
+        turn=90,                # degrees about z in prep.py: the source faces -x with its arms along y
+        scale=1.15,             # source units to metres: collar top to hem 0.67 m, hem 0.37 m wide
+        copy=None,              # one closed garment
+        segment='shell',        # double-walled cloth like the sweatshirt
+        openings=[(-0.01, -0.02, 0.03), (-0.02, -0.03, 0.64), (0.52, -0.17, 0.14), (-0.55, -0.17, 0.14)],
+                                # m, after shell.py: hem, neck, cuffs; the holes down the zip are closed
+        quads=23000,
+        guide=400000,
+        metallic=0.0,           # bake.py: cap; the source's 0.07-0.4 metallic over the whole cloth darkened it
+        voxel=0.003,            # retopo.py: m, the guide is remeshed in voxels this size first: the zip's channel
+                                # (narrower) closes, the two walls (6 mm apart) stay apart
+        lift=0.9,
+    ),
 }
 
 NAME = os.environ.get('P258_ITEM', 'jacket')
