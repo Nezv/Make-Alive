@@ -1,20 +1,22 @@
-"""Background Blender: the Tripo bomber jacket read once, for segment.py and shell.py (P258, Wave Four).
+"""Background Blender: the Tripo garment read once, for segment.py and shell.py (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/prep.py
+        --python tools/P258_Clothes_WaveFour/garment/prep.py          (P258_ITEM picks the garment: items.py)
 
-Reads library/references/ref_3D_woman_jacket.glb (only reads). Writes work/gated/P258_jacket/cache/:
-source.blend (the 4.9M-triangle mesh `source`, its material and textures), mesh.npz (positions, triangles) and the
+Reads the item's reference in library/references/ (only reads). Writes work/gated/P258_<item>/cache/:
+source.blend (the ~4.9M-triangle mesh `source`, its material and textures), mesh.npz (positions, triangles) and the
 three source textures as PNG.
 """
+import sys
 from pathlib import Path
 
 import bpy
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / 'library/references/ref_3D_woman_jacket.glb'
-CACHE = ROOT / 'work/gated/P258_jacket/cache'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, ITEM, SOURCE as SRC  # noqa: E402
+import bmesh  # noqa: E402
+
 CACHE.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -30,6 +32,12 @@ for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
 
 me = src.data
+if ITEM['copy']:            # two garments in one file: keep the one on the ITEM['copy'] side of x = 0
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x * ITEM['copy'] < 0], context='FACES')
+    bm.to_mesh(me)
+    bm.free()
 co = np.empty(len(me.vertices) * 3, np.float32)
 me.vertices.foreach_get('co', co)
 tri = np.empty(len(me.loops), np.int32)

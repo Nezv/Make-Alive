@@ -1,7 +1,7 @@
 """Background Blender: the quad grid LOD0 is cut from (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/retopo.py -- [quads=16000]
+        --python tools/P258_Clothes_WaveFour/garment/retopo.py -- [quads=16000]
 
 Reads cache/shell.blend. The grid is laid over the closed surface, form included: on the open jacket alone QuadriFlow
 folds over wherever the cut edge is thinner than a quad (the zipper's turned edges) and closes the cuffs. The 4.9M
@@ -18,11 +18,11 @@ import bmesh
 import bpy
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-CACHE = ROOT / 'work/gated/P258_jacket/cache'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, ITEM  # noqa: E402
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-QUADS = int(args[0]) if args else 16000       # over jacket and form; the form's share goes in cut.py
-GUIDE = 200000
+QUADS = int(args[0]) if args else ITEM['quads']   # over the whole closed surface; what goes is cut off in cut.py
+GUIDE = ITEM['guide']
 SMOOTH = 24                                   # Taubin passes on the guide (about 3 mm edges)
 
 bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'shell.blend'))

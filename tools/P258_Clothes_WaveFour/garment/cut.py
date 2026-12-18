@@ -1,23 +1,29 @@
-"""Background Blender: LOD0, the quad grid with the dress form cut off (P258, Wave Four).
+"""Background Blender: LOD0, the quad grid with what segment.py drops cut off (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/cut.py
+        --python tools/P258_Clothes_WaveFour/garment/cut.py
 
 Reads cache/retopo.blend. Every quad of the grid looks up, at its middle and near its four corners, whether the guide
-surface under it is jacket (`keep`); quads that are mostly form go. What is left is cleaned to a plain surface, any hole
-inside it is closed with rings of quads, and the rims (front, neck and hem in one, and the two cuffs) are straightened
+surface under it stays (`keep`); quads that are mostly over what goes, go. What is left is cleaned to a plain surface,
+the rims the item calls its openings stay open (the jacket: its three longest, front, neck and hem in one, and the two
+cuffs; the sweatshirt: the rims nearest the points it gives, the hem, the hood and the cuffs), any other hole (the
+sweatshirt's pocket mouths, specks) is closed: with rings of quads, a slit with one strip of triangles, and the open rims are straightened
 along themselves and the two rows of quads behind them evened out, all kept on the guide surface. Writes
 cache/cut.blend with `lod0`.
 """
+import sys
 from pathlib import Path
 
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-ROOT = Path(__file__).resolve().parents[3]
-CACHE = ROOT / 'work/gated/P258_jacket/cache'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, ITEM  # noqa: E402
+
+SLIT = 0.25          # a hole rounder than this (4π area / length², 1 for a circle) gets rings of quads, a slit one strip
 
 bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'retopo.blend'))
 guide, quads = bpy.data.objects['guide'], bpy.data.objects['quads']
@@ -27,17 +33,13 @@ bg.from_mesh(guide.data)
 bg.faces.ensure_lookup_table()
 keep_layer = bg.faces.layers.int['keep']
 tree = BVHTree.FromBMesh(bg)
-form = [f for f in bg.faces if not f[keep_layer]]
-cloth = bmesh.new()                            # the guide's jacket part alone: the rims are kept on it
+cloth = bmesh.new()                            # the guide's kept part alone: the rims are kept on it
 cloth.from_mesh(guide.data)
 bmesh.ops.delete(cloth, geom=[f for f in cloth.faces if not f[cloth.faces.layers.int['keep']]], context='FACES')
 on_cloth = BVHTree.FromBMesh(cloth)
-cap = np.array([f.calc_center_median()[:] for f in form if f.calc_center_median().z < 0.1])
-cuffs = [cap[cap[:, 0] * side > 0].mean(0) for side in (1, -1)]
-print('CUT cuff discs at', [c.round(3).tolist() for c in cuffs])
 
 
-def jacket_at(p):
+def kept_at(p):
     return bg.faces[tree.find_nearest(p)[2]][keep_layer]
 
 
@@ -46,11 +48,11 @@ bm.from_mesh(quads.data)
 off = []
 for f in bm.faces:
     c = f.calc_center_median()
-    votes = jacket_at(c) * 2 + sum(jacket_at(c.lerp(v.co, 0.7)) for v in f.verts)
+    votes = kept_at(c) * 2 + sum(kept_at(c.lerp(v.co, 0.7)) for v in f.verts)
     if votes < 3:
         off.append(f)
 bmesh.ops.delete(bm, geom=off, context='FACES')
-print(f'CUT {len(off)} quads on the form, {len(bm.faces)} left')
+print(f'CUT {len(off)} quads over what goes, {len(bm.faces)} left')
 
 
 def rims(bm):
@@ -114,9 +116,10 @@ def plain(bm):
     return sum(len(p) for p in parts[1:])
 
 
-def relax(verts, passes, rim_only=False):
+def relax(verts, passes, rim_only=False, project=True):
     """Taubin steps (in, then a little back out, so loops do not shrink): each vertex towards the middle of its
-    neighbours, a rim vertex along its rim only; then back onto the guide (a rim vertex onto its jacket part)."""
+    neighbours, a rim vertex along its rim only; then back onto the guide (a rim vertex onto its kept part), unless
+    `project` is off (a closed hole: the guide under it is what was dropped, a pocket's insides, so it stays a membrane)."""
     verts = list(verts)
     for k in range(2 * passes):
         moves = {}
@@ -131,26 +134,40 @@ def relax(verts, passes, rim_only=False):
                 nb = [e.other_vert(v).co for e in v.link_edges]
             moves[v] = v.co + (sum(nb, v.co * 0) / len(nb) - v.co) * (0.5 if k % 2 == 0 else -0.53)
         for v, p in moves.items():
-            v.co = (on_cloth if v.is_boundary else tree).find_nearest(p)[0]
+            v.co = (on_cloth if v.is_boundary else tree).find_nearest(p)[0] if project else p
 
 
 specks = plain(bm)
-kept, filled, grown = [], 0, set()
+kept, filled, slits, grown, edge = [], 0, 0, set(), set()
 found = rims(bm)
-for loop, c, r, length in found:
-    if loop is found[0][0] or any(np.linalg.norm(c - cc) < 0.05 for cc in cuffs):
+print('CUT rims (m) at', [(round(length, 3), [round(x, 2) for x in c]) for _, c, _, length in found[:10]])
+if 'openings' in ITEM:                         # the rim passing nearest each point
+    near_point = [int(np.argmin([min((v.co - Vector(p)).length for e in loop for v in e.verts)
+                                 for loop, _, _, _ in found])) for p in ITEM['openings']]
+    if len(set(near_point)) != len(near_point):
+        raise SystemExit(f'CUT two openings found the same rim: {near_point}')
+    stay = set(near_point)
+else:
+    stay = set(range(ITEM['open_rims']))
+for k, (loop, c, r, length) in enumerate(found):
+    if k in stay:
         kept.append(length)
         continue
+    edge |= {v for e in loop for v in e.verts}     # the hole's own rim stays where it is
     face = bmesh.ops.holes_fill(bm, edges=loop, sides=0)['faces']
+    filled += 1
+    if 4 * np.pi * sum(f.calc_area() for f in face) / length ** 2 < SLIT:   # a slit (a pocket's mouth): one strip
+        bmesh.ops.triangulate(bm, faces=face, quad_method='BEAUTY', ngon_method='BEAUTY')
+        slits += 1
+        continue
     rings = int(np.clip(r / (length / len(loop)) - 1, 0, 3)) if len(loop) > 6 else 0
     for _ in range(rings):                     # one ring of quads per quad-width of radius, at most three
         ring = bmesh.ops.inset_region(bm, faces=face, thickness=r / (rings + 1), depth=0.0)['faces']
         grown |= {v for f in ring for v in f.verts}
     grown |= {v for f in face for v in f.verts}
     grown |= set(bmesh.ops.poke(bm, faces=face)['verts'])
-    filled += 1
-relax([v for v in grown if v.is_valid], 6)
-print(f'CUT {specks} speck faces dropped, {filled} holes closed, rims kept open (m): {[round(x, 3) for x in kept]}')
+relax([v for v in grown - edge if v.is_valid], 12, project=False)
+print(f'CUT {specks} speck faces dropped, {filled} holes closed ({slits} slits), rims kept open (m): {[round(x, 3) for x in kept]}')
 plain(bm)
 
 rim = {v for v in bm.verts if v.is_boundary}

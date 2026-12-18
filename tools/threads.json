@@ -78,9 +78,10 @@
      ]
     },
     "WaveFour": {
-     "what": "the bomber jacket: mannequin off, retopo, LOD0-4 (P258)",
+     "what": "Tripo garments: insides off, retopo, LOD0-4; the bomber jacket and the hooded sweatshirt (P258)",
      "sources": [
-      "work/gated/P258_jacket"
+      "work/gated/P258_jacket",
+      "work/gated/P258_sweatshirt"
      ]
     }
    }

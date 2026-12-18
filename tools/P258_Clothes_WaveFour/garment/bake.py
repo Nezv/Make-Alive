@@ -1,14 +1,14 @@
-"""Background Blender: LOD0's UVs and textures, baked from the full-density jacket (P258, Wave Four).
+"""Background Blender: LOD0's UVs and textures, baked from the full-density garment (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/bake.py -- [size=2048]
+        --python tools/P258_Clothes_WaveFour/garment/bake.py -- [size=2048]          (P258_ITEM: items.py)
 
 Reads cache/cut.blend. Unwraps `lod0` (every LOD shares these UVs and textures), then bakes with Cycles from
-`closed` (the 4.9M-triangle source with its 1024 px Tripo textures; closed, so rays near the cut edges still land on an
+`closed` (the full source with its 1024 px Tripo textures; closed, so rays near the cut edges still land on an
 outside): base colour, roughness and metallic as they are (sent out as emission), and a
-tangent-space normal map carrying the folds, seams, zipper teeth and knit the 24k-triangle surface does not have.
-The source colour already holds its own shading, so occlusion stays white. Writes work/gated/P258_jacket/textures/:
-jacket_basecolor.png (sRGB), jacket_normal.png (OpenGL, +Y), jacket_orm.png (R occlusion, G roughness, B metallic,
+tangent-space normal map carrying the folds, seams, zipper teeth and knit LOD0 does not have.
+The source colour already holds its own shading, so occlusion stays white. Writes work/gated/P258_<item>/textures/:
+<item>_basecolor.png (sRGB), <item>_normal.png (OpenGL, +Y), <item>_orm.png (R occlusion, G roughness, B metallic,
 the glTF and Unreal packing), and cache/bake.blend with `lod0` wearing them.
 """
 import sys
@@ -19,9 +19,8 @@ import bmesh
 import bpy
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-CACHE = ROOT / 'work/gated/P258_jacket/cache'
-TEX = ROOT / 'work/gated/P258_jacket/textures'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, ITEM, NAME, TEX, UE_MATERIAL  # noqa: E402
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SIZE = int(args[0]) if args else 2048
 TEX.mkdir(parents=True, exist_ok=True)
@@ -40,8 +39,8 @@ def select(active, *others):
 
 # ---- UVs. Smart projection breaks a wrinkled surface into hundreds of specks (each a seam the LODs must keep), so
 # the charts are made here: every face goes to the axis its normal points nearest, the labels are smoothed over the
-# surface until the wrinkles no longer split them, specks join a neighbour, and the borders become the seams. Each chart
-# is then flattened with least stretch, scaled to one texel density and packed.
+# surface until the wrinkles no longer split them, specks join a neighbour, charts that are not discs are halved, and
+# the borders become the seams. Each chart is then flattened with least stretch, scaled to one texel density and packed.
 AXES = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
 bm = bmesh.new()
 bm.from_mesh(low.data)
@@ -81,22 +80,68 @@ for _ in range(10):
         border = [label[b] for a in c for b in around[a] if b not in inside]
         if border:
             label[c] = Counter(border).most_common(1)[0][0]
-found = charts()
-for e in bm.edges:
-    e.seam = bool(len(e.link_faces) == 2 and label[e.link_faces[0].index] != label[e.link_faces[1].index])
-bm.to_mesh(low.data)
-bm.free()
+
+
+def euler(part):
+    faces = [bm.faces[i] for i in part]
+    return len({v for f in faces for v in f.verts}) - len({e for f in faces for e in f.edges}) + len(faces)
+
+
+fresh = len(AXES)
+
+
+def halve(c):
+    global fresh
+    middle = np.array([bm.faces[i].calc_center_median()[:] for i in c])
+    k = np.argmax(np.ptp(middle, axis=0))
+    label[np.array(c)[middle[:, k] > np.median(middle[:, k])]] = fresh
+    fresh += 1
+
+
+for _ in range(8):                             # a chart that is not a disc (a ring round a sleeve, a frame round a
+    rings = [c for c in charts() if euler(c) != 1]  # closed hole) cannot be flattened: halve it across its longest extent
+    for c in rings:
+        halve(c)
+    if not rings:
+        break
 while low.data.uv_layers:
     low.data.uv_layers.remove(low.data.uv_layers[0])
 low.data.uv_layers.new(name='UVMap')
 select(low)
+for attempt in range(8):                       # a chart that folds over itself flattens badly (part of it upside down
+    found = charts()                           # in UV, or out of all scale with the rest): halve it and flatten again
+    low.data.edges.foreach_set('use_seam', [bool(len(e.link_faces) == 2 and label[e.link_faces[0].index] != label[e.link_faces[1].index])
+                                            for e in bm.edges])
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.unwrap(method='MINIMUM_STRETCH', margin=0.0)
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode='OBJECT')
+    uv = np.empty(len(low.data.loops) * 2)
+    low.data.uv_layers.active.data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    signed = np.zeros(len(low.data.polygons))
+    for poly in low.data.polygons:
+        q = uv[poly.loop_start:poly.loop_start + poly.loop_total]
+        signed[poly.index] = (q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum() / 2
+    surface = np.array([poly.area for poly in low.data.polygons])
+    bad = []
+    for c in found:
+        flipped = min((signed[c] > 0).sum(), (signed[c] < 0).sum()) / len(c)
+        scale = np.abs(signed[c]).sum() / max(np.abs(signed).sum(), 1e-12) / (surface[c].sum() / surface.sum())
+        if len(c) > 8 and (flipped > 0.01 or not 0.5 < scale < 2.0):
+            bad.append(c)
+    if not bad:
+        break
+    print(f'BAKE {len(bad)} charts fold over or lose their scale: halved')
+    for c in bad:
+        halve(c)
+bm.free()
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.unwrap(method='MINIMUM_STRETCH', margin=0.0)
-bpy.ops.uv.average_islands_scale()
 bpy.ops.uv.pack_islands(margin=0.004, rotate=True, rotate_method='ANY', shape_method='CONCAVE')
 bpy.ops.object.mode_set(mode='OBJECT')
-print(f'BAKE unwrapped: {len(found)} charts, {sum(e.use_seam for e in low.data.edges)} seam edges')
+print(f'BAKE unwrapped: {len(found)} charts ({fresh - len(AXES)} halvings), {sum(e.use_seam for e in low.data.edges)} seam edges')
 
 # ---- bake set-up
 scene.render.engine = 'CYCLES'
@@ -118,7 +163,7 @@ for kind in ('OPTIX', 'CUDA'):
 for o in scene.objects:
     o.hide_render = o not in (high, low)
 
-target = bpy.data.materials.new('MI_Jacket')
+target = bpy.data.materials.new(UE_MATERIAL)
 target.use_nodes = True
 target.use_backface_culling = False            # one sheet of cloth, seen from inside at the openings: two-sided
 low.data.materials.clear()
@@ -131,11 +176,11 @@ src_out = next(n for n in src_nodes if n.type == 'OUTPUT_MATERIAL')
 src_bsdf = next(n for n in src_nodes if n.type == 'BSDF_PRINCIPLED')
 emit = src_nodes.new('ShaderNodeEmission')
 FILL = {'basecolor': (0.03, 0.03, 0.03, 1), 'roughness': (0.6, 0.6, 0.6, 1), 'metallic': (0, 0, 0, 1),
-        'normal': (0.5, 0.5, 1.0, 1)}         # where a ray finds no jacket
+        'normal': (0.5, 0.5, 1.0, 1)}         # where a ray finds nothing
 
 
 def image(name, colour):
-    img = bpy.data.images.new(f'jacket_{name}', SIZE, SIZE, alpha=False, float_buffer=False)
+    img = bpy.data.images.new(f'{NAME}_{name}', SIZE, SIZE, alpha=False, float_buffer=False)
     img.colorspace_settings.name = 'sRGB' if name == 'basecolor' else 'Non-Color'
     img.generated_color = FILL[name]
     return img
@@ -186,14 +231,19 @@ nmap[wrong, :3] = (0.5, 0.5, 1.0)
 images['normal'].pixels.foreach_set(nmap.ravel())
 print(f'BAKE normal: {wrong.mean() * 100:.2f} % of texels flattened')
 
-orm = bpy.data.images.new('jacket_orm', SIZE, SIZE, alpha=False)
+orm = bpy.data.images.new(f'{NAME}_orm', SIZE, SIZE, alpha=False)
 orm.colorspace_settings.name = 'Non-Color'
 packed = np.ones((SIZE, SIZE, 4), np.float32)
-packed[..., 1] = pixels(images['roughness'])[..., 0]
+rough = pixels(images['roughness'])[..., 0]
+if ITEM.get('roughness'):                      # the source's own roughness reads wrong for the cloth (Tripo made the
+    lo, hi = ITEM['roughness']                 # cotton sweatshirt satin): its spread is kept, moved into the item's range
+    a, b = np.percentile(rough, [1, 99])
+    rough = lo + (hi - lo) * np.clip((rough - a) / max(b - a, 1e-3), 0, 1)
+packed[..., 1] = rough
 packed[..., 2] = pixels(images['metallic'])[..., 0]
 orm.pixels.foreach_set(packed.ravel())
 for name, img in (('basecolor', images['basecolor']), ('normal', images['normal']), ('orm', orm)):
-    img.filepath_raw = str(TEX / f'jacket_{name}.png')
+    img.filepath_raw = str(TEX / f'{NAME}_{name}.png')
     img.file_format = 'PNG'
     img.save()
     img.filepath = img.filepath_raw

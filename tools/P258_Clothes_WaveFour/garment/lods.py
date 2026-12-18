@@ -1,25 +1,25 @@
 """Background Blender: LOD1-LOD4 from LOD0, and the files (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/lods.py
+        --python tools/P258_Clothes_WaveFour/garment/lods.py          (P258_ITEM: items.py)
 
 Reads cache/bake.blend. Each LOD halves the one before it (SHARE of LOD0's triangles) by quadric edge collapse, which
 keeps the silhouette, the open rims and the UVs, so all five wear LOD0's one material and its three textures. Unreal
-needs LODs numbered without a gap, so LOD2 is made too. Writes work/gated/P258_jacket/:
-  jacket_LOD0.glb ... jacket_LOD4.glb   each one file, textures inside (what library/outputs gets)
-  jacket_lods.txt   triangles and vertices per LOD
-and cache/gltf/jacket_LOD*.gltf (+ .bin, textures shared from cache/gltf/textures/: what import_ue.py reads, so Unreal
+needs LODs numbered without a gap, so LOD2 is made too. Writes work/gated/P258_<item>/:
+  <item>_LOD0.glb ... <item>_LOD4.glb   each one file, textures inside (what library/outputs gets)
+  <item>_lods.txt   triangles and vertices per LOD
+and cache/gltf/<item>_LOD*.gltf (+ .bin, textures shared from cache/gltf/textures/: what import_ue.py reads, so Unreal
 gets the three textures once) and cache/lods.blend.
 """
+import sys
 from pathlib import Path
 
 import bmesh
 import bpy
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / 'work/gated/P258_jacket'
-CACHE = OUT / 'cache'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, NAME, OUT  # noqa: E402
 SHARE = [1.0, 0.5, 0.25, 0.125, 0.0625]
 
 bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'bake.blend'))
@@ -72,8 +72,8 @@ for i, share in enumerate(SHARE[1:], 1):
 lines = []
 flips0 = uv_flips(lod0)
 for i, lod in enumerate(lods):
-    lod.name = f'jacket_LOD{i}'
-    lod.data.name = f'jacket_LOD{i}'
+    lod.name = f'{NAME}_LOD{i}'
+    lod.data.name = f'{NAME}_LOD{i}'
     for p in lod.data.polygons:
         p.use_smooth = True
     line = (f'LOD{i}  {triangles(lod):>6} triangles  {len(lod.data.vertices):>6} vertices  '
@@ -83,9 +83,9 @@ for i, lod in enumerate(lods):
     select(lod)
     common = dict(use_selection=True, export_tangents=True, export_yup=True, export_apply=True,
                   export_image_format='AUTO')
-    bpy.ops.export_scene.gltf(filepath=str(CACHE / 'gltf' / f'jacket_LOD{i}.gltf'), export_format='GLTF_SEPARATE',
+    bpy.ops.export_scene.gltf(filepath=str(CACHE / 'gltf' / f'{NAME}_LOD{i}.gltf'), export_format='GLTF_SEPARATE',
                               export_texture_dir='textures', **common)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f'jacket_LOD{i}.glb'), export_format='GLB', **common)
-(OUT / 'jacket_lods.txt').write_text('\n'.join(lines) + '\n', encoding='utf8')
+    bpy.ops.export_scene.gltf(filepath=str(OUT / f'{NAME}_LOD{i}.glb'), export_format='GLB', **common)
+(OUT / f'{NAME}_lods.txt').write_text('\n'.join(lines) + '\n', encoding='utf8')
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(CACHE / 'lods.blend'), compress=False)

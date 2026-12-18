@@ -1,15 +1,16 @@
-"""Background Blender: the jacket without its dress form, at human size (P258, Wave Four).
+"""Background Blender: the garment without what segment.py drops, at human size (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
-        --python tools/P258_Clothes_WaveFour/jacket/shell.py
+        --python tools/P258_Clothes_WaveFour/garment/shell.py          (P258_ITEM: items.py)
 
-Reads cache/source.blend and cache/keep.npy (segment.py). Scales to metres (SCALE) and stands the jacket on its own:
+Reads cache/source.blend and cache/keep.npy (segment.py). Scales to metres (the item's scale) and stands it on its own:
 z up, front towards -y, centred on the collar. Writes cache/shell.blend with
-  high    the textured jacket at full density without the form (4.3M triangles): the bake source;
-  closed  the whole textured source surface, form included, welded into one closed piece with the face attribute
-          `keep` (1 on the jacket): retopo.py lays its grid over this, cut.py takes the form off the grid, and bake.py
+  high    the textured garment at full density without what goes;
+  closed  the whole textured source surface, welded into one closed piece with the face attribute
+          `keep` (1 where it stays): retopo.py lays its grid over this, cut.py takes the form off the grid, and bake.py
           bakes from it (a closed surface gives every ray an outside to land on, also at the cut edges).
 """
+import sys
 from pathlib import Path
 
 import bmesh
@@ -17,9 +18,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
-ROOT = Path(__file__).resolve().parents[3]
-CACHE = ROOT / 'work/gated/P258_jacket/cache'
-SCALE = 0.68        # source units to metres: neck top to cuff 0.65 m, hem 0.28 m wide, on a 165 cm woman
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import CACHE, ITEM  # noqa: E402
+
+SCALE = ITEM['scale']
 
 bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'source.blend'))
 src = bpy.data.objects['source']

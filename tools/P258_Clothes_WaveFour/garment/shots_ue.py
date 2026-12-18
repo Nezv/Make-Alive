@@ -1,31 +1,35 @@
-"""Unreal editor: pictures of SM_Jacket at each of its LODs (P258, Wave Four).
+"""Unreal editor: pictures of SM_<Item> at each of its LODs (P258, Wave Four).
 
-    python tools/unreal/live.py run tools/P258_Clothes_WaveFour/jacket/shots_ue.py [ANGLES=30,210] [LIFT=0.85]
+    python tools/unreal/live.py run tools/P258_Clothes_WaveFour/garment/shots_ue.py [P258_ITEM=sweatshirt] [ANGLES=30,210] [LIFT=0.85]
 
 On a blank map of its own (the city is never loaded, nothing is saved): concrete underfoot, two far walls, the sun and a
-sky, Simulate. The jacket hangs at the height it has on a 165 cm woman (its cuffs LIFT m up), alone: it is not fitted to
-a body yet. The camera and the sun stay put (the sun over the camera's shoulder, a weak fill from the other side) and the
-jacket turns. For every LOD, forced, a lit view from each of ANGLES (degrees round the jacket, 0 = straight at its front)
-and the same views in wireframe, the jacket alone on black -> work/gated/P258_jacket/shots/lod<n>_<angle>.png and lod<n>_<angle>_wire.png.
+sky, Simulate. The garment hangs at the height it has on a 165 cm woman (its z = 0 LIFT m up, the item's lift), alone: it
+is not fitted to a body yet. The camera stands back as far as the mesh's bounds need. The camera and the sun stay put (the sun over the camera's shoulder, a weak fill from the other side) and the
+garment turns. For every LOD, forced, a lit view from each of ANGLES (degrees round the jacket, 0 = straight at its front)
+and the same views in wireframe, the garment alone on black -> work/gated/P258_<item>/shots/lod<n>_<angle>.png and
+lod<n>_<angle>_wire.png.
 The game mode is plain GameModeBase on this map and the capture draws only the stage's own actors, so the game's
 survivors never stand in the picture. Every actor it makes is removed again before it ends.
 """
 import math
 import os
+import sys
 import traceback
 from pathlib import Path
 
 import unreal as ue
 
-ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())).parent
-OUT = ROOT / "work/gated/P258_jacket/shots"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import ITEM, OUT as ITEM_OUT, UE_DIR, UE_MESH  # noqa: E402
+
+OUT = ITEM_OUT / "shots"
 OUT.mkdir(parents=True, exist_ok=True)
-MESH = "/Game/Authored/Clothes/Jacket/SM_Jacket"
+MESH = f"{UE_DIR}/{UE_MESH}"
 W, H = 1000, 1150
 ANGLES = [float(a) for a in os.environ.get("ANGLES", "30,210").split(",")]
-LIFT = float(os.environ.get("LIFT", "0.85")) * 100.0      # cm
-FRONT = float(os.environ.get("FRONT", "-90"))     # the jacket's yaw that turns its front (+Y after the glTF import) to the camera
-RADIUS, EYE, AIM = 125.0, 150.0, LIFT + 34.0             # cm
+LIFT = float(os.environ.get("LIFT", ITEM["lift"])) * 100.0      # cm
+FRONT = float(os.environ.get("FRONT", "-90"))     # the yaw that turns the front (+Y after the glTF import) to the camera
+FOV = 40.0                                         # degrees across
 EV = float(os.environ.get("EV", "5.4"))
 TAG = "P258s"
 
@@ -84,11 +88,18 @@ def run():
     c = sl.get_component_by_class(ue.SkyLightComponent)
     c.set_mobility(ue.ComponentMobility.MOVABLE)
     c.set_editor_property("real_time_capture", True)
-    jacket = actors.spawn_actor_from_object(ue.load_asset(MESH), ue.Vector(0, 0, LIFT), ue.Rotator(0, 0, 0))
+    asset = ue.load_asset(MESH)
+    bounds = asset.get_bounds()
+    half_w = max(bounds.box_extent.x, bounds.box_extent.y) * 1.12
+    half_h = bounds.box_extent.z * 1.12
+    tall = math.atan(math.tan(math.radians(FOV / 2)) * H / W)
+    radius = max(half_w / math.tan(math.radians(FOV / 2)), half_h / math.tan(tall)) + half_w * 0.5
+    aim = LIFT + bounds.origin.z
+    jacket = actors.spawn_actor_from_object(asset, ue.Vector(0, 0, LIFT), ue.Rotator(0, 0, 0))
     jacket.tags = [TAG, f"{TAG}_jacket"]
     jacket.static_mesh_component.set_mobility(ue.ComponentMobility.MOVABLE)
     made.append(jacket)
-    eye, at = ue.Vector(RADIUS, 0, EYE), ue.Vector(0, 0, AIM)
+    eye, at = ue.Vector(radius, 0, aim + radius * 0.2), ue.Vector(0, 0, aim)
     spawn(ue.SceneCapture2D, eye, look_rot(eye, at), "cam")
     for _ in range(30):
         yield
@@ -113,7 +124,7 @@ def run():
     comp.set_editor_property("texture_target", rt)
     comp.set_editor_property("primitive_render_mode", ue.SceneCapturePrimitiveRenderMode.PRM_USE_SHOW_ONLY_LIST)
     stage = [a for a in tagged(world, TAG) if a.get_component_by_class(ue.StaticMeshComponent)]
-    comp.set_editor_property("fov_angle", 40.0)
+    comp.set_editor_property("fov_angle", FOV)
     pp = comp.get_editor_property("post_process_settings")
     pp.set_editor_property("override_auto_exposure_method", True)
     pp.set_editor_property("auto_exposure_method", ue.AutoExposureMethod.AEM_MANUAL)
@@ -123,11 +134,18 @@ def run():
     comp.set_editor_property("post_process_blend_weight", 1.0)
     for _ in range(200):
         yield
+    comp.set_editor_property("show_only_actors", [jacket])      # the first wireframe frames after a cold start come
+    comp.set_editor_property("show_flag_settings", [            # out black while its shaders compile: warm it up
+        ue.EngineShowFlagsSetting(show_flag_name="Wireframe", enabled=True),
+        ue.EngineShowFlagsSetting(show_flag_name="Atmosphere", enabled=False)])
+    for _ in range(120):
+        comp.capture_scene()
+        yield
     for i in range(lods):
         mesh.set_forced_lod_model(i + 1)
         for ang in ANGLES:
             if not jacket.set_actor_rotation(ue.Rotator(roll=0.0, pitch=0.0, yaw=FRONT - ang), False):
-                raise RuntimeError("the jacket would not turn")
+                raise RuntimeError("the garment would not turn")
             for wire in (False, True):
                 comp.set_editor_property("show_only_actors", [jacket] if wire else stage)
                 comp.set_editor_property("show_flag_settings", [

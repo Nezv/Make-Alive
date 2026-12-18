@@ -1,9 +1,9 @@
-"""The LOD sheet of the jacket from the Unreal pictures (P258, Wave Four). Plain Python with Pillow.
+"""The LOD sheet of a garment from the Unreal pictures (P258, Wave Four). Plain Python with Pillow.
 
-    python tools/P258_Clothes_WaveFour/jacket/sheet.py [angle=30]
+    python tools/P258_Clothes_WaveFour/garment/sheet.py [angle=30]          (P258_ITEM: items.py)
 
-Reads work/gated/P258_jacket/shots/ (shots_ue.py) and jacket_lods.txt (lods.py). Writes
-work/gated/P258_jacket/jacket_lods_<angle>.jpg: one column per LOD, lit above and wireframe below, each labelled with
+Reads work/gated/P258_<item>/shots/ (shots_ue.py) and <item>_lods.txt (lods.py). Writes
+work/gated/P258_<item>/<item>_lods_<angle>.jpg: one column per LOD, lit above and wireframe below, each labelled with
 its triangle count. Unreal draws a movable mesh's wireframe in a faint purple; the sheet stretches those lines to light grey
 (brightness only, nothing drawn in).
 """
@@ -14,14 +14,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / 'work/gated/P258_jacket'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from items import ITEM, NAME, OUT  # noqa: E402
+
 ANGLE = sys.argv[1] if len(sys.argv) > 1 else '30'
 CELL_W, CELL_H = 560, 644
 FONT = 'C:/Windows/Fonts/'
 
 counts = {}
-for line in (OUT / 'jacket_lods.txt').read_text(encoding='utf8').splitlines():
+for line in (OUT / f'{NAME}_lods.txt').read_text(encoding='utf8').splitlines():
     m = re.match(r'LOD(\d)\s+(\d+) triangles', line)
     if m:
         counts[int(m.group(1))] = int(m.group(2))
@@ -35,7 +36,7 @@ def text(xy, s, size, colour='#e3e3de', face='segoeuib'):
 
 
 text((26, 22), 'MAKE ALIVE   /   P258 CLOTHES   /   WAVE 04', 20, '#bfc698', 'consolab')
-text((24, 52), f'Bomber jacket, LOD0-LOD{lods[-1]}  ·  Unreal 5.8, forced LOD, view {ANGLE}°', 40)
+text((24, 52), f'{ITEM["title"]}, LOD0-LOD{lods[-1]}  ·  Unreal 5.8, forced LOD, view {ANGLE}°', 40)
 draw.line((26, 118, sheet.width - 26, 118), '#535c5e', 2)
 for col, i in enumerate(lods):
     x = 20 + col * CELL_W
@@ -50,6 +51,6 @@ for col, i in enumerate(lods):
         sheet.paste(pic, (x + (CELL_W - pic.width) // 2, 130 + row * CELL_H))
     text((x + 14, 130 + 2 * CELL_H + 4), f'LOD{i}', 34)
     text((x + 14, 130 + 2 * CELL_H + 52), f'{counts[i]:,} triangles', 24, '#bfc698', 'consola')
-target = OUT / f'jacket_lods_{ANGLE}.jpg'
+target = OUT / f'{NAME}_lods_{ANGLE}.jpg'
 sheet.save(target, quality=92, subsampling=0)
 print('SHEET', target)
