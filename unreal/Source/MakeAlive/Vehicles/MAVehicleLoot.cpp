@@ -196,6 +196,8 @@ AMAVehicleLootContainer::AMAVehicleLootContainer()
 	SpotBox->SetGenerateOverlapEvents(true);
 	SpotBox->SetCanEverAffectNavigation(false);
 	SpotBox->SetBoxExtent(SpotBoxHalfExtents);
+	// P325: a spot keeps the instant search (nothing to lay items out in): the loot goes straight to the pack
+	bShowItems = false;
 
 	// no drawn mesh: the vehicle itself is the furniture, and nothing swaps when a spot is searched
 	GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);

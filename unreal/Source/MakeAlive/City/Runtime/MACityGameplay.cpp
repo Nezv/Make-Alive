@@ -498,6 +498,7 @@ bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 It
 	}
 	Container->LootedMesh = PairMesh;
 	Container->LootTableId = FName(*F.Loot);
+	Container->ApplyProfileFor(F.Model); // P325: its scavenge time, noise and item spots (UMALootSettings)
 	Container->FinishSpawning(WorldT);
 	if (UStaticMeshComponent* Comp = Container->GetStaticMeshComponent())
 	{

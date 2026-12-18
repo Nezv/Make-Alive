@@ -1,0 +1,373 @@
+#include "Dev/MALootProbe.h"
+
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+#include "City/Runtime/MACityGameplay.h"
+#include "City/Runtime/MACityLoader.h"
+#include "Items/Loot.h"
+#include "Items/MAInventoryComponent.h"
+#include "Survivor/Character/MASurvivorCharacter.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogLootProbe, Log, All);
+
+bool UMALootProbeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE)
+		&& FParse::Param(FCommandLine::Get(), TEXT("MALootProbe")) && !World->GetMapName().Contains(TEXT("Menu"))
+		&& Super::ShouldCreateSubsystem(Outer);
+#endif
+}
+
+void UMALootProbeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	FString Dir;
+	FParse::Value(FCommandLine::Get(), TEXT("MAVerify="), Dir);
+	OutDir = FPaths::ConvertRelativePathToFull(Dir.TrimQuotes());
+	IFileManager::Get().MakeDirectory(*OutDir, true);
+	Since = FPlatformTime::Seconds();
+	NoiseHandle = ALootContainer::OnAnyScavengeNoise().AddLambda([this](ALootContainer* C, AActor* Who, float Range, float Loud)
+	{
+		++Noises;
+		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE noise hook: %s by %s, %.0f m, loudness %.2f"), *C->GetName(),
+			Who ? *Who->GetName() : TEXT("nobody"), Range, Loud);
+	});
+	DoneHandle = ALootContainer::OnAnyScavengeDone().AddLambda([this](ALootContainer* C, AActor* Who) { ++Done; });
+}
+
+void UMALootProbeSubsystem::Deinitialize()
+{
+	ALootContainer::OnAnyScavengeNoise().Remove(NoiseHandle);
+	ALootContainer::OnAnyScavengeDone().Remove(DoneHandle);
+	Super::Deinitialize();
+}
+
+TStatId UMALootProbeSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UMALootProbeSubsystem, STATGROUP_Tickables);
+}
+
+ASurvivorCharacter* UMALootProbeSubsystem::Survivor() const
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	return PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+}
+
+void UMALootProbeSubsystem::Shot(const FString& Name) const
+{
+	const FString File = OutDir / (Name + TEXT(".png"));
+	FScreenshotRequest::RequestScreenshot(File, true, false);
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shot %s"), *File);
+}
+
+void UMALootProbeSubsystem::Finish(const TCHAR* Why)
+{
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE end: %s"), Why);
+	bFinished = true;
+	FPlatformMisc::RequestExit(false);
+}
+
+ALootContainer* UMALootProbeSubsystem::Place(const FString& Model, const FVector& At, float Yaw)
+{
+	UWorld* World = GetWorld();
+	auto Load = [](const FString& Name)
+	{
+		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Props/%s/%s.%s"), *Name, *Name, *Name), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	};
+	UStaticMesh* Shut = Load(Model + TEXT("_closed"));
+	UStaticMesh* Open = Load(Model + TEXT("_open"));
+	if (!Shut || !Open)
+	{
+		UE_LOG(LogLootProbe, Error, TEXT("LOOTPROBE no /Game/Props/%s_closed or _open"), *Model);
+		return nullptr;
+	}
+	FVector Feet = At;
+	FHitResult Hit;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(LootProbe), false, Survivor());
+	if (World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 200), At - FVector(0, 0, 400), ECC_Visibility, Query))
+	{
+		Feet.Z = Hit.ImpactPoint.Z;
+	}
+	const FTransform Where(FRotator(0.f, Yaw, 0.f), Feet);
+	// as UMACityGameplaySubsystem::SpawnContainer places a searchable piece of furniture
+	ALootContainer* Container = World->SpawnActorDeferred<ALootContainer>(ALootContainer::StaticClass(), Where, nullptr, nullptr,
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	Container->LootedMesh = Open;
+	Container->LootTableId = TEXT("Default");
+	const bool bProfile = Container->ApplyProfileFor(Model + TEXT("_closed"));
+	Container->FinishSpawning(Where);
+	Container->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Container->GetStaticMeshComponent()->SetStaticMesh(Shut);
+	Container->Tags.AddUnique(TEXT("MARooms"));
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE placed %s at (%.0f, %.0f, %.0f) yaw %.0f: profile %s, %.1f s, noise %.0f m %.2f every %.1f s, %d spots, %d placed items"),
+		*Model, Feet.X, Feet.Y, Feet.Z, Yaw, bProfile ? TEXT("yes") : TEXT("NO"), Container->ScavengeSeconds, Container->NoiseRangeMeters,
+		Container->NoiseLoudness, Container->NoiseIntervalSeconds, Container->ItemSpots.Num(), Container->PlacedLoot.Num());
+	return Container;
+}
+
+void UMALootProbeSubsystem::StandAt(ALootContainer* Container, float Away, const FVector& Target)
+{
+	ASurvivorCharacter* Pawn = Survivor();
+	if (!Pawn || !Container)
+	{
+		return;
+	}
+	FVector Feet = Container->GetActorLocation() + Container->GetActorRightVector() * Away; // a prop's front at yaw 0
+	const float Half = Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	Pawn->SetActorLocation(Feet + FVector(0, 0, Half + 4.f), false, nullptr, ETeleportType::TeleportPhysics);
+	Pawn->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	Look(Target);
+}
+
+void UMALootProbeSubsystem::Look(const FVector& Target)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const ASurvivorCharacter* Pawn = Survivor();
+	if (!PC || !Pawn)
+	{
+		return;
+	}
+	// from the camera the player sees through (third person: over the shoulder), so what is aimed at is what E picks
+	const FVector Eye = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : Pawn->GetPawnViewLocation();
+	PC->SetControlRotation((Target - Eye).Rotation());
+}
+
+void UMALootProbeSubsystem::Press()
+{
+	if (ASurvivorCharacter* Pawn = Survivor())
+	{
+		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE E"));
+		Pawn->Search(); // the E key's own handler
+	}
+}
+
+FVector UMALootProbeSubsystem::ItemCentre(ALootContainer* Container, FName ItemId) const
+{
+	if (Container)
+	{
+		const TArray<FMALootItemSlot>& Items = Container->GetItems();
+		for (int32 I = 0; I < Items.Num(); ++I)
+		{
+			if (Items[I].ItemId == ItemId && !Items[I].bTaken)
+			{
+				return Container->ItemBox(I).GetCenter();
+			}
+		}
+		return Container->GetReachBox().GetCenter();
+	}
+	return FVector::ZeroVector;
+}
+
+void UMALootProbeSubsystem::Report() const
+{
+	for (const ALootContainer* C : { Drawers.Get(), Shelf.Get() })
+	{
+		if (!C)
+		{
+			continue;
+		}
+		FString Lying;
+		for (int32 I = 0; I < C->GetItems().Num(); ++I)
+		{
+			const FMALootItemSlot& S = C->GetItems()[I];
+			const FBox Box = C->ItemBox(I);
+			Lying += FString::Printf(TEXT(" %s x%d%s%s;"), *S.ItemId.ToString(), S.Quantity, S.bTaken ? TEXT(" (taken)") : TEXT(""),
+				Box.IsValid ? *FString::Printf(TEXT(" %.0fx%.0fx%.0f cm"), Box.GetSize().X, Box.GetSize().Y, Box.GetSize().Z) : TEXT(""));
+		}
+		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE %s: looted %d, %d of %d items left:%s"), *C->GetName(), C->IsLooted(), C->ItemsLeft(),
+			C->GetItems().Num(), *Lying);
+	}
+	if (const ASurvivorCharacter* Pawn = Survivor(); Pawn && Pawn->GetInventory())
+	{
+		FString Pack;
+		for (const FMAInventoryItem& Item : Pawn->GetInventory()->GetItems())
+		{
+			Pack += FString::Printf(TEXT(" %s x%d;"), *Item.ItemId.ToString(), Item.Quantity);
+		}
+		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE pack:%s"), *Pack);
+	}
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE noise hooks %d, scavenges done %d"), Noises, Done);
+}
+
+void UMALootProbeSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	UWorld* World = GetWorld();
+	const double Waited = FPlatformTime::Seconds() - Since;
+	if (Step > 0 && Waited > 60.0)
+	{
+		Report();
+		Finish(TEXT("FAILED, a step took over a minute"));
+		return;
+	}
+	ASurvivorCharacter* Pawn = Survivor();
+	switch (Step)
+	{
+	case 0: // a survivor in a streamed city
+	{
+		const UMACityLoaderSubsystem* Loader = UMACityLoaderSubsystem::Get(World);
+		const UMACityGameplaySubsystem* Gameplay = UMACityGameplaySubsystem::Get(World);
+		if (Loader && Gameplay && Loader->IsDone() && Pawn && !Gameplay->IsStreaming() && Waited > 8.0)
+		{
+			const FVector Base = Pawn->GetActorLocation();
+			const FVector Ahead = FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f).Vector();
+			const FVector Side = FVector::CrossProduct(FVector::UpVector, Ahead);
+			const FVector DrawersAt = Base + Ahead * 260.f;
+			const FVector ShelfAt = DrawersAt + Side * 170.f;
+			// fronts (the right vector) turned to where the survivor stood
+			const float Yaw = (-Ahead).Rotation().Yaw - 90.f;
+			Drawers = Place(TEXT("drawers"), DrawersAt, Yaw);
+			Shelf = Place(TEXT("archive_shelving"), ShelfAt, Yaw);
+			if (!Drawers || !Shelf)
+			{
+				Finish(TEXT("FAILED, the props are not in the content"));
+				return;
+			}
+			Next();
+		}
+		else if (Waited > 900.0)
+		{
+			Finish(TEXT("FAILED, no survivor in a city"));
+		}
+		break;
+	}
+	case 1:
+		if (Waited > 1.0)
+		{
+			StandAt(Drawers, 120.f, Drawers->GetReachBox().GetCenter());
+			Next();
+		}
+		break;
+	case 2:
+		Look(Drawers->GetReachBox().GetCenter());
+		if (Waited > 4.0)
+		{
+			Shot(TEXT("1_closed"));
+			Press();
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE drawers scavenging %d (by %s)"), Drawers->IsScavenging(),
+				Drawers->GetScavenger() ? *Drawers->GetScavenger()->GetName() : TEXT("nobody"));
+			Next();
+		}
+		break;
+	case 3:
+		if (Waited > 1.6)
+		{
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE drawers %.0f%% scavenged"), Drawers->ScavengeProgress() * 100.f);
+			Shot(TEXT("2_scavenging"));
+			Next();
+		}
+		break;
+	case 4:
+		if (Drawers->IsLooted() && Waited > 1.0)
+		{
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE drawers open after %.1f s more"), Waited);
+			Report();
+			Next();
+		}
+		break;
+	case 5:
+		Look(ItemCentre(Drawers, TEXT("p19")));
+		if (Waited > 2.5)
+		{
+			Shot(TEXT("3_open"));
+			Press(); // looking at the pistol: takes it
+			Next();
+		}
+		break;
+	case 6:
+		if (Waited > 1.5)
+		{
+			Shot(TEXT("4_took_p19"));
+			Report();
+			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
+			Next();
+		}
+		break;
+	case 7:
+		Look(Shelf->GetReachBox().GetCenter());
+		if (Waited > 1.5)
+		{
+			Press();
+			Next();
+		}
+		break;
+	case 8: // walking off stops the scavenge
+		if (Waited > 1.2)
+		{
+			const bool bWas = Shelf->IsScavenging();
+			Pawn->SetActorLocation(Pawn->GetActorLocation() + Shelf->GetActorRightVector() * 400.f, false, nullptr, ETeleportType::TeleportPhysics);
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf scavenging %d, walking 4 m off"), bWas);
+			Next();
+		}
+		break;
+	case 9:
+		if (Waited > 1.0)
+		{
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf after walking off: scavenging %d, looted %d"), Shelf->IsScavenging(), Shelf->IsLooted());
+			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
+			Next();
+		}
+		break;
+	case 10:
+		Look(Shelf->GetReachBox().GetCenter());
+		if (Waited > 1.5)
+		{
+			Press();
+			Next();
+		}
+		break;
+	case 11:
+		if (Waited > 2.0)
+		{
+			Shot(TEXT("5_shelf_scavenging"));
+			Next();
+		}
+		break;
+	case 12:
+		if (Shelf->IsLooted() && Waited > 1.0)
+		{
+			Next();
+		}
+		break;
+	case 13:
+		Look(ItemCentre(Shelf, TEXT("ak47")));
+		if (Waited > 2.5)
+		{
+			Shot(TEXT("6_shelf_open"));
+			Press(); // the rifle
+			Next();
+		}
+		break;
+	case 14:
+		if (Waited > 1.5)
+		{
+			Shot(TEXT("7_took_ak47"));
+			Next();
+		}
+		break;
+	default:
+		if (Waited > 1.5)
+		{
+			Report();
+			Finish(TEXT("done"));
+		}
+		break;
+	}
+}
