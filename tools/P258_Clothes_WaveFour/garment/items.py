@@ -26,10 +26,9 @@ ITEMS = {
     ),
     'sweatshirt': dict(
         title='Hooded sweatshirt',
-        source='library/references/ref_3D_woman_sweatshirt.glb',
+        source='library/references/ref_3D_sweatshirt.glb',
         scale=2.2,              # source units to metres: hem to hood top 0.81 m, hem band 0.27 m wide, hood 0.26 m wide
-        copy=-1,                # the source holds two closed hoodies side by side (two takes of one garment); the one
-                                # at -x faces -y like the jacket and has the straighter zip
+        copy=None,              # Tripo made two takes side by side; the reference keeps only the one at -x (12-18)
         segment='shell',        # double-walled cloth, no form: sides.py, then segment.py
         roughness=(0.72, 0.95), # bake.py: Tripo's map (median 0.32) drew cotton as satin
         openings=[(0.02, -0.03, 0.05), (0.04, -0.07, 0.58), (0.52, 0.11, 0.06), (-0.47, -0.22, 0.06)],

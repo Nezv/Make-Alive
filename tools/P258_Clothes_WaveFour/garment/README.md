@@ -6,7 +6,7 @@ lists the garments and what differs between them; `P258_ITEM` picks one (default
 | Item | Source | Inside that goes |
 |---|---|---|
 | `jacket` | `ref_3D_woman_jacket.glb` (4.86 M triangles) | a dress form fused to it (`segment='form'`) |
-| `sweatshirt` | `ref_3D_woman_sweatshirt.glb` (4.9 M triangles, two takes side by side: the one at -x) | the inner wall of a double-walled shell, and the cuff cups (`segment='shell'`) |
+| `sweatshirt` | `ref_3D_sweatshirt.glb` (2.45 M triangles; Tripo's second take, at +x, cut out of the file) | the inner wall of a double-walled shell, and the cuff cups (`segment='shell'`) |
 | `zippered` | `ref_3D_zippered.glb` (4.99 M triangles, facing -x: `turn=90`) | the lining of a double-walled shell (`segment='shell'`) |
 
 Run in this order from the repository root (`B` = Blender 5.3, each through `tools/night/turn.py --`; set `P258_ITEM`
