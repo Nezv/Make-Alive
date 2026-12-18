@@ -1,5 +1,7 @@
 #include "Dev/MALootProbe.h"
 
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -74,7 +76,8 @@ void UMALootProbeSubsystem::Shot(const FString& Name) const
 {
 	const FString File = OutDir / (Name + TEXT(".png"));
 	FScreenshotRequest::RequestScreenshot(File, true, false);
-	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shot %s"), *File);
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shot %s (view %s)"), *File, PC && PC->GetViewTarget() ? *PC->GetViewTarget()->GetName() : TEXT("-"));
 }
 
 void UMALootProbeSubsystem::Finish(const TCHAR* Why)
@@ -155,6 +158,35 @@ void UMALootProbeSubsystem::Press()
 	{
 		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE E"));
 		Pawn->Search(); // the E key's own handler
+	}
+}
+
+void UMALootProbeSubsystem::Close(ALootContainer* Container)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC || !Container)
+	{
+		return;
+	}
+	if (!Camera)
+	{
+		Camera = GetWorld()->SpawnActor<ACameraActor>();
+		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
+		Camera->GetCameraComponent()->SetFieldOfView(60.f);
+	}
+	const FBox Box = Container->GetReachBox();
+	const FVector Target(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z + Box.GetSize().Z * 0.62f);
+	const FVector Cam = Target + Container->GetActorRightVector() * 120.f - Container->GetActorForwardVector() * 35.f + FVector(0, 0, 70.f);
+	Camera->SetActorLocationAndRotation(Cam, (Target - Cam).Rotation());
+	PC->SetViewTarget(Camera);
+	PC->bAutoManageActiveCameraTarget = false; // the survivor's possession and camera code keep it otherwise
+}
+
+void UMALootProbeSubsystem::Back()
+{
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		PC->SetViewTarget(PC->GetPawn());
 	}
 }
 
@@ -287,40 +319,39 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 2.5)
 		{
 			Shot(TEXT("3_open"));
-			Press(); // looking at the pistol: takes it
+			Close(Drawers);
 			Next();
 		}
 		break;
 	case 6:
-		if (Waited > 1.5)
+		if (Waited > 2.0)
 		{
-			Shot(TEXT("4_took_p19"));
-			Report();
-			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
+			Shot(TEXT("3b_open_close"));
+			Back();
 			Next();
 		}
 		break;
 	case 7:
-		Look(Shelf->GetReachBox().GetCenter());
-		if (Waited > 1.5)
+		Look(ItemCentre(Drawers, TEXT("p19")));
+		if (Waited > 1.0)
 		{
-			Press();
+			Press(); // looking at the pistol: takes it
 			Next();
 		}
 		break;
-	case 8: // walking off stops the scavenge
-		if (Waited > 1.2)
+	case 8:
+		if (Waited > 1.0)
 		{
-			const bool bWas = Shelf->IsScavenging();
-			Pawn->SetActorLocation(Pawn->GetActorLocation() + Shelf->GetActorRightVector() * 400.f, false, nullptr, ETeleportType::TeleportPhysics);
-			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf scavenging %d, walking 4 m off"), bWas);
+			Close(Drawers);
 			Next();
 		}
 		break;
 	case 9:
-		if (Waited > 1.0)
+		if (Waited > 2.0)
 		{
-			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf after walking off: scavenging %d, looted %d"), Shelf->IsScavenging(), Shelf->IsLooted());
+			Shot(TEXT("4_took_p19_close"));
+			Back();
+			Report();
 			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
 			Next();
 		}
@@ -333,32 +364,74 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 			Next();
 		}
 		break;
-	case 11:
+	case 11: // walking off stops the scavenge
+		if (Waited > 1.2)
+		{
+			const bool bWas = Shelf->IsScavenging();
+			Pawn->SetActorLocation(Pawn->GetActorLocation() + Shelf->GetActorRightVector() * 400.f, false, nullptr, ETeleportType::TeleportPhysics);
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf scavenging %d, walking 4 m off"), bWas);
+			Next();
+		}
+		break;
+	case 12:
+		if (Waited > 1.0)
+		{
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf after walking off: scavenging %d, looted %d"), Shelf->IsScavenging(), Shelf->IsLooted());
+			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
+			Next();
+		}
+		break;
+	case 13:
+		Look(Shelf->GetReachBox().GetCenter());
+		if (Waited > 1.5)
+		{
+			Press();
+			Next();
+		}
+		break;
+	case 14:
 		if (Waited > 2.0)
 		{
 			Shot(TEXT("5_shelf_scavenging"));
 			Next();
 		}
 		break;
-	case 12:
+	case 15:
 		if (Shelf->IsLooted() && Waited > 1.0)
 		{
 			Next();
 		}
 		break;
-	case 13:
+	case 16:
 		Look(ItemCentre(Shelf, TEXT("ak47")));
 		if (Waited > 2.5)
 		{
 			Shot(TEXT("6_shelf_open"));
-			Press(); // the rifle
+			Close(Shelf);
 			Next();
 		}
 		break;
-	case 14:
-		if (Waited > 1.5)
+	case 17:
+		if (Waited > 2.0)
 		{
-			Shot(TEXT("7_took_ak47"));
+			Shot(TEXT("6b_shelf_open_close"));
+			Back();
+			Next();
+		}
+		break;
+	case 18:
+		Look(ItemCentre(Shelf, TEXT("ak47")));
+		if (Waited > 1.0)
+		{
+			Press(); // the rifle
+			Close(Shelf);
+			Next();
+		}
+		break;
+	case 19:
+		if (Waited > 2.0)
+		{
+			Shot(TEXT("7_took_ak47_close"));
 			Next();
 		}
 		break;

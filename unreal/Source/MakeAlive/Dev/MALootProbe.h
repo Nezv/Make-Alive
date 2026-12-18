@@ -31,6 +31,9 @@ private:
 	void StandAt(ALootContainer* Container, float Away, const FVector& Target);
 	void Look(const FVector& Target);
 	void Press();
+	/** The pictures' own camera, 1 m in front of and above Container, looking at it; Back returns to the survivor's. */
+	void Close(ALootContainer* Container);
+	void Back();
 	FVector ItemCentre(ALootContainer* Container, FName ItemId) const;
 	void Shot(const FString& Name) const;
 	void Report() const;
@@ -41,6 +44,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ALootContainer> Drawers;
 	UPROPERTY() TObjectPtr<ALootContainer> Shelf;
+	UPROPERTY() TObjectPtr<class ACameraActor> Camera;
 	FString OutDir;
 	double Since = 0.0;
 	int32 Step = 0;

@@ -129,9 +129,10 @@ public:
 	bool TakeItem(int32 Index, FMALootItemSlot& Out);
 	/** P325: the item model's world box. */
 	FBox ItemBox(int32 Index) const;
-	/** P325: the item that Eye looking along Dir points at (within MaxCm), in any open container around. */
+	/** P325: the item that the view from Eye along Dir (the camera, first or third person) points at, among the items
+	 *  in arm's reach of Self (ReachCm, flat, from its middle) in any open container around. */
 	static ALootContainer* ItemReached(const UWorld* World, const FVector& Eye, const FVector& Dir, const AActor* Self,
-		int32& OutIndex, float MaxCm = 220.f);
+		int32& OutIndex, float ReachCm = 190.f);
 	/** P325: brightens one item's highlight (this machine only); INDEX_NONE for none. */
 	void SetFocusedItem(int32 Index);
 	/** P325: is Who near enough to scavenge it or take from it (the server's check). */

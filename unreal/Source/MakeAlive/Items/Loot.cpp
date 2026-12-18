@@ -533,6 +533,10 @@ void ALootContainer::OnRep_Items()
 	}
 	const UMALootSettings* Settings = GetDefault<UMALootSettings>();
 	UMaterialInterface* Highlight = Settings->HighlightMaterial.LoadSynchronous();
+	if (!Highlight && !Settings->HighlightMaterial.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LOOT no highlight material %s"), *Settings->HighlightMaterial.ToString());
+	}
 	ItemComps.SetNum(Items.Num());
 	for (int32 I = 0; I < Items.Num(); ++I)
 	{
@@ -615,6 +619,7 @@ void ALootContainer::OnRep_Items()
 			}
 		}
 	}
+	UE_LOG(LogTemp, Display, TEXT("LOOT %s draws %d items, highlight %s"), *GetName(), ItemsLeft(), Highlight ? *Highlight->GetName() : TEXT("none"));
 	SetFocusedItem(FocusedItem);
 }
 
@@ -627,24 +632,25 @@ void ALootContainer::SetFocusedItem(int32 Index)
 		{
 			if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Comp->GetOverlayMaterial()))
 			{
-				Mid->SetScalarParameterValue(TEXT("Glow"), I == Index ? 3.f : 1.f);
+				Mid->SetScalarParameterValue(TEXT("Glow"), I == Index ? 2.f : 1.f);
 			}
 		}
 	}
 }
 
 ALootContainer* ALootContainer::ItemReached(const UWorld* World, const FVector& Eye, const FVector& Dir, const AActor* Self,
-	int32& OutIndex, float MaxCm)
+	int32& OutIndex, float ReachCm)
 {
 	OutIndex = INDEX_NONE;
-	if (!World)
+	if (!World || !Self)
 	{
 		return nullptr;
 	}
+	const FVector From = Self->GetActorLocation();
 	TArray<FOverlapResult> Overlaps;
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllStaticObjects);
 	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-	World->OverlapMultiByObjectType(Overlaps, Eye, FQuat::Identity, Objects, FCollisionShape::MakeSphere(MaxCm + 100.f),
+	World->OverlapMultiByObjectType(Overlaps, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(ReachCm + 150.f),
 		FCollisionQueryParams(SCENE_QUERY_STAT(LootItem), false, Self));
 	TSet<ALootContainer*> Around;
 	for (const FOverlapResult& Overlap : Overlaps)
@@ -655,7 +661,7 @@ ALootContainer* ALootContainer::ItemReached(const UWorld* World, const FVector& 
 		}
 	}
 	const FVector Ahead = Dir.GetSafeNormal();
-	const FVector End = Eye + Ahead * MaxCm;
+	const FVector End = Eye + Ahead * 1500.f;
 	ALootContainer* Best = nullptr;
 	float BestScore = TNumericLimits<float>::Max();
 	for (ALootContainer* It : Around)
@@ -667,26 +673,28 @@ ALootContainer* ALootContainer::ItemReached(const UWorld* World, const FVector& 
 			{
 				continue;
 			}
-			const FVector To = Box.GetCenter() - Eye;
-			const float Away = To.Size();
-			if (Away > MaxCm)
+			// in arm's reach: flat from the survivor's middle, from the floor up to above the head
+			const FVector Near = Box.GetClosestPointTo(From);
+			if (FVector2D(Near - From).Size() > ReachCm || Near.Z < From.Z - 140.f || Near.Z > From.Z + 140.f)
 			{
 				continue;
 			}
-			// pointed at: the nearest; else the one closest to the line of sight, within 12 degrees
+			const FVector To = Box.GetCenter() - Eye;
+			const float Away = To.Size();
+			// pointed at: the nearest; else the one closest to the line of sight, within 10 degrees
 			float Score;
-			if (FMath::LineBoxIntersection(Box.ExpandBy(4.f), Eye, End, End - Eye))
+			if (FMath::LineBoxIntersection(Box.ExpandBy(3.f), Eye, End, End - Eye))
 			{
 				Score = Away;
 			}
 			else
 			{
 				const float Degrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(To / FMath::Max(Away, 1.f), Ahead), -1.f, 1.f)));
-				if (Degrees > 12.f)
+				if (Degrees > 10.f)
 				{
 					continue;
 				}
-				Score = 1000.f + Degrees;
+				Score = 10000.f + Degrees;
 			}
 			if (Score < BestScore)
 			{
