@@ -823,6 +823,15 @@ void UMAZombieMovementProcessor::Execute(FMassEntityManager& EntityManager, FMas
 			{
 				continue;
 			}
+			if (Rep)
+			{
+				const AMAZombieCharacter* Actor = Rep->GetActorOf(ChunkContext.GetEntity(It));
+				if (Actor && (Actor->IsGettingUp() || Actor->IsKnockedDown()))
+				{
+					Velocities[It].Value = FVector::ZeroVector;
+					continue;
+				}
+			}
 			FEntry& Entry = Entries.AddDefaulted_GetRef();
 			Entry.Entity = ChunkContext.GetEntity(It);
 			Entry.Transform = &Transforms[It];

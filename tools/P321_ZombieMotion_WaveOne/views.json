@@ -1,0 +1,10 @@
+{
+ "views": [
+  {"name":"block", "walkers":true, "cam":[10,3,4.3],"look":[0,0,0],"fov":68},
+  {"name":"street", "walkers":true, "cam":[6,-2,0.6],"look":[0,0,0],"fov":64},
+  {"name":"walker", "walkers":true, "cam":[3.6,1.2,0.4],"look":[0,0,0],"fov":58},
+  {"name":"district", "walkers":true, "cam":[16,2,12],"look":[0,0,0],"fov":66},
+  {"name":"crossing", "walkers":true, "cam":[8,-3,1.6],"look":[0,0,0],"fov":58},
+  {"name":"crowd", "walkers":true, "cam":[12,1,3],"look":[0,0,0],"fov":48}
+ ]
+}

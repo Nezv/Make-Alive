@@ -97,9 +97,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Medium", meta = (ClampMin = "1", ClampMax = "60", Units = "Hz"))
 	float MediumTickHz = 15.f;
 
-	/** The body mesh's forced LOD while Medium (1-based: 3 = LOD2, 0 = automatic). */
+	/** The body mesh's forced LOD while Medium (1-based: 4 = LOD3, the slow walker's coarsest; 0 = automatic). */
 	UPROPERTY(EditAnywhere, Category = "Medium", meta = (ClampMin = "0", ClampMax = "8"))
-	int32 MediumForcedLod = 3;
+	int32 MediumForcedLod = 4;
 
 	/** Medium actors are put on the ground by a short line trace (15 Hz, at most MaxMedium of them). */
 	UPROPERTY(EditAnywhere, Category = "Medium")

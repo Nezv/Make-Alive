@@ -1,0 +1,8 @@
+{
+ "views": [
+  {"name":"lod0_4m", "walkers":true, "cam":[3.6,1.2,0.4],"look":[0,0,0],"fov":90},
+  {"name":"lod1_9m", "walkers":true, "cam":[9,0,1.2],"look":[0,0,0],"fov":90},
+  {"name":"lod2_18m", "walkers":true, "cam":[18,0,2],"look":[0,0,0],"fov":90},
+  {"name":"lod3_34m", "walkers":true, "cam":[34,0,3],"look":[0,0,0],"fov":90}
+ ]
+}

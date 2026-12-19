@@ -306,6 +306,11 @@ bool UMAZombieRepresentationProcessor::PromoteEntity(FMassEntityManager& EntityM
 	Spec.SeveredLimbsMask = Combat->SeveredLimbsMask;
 	Spec.ArmorMask = Combat->ArmorMask;
 	Zombie->ActivateFromPool(Spec);
+	if (Combat->InitialRise && !Zombie->IsCrawler() && Anger->State == EMAZombieAngerState::Dormant)
+	{
+		Zombie->BeginWalkerRise(Combat->InitialRise == 2);
+	}
+	Combat->InitialRise = 0;
 
 	// Health and anger: what the entity had, not a fresh zombie's.
 	if (UAbilitySystemComponent* Abilities = Zombie->GetAbilitySystemComponent())

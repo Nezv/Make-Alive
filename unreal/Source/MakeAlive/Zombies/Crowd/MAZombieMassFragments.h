@@ -45,6 +45,9 @@ struct MAKEALIVE_API FMAZombieCombatFragment : public FMassFragment
 	/** Variant of UMAZombiePoolSubsystem (mesh, sex, wounds): VariantIndexForZombie(ZombieIndex). */
 	uint16 PoolVariantIdx = 0;
 
+	// Only the first promotion of an ambient walker can start on the ground.
+	uint8 InitialRise = 0; // 1 lying, 2 seated. Consumed on promotion.
+
 	/** Bit (1 << EMAZombieLimb) per limb that is gone, the same as FMAZombieSpawnSpec::SeveredLimbsMask. */
 	uint8 SeveredLimbsMask = 0;
 
