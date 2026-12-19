@@ -444,12 +444,15 @@ namespace MACityGenDetail
 		int32 C1 = FMath::Min(Cols - 1, MaxC + MarginC);
 		int32 R0 = FMath::Max(0, MinR - MarginC);
 		int32 R1 = FMath::Min(Rows - 1, MaxR + MarginC);
-		while (C1 - C0 + 1 < 24)
+		const int32 MinCells = (World.CropMinKm > 0.0)
+			? FMath::Clamp(FMath::RoundToInt32(World.CropMinKm * 1000.0 / (double)CellM), 24, FMath::Min(Cols, Rows))
+			: 24;
+		while (C1 - C0 + 1 < MinCells)
 		{
 			if (C0 > 0) --C0;
 			if (C1 < Cols - 1) ++C1;
 		}
-		while (R1 - R0 + 1 < 24)
+		while (R1 - R0 + 1 < MinCells)
 		{
 			if (R0 > 0) --R0;
 			if (R1 < Rows - 1) ++R1;

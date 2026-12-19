@@ -6932,6 +6932,7 @@ namespace
 		Out.RegionName = MakeName(NameRng, Taken);
 		Out.WidthKm = JArrD(Rules, TEXT("map_km"), 0, 8.0);
 		Out.HeightKm = JArrD(Rules, TEXT("map_km"), 1, 8.0);
+		Out.CropMinKm = JGetD(Rules, TEXT("crop_min_km"), 0.0);
 		Out.CellM = CellM;
 		Out.Cols = Cols;
 		Out.Rows = Rows;

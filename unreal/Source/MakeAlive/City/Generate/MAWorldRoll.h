@@ -189,6 +189,7 @@ struct MAKEALIVE_API FMAWorldRollResult
 	FString RegionName;
 	double WidthKm = 0.0;
 	double HeightKm = 0.0;
+	double CropMinKm = 0.0;
 	int32 CellM = 0;
 	int32 Cols = 0;
 	int32 Rows = 0;

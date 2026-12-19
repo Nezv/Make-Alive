@@ -1658,45 +1658,95 @@ int32 UMACityMapPreviewCommandlet::Main(const FString& Params)
 	FString LibraryPath;
 	ResolveDataPaths(RulesPath, LibraryPath);
 
-	TArray<int32> Seeds;
-	FString SeedsArg;
-	if (FParse::Value(*Params, TEXT("seeds="), SeedsArg) && !SeedsArg.IsEmpty())
+	struct FPreviewJob
 	{
-		TArray<FString> Parts;
-		SeedsArg.ParseIntoArray(Parts, TEXT(","), true);
-		for (const FString& Part : Parts)
+		int32 JobSeed = 0;
+		FString JobRules;
+		FString JobOut;
+		FString JobLabel;
+	};
+	TArray<FPreviewJob> Jobs;
+
+	FString BatchArg;
+	if (FParse::Value(*Params, TEXT("batch="), BatchArg) && !BatchArg.IsEmpty())
+	{
+		const FString BatchFile = ResolveOutputPath(BatchArg);
+		TArray<FString> Lines;
+		if (!FFileHelper::LoadFileToStringArray(Lines, *BatchFile))
 		{
-			const FString Trimmed = Part.TrimStartAndEnd();
-			if (!Trimmed.IsEmpty())
+			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL cannot read batch file: %s"), *BatchFile);
+			return 1;
+		}
+		for (const FString& RawLine : Lines)
+		{
+			const FString Line = RawLine.TrimStartAndEnd();
+			if (Line.IsEmpty() || Line.StartsWith(TEXT("#")))
 			{
-				Seeds.Add(FCString::Atoi(*Trimmed));
+				continue;
 			}
+			TArray<FString> Cols;
+			Line.ParseIntoArray(Cols, TEXT("\t"), false);
+			if (Cols.Num() < 3)
+			{
+				continue;
+			}
+			FPreviewJob Job;
+			Job.JobSeed = FCString::Atoi(*Cols[0].TrimStartAndEnd());
+			const FString RArg = Cols[1].TrimStartAndEnd();
+			Job.JobRules = RArg.IsEmpty() ? RulesPath : ResolveOutputPath(RArg);
+			Job.JobOut = ResolveOutputPath(Cols[2].TrimStartAndEnd());
+			Job.JobLabel = Cols.Num() >= 4 ? Cols[3].TrimStartAndEnd() : FString::Printf(TEXT("seed_%d"), Job.JobSeed);
+			Jobs.Add(MoveTemp(Job));
 		}
 	}
-	if (Seeds.Num() == 0)
+	else
 	{
-		Seeds.Add(Seed);
+		TArray<int32> Seeds;
+		FString SeedsArg;
+		if (FParse::Value(*Params, TEXT("seeds="), SeedsArg) && !SeedsArg.IsEmpty())
+		{
+			TArray<FString> Parts;
+			SeedsArg.ParseIntoArray(Parts, TEXT("+"), true);
+			for (const FString& Part : Parts)
+			{
+				const FString Trimmed = Part.TrimStartAndEnd();
+				if (!Trimmed.IsEmpty())
+				{
+					Seeds.Add(FCString::Atoi(*Trimmed));
+				}
+			}
+		}
+		if (Seeds.Num() == 0)
+		{
+			Seeds.Add(Seed);
+		}
+		FString OutDirArg;
+		const bool bHasOutDir = FParse::Value(*Params, TEXT("outdir="), OutDirArg) && !OutDirArg.IsEmpty();
+		const bool bMulti = (Seeds.Num() > 1) || bHasOutDir;
+		const FString OutDirResolved = bHasOutDir ? ResolveOutputPath(OutDirArg) : FString();
+		for (int32 CurSeed : Seeds)
+		{
+			FPreviewJob Job;
+			Job.JobSeed = CurSeed;
+			Job.JobRules = RulesPath;
+			Job.JobOut = bMulti
+				? (bHasOutDir
+					? FPaths::Combine(OutDirResolved, FString::Printf(TEXT("seed_%d.png"), CurSeed))
+					: ResolveOutputPath(FString::Printf(TEXT("work/gated/map_preview/seed_%d.png"), CurSeed)))
+				: OutPath;
+			Job.JobLabel = FString::Printf(TEXT("seed_%d"), CurSeed);
+			Jobs.Add(MoveTemp(Job));
+		}
 	}
 
-	FString OutDirArg;
-	const bool bHasOutDir = FParse::Value(*Params, TEXT("outdir="), OutDirArg) && !OutDirArg.IsEmpty();
-	const bool bMulti = (Seeds.Num() > 1) || bHasOutDir;
-	const FString OutDirResolved = bHasOutDir ? ResolveOutputPath(OutDirArg) : FString();
-
 	int32 Failures = 0;
-	for (int32 CurSeed : Seeds)
+	for (const FPreviewJob& Job : Jobs)
 	{
-		const FString CurOutPath = bMulti
-			? (bHasOutDir
-				? FPaths::Combine(OutDirResolved, FString::Printf(TEXT("seed_%d.png"), CurSeed))
-				: ResolveOutputPath(FString::Printf(TEXT("work/gated/map_preview/seed_%d.png"), CurSeed)))
-			: OutPath;
-
 		FMACityLayout Layout;
 		FString Error;
-		if (!MACityGen::Generate(CurSeed, RulesPath, LibraryPath, Layout, Error))
+		if (!MACityGen::Generate(Job.JobSeed, Job.JobRules, LibraryPath, Layout, Error))
 		{
-			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d generate: %s"), CurSeed, *Error);
+			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL label=%s seed=%d generate: %s"), *Job.JobLabel, Job.JobSeed, *Error);
 			++Failures;
 			continue;
 		}
@@ -1709,15 +1759,18 @@ int32 UMACityMapPreviewCommandlet::Main(const FString& Params)
 
 		MACityValidator::Run(Layout, Water, Terrain);
 
-		if (!MACityMapPreview::SavePng(Layout, Water, Size, CurOutPath))
+		if (!MACityMapPreview::SavePng(Layout, Water, Size, Job.JobOut))
 		{
-			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d save: %s"), CurSeed, *CurOutPath);
+			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL label=%s seed=%d save: %s"), *Job.JobLabel, Job.JobSeed, *Job.JobOut);
 			++Failures;
 			continue;
 		}
 
-		UE_LOG(LogTemp, Display, TEXT("MAPPREVIEW OK seed=%d name=%s buildings=%d roads=%d farms=%d out=%s"),
-			CurSeed, *Layout.Name, Layout.Buildings.Num(), Layout.Roads.Num(), Layout.Farms.Num(), *CurOutPath);
+		const double SpanW = Layout.Ground.MaxM.X - Layout.Ground.MinM.X;
+		const double SpanH = Layout.Ground.MaxM.Y - Layout.Ground.MinM.Y;
+		UE_LOG(LogTemp, Display, TEXT("MAPPREVIEW OK label=%s seed=%d name=%s span=%.2fx%.2fkm buildings=%d roads=%d farms=%d trees=%d out=%s"),
+			*Job.JobLabel, Job.JobSeed, *Layout.Name, SpanW / 1000.0, SpanH / 1000.0,
+			Layout.Buildings.Num(), Layout.Roads.Num(), Layout.Farms.Num(), Layout.Forest.Num(), *Job.JobOut);
 	}
 	return Failures == 0 ? 0 : 1;
 }
