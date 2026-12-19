@@ -458,41 +458,53 @@ namespace MACityGenDetail
 				}
 			}
 			TArray<FPick> Pool = Place ? TArray<FPick>{{Place->Key, 1.0}} : PoolFor(Slot.District);
-			auto FitsIn = [&Slot](const FFit& F, double Front) { return F.W <= Front - 0.4 && F.MaxY - F.Shift() <= Slot.DepthM - 0.2; };
-			Pool.RemoveAll([&](const FPick& P)
+
+			// every candidate that fits the slot's depth, with the width its limit box needs
+			struct FCand { FFit F; double Weight = 1.0; double Span = 0.0; };
+			TArray<FCand> All;
+			for (const FPick& P : Pool)
 			{
 				const TArray<FFit>* List = ByRole.Find(P.Role);
-				return !List || !List->ContainsByPredicate([&](const FFit& F) { return FitsIn(F, Slot.FrontM); });
-			});
-			if (Pool.Num() == 0)
+				if (!List) continue;
+				for (const FFit& F : *List)
+				{
+					if (!(F.MaxY - F.Shift() <= Slot.DepthM + 1.5)) continue;
+					double Pad = 0.0;
+					FPlacement Dummy;
+					ComputeLimitBox(Arch(F.Id), Dummy, Slot.District, Pad);
+					const double Span = F.W + 2.0 * Pad;
+					if (Place ? F.W > Slot.FrontM - 0.4 : Span > Slot.FrontM + 0.01) continue;
+					FCand C;
+					C.F = F;
+					C.Weight = P.Weight;
+					C.Span = Span;
+					All.Add(C);
+				}
+			}
+			if (All.Num() == 0)
 			{
+				if (Place)
+				{
+					Gaps.Add(FString::Printf(TEXT("town POI slot %d (%s): no building fits its depth/frontage"), SlotIndex, Place->Label));
+				}
 				++Empty;
 				continue;
 			}
-			double Total = 0.0;
-			for (const FPick& P : Pool) Total += P.Weight;
-			double Roll = RngL.Uniform(0.0, Total);
-			int32 Chosen = 0;
-			while (Chosen + 1 < Pool.Num() && Roll > Pool[Chosen].Weight) Roll -= Pool[Chosen++].Weight;
-			TArray<FFit> Options = ByRole[Pool[Chosen].Role].FilterByPredicate([&](const FFit& F) { return FitsIn(F, Slot.FrontM); });
-			const FString Last = Previous.FindRef(Slot.Street);
-			if (Options.Num() > 1) Options.RemoveAll([&Last](const FFit& F) { return F.Id == Last; });
-			const FFit F = Options[RngL.ChoiceIndex(Options.Num())];
-			Previous.Add(Slot.Street, F.Id);
 
-			// a wide frontage takes two of the same
-			const int32 Copies = Place ? 1 : FMath::Clamp((int32)(Slot.FrontM / (F.W + 3.0)), 1, 2);
 			const FVector2D FrontMid = WorldToLocal((Slot.Corners[0] + Slot.Corners[1]) * 0.5);
 			const FVector2D Along = Slot.Along, In = Slot.Inward;
 			double Rot = R2(Degrees(std::atan2(-In.X, -In.Y)));
 			if (Rot <= -180.0) Rot = R2(Rot + 360.0);
 			const FVector2D Tl(std::cos(Radians(Rot)), -std::sin(Radians(Rot)));
-			for (int32 Copy = 0; Copy < Copies; ++Copy)
+
+			// try one building with its footprint centred U metres along the slot; fills G on success
+			const double MinGap = (Slot.District == TEXT("downtown") || Slot.District == TEXT("old_town") || Slot.District == TEXT("commercial_strip")) ? 1.0 : 1.35;
+			auto TryPlace = [&](const FCand& C, double Uc, FLot& G, int32& Road) -> bool
 			{
-				const double Width = Slot.FrontM / Copies;
-				const FVector2D At = FrontMid + Along * (-Slot.FrontM / 2.0 + Width * (Copy + 0.5));
+				const FFit& F = C.F;
+				const FVector2D At = FrontMid + Along * Uc;
 				const FVector2D Origin = At - Tl * F.Cx - In * F.Shift();
-				int32 Road = StreetRoads[Slot.Street][0];
+				Road = StreetRoads[Slot.Street][0];
 				for (int32 RI : StreetRoads[Slot.Street])
 				{
 					if (PointSegment(At, Roads[RI].A, Roads[RI].B) < PointSegment(At, Roads[Road].A, Roads[Road].B)) Road = RI;
@@ -501,43 +513,58 @@ namespace MACityGenDetail
 				Pl.X = R2(Origin.X);
 				Pl.Y = R2(-Origin.Y);
 				Pl.Rot = Rot;
-				FLot G;
 				Geometry(F.Id, Pl, Road, G);
-				const TArray<FVector2D> Ground = RectPoly(At + In * (Slot.DepthM / 2.0), Along, Width - 0.2, Slot.DepthM);
-				bool bFree = !HitsWater(G.FpPoly, 1.0) && (!bHasMilitaryPad || PolyPolyDist(Ground, MilitaryPad) >= 1.0);
+				G.LimitBox = ComputeLimitBox(Arch(F.Id), Pl, Slot.District, G.LimitPadM);
+				const TArray<FVector2D> Ground = RectPoly(At + In * (Slot.DepthM / 2.0), Along, C.Span, Slot.DepthM);
+				if (HitsWater(G.FpPoly, 1.0) || HitsWater(G.LimitBox, 1.0)) return false;
+				if (bHasMilitaryPad && PolyPolyDist(Ground, MilitaryPad) < 1.0) return false;
 				for (int32 RI : RoadIndex.Near(BBoxOf(G.FpPoly, 8.0)))
 				{
-					bFree = bFree && PolySegDist(G.FpPoly, Roads[RI].A, Roads[RI].B) >= Roads[RI].RoadW / 2.0 + 0.2;
+					if (PolySegDist(G.FpPoly, Roads[RI].A, Roads[RI].B) < Roads[RI].RoadW * 0.5 + Roads[RI].CurbW - 0.03) return false;
 				}
-				for (int32 LI : LotIndex.Near(BBoxOf(G.FpPoly, 2.0)))
+				for (int32 Pz : PlazaIndex.Near(BBoxOf(G.LimitBox, 1.0)))
 				{
-					bFree = bFree && !Overlaps(G.FpPoly, Lots[LI].FpPoly) && !Overlaps(G.FpPoly, Lots[LI].LotPoly, 0.5);
+					if (Overlaps(G.LimitBox, Plazas[Pz].Polygon)) return false;
 				}
 				for (int32 FI : FarmIndex.Near(BBoxOf(Ground, 1.0)))
 				{
-					bFree = bFree && !Overlaps(Ground, Farms[FI].Polygon, 0.5);
+					if (Overlaps(Ground, Farms[FI].Polygon, 0.5)) return false;
 				}
 				for (int32 Pz : PlazaIndex.Near(BBoxOf(Ground, 1.0)))
 				{
-					bFree = bFree && !Overlaps(G.FpPoly, Plazas[Pz].Polygon);
+					if (Overlaps(G.FpPoly, Plazas[Pz].Polygon)) return false;
 				}
-				if (!bFree)
+				const TArray<int32> Near = LotIndex.Near(BBoxOf(G.LimitBox, 4.0));
+				for (int32 LI : Near)
 				{
-					++Empty;
-					continue;
+					if (Overlaps(G.FpPoly, Lots[LI].FpPoly)) return false;
+					if (PolyPolyDist(G.FpPoly, Lots[LI].FpPoly) < MinGap) return false;
+					if (Overlaps(G.LimitBox, Lots[LI].LimitBox, 0.02)) return false;
 				}
-				if (Paved(Slot.District) && !Place)
+				if (!DoorClear(G, Near)) return false;
+				// the new box must not swallow a neighbour's front-door clearance
+				for (int32 LI : Near)
 				{
-					G.LotPoly = Ground;
+					for (const FMACityDoor& D : Lots[LI].Fronts.Doors)
+					{
+						if (!D.bFront) continue;
+						const FVector2D P(D.AtM.X, D.AtM.Z);
+						const FVector2D Q0 = P + D.Normal * 0.1, Q1 = P + D.Normal * 2.5;
+						if (Inside(Q0, G.LimitBox) || Inside(Q1, G.LimitBox)) return false;
+						for (const FEdge& E : EdgesOf(G.LimitBox))
+						{
+							if (SegmentsCross(Q0, Q1, E.A, E.B)) return false;
+						}
+					}
 				}
-				else
-				{
-					const double Back = FMath::Min(F.MaxY - F.Shift() + 2.0, Slot.DepthM);
-					G.LotPoly = RectPoly(At + In * (Back / 2.0), Along, FMath::Min(F.W + 4.0, Width - 0.2), Back);
-				}
+				G.LotPoly = G.LimitBox;
 				G.Centre = FVector2D::ZeroVector;
 				for (const FVector2D& P : G.FpPoly) G.Centre += P / (double)G.FpPoly.Num();
+				return true;
+			};
 
+			auto Commit = [&](const FCand& C, FLot& G, int32 Road)
+			{
 				FString Id, Role, Label;
 				TArray<FString> Needs;
 				if (Place)
@@ -555,7 +582,208 @@ namespace MACityGenDetail
 				}
 				const FString Sid = SettlementAt(G.Centre);
 				PlaceLot(G, Id, Roads[Road].bMainStreet, Place != nullptr, Role, Label, Needs, Sid.IsEmpty() ? Settlements[TargetIdx].Id : Sid);
+				Previous.Add(Slot.Street, C.F.Id);
+			};
+
+			// a candidate order: a weighted random pick (not the last building of the street), then the narrower ones
+			auto Order2 = [&](double Remaining) -> TArray<FCand>
+			{
+				TArray<FCand> Fit = All.FilterByPredicate([&](const FCand& C) { return C.Span <= Remaining + 0.01; });
+				TArray<FCand> Out;
+				if (Fit.Num() == 0) return Out;
+				const FString Last = Previous.FindRef(Slot.Street);
+				TArray<FCand> Fresh = Fit.FilterByPredicate([&](const FCand& C) { return C.F.Id != Last; });
+				TArray<FCand>& From = Fresh.Num() > 0 ? Fresh : Fit;
+				double Total = 0.0;
+				for (const FCand& C : From) Total += C.Weight;
+				double Roll = RngL.Uniform(0.0, Total);
+				int32 K = 0;
+				while (K + 1 < From.Num() && Roll > From[K].Weight) Roll -= From[K++].Weight;
+				const FCand First = From[K];
+				Out.Add(First);
+				TArray<FCand> Rest = Fit.FilterByPredicate([&](const FCand& C) { return C.F.Id != First.F.Id && C.Span < First.Span; });
+				Rest.StableSort([](const FCand& A, const FCand& B) { return A.Span > B.Span; });
+				Out.Append(Rest);
+				return Out;
+			};
+
+			int32 Placed = 0;
+			if (Place)
+			{
+				for (const FCand& C : Order2(Slot.FrontM))
+				{
+					FLot G;
+					int32 Road = 0;
+					if (TryPlace(C, 0.0, G, Road))
+					{
+						Commit(C, G, Road);
+						++Placed;
+						break;
+					}
+				}
+				if (Placed == 0)
+				{
+					Gaps.Add(FString::Printf(TEXT("town POI slot %d (%s): no building fits the free space"), SlotIndex, Place->Label));
+				}
 			}
+			else
+			{
+				double U = -Slot.FrontM * 0.5;
+				for (int32 Guard = 0; Guard < 200 && U < Slot.FrontM * 0.5; ++Guard)
+				{
+					const double Remaining = Slot.FrontM * 0.5 - U;
+					bool bDone = false;
+					for (const FCand& C : Order2(Remaining))
+					{
+						FLot G;
+						int32 Road = 0;
+						if (TryPlace(C, U + C.Span * 0.5, G, Road))
+						{
+							Commit(C, G, Road);
+							++Placed;
+							U += C.Span;
+							bDone = true;
+							break;
+						}
+					}
+					if (!bDone) U += 1.0;
+				}
+			}
+			if (Placed == 0) ++Empty;
+		}
+
+		// Pass 2: street-edge infill. Walk both sides of every urban asphalt road and drop compact buildings into
+		// the faces, corners and gaps the slots left, with the same safety checks as the slots.
+		{
+			int32 Infill = 0;
+			auto IsUrban = [](const FString& D)
+			{
+				return D == TEXT("downtown") || D == TEXT("old_town") || D == TEXT("commercial_strip") || D == TEXT("residential")
+					|| D == TEXT("harbour") || D == TEXT("suburbs") || D == TEXT("civic") || D == TEXT("industrial");
+			};
+			for (const FRoad& R : Roads)
+			{
+				if (R.bBridge || R.bFarmTrack || R.Kind != TEXT("asphalt") || R.Street < 0) continue;
+				const double Len = Dist(R.A, R.B);
+				if (Len < 5.0) continue;
+				const FVector2D Dir = (R.B - R.A) / Len;
+				const double NearEdge = R.RoadW * 0.5 + R.CurbW + 0.35;
+				for (int32 Side = -1; Side <= 1; Side += 2)
+				{
+					const FVector2D In(-Dir.Y * Side, Dir.X * Side);
+					for (double T = 2.5; T < Len; T += 5.0)
+					{
+						const FVector2D At = R.A + Dir * T + In * NearEdge;
+						if (!(MinX + 3.0 < At.X && At.X < MaxX - 3.0 && MinZ + 3.0 < At.Y && At.Y < MaxZ - 3.0)) continue;
+						const FString District = DistrictAt(At + In * 8.0);
+						if (!IsUrban(District)) continue;
+						TArray<const FFit*> Cands;
+						const bool bCivicOrInd = District == TEXT("civic") || District == TEXT("industrial");
+						const double MaxW = bCivicOrInd ? 26.0 : 18.0;
+						for (const FPick& P : PoolFor(District))
+						{
+							const TArray<FFit>* List = ByRole.Find(P.Role);
+							if (!List) continue;
+							for (const FFit& F : *List)
+							{
+								if (F.W <= MaxW) Cands.Add(&F);
+							}
+						}
+						if (Cands.Num() == 0 && District == TEXT("civic"))
+						{
+							// fallback to compact compatible urban buildings when civic pool entries are wider than the gap
+							for (const TCHAR* Role : {TEXT("walkup_d"), TEXT("walkup_c"), TEXT("walkup_b"), TEXT("shop")})
+							{
+								if (const TArray<FFit>* List = ByRole.Find(Role))
+								{
+									for (const FFit& F : *List)
+									{
+										if (F.W <= 18.0) Cands.Add(&F);
+									}
+								}
+							}
+						}
+						if (Cands.Num() == 0 && District == TEXT("industrial"))
+						{
+							for (const FPick& P : PoolFor(District))
+							{
+								if (const TArray<FFit>* List = ByRole.Find(P.Role))
+								{
+									for (const FFit& F : *List) Cands.Add(&F);
+								}
+							}
+						}
+						if (Cands.Num() == 0) continue;
+						double Rot = R2(Degrees(std::atan2(-In.X, -In.Y)));
+						if (Rot <= -180.0) Rot = R2(Rot + 360.0);
+						const FVector2D Tl(std::cos(Radians(Rot)), -std::sin(Radians(Rot)));
+						const double MinGapI = (District == TEXT("downtown") || District == TEXT("old_town") || District == TEXT("commercial_strip")) ? 1.0 : 1.35;
+						const int32 Tries = FMath::Min(bCivicOrInd ? 12 : 8, Cands.Num());
+						for (int32 K = 0; K < Tries; ++K)
+						{
+							const int32 Pick = (int32)RngL.Uniform(0.0, (double)Cands.Num() - 0.001);
+							const FFit& F = *Cands[FMath::Clamp(Pick, 0, Cands.Num() - 1)];
+							const FVector2D Origin = At - Tl * F.Cx - In * F.Shift();
+							FPlacement Pl;
+							Pl.X = R2(Origin.X);
+							Pl.Y = R2(-Origin.Y);
+							Pl.Rot = Rot;
+							FLot G;
+							Geometry(F.Id, Pl, R.Index, G);
+							G.LimitBox = ComputeLimitBox(Arch(F.Id), Pl, District, G.LimitPadM);
+							if (HitsWater(G.FpPoly, 1.0) || HitsWater(G.LimitBox, 1.0)) continue;
+							if (bHasMilitaryPad && PolyPolyDist(G.LimitBox, MilitaryPad) < 1.0) continue;
+							bool bOk = true;
+							for (int32 RI : RoadIndex.Near(BBoxOf(G.FpPoly, 8.0)))
+							{
+								if (PolySegDist(G.FpPoly, Roads[RI].A, Roads[RI].B) < Roads[RI].RoadW * 0.5 + Roads[RI].CurbW - 0.03) { bOk = false; break; }
+							}
+							if (!bOk) continue;
+							for (int32 Pz : PlazaIndex.Near(BBoxOf(G.LimitBox, 1.0)))
+							{
+								if (Overlaps(G.LimitBox, Plazas[Pz].Polygon) || Overlaps(G.FpPoly, Plazas[Pz].Polygon)) { bOk = false; break; }
+							}
+							if (!bOk) continue;
+							for (int32 FI : FarmIndex.Near(BBoxOf(G.LimitBox, 1.0)))
+							{
+								if (Overlaps(G.LimitBox, Farms[FI].Polygon, 0.5)) { bOk = false; break; }
+							}
+							if (!bOk) continue;
+							const TArray<int32> NearLots = LotIndex.Near(BBoxOf(G.LimitBox, 4.0));
+							for (int32 LI : NearLots)
+							{
+								if (Overlaps(G.FpPoly, Lots[LI].FpPoly) || PolyPolyDist(G.FpPoly, Lots[LI].FpPoly) < MinGapI
+									|| Overlaps(G.LimitBox, Lots[LI].LimitBox, 0.02)) { bOk = false; break; }
+							}
+							if (!bOk || !DoorClear(G, NearLots)) continue;
+							for (int32 LI : NearLots)
+							{
+								for (const FMACityDoor& D : Lots[LI].Fronts.Doors)
+								{
+									if (!D.bFront) continue;
+									const FVector2D P(D.AtM.X, D.AtM.Z);
+									const FVector2D Q0 = P + D.Normal * 0.1, Q1 = P + D.Normal * 2.5;
+									if (Inside(Q0, G.LimitBox) || Inside(Q1, G.LimitBox)) bOk = false;
+									for (const FEdge& E : EdgesOf(G.LimitBox))
+									{
+										if (SegmentsCross(Q0, Q1, E.A, E.B)) bOk = false;
+									}
+								}
+							}
+							if (!bOk) continue;
+							G.LotPoly = G.LimitBox;
+							G.Centre = FVector2D::ZeroVector;
+							for (const FVector2D& P : G.FpPoly) G.Centre += P / (double)G.FpPoly.Num();
+							const FString Id = UniqueId(FString::Printf(TEXT("c%d_l%03d"), Seed, LotSeq++));
+							const FString Sid = SettlementAt(G.Centre);
+							PlaceLot(G, Id, R.bMainStreet, false, FString(), FString(), TArray<FString>(), Sid.IsEmpty() ? Settlements[TargetIdx].Id : Sid);
+							++Infill;
+							break;
+						}
+					}
+				}
+			}
+			Notes.Add(FString::Printf(TEXT("streets: pass 2 infill added %d buildings"), Infill));
 		}
 
 		// each harbour gets its warehouse

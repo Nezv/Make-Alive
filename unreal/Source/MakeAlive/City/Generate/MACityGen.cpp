@@ -1,5 +1,6 @@
 #include "City/Generate/MACityGen.h"
 
+#include "City/Generate/MACityCoastGen.h"
 #include "City/Generate/MACityGenInternal.h"
 #include "City/Generate/MAWorldRoll.h"
 #include "Dom/JsonObject.h"
@@ -1367,8 +1368,9 @@ namespace MACityGenDetail
 			Entry.AtM = At;
 			Entry.Normal = StreetDir(S, N.X, N.Y);
 			Entry.bFront = S.StreetEdges.Num() > 0 && O.Edge == S.StreetEdges[0];
-			if (bDoorKind)
+			if (bDoorKind || O.Kind == TEXT("garage"))
 			{
+				// Garages join Doors so exterior keep-out (trees, poles) covers them too.
 				Out.Doors.Add(Entry);
 			}
 			if (O.Kind == TEXT("shopfront"))
@@ -1618,6 +1620,7 @@ namespace MACityGen
 		OutLayout.bLibraryMode = true;
 		OutLayout.GeneratedBy = TEXT("MACityGen");
 		OutLayout.Generator = TEXT("MACityGen");
+		MACityCoastGen::Build(OutLayout);
 		return true;
 	}
 

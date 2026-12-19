@@ -23,14 +23,14 @@ namespace
 		double Along, Across, Width, Front, Depth, Gap, Setback, Bend;
 	};
 	const FStyle Styles[] = {
-		{TEXT("downtown"), 72, 70, 8, 24, 26, 1.0, 0.6, 0},
-		{TEXT("old_town"), 54, 50, 5, 14, 18, 0.5, 0.5, 30},
-		{TEXT("residential"), 74, 118, 6, 16, 20, 3.0, 2.5, 6},
-		{TEXT("suburbs"), 90, 165, 6, 17, 21, 8.0, 5.0, 30},
-		{TEXT("industrial"), 145, 175, 9, 46, 52, 10.0, 7.0, 0},
-		{TEXT("harbour"), 68, 92, 8, 26, 26, 5.0, 2.5, 3},
-		{TEXT("commercial_strip"), 100, 115, 8, 24, 28, 8.0, 11.0, 0},
-		{TEXT("civic"), 112, 128, 7, 42, 36, 12.0, 8.0, 3},
+		{TEXT("downtown"), 58, 64, 7.5, 38, 18, 0.0, 0.2, 0},
+		{TEXT("old_town"), 46, 52, 5.5, 32, 15, 0.0, 0.2, 24},
+		{TEXT("residential"), 56, 74, 6.0, 32, 16, 0.4, 0.7, 6},
+		{TEXT("suburbs"), 68, 104, 6.0, 24, 18, 2.2, 1.8, 24},
+		{TEXT("industrial"), 120, 145, 9.0, 46, 44, 5.0, 4.0, 0},
+		{TEXT("harbour"), 56, 72, 7.0, 34, 18, 0.4, 0.7, 3},
+		{TEXT("commercial_strip"), 64, 78, 7.5, 38, 20, 0.2, 0.5, 0},
+		{TEXT("civic"), 82, 96, 7.0, 38, 30, 3.0, 2.5, 3},
 	};
 	const int32 OldTown = 1, Residential = 2, Harbour = 5, Civic = 7, Park = 8;
 
@@ -1294,7 +1294,7 @@ namespace
 			Taken.Init(Fine, 0);
 			for (const FStreet& Line : Lines)
 			{
-				const int32 Width = (int32)std::nearbyint((Line.WidthM + 3.0) / FineM);
+				const int32 Width = (int32)std::nearbyint((Line.WidthM + 2.4) / FineM);
 				for (int32 K = 0; K + 1 < Line.Points.Num(); ++K)
 				{
 					const FVector2D A = Line.Points[K] / FineM, B = Line.Points[K + 1] / FineM;
@@ -1345,8 +1345,14 @@ namespace
 							}
 							const FStyle& Style = Styles[Code];
 							const double Front = Style.Front * Rng.Uniform(0.85, 1.2);
-							if (Put(P, D, Side, Index, Style.Setback, Front, Style.Depth, Code, -1)) NextAt += Front + Style.Gap;
-							else NextAt += 5.0;
+							const double Tries[6][2] = {{Front, Style.Depth}, {Front, FMath::Min(Style.Depth, 14.0)},
+							{Front * 0.65, Style.Depth}, {Front * 0.65, FMath::Min(Style.Depth, 14.0)}, {14.0, 14.0}, {11.0, 12.0}};
+							bool Done = false;
+							for (const auto& Try : Tries)
+							{
+								if (Put(P, D, Side, Index, Style.Setback, Try[0], Try[1], Code, -1)) { NextAt += Try[0] + Style.Gap; Done = true; break; }
+							}
+							if (!Done) NextAt += 2.0;
 						}
 						Travelled += Seg;
 					}
@@ -1379,7 +1385,6 @@ namespace
 			for (const FIntPoint& C : Cells)
 			{
 				Taken.At(C.X, C.Y) = 1;
-				Taken.At(C.X + 1, C.Y) = 1;
 			}
 			auto Corner = [&](double A, double B) { return FVector2D(P.X + D.X * A + N.X * B, P.Y + D.Y * A + N.Y * B); };
 			FSlot S;

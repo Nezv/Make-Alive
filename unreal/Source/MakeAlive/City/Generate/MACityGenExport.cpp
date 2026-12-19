@@ -298,6 +298,11 @@ namespace MACityGen
 				}
 				O->SetField(TEXT("lot"), Poly2(B.Lot));
 				O->SetField(TEXT("footprint"), Poly2(B.Footprint));
+				if (B.LimitBox.Num() > 0)
+				{
+					O->SetField(TEXT("limit_box"), Poly2(B.LimitBox));
+				}
+				O->SetField(TEXT("limit_pad_m"), Num(B.LimitPadM));
 				O->SetField(TEXT("core"), Poly2(B.Core));
 				{
 					TArray<FVal> Doors, Shops, Blanks;
@@ -479,6 +484,34 @@ namespace MACityGen
 			}
 			Root->SetField(TEXT("farm_regions"), MakeShared<FJsonValueObject>(Regions));
 			Root->SetField(TEXT("farm_region_polygons"), MakeShared<FJsonValueArray>(PolyList));
+		}
+		// props
+		{
+			TArray<FVal> Ps;
+			Ps.Reserve(L.Props.Num());
+			for (const FMACityProp& P : L.Props)
+			{
+				FObj O = MakeShared<FJsonObject>();
+				O->SetField(TEXT("category"), Str(P.Category));
+				O->SetField(TEXT("subtype"), Str(P.Subtype));
+				O->SetField(TEXT("at"), Point3(P.AtM));
+				if (!P.EndM.IsNearlyZero())
+				{
+					O->SetField(TEXT("end"), Point3(P.EndM));
+				}
+				O->SetField(TEXT("yaw_deg"), Num(P.YawDeg));
+				O->SetField(TEXT("scale"), Num(P.Scale));
+				if (!P.Zone.IsEmpty())
+				{
+					O->SetField(TEXT("zone"), Str(P.Zone));
+				}
+				if (!P.OwnerId.IsEmpty())
+				{
+					O->SetField(TEXT("owner"), Str(P.OwnerId));
+				}
+				Ps.Add(MakeShared<FJsonValueObject>(O));
+			}
+			Root->SetField(TEXT("props"), MakeShared<FJsonValueArray>(Ps));
 		}
 		// city_gen metadata
 		{

@@ -199,6 +199,8 @@ private:
 
 	FRandomStream Dice{ 5711 };
 	bool bSeeded = false;
+	TArray<FVector> PopulatedAreas;
+	void PopulateRuntimeCity(UWorld* World, FMassEntityManager& Manager, UNavigationSystemV1& NavSys);
 	bool bSeedWaitLogged = false;
 	double NextSeedAttempt = 0.0;
 	double NextDirectorStep = 0.0;

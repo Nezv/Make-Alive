@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "City/Generate/MACityLayout.h"
 #include "Survivor/Creation/Fabric.h"
 #include "Survivor/Creation/MutableWardrobe.h"
 #include "GameFramework/Actor.h"
@@ -161,6 +162,12 @@ public:
 	 *  0 while nobody rolled one. */
 	UPROPERTY()
 	int32 CitySeed = 0;
+
+	/** The layout the Map Dice screen previewed for PreviewLayoutSeed: the runtime loader reuses it, so what was
+	 *  previewed is exactly what is built. */
+	bool bHasPreviewLayout = false;
+	int32 PreviewLayoutSeed = 0;
+	FMACityLayout PreviewLayout;
 };
 
 namespace Dice

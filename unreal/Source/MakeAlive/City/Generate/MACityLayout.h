@@ -86,6 +86,9 @@ struct MAKEALIVE_API FMACityBuilding
 	TArray<FVector2D> Lot;
 	/** Building footprint polygon corners in city metres (x, z), already placed and rotated. */
 	TArray<FVector2D> Footprint;
+	/** Oriented 2D limit box corners in city metres (x, z): footprint OBB + per-district clearance pad. */
+	TArray<FVector2D> LimitBox;
+	double LimitPadM = 0.0;
 	/** Placement: world position of the building's origin in city metres (x east, y up, z south). */
 	FVector OriginM = FVector::ZeroVector;
 	/** Rotation about the up axis in degrees (city json placed.rot_y). */
@@ -273,6 +276,19 @@ struct MAKEALIVE_API FMACityClutter
 	FString Building;
 };
 
+/** One seed-wired exterior prop placed by category (alley, sidewalk, road, farm, plaza, industrial, forest). */
+struct MAKEALIVE_API FMACityProp
+{
+	FString Category;
+	FString Subtype;
+	FVector AtM = FVector::ZeroVector;
+	FVector EndM = FVector::ZeroVector; // optional second point (alley_wire, wood_fence)
+	double YawDeg = 0.0;
+	double Scale = 1.0;
+	FString Zone;
+	FString OwnerId;
+};
+
 /** One district of an included settlement in the city metadata. P289 addition. */
 struct MAKEALIVE_API FMACityDistrictMeta
 {
@@ -325,6 +341,24 @@ struct MAKEALIVE_API FMACityRiver
 	FString Id;
 	TArray<FVector2D> Points;
 	TArray<double> WidthsM;
+};
+
+/** Labeled riverfront / coast zone (Coast Dictionary: promenade, park_bank, quay, bridge_abutment, wild_bank). */
+struct MAKEALIVE_API FMACityCoastSegment
+{
+	FString Id;
+	/** Dictionary type: "promenade", "park_bank", "quay", "bridge_abutment", "wild_bank". */
+	FString CoastType;
+	/** Nearby urban district name, or empty outside town. */
+	FString District;
+	/** Side of the river (+1 or -1) relative to polyline flow direction. */
+	int32 Side = 1;
+	/** Bank edge polyline points in city metres (x, z), ordered along flow. */
+	TArray<FVector2D> BankLine;
+	/** Outward unit normals (pointing away from water, onto land) per bank point. */
+	TArray<FVector2D> LandNormals;
+	/** Promenade / embankment width in metres (0 for wild_bank). */
+	double WidthM = 0.0;
 };
 
 /** One military wall segment (surfaces.military_walls). P289 addition. */
@@ -407,6 +441,7 @@ struct MAKEALIVE_API FMACityLayout
 	TArray<FMACityWave3Lot> Wave3Lots;
 	TArray<FMACityCover> Cover;
 	TArray<FMACityClutter> Clutter;
+	TArray<FMACityProp> Props;
 	TArray<FMACitySettlementMeta> Settlements;
 	TArray<FMACityPoiMeta> Pois;
 	TArray<FString> Gaps;
@@ -416,6 +451,7 @@ struct MAKEALIVE_API FMACityLayout
 	TArray<TArray<FVector2D>> WaterPolygons;
 	TArray<FMACityWaterGroup> Waters;
 	TArray<FMACityRiver> Rivers;
+	TArray<FMACityCoastSegment> CoastSegments;
 	TArray<TArray<FVector2D>> LandPolygons;
 	TArray<TArray<FVector2D>> UrbanPolygons;
 	TArray<FVector2D> UrbanOutline;

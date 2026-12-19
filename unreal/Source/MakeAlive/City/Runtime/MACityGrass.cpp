@@ -1,11 +1,13 @@
 #include "City/Runtime/MACityGrass.h"
 
+#include "City/Runtime/MACityRuntimeParts.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace
 {
@@ -243,6 +245,13 @@ UInstancedStaticMeshComponent* AMACityGrass::Component(FCell& Cell, int32 Kind, 
 	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(this);
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(Mesh);
+	for (int32 MatSlot = 0; MatSlot < Mesh->GetStaticMaterials().Num(); ++MatSlot)
+	{
+		if (UMaterialInterface* Base = Mesh->GetMaterial(MatSlot))
+		{
+			Comp->SetMaterial(MatSlot, Mute(Base));
+		}
+	}
 	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastShadow(false);
@@ -266,4 +275,18 @@ void AMACityGrass::Release(FCell& Cell)
 		}
 	}
 	Cell.Count = 0;
+}
+
+UMaterialInterface* AMACityGrass::Mute(UMaterialInterface* Base)
+{
+	if (const TObjectPtr<UMaterialInstanceDynamic>* Found = Muted.Find(Base))
+	{
+		return *Found;
+	}
+	UMaterialInterface* Mid = MACityParts::MutedBlade(Base, this);
+	if (UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Mid))
+	{
+		Muted.Add(Base, Dynamic);
+	}
+	return Mid;
 }

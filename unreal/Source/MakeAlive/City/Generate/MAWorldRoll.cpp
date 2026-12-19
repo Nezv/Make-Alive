@@ -4964,6 +4964,37 @@ namespace
 		return Out;
 	}
 
+	// Inset a convex polygon inward by InsetM metres; returns empty if it collapses or shrinks too far.
+	TArray<FVector2D> FarmInsetConvexPoly(const TArray<FVector2D>& Poly, double InsetM)
+	{
+		if (Poly.Num() < 3 || InsetM <= 0.0) return Poly;
+		const double SignedArea = FarmPolyArea(Poly);
+		const double OrigArea = std::abs(SignedArea);
+		if (OrigArea < 1e-6) return TArray<FVector2D>();
+		const double Winding = SignedArea >= 0.0 ? 1.0 : -1.0;
+		TArray<FVector2D> Out = Poly;
+		const int32 N = Poly.Num();
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector2D& A = Poly[I];
+			const FVector2D& B = Poly[(I + 1) % N];
+			const FVector2D Edge = B - A;
+			const double Len = Edge.Size();
+			if (Len < 1e-6) continue;
+			const FVector2D Dir = Edge / Len;
+			const FVector2D Inward = Winding > 0.0 ? FVector2D(-Dir.Y, Dir.X) : FVector2D(Dir.Y, -Dir.X);
+			const double C = FVector2D::DotProduct(Inward, A) + InsetM;
+			Out = FarmClipHalfPlane(Out, Inward, C, false);
+			if (Out.Num() < 3) return TArray<FVector2D>();
+		}
+		const double NewArea = std::abs(FarmPolyArea(Out));
+		if (NewArea < FMath::Max(600.0, OrigArea * 0.55))
+		{
+			return TArray<FVector2D>();
+		}
+		return Out;
+	}
+
 	// the smallest rectangle on one of the polygon's edges: its long axis and its sides
 	void FarmBestBox(const TArray<FVector2D>& Poly, FVector2D& OutLong, double& OutLu, double& OutLv)
 	{
@@ -5006,16 +5037,21 @@ namespace
 		FarmBestBox(Poly, Long, Lu, Lv);
 		if (Depth >= 8 || Area <= LeafAreaM2 * 1.3 || Lu < 56.0)
 		{
-			// one parcel: rows along its long side, now and then across it
-			const double Along = Degrees(std::atan2(Long.Y, Long.X)) + (Rng.Random() < 0.3 ? 90.0 : 0.0);
+			// one parcel: rows strictly aligned along its long (or perpendicular) edge, subtle organic tilt
+			const double Along = Degrees(std::atan2(Long.Y, Long.X)) + (Rng.Random() < 0.35 ? 90.0 : 0.0);
 			FFarmParcel Parcel;
-			Parcel.Poly = Poly;
-			Parcel.RowAngleDeg = FarmNormAngle(Along + Rng.Uniform(-5.0, 5.0));
+			TArray<FVector2D> Inset = FarmInsetConvexPoly(Poly, 1.8);
+			Parcel.Poly = Inset.Num() >= 3 ? MoveTemp(Inset) : Poly;
+			Parcel.RowAngleDeg = FarmNormAngle(Along + Rng.Uniform(-4.0, 4.0));
 			Out.Add(MoveTemp(Parcel));
 			return;
 		}
-		const double Tilt = Radians(Rng.Uniform(-11.0, 11.0));
-		const FVector2D Normal(Long.X * std::cos(Tilt) - Long.Y * std::sin(Tilt), Long.X * std::sin(Tilt) + Long.Y * std::cos(Tilt));
+		// Subdivide parallel or perpendicular to the polygon's dominant edge with subtle +/-4-8 deg variance.
+		const bool bCutAlongLong = (Lv > Lu * 0.72 && Rng.Random() < 0.35);
+		const FVector2D BaseAxis = bCutAlongLong ? FVector2D(-Long.Y, Long.X) : Long;
+		const double Tilt = Radians(Rng.Uniform(-7.0, 7.0));
+		const FVector2D Normal(BaseAxis.X * std::cos(Tilt) - BaseAxis.Y * std::sin(Tilt),
+			BaseAxis.X * std::sin(Tilt) + BaseAxis.Y * std::cos(Tilt));
 		double Lo = 1e300, Hi = -1e300;
 		for (const FVector2D& P : Poly)
 		{
@@ -5023,10 +5059,10 @@ namespace
 			Lo = FMath::Min(Lo, D);
 			Hi = FMath::Max(Hi, D);
 		}
-		const double At = Lo + (Hi - Lo) * Rng.Uniform(0.36, 0.64);
-		const double HedgeHalf = 2.0; // a 4 m hedgerow and ditch between neighbours
-		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At - HedgeHalf, true), LeafAreaM2, Rng, Depth + 1, Out);
-		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At + HedgeHalf, false), LeafAreaM2, Rng, Depth + 1, Out);
+		const double At = Lo + (Hi - Lo) * Rng.Uniform(0.38, 0.62);
+		// Leaf parcels inset by ~1.8 m each, creating crisp ~3.6 m fence lanes between neighbours.
+		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At, true), LeafAreaM2, Rng, Depth + 1, Out);
+		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At, false), LeafAreaM2, Rng, Depth + 1, Out);
 	}
 
 	void FWorldRoller::BuildFarms(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
@@ -5124,13 +5160,16 @@ namespace
 			}
 		}
 		TArray<const FRoadSeg*> HeadingSegs;
+		TArray<const FRoadSeg*> AllRoadSegPtrs;
+		AllRoadSegPtrs.Reserve(RoadSegs.Num());
 		for (const FRoadSeg& Seg : RoadSegs)
 		{
+			AllRoadSegPtrs.Add(&Seg);
 			if (Seg.bMajor) HeadingSegs.Add(&Seg);
 		}
 		if (HeadingSegs.Num() == 0)
 		{
-			for (const FRoadSeg& Seg : RoadSegs) HeadingSegs.Add(&Seg);
+			HeadingSegs = AllRoadSegPtrs;
 		}
 		TArray<uint8> HardCell;
 		HardCell.Init(0, N);
@@ -5183,34 +5222,56 @@ namespace
 		AnchorJitter.Init(0.0, N);
 		for (int32 I : Eligible)
 		{
-			AnchorJitter[I] = Rng.Uniform(0.0, 6.0);
+			AnchorJitter[I] = Rng.Uniform(0.0, 2.5);
 		}
+		// Prefer road-corridor cells exiting towns (Barkhead-style fan of fields along exit roads).
+		auto AnchorScore = [&](int32 I) -> double
+		{
+			const double Dr = (double)DistRoadMain[I];
+			const double Ds = (double)DistSettlement[I];
+			double Score = Dr * 1.4 + AnchorJitter[I];
+			if (Dr <= 3.0) Score -= 4.0;
+			if (Ds >= 1.0 && Ds <= 12.0) Score -= 3.5;
+			else if (Ds > 12.0) Score += (Ds - 12.0) * 0.25;
+			return Score;
+		};
 		TArray<int32> AnchorOrder = Eligible;
 		std::stable_sort(AnchorOrder.GetData(), AnchorOrder.GetData() + AnchorOrder.Num(), [&](int32 A, int32 B)
 		{
-			const double JA = (double)DistRoadMain[A] + AnchorJitter[A];
-			const double JB = (double)DistRoadMain[B] + AnchorJitter[B];
-			if (JA != JB) return JA < JB;
+			const double SA = AnchorScore(A);
+			const double SB = AnchorScore(B);
+			if (SA != SB) return SA < SB;
+			if (DistRoadMain[A] != DistRoadMain[B]) return DistRoadMain[A] < DistRoadMain[B];
 			if (DistSettlement[A] != DistSettlement[B]) return DistSettlement[A] < DistSettlement[B];
 			return A < B;
 		});
-		const double SpacingCells = JGetD(Fcfg, TEXT("farmstead_anchor_spacing_m"), 800.0) / (double)CellM;
-		const double MaxAnchorRoad = JGetD(Fcfg, TEXT("farmstead_max_dist_to_road_m"), 800.0) / (double)CellM;
+		// Cap tighter than world_rules.json so farmsteads cluster closely along roads exiting town.
+		const double SpacingCells = FMath::Min(JGetD(Fcfg, TEXT("farmstead_anchor_spacing_m"), 400.0), 450.0) / (double)CellM;
+		const double MaxAnchorRoad = FMath::Min(JGetD(Fcfg, TEXT("farmstead_max_dist_to_road_m"), 300.0), 350.0) / (double)CellM;
+		const double FallbackAnchorRoad = JGetD(Fcfg, TEXT("farmstead_max_dist_to_road_m"), 800.0) / (double)CellM;
 		TArray<int32> Anchors;
-		for (int32 Cand : AnchorOrder)
+		auto CollectAnchors = [&](double MaxRoadCells)
 		{
-			if ((double)DistRoadMain[Cand] > MaxAnchorRoad) continue;
-			bool bNear = false;
-			for (int32 A : Anchors)
+			for (int32 Cand : AnchorOrder)
 			{
-				if (DistCells(Cand, A, Cols) < SpacingCells)
+				if ((double)DistRoadMain[Cand] > MaxRoadCells) continue;
+				bool bNear = false;
+				for (int32 A : Anchors)
 				{
-					bNear = true;
-					break;
+					if (DistCells(Cand, A, Cols) < SpacingCells)
+					{
+						bNear = true;
+						break;
+					}
 				}
+				if (bNear) continue;
+				Anchors.Add(Cand);
 			}
-			if (bNear) continue;
-			Anchors.Add(Cand);
+		};
+		CollectAnchors(MaxAnchorRoad);
+		if (Anchors.Num() < 6 && FallbackAnchorRoad > MaxAnchorRoad)
+		{
+			CollectAnchors(FallbackAnchorRoad);
 		}
 		const FOrderedJsonValue* ClusterCfg = JGet(Fcfg, TEXT("fields_per_farmstead"));
 		int32 ClusterFields = 0;
@@ -5232,7 +5293,7 @@ namespace
 		else if (Anchors.Num() > AnchorsNeeded) Anchors.SetNum(AnchorsNeeded);
 
 		const double CropChance = JGetD(Fcfg, TEXT("crop_chance"), 0.65);
-		const double JitterDeg = JGetD(Fcfg, TEXT("row_jitter_deg"), 6.0);
+		const double JitterDeg = FMath::Min(JGetD(Fcfg, TEXT("row_jitter_deg"), 3.5), 4.0);
 		const double GapM = JGetD(Fcfg, TEXT("field_gap_m"), 50.0);
 
 		auto TryFields = [&](const TArray<int32>& StartList, double SizeLo, double SizeHi, double StopFraction,
@@ -5316,7 +5377,10 @@ namespace
 				for (const FVector2D& Center : Centers)
 				{
 					const double Cxc = Center.X, Cyc = Center.Y;
-					const FNearSeg NearC = NearestRoadSeg(Cxc, Cyc, HeadingSegs);
+					const FNearSeg NearMajor = NearestRoadSeg(Cxc, Cyc, HeadingSegs);
+					const FNearSeg NearAny = NearestRoadSeg(Cxc, Cyc, AllRoadSegPtrs);
+					const FNearSeg& NearC = (NearAny.bFound && (!NearMajor.bFound || NearAny.Dist < NearMajor.Dist * 0.6))
+						? NearAny : NearMajor;
 					double AngleDeg = 0.0;
 					if (NearC.bFound)
 					{
@@ -5457,7 +5521,7 @@ namespace
 			}
 		};
 
-		const double ClusterRadius = FMath::Max(JGetD(Fcfg, TEXT("farmstead_anchor_spacing_m"), 800.0), 900.0) / (double)CellM;
+		const double ClusterRadius = FMath::Max(SpacingCells, 500.0 / (double)CellM);
 		for (int32 Ci = 0; Ci < Anchors.Num(); ++Ci)
 		{
 			const int32 Anch = Anchors[Ci];

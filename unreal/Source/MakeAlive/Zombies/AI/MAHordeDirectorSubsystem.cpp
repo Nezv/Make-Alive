@@ -1,5 +1,6 @@
 #include "Zombies/AI/MAHordeDirectorSubsystem.h"
 #include "City/Runtime/MACityLoader.h"
+#include "City/Runtime/MACityRuntime.h"
 
 #include "AI/Navigation/NavigationTypes.h"
 #include "AbilitySystemComponent.h"
@@ -279,6 +280,7 @@ void UMAHordeDirectorSubsystem::Deinitialize()
 	LastAppliedCap = INDEX_NONE;
 	ActiveCount = 0;
 	bSeeded = false;
+	PopulatedAreas.Reset();
 	bSeedWaitLogged = false;
 	NextSeedAttempt = 0.0;
 	NextDirectorStep = 0.0;
@@ -344,7 +346,16 @@ void UMAHordeDirectorSubsystem::Tick(float DeltaTime)
 
 	FMassEntityManager* Manager = UE::Mass::Utils::GetEntityManager(World);
 	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
-	if (!bSeeded && Now >= NextSeedAttempt)
+	const UMACityRuntimeSubsystem* City = UMACityRuntimeSubsystem::Get(World);
+	if (City && City->IsSpawned())
+	{
+		if (Manager && NavSys && Now >= NextSeedAttempt && Tracked.Num() < SeedPopulationCount)
+		{
+			NextSeedAttempt = Now + 2.0;
+			PopulateRuntimeCity(World, *Manager, *NavSys);
+		}
+	}
+	else if (!bSeeded && Now >= NextSeedAttempt)
 	{
 		if (Manager && NavSys && !UNavigationSystemV1::IsNavigationBeingBuilt(World))
 		{
@@ -500,6 +511,84 @@ FMassEntityHandle UMAHordeDirectorSubsystem::SpawnZombieEntity(FMassEntityManage
 		.Add<FMAZombieAngerFragment>(AngerInit)
 		.Add<FMAZombieMassParameters>(Params)
 		.Commit();
+}
+
+// Generated maps only build tiles near navigation invokers. Populate explored streets
+// once, as tiles become usable, instead of projecting the fixed street's district table.
+void UMAHordeDirectorSubsystem::PopulateRuntimeCity(UWorld* World, FMassEntityManager& Manager, UNavigationSystemV1& NavSys)
+{
+	const auto* Loader = UMACityLoaderSubsystem::Get(World);
+	const auto* Pool = UMAZombiePoolSubsystem::Get(World);
+	if (!Loader || !Loader->IsDone() || !Pool || !Pool->IsActorPoolReady() || GetActiveCap() == 0)
+	{
+		return;
+	}
+	TArray<FVector> Players;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APawn* Pawn = It->IsValid() ? It->Get()->GetPawn() : nullptr)
+		{
+			Players.Add(Pawn->GetActorLocation());
+		}
+	}
+	for (const FVector& Centre : Players)
+	{
+		if (PopulatedAreas.ContainsByPredicate([&](const FVector& P) { return FlatDistanceCm(P, Centre) < 2800.f; }))
+		{
+			continue;
+		}
+		TArray<FVector> Nearby;
+		for (const FTracked& Entry : Tracked)
+		{
+			if (!Manager.IsEntityValid(Entry.Entity)) { continue; }
+			if (const auto* Transform = Manager.GetFragmentDataPtr<FTransformFragment>(Entry.Entity))
+			{
+				const FVector P = Transform->GetTransform().GetLocation();
+				if (FlatDistanceCm(P, Centre) < 4100.f) { Nearby.Add(P); }
+			}
+		}
+		const int32 Before = Nearby.Num();
+		const int32 Goal = FMath::Min(18, GetActiveCap());
+		FRandomStream Stream(Loader->GetSeed() ^ (PopulatedAreas.Num() * 7919));
+		// Probe the street ahead first, then the surrounding block. Reject unsafe projections.
+		const double Yaw = FMath::DegreesToRadians(UMACityRuntimeSubsystem::Get(World)->GetSpawnYawDegrees());
+		for (int32 Try = 0; Try < 96 && Nearby.Num() < Goal && Tracked.Num() < SeedPopulationCount; ++Try)
+		{
+			const double Arc = PopulatedAreas.IsEmpty() && Try < 10 ? .37 : UE_DOUBLE_PI;
+			const double Angle = Yaw + Stream.FRandRange(-Arc, Arc);
+			const double Radius = Stream.FRandRange(1400.f, 3600.f);
+			const FVector Candidate = Centre + FVector(FMath::Cos(Angle)*Radius, FMath::Sin(Angle)*Radius, -90.);
+			FNavLocation Hit;
+			if (!NavSys.ProjectPointToNavigation(Candidate, Hit, FVector(180.,180.,180.))) { continue; }
+			const FVector P = Hit.Location;
+			if (FMath::Abs(P.Z - Centre.Z) > 150.f) { continue; } // same floor only: no roofs or upper storeys
+			if (Players.ContainsByPredicate([&](const FVector& Other) { return FlatDistanceCm(Other,P) < 1250.f; })
+				|| Nearby.ContainsByPredicate([&](const FVector& Other) { return FlatDistanceCm(Other,P) < 260.f; }))
+			{
+				continue;
+			}
+			const int32 Id = NextZombieIndex++;
+			const FMassEntityHandle Entity = SpawnZombieEntity(Manager, P, EMAZombieClass::Shambler,
+				RollOccupation(Stream, EDistrictKind::MainStreet), Id, false, FVector::ZeroVector);
+			if (!Manager.IsEntityValid(Entity)) { continue; }
+			if (auto* Combat = Manager.GetFragmentDataPtr<FMAZombieCombatFragment>(Entity))
+			{
+				Combat->InitialRise = Id % 9 == 1 ? 1 : Id % 9 == 5 ? 2 : 0;
+			}
+			Tracked.Add({ Entity, INDEX_NONE, false, EMAZombieAngerState::Dormant, 0.f });
+			Nearby.Add(P);
+			bSeeded = true;
+		}
+		if (Nearby.Num() >= Goal || (Nearby.Num() > 0 && Nearby.Num() == Before && !UNavigationSystemV1::IsNavigationBeingBuilt(World)))
+		{
+			PopulatedAreas.Add(Centre);
+		}
+		if (Nearby.Num() > Before)
+		{
+			UE_LOG(LogMAHordeDirector, Display, TEXT("CITY WALKERS seeded %d, nearby %d, tracked %d at %s"),
+				Nearby.Num()-Before, Nearby.Num(), Tracked.Num(), *Centre.ToCompactString());
+		}
+	}
 }
 
 bool UMAHordeDirectorSubsystem::SeedPopulation(UWorld* World, FMassEntityManager& Manager, UNavigationSystemV1& NavSys)

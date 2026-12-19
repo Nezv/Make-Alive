@@ -56,6 +56,7 @@ struct MAKEALIVE_API FMACitySpawnStats
 	int32 TreeFallbacks = 0;
 	int32 Lamps = 0;
 	int32 Barricades = 0;
+	int32 Props = 0;
 	int32 NavBounds = 0;
 	/** Water: fine cells cut along a shore, pieces of the unseen wall on the banks, spans carried over water and their
 	 *  metres, and what stands in the water (which should be nothing). */
@@ -77,6 +78,7 @@ struct MAKEALIVE_API FMACitySpawnStats
 	double ForestMs = 0.0;
 	double LampsMs = 0.0;
 	double BarricadesMs = 0.0;
+	double PropsMs = 0.0;
 	double NavmeshMs = 0.0;
 	double TotalMs = 0.0;
 	bool bNavMeshConfigured = false;

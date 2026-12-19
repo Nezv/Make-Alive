@@ -1,7 +1,14 @@
 #include "City/Runtime/MACityRuntime.h"
+#include "City/Runtime/MACityCorridorProps.h"
 #include "City/Runtime/MACityGrass.h"
 #include "City/Runtime/MACityLoader.h"
+#include "City/Runtime/MACityPropSpawner.h"
 #include "City/Runtime/MACityRuntimeParts.h"
+#include "City/Runtime/MACityStreetClutter.h"
+#include "City/Runtime/MACityStreetFurniture.h"
+#include "City/Runtime/MACityValidator.h"
+#include "City/Runtime/MACityFarmFences.h"
+#include "City/Runtime/MACityWaterfront.h"
 
 #include "AI/Navigation/NavigationBounds.h"
 #include "Components/BoxComponent.h"
@@ -20,6 +27,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
 #include "NavMesh/RecastNavMesh.h"
@@ -47,7 +56,7 @@ namespace
 		1,
 		TEXT("P298: 1 (default) runtime city navmesh built only around navigation invokers on the survivors and the active zombies; 0 builds every tile of the city bounds (P294 behaviour)."),
 		ECVF_Default);
-	TAutoConsoleVariable<float> CVarNavSurvivorRadiusM(TEXT("MA.City.NavSurvivorRadiusM"), 40.f,
+	TAutoConsoleVariable<float> CVarNavSurvivorRadiusM(TEXT("MA.City.NavSurvivorRadiusM"), 95.f,
 		TEXT("P298: metres round each survivor in which navmesh tiles are generated (removed beyond 1.5x)."), ECVF_Default);
 	TAutoConsoleVariable<float> CVarNavZombieRadiusM(TEXT("MA.City.NavZombieRadiusM"), 15.f,
 		TEXT("P298: metres round each active zombie in which navmesh tiles are generated (removed beyond 1.6x)."), ECVF_Default);
@@ -435,12 +444,23 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	SpawnPavements();
 	SpawnPlazas();
 	SpawnFarms();
+	MACityFarmFences::Spawn(GetWorld(), Layout, Water, Terrain, SpawnedActors);
 	SpawnBuildings();
 	SpawnForest();
+	MACityCorridorProps::Spawn(GetWorld(), Layout, Water, Terrain, SpawnedActors);
 	SpawnLamps();
+	{
+		const double PropsT0 = FPlatformTime::Seconds();
+		Stats.Props = MACityPropSpawner::Spawn(GetWorld(), Layout, Water, Terrain, SpawnedActors);
+		Stats.PropsMs = (FPlatformTime::Seconds() - PropsT0) * 1000.0;
+	}
 	SpawnBarricades();
+	for (AActor* Furniture : MACityStreetFurniture::Build(GetWorld(), Layout, Water, Terrain)) { TrackActor(Furniture); }
 	SpawnWater();
+	MACityWaterfront::Spawn(GetWorld(), Layout, Water, Terrain, SpawnedActors);
 	SpawnGrass();
+	MACityStreetClutter::Spawn(GetWorld(), Layout, GroundMap, SpawnedActors);
+	MACityValidator::Run(Layout, Water, Terrain);
 	ConfigureRuntimeNavmesh();
 	Stats.TotalMs = (FPlatformTime::Seconds() - TotalStart) * 1000.0;
 	bSpawned = true;
@@ -497,11 +517,11 @@ void UMACityRuntimeSubsystem::SpawnGrass()
 void UMACityRuntimeSubsystem::LogSummary() const
 {
 	UE_LOG(LogTemp, Display,
-		TEXT("CITYRUNTIME summary seed=%d name=%s buildings=%d library_mesh=%d collision_mesh=%d grey_box=%d doors=%d roads=%d pavements=%d lot_pads=%d plazas=%d farms=%d farm_rows=%d trees=%d tree_fallback=%d lamps=%d barricades=%d nav_bounds=%d total=%.1f ms"),
+		TEXT("CITYRUNTIME summary seed=%d name=%s buildings=%d library_mesh=%d collision_mesh=%d grey_box=%d doors=%d roads=%d pavements=%d lot_pads=%d plazas=%d farms=%d farm_rows=%d trees=%d tree_fallback=%d lamps=%d barricades=%d props=%d nav_bounds=%d total=%.1f ms"),
 		Layout.Seed, *Layout.Name, Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes,
 		Stats.BuildGreyBoxes, Stats.Doors, Stats.Roads, Stats.Pavements, Stats.LotPads, Stats.Plazas,
 		Stats.Farms, Stats.FarmRows, Stats.Trees, Stats.TreeFallbacks, Stats.Lamps, Stats.Barricades,
-		Stats.NavBounds, Stats.TotalMs);
+		Stats.Props, Stats.NavBounds, Stats.TotalMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnRoads()
@@ -671,8 +691,34 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 		}
 	}
 
+	auto IsDenseUrban = [](const FMACityBuilding& B)
+	{
+		const FString& D = B.WorldDistrict.IsEmpty() ? B.District : B.WorldDistrict;
+		return D == TEXT("downtown") || D == TEXT("old_town") || D == TEXT("commercial_strip")
+			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0;
+	};
+	auto DryEdge = [this](const FVector2D& P0, const FVector2D& P1)
+	{
+		if (!Water.HasWater())
+		{
+			return true;
+		}
+		for (int32 S = 0; S <= 4; ++S)
+		{
+			if (Water.IsWet(FMath::Lerp(P0, P1, static_cast<double>(S) / 4.0)))
+			{
+				return false;
+			}
+		}
+		return true;
+	};
+	const double DenseExpandM = 2.2;
+	const double DensePadY = Layout.PavementY - 0.015;
+	const double DenseLotThick = FMath::Max(0.05, DensePadY - GroundY);
+
 	for (const FMACityBuilding& B : Layout.Buildings)
 	{
+		const bool bDense = IsDenseUrban(B);
 		// lots stand at the angle of their street: lay the pad along the lot's own sides, not its bounding box
 		const bool bRect = B.Lot.Num() == 4
 			&& FMath::IsNearlyEqual(FVector2D::Distance(B.Lot[0], B.Lot[1]), FVector2D::Distance(B.Lot[3], B.Lot[2]), 0.1)
@@ -681,13 +727,41 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 		FVector2D Min, Max;
 		if (bRect)
 		{
-			LotPadTransforms.Add(SlabTransform((B.Lot[0] + B.Lot[3]) * 0.5, (B.Lot[1] + B.Lot[2]) * 0.5,
-				FVector2D::Distance(B.Lot[0], B.Lot[3]), Layout.PavementY, LotThick));
+			const FVector2D Mid03 = (B.Lot[0] + B.Lot[3]) * 0.5;
+			const FVector2D Mid12 = (B.Lot[1] + B.Lot[2]) * 0.5;
+			const double Width = FVector2D::Distance(B.Lot[0], B.Lot[3]);
+			if (bDense)
+			{
+				const FVector2D Along = (Mid12 - Mid03).GetSafeNormal();
+				const FVector2D Across = (B.Lot[3] - B.Lot[0]).GetSafeNormal();
+				const double ExtStart = DryEdge(B.Lot[0] - Along * DenseExpandM, B.Lot[3] - Along * DenseExpandM) ? DenseExpandM : 0.0;
+				const double ExtEnd = DryEdge(B.Lot[1] + Along * DenseExpandM, B.Lot[2] + Along * DenseExpandM) ? DenseExpandM : 0.0;
+				const double ExtLeft = DryEdge(B.Lot[0] - Across * DenseExpandM, B.Lot[1] - Across * DenseExpandM) ? DenseExpandM : 0.0;
+				const double ExtRight = DryEdge(B.Lot[3] + Across * DenseExpandM, B.Lot[2] + Across * DenseExpandM) ? DenseExpandM : 0.0;
+				const FVector2D Shift = Across * ((ExtRight - ExtLeft) * 0.5);
+				LotPadTransforms.Add(SlabTransform(Mid03 - Along * ExtStart + Shift, Mid12 + Along * ExtEnd + Shift,
+					Width + ExtLeft + ExtRight, DensePadY, DenseLotThick));
+			}
+			else
+			{
+				LotPadTransforms.Add(SlabTransform(Mid03, Mid12, Width, Layout.PavementY, LotThick));
+			}
 			++Stats.LotPads;
 		}
 		else if (PolygonBounds(B.Lot, Min, Max))
 		{
-			LotPadTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.PavementY, LotThick));
+			if (bDense)
+			{
+				const double X0 = Min.X - (DryEdge(FVector2D(Min.X - DenseExpandM, Min.Y), FVector2D(Min.X - DenseExpandM, Max.Y)) ? DenseExpandM : 0.0);
+				const double X1 = Max.X + (DryEdge(FVector2D(Max.X + DenseExpandM, Min.Y), FVector2D(Max.X + DenseExpandM, Max.Y)) ? DenseExpandM : 0.0);
+				const double Y0 = Min.Y - (DryEdge(FVector2D(Min.X, Min.Y - DenseExpandM), FVector2D(Max.X, Min.Y - DenseExpandM)) ? DenseExpandM : 0.0);
+				const double Y1 = Max.Y + (DryEdge(FVector2D(Min.X, Max.Y + DenseExpandM), FVector2D(Max.X, Max.Y + DenseExpandM)) ? DenseExpandM : 0.0);
+				LotPadTransforms.Add(RectSlabTransform(X0, Y0, X1, Y1, DensePadY, DenseLotThick));
+			}
+			else
+			{
+				LotPadTransforms.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, Layout.PavementY, LotThick));
+			}
 			++Stats.LotPads;
 		}
 	}
@@ -735,7 +809,49 @@ void UMACityRuntimeSubsystem::SpawnPlazas()
 			continue;
 		}
 		const double Thick = FMath::Max(0.05, P.YM - Layout.Ground.YM);
-		(P.Kind == TEXT("greensward") ? Lawns : Paved).Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, P.YM, Thick));
+		TArray<FTransform>& Dest = P.Kind == TEXT("greensward") ? Lawns : Paved;
+		// An axis-aligned rectangle is one slab. Any other outline (L, angled) is cut into thin strips
+		// along x, one slab per inside interval, so the concrete never bleeds over streets and grass.
+		bool bRect = P.Polygon.Num() <= 5;
+		for (int32 I = 0; I < P.Polygon.Num() && bRect; ++I)
+		{
+			const FVector2D& A = P.Polygon[I];
+			const FVector2D& B = P.Polygon[(I + 1) % P.Polygon.Num()];
+			bRect = FMath::Abs(A.X - B.X) < 0.05 || FMath::Abs(A.Y - B.Y) < 0.05;
+		}
+		if (bRect)
+		{
+			Dest.Add(RectSlabTransform(Min.X, Min.Y, Max.X, Max.Y, P.YM, Thick));
+		}
+		else
+		{
+			const double Step = FMath::Max(1.0, (Max.Y - Min.Y) / 90.0);
+			const int32 Rows = FMath::Max(1, FMath::CeilToInt((Max.Y - Min.Y) / Step));
+			const double RowH = (Max.Y - Min.Y) / Rows;
+			for (int32 Row = 0; Row < Rows; ++Row)
+			{
+				const double Y0 = Min.Y + RowH * Row;
+				const double Yc = Y0 + RowH * 0.5;
+				TArray<double> Xs;
+				for (int32 I = 0, J = P.Polygon.Num() - 1; I < P.Polygon.Num(); J = I++)
+				{
+					const FVector2D& A = P.Polygon[I];
+					const FVector2D& B = P.Polygon[J];
+					if ((A.Y > Yc) != (B.Y > Yc))
+					{
+						Xs.Add(A.X + (Yc - A.Y) * (B.X - A.X) / (B.Y - A.Y));
+					}
+				}
+				Xs.Sort();
+				for (int32 K = 0; K + 1 < Xs.Num(); K += 2)
+				{
+					if (Xs[K + 1] - Xs[K] > 0.05)
+					{
+						Dest.Add(RectSlabTransform(Xs[K], Y0, Xs[K + 1], Y0 + RowH, P.YM, Thick));
+					}
+				}
+			}
+		}
 		++Stats.Plazas;
 	}
 	if (Paved.Num() > 0 || Lawns.Num() > 0)
@@ -1016,8 +1132,10 @@ void UMACityRuntimeSubsystem::SpawnForest()
 		}
 		const int32 Index = FindOrAddGroup(Groups, Lookup, Tree.Species);
 		// on a hill the trunk goes into the slope a little, so its downhill side does not hang in the air
-		const double Rise = Terrain.HeightAt(FVector2D(Tree.AtM.X, Tree.AtM.Z)) - Layout.Ground.YM;
-		const FVector At = Tree.AtM + FVector(0.0, Rise - FMath::Min(Rise, 0.25), 0.0);
+		// (below the datum on a shore ramp the sink is |Rise|-limited, so the trunk never floats)
+		const double GroundY = Terrain.HeightAt(FVector2D(Tree.AtM.X, Tree.AtM.Z));
+		const double Sink = FMath::Min(FMath::Abs(GroundY - Layout.Ground.YM), 0.25);
+		const FVector At(Tree.AtM.X, GroundY - Sink, Tree.AtM.Z);
 		const FTransform T(FRotator(0.0, -Tree.YawDeg, 0.0), CityToUnrealCm(At), FVector(Tree.Scale));
 		Groups[Index].Transforms.Add(T);
 	}
@@ -1096,18 +1214,33 @@ void UMACityRuntimeSubsystem::SpawnLamps()
 			};
 			for (const FMACityLamp& L : Layout.Lamps)
 			{
-				// a post in the water goes, unless it stands on a road's deck
+				// A post on wet ground goes. FMACityLamp stores no road tier, so the nearest road within 12 m
+				// decides: only tier 1-2 arterials keep their cobra lamps, and bridges carry none.
 				const FVector2D Foot(L.AtM.X, L.AtM.Z);
-				if (Water.IsWet(Foot) && !Layout.Roads.ContainsByPredicate([&Foot](const FMACityRoad& Road)
-				{
-					return FVector2D::Distance(Foot, FMath::ClosestPointOnSegment2D(Foot, Road.A, Road.B)) <= Road.RoadWidthM * 0.5 + Road.CurbWidthM;
-				}))
+				if (Water.IsWet(Foot))
 				{
 					++Stats.WetLamps;
 					continue;
 				}
+				const FMACityRoad* Nearest = nullptr;
+				double NearestD = 12.0;
+				for (const FMACityRoad& Road : Layout.Roads)
+				{
+					const double D = FVector2D::Distance(Foot, FMath::ClosestPointOnSegment2D(Foot, Road.A, Road.B));
+					if (D < NearestD)
+					{
+						NearestD = D;
+						Nearest = &Road;
+					}
+				}
+				if (Nearest && (Nearest->bBridge || Nearest->Tier >= 3))
+				{
+					continue;
+				}
+				FVector LampAt = L.AtM;
+				LampAt.Y = FMath::Max(L.AtM.Y, Terrain.HeightAt(Foot));
 				// street_data.py: a city lamp's yaw is the arm's heading from +z toward +x; Unreal yaw = 90 - yaw.
-				const FTransform Post(FRotator(0.0, 90.0 - L.YawDeg, 0.0), CityToUnrealCm(L.AtM));
+				const FTransform Post(FRotator(0.0, 90.0 - L.YawDeg, 0.0), CityToUnrealCm(LampAt));
 				Base.Add(Part(FVector(0.0, 0.0, 20.0), FVector(26.0, 26.0, 40.0)) * Post);
 				Pole.Add(Part(FVector(0.0, 0.0, 200.0), FVector(11.0, 11.0, 400.0)) * Post);
 				Arm.Add(Part(FVector(42.0, 0.0, 397.0), FVector(90.0, 6.0, 7.0)) * Post);
@@ -1150,70 +1283,144 @@ void UMACityRuntimeSubsystem::SpawnLamps()
 void UMACityRuntimeSubsystem::SpawnBarricades()
 {
 	const double T0 = FPlatformTime::Seconds();
-	TArray<FTransform> CubeTransforms;
-	TArray<FTransform> CylinderTransforms;
-	CubeTransforms.Reserve(Layout.Barricades.Num());
+	// One bucket per (mesh, colour): real meshes keep their own materials, blockout shapes get a weathered coloured instance.
+	struct FBarBucket
+	{
+		UStaticMesh* Mesh = nullptr;
+		UMaterialInterface* Material = nullptr;
+		TArray<FTransform> T;
+	};
+	TMap<FString, FBarBucket> Buckets;
+	TMap<FString, UMaterialInstanceDynamic*> Mids;
+	UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	TMap<FString, UStaticMesh*> Real;
+	auto RealMesh = [&Real](const TCHAR* Pkg, const TCHAR* Name) -> UStaticMesh*
+	{
+		const FString Key = FString(Pkg) + Name;
+		if (UStaticMesh** F = Real.Find(Key)) { return *F; }
+		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s/%s/%s.%s"), Pkg, Name, Name, Name), nullptr, LOAD_Quiet | LOAD_NoWarn);
+		if (!M) { M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), Pkg, Name, Name), nullptr, LOAD_Quiet | LOAD_NoWarn); }
+		Real.Add(Key, M);
+		return M;
+	};
+	AActor* Actor = nullptr;
+	auto Colour = [&](const FLinearColor& C) -> UMaterialInterface*
+	{
+		const FString Key = C.ToFColor(true).ToHex();
+		if (UMaterialInstanceDynamic** F = Mids.Find(Key)) { return *F; }
+		UMaterialInstanceDynamic* Mid = nullptr;
+		if (BaseMat)
+		{
+			Mid = UMaterialInstanceDynamic::Create(BaseMat, Actor);
+			Mid->SetVectorParameterValue(TEXT("Color"), C);
+		}
+		Mids.Add(Key, Mid);
+		return Mid;
+	};
+	Actor = Layout.Barricades.Num() > 0 ? SpawnStageActor(GetWorld()) : nullptr;
+	if (Actor) { TrackActor(Actor); }
+	auto Add = [&](const FString& Key, UStaticMesh* Mesh, const FLinearColor* C, const FTransform& T)
+	{
+		if (!Mesh) { return; }
+		FBarBucket* B = Buckets.Find(Key);
+		if (!B)
+		{
+			B = &Buckets.Add(Key);
+			B->Mesh = Mesh;
+			B->Material = C ? Colour(*C) : nullptr;
+		}
+		B->T.Add(T);
+	};
+	const FLinearColor Bark(0.060f, 0.045f, 0.032f);
+	const FLinearColor RustySteel(0.16f, 0.09f, 0.06f);
+	const FLinearColor Concrete(0.22f, 0.21f, 0.19f);
+	const FLinearColor Wood(0.17f, 0.13f, 0.095f);
+	const FLinearColor BoothGrey(0.10f, 0.105f, 0.10f);
 	for (const FMACityBarricade& B : Layout.Barricades)
 	{
+		// Gameplay spawns the vehicle mesh with its own collision. A blockout here encloses the car.
+		if (B.Kind == TEXT("vehicle") && !MACityLoader::IsWorldOnly())
+		{
+			continue;
+		}
+		if (!Actor) { break; }
 		const double X = B.AtM.X;
 		const double Y = B.AtM.Y;
 		const double Z = B.AtM.Z;
-		const double Dx = B.Dir.X;
-		const double Dz = B.Dir.Y;
-		const double Yaw = std::atan2(Dz, Dx) * (180.0 / PI);
+		const double Yaw = std::atan2(B.Dir.Y, B.Dir.X) * (180.0 / PI);
 		const double W = B.SizeM.X > 0.0 ? B.SizeM.X : 0.5;
 		const double L = B.SizeM.Y > 0.0 ? B.SizeM.Y : 0.5;
 		const double H = B.SizeM.Z > 0.0 ? B.SizeM.Z : 0.5;
+		UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
+		UStaticMesh* Cylinder = LoadBasicShape(TEXT("Cylinder"));
+
+		// a real mesh stretched to the item's footprint, set on its base
+		auto Fit = [&](const TCHAR* Pkg, const TCHAR* Name) -> bool
+		{
+			UStaticMesh* M = RealMesh(Pkg, Name);
+			if (!M) { return false; }
+			const FBoxSphereBounds Bd = M->GetBounds();
+			const FVector Ext = Bd.BoxExtent * 2.0;
+			if (Ext.X < 1.0 || Ext.Y < 1.0 || Ext.Z < 1.0) { return false; }
+			const double Sx = FMath::Clamp(L * 100.0 / Ext.X, 0.4, 4.0);
+			const double Sy = FMath::Clamp(W * 100.0 / Ext.Y, 0.4, 4.0);
+			const double Sz = FMath::Clamp(H * 100.0 / Ext.Z, 0.4, 4.0);
+			const double Lift = -(Bd.Origin.Z - Bd.BoxExtent.Z) * Sz;
+			Add(Name, M, nullptr, FTransform(FRotator(0.0, Yaw, 0.0), FVector(X * 100.0, Z * 100.0, Y * 100.0 + Lift), FVector(Sx, Sy, Sz)));
+			return true;
+		};
+		bool bPlaced = false;
+		if (B.Kind == TEXT("jersey_barrier") || B.Kind == TEXT("jersey_block"))
+		{
+			bPlaced = Fit(TEXT("/Game/CityKit/Cover"), TEXT("jersey_barrier"));
+		}
+		else if (B.Kind == TEXT("sandbag_wall"))
+		{
+			bPlaced = Fit(TEXT("/Game/CityKit/Cover"), TEXT("sandbag_wall"));
+		}
+		else if (B.Kind == TEXT("crate"))
+		{
+			bPlaced = Fit(TEXT("/Game/Props"), TEXT("crate_legs_closed"));
+		}
+		if (bPlaced)
+		{
+			++Stats.Barricades;
+			continue;
+		}
+		// weathered blockout shapes, never the checkerboard
 		if (B.Kind == TEXT("fallen_tree") || B.Kind == TEXT("razor_wire"))
 		{
-			const double Diameter = B.Kind == TEXT("fallen_tree") ? 0.55 : W;
-			CylinderTransforms.Add(FTransform(FRotator(90.0, Yaw, 0.0),
-				FVector(X * 100.0, Z * 100.0, (Y + Diameter * 0.5) * 100.0),
-				FVector(Diameter, Diameter, L)));
-		}
-		else if (B.Kind == TEXT("checkpoint_gate"))
-		{
-			CubeTransforms.Add(FTransform(FRotator(0.0, Yaw, 0.0),
-				FVector(X * 100.0, Z * 100.0, (Y + 1.05) * 100.0),
-				FVector(L, W, H)));
+			const bool bTree = B.Kind == TEXT("fallen_tree");
+			const double Diameter = bTree ? 0.55 : W;
+			Add(bTree ? TEXT("cyl_bark") : TEXT("cyl_steel"), Cylinder, bTree ? &Bark : &RustySteel,
+				FTransform(FRotator(90.0, Yaw, 0.0), FVector(X * 100.0, Z * 100.0, (Y + Diameter * 0.5) * 100.0), FVector(Diameter, Diameter, L)));
 		}
 		else
 		{
-			CubeTransforms.Add(FTransform(FRotator(0.0, Yaw, 0.0),
-				FVector(X * 100.0, Z * 100.0, (Y + H * 0.5) * 100.0),
-				FVector(L, W, H)));
+			const bool bGate = B.Kind == TEXT("checkpoint_gate");
+			const bool bBooth = B.Kind == TEXT("checkpoint_booth");
+			const bool bConcrete = B.Kind == TEXT("jersey_barrier") || B.Kind == TEXT("jersey_block");
+			const FLinearColor* C = bGate ? &RustySteel : (bBooth ? &BoothGrey : (bConcrete ? &Concrete : &Wood));
+			const FString Key = bGate ? TEXT("cube_gate") : (bBooth ? TEXT("cube_booth") : (bConcrete ? TEXT("cube_concrete") : TEXT("cube_wood")));
+			Add(Key, Cube, C, FTransform(FRotator(0.0, Yaw, 0.0),
+				FVector(X * 100.0, Z * 100.0, (bGate ? Y + 1.05 : Y + H * 0.5) * 100.0), FVector(L, W, H)));
 		}
 		++Stats.Barricades;
 	}
-	if (CubeTransforms.Num() > 0 || CylinderTransforms.Num() > 0)
+	if (Actor)
 	{
-		if (AActor* Actor = SpawnStageActor(GetWorld()))
+		int32 Idx = 0;
+		for (TPair<FString, FBarBucket>& KV : Buckets)
 		{
-			TrackActor(Actor);
-			if (CubeTransforms.Num() > 0)
+			if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Barricades_%d"), Idx++), KV.Value.Mesh, TEXT("MA_SimpleWorld"), true, true))
 			{
-				if (UStaticMesh* Cube = LoadBasicShape(TEXT("Cube")))
-				{
-					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("BarricadesCube"), Cube, TEXT("MA_SimpleWorld"), true, true))
-					{
-						Comp->AddInstances(CubeTransforms, false, false, true);
-					}
-				}
-			}
-			if (CylinderTransforms.Num() > 0)
-			{
-				if (UStaticMesh* Cylinder = LoadBasicShape(TEXT("Cylinder")))
-				{
-					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("BarricadesCylinder"), Cylinder, TEXT("MA_SimpleWorld"), true, true))
-					{
-						Comp->AddInstances(CylinderTransforms, false, false, true);
-					}
-				}
+				if (KV.Value.Material) { Comp->SetMaterial(0, KV.Value.Material); }
+				Comp->AddInstances(KV.Value.T, false, false, true);
 			}
 		}
 	}
 	Stats.BarricadesMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Barricades: items=%d (blockouts; models P290/P291) %.1f ms"), Stats.Barricades, Stats.BarricadesMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Barricades: items=%d (real meshes where present, weathered blockouts otherwise) %.1f ms"), Stats.Barricades, Stats.BarricadesMs);
 }
 
 void UMACityRuntimeSubsystem::ConfigureRuntimeNavmesh()

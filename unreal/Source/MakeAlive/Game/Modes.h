@@ -6,6 +6,7 @@
 #include "Modes.generated.h"
 
 class AWalkingSurvivor;
+class UTexture2D;
 class SBorder;
 class SBox;
 class SWidget;
@@ -23,6 +24,8 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** The map dice: previews the generated city (parchment) before the survivors are chosen. */
+	void ShowMapDice();
 	void ShowDice();
 	void Roll(int32 WithSeed);
 	/** P307: a new city for the same group (the verification routine's "roll map"; the screen's die rolls both). */
@@ -36,8 +39,19 @@ public:
 private:
 	void Put(const TSharedRef<SWidget>& Screen);
 	void ShowTitle();
+	/** Generates PreviewLayout for CitySeed and rebuilds MapPreviewTexture; false if generation failed. */
+	bool RegeneratePreview();
+	void RefreshMapDice();
 
 	TSharedPtr<SWidget> Menu;
+	TSharedPtr<SBox> MapTitle, MapStats, MapImage;
+	UPROPERTY() TObjectPtr<UTexture2D> MapPreviewTexture;
+	FSlateBrush MapPreviewBrush;
+	FMACityLayout PreviewLayout;
+	bool bHasPreview = false;
+	int32 PreviewSeed = 0;
+	bool bMapScreen = false;
+	bool bMapChosen = false;
 	TSharedPtr<SBox> Cards[3];
 	TSharedPtr<SBox> Die;
 	TSharedPtr<SBox> CityLine; // P292: the rolled city seed, under the die

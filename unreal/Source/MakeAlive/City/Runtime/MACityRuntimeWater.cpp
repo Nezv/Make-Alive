@@ -225,6 +225,7 @@ void UMACityRuntimeSubsystem::SpawnGround()
 		// the land itself, in pieces the camera can drop: grass, and the bed where a whole cell is under water
 		const int32 Span = 32;
 		UMaterialInterface* Grass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/CityKit/Materials/MI_CityGrass.MI_CityGrass"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+		Grass = Weather(Grass, Actor, TEXT("Grass")); // muted olive at run time (MACityRuntimeParts.cpp)
 		UMaterialInterface* Bed = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/CityKit/Materials/MI_CityBed.MI_CityBed"), nullptr, LOAD_Quiet | LOAD_NoWarn);
 		for (int32 K0 = 0; K0 < NumZ; K0 += Span)
 		{
@@ -258,23 +259,28 @@ void UMACityRuntimeSubsystem::SpawnGround()
 						(bUnder ? Under : Land).Append({ A, C, B, A, D, C });
 					}
 				}
-				UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(Actor, *FString::Printf(TEXT("Ground_%d_%d"), I0 / Span, K0 / Span));
-				Actor->AddInstanceComponent(Mesh);
-				Mesh->SetMobility(EComponentMobility::Movable);
-				Mesh->SetupAttachment(Actor->GetRootComponent());
-				Mesh->bUseComplexAsSimpleCollision = true;
-				Mesh->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
-				Mesh->SetCanEverAffectNavigation(true);
-				int32 Section = 0;
-				for (const TPair<const TArray<int32>*, UMaterialInterface*>& Part : { TPair<const TArray<int32>*, UMaterialInterface*>(&Land, Grass), TPair<const TArray<int32>*, UMaterialInterface*>(&Under, Bed) })
+				// P326: the lake bed is its own component with navigation off, so the navmesh is built on dry land only
+				for (int32 Part = 0; Part < 2; ++Part)
 				{
-					if (Part.Key->Num() > 0)
+					const TArray<int32>& Tris = Part == 0 ? Land : Under;
+					if (Tris.Num() == 0)
 					{
-						Mesh->CreateMeshSection(Section, Verts, *Part.Key, Normals, Uvs, Blends, TArray<FProcMeshTangent>(), true);
-						Mesh->SetMaterial(Section++, Part.Value);
+						continue;
 					}
+					const FString MeshName = Part == 0
+						? FString::Printf(TEXT("Ground_%d_%d"), I0 / Span, K0 / Span)
+						: FString::Printf(TEXT("GroundBed_%d_%d"), I0 / Span, K0 / Span);
+					UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(Actor, *MeshName);
+					Actor->AddInstanceComponent(Mesh);
+					Mesh->SetMobility(EComponentMobility::Movable);
+					Mesh->SetupAttachment(Actor->GetRootComponent());
+					Mesh->bUseComplexAsSimpleCollision = true;
+					Mesh->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
+					Mesh->SetCanEverAffectNavigation(Part == 0);
+					Mesh->CreateMeshSection(0, Verts, Tris, Normals, Uvs, Blends, TArray<FProcMeshTangent>(), true);
+					Mesh->SetMaterial(0, Part == 0 ? Grass : Bed);
+					Mesh->RegisterComponent();
 				}
-				Mesh->RegisterComponent();
 				++Stats.GroundChunks;
 			}
 		}
@@ -447,6 +453,8 @@ void UMACityRuntimeSubsystem::SpawnWater()
 			if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("ShoreWalls"), Cube, TEXT("NoCollision"), false, false))
 			{
 				BlockBodies(Comp);
+				// P326: bank walls are real barriers for the AI's navmesh
+				Comp->SetCanEverAffectNavigation(true);
 				Comp->AddInstances(Walls, false, false, true);
 				Stats.ShoreWalls = Walls.Num();
 			}

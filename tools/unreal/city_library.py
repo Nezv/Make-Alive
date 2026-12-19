@@ -8,7 +8,7 @@ Every entry of models/library/library.json (lib_001 .. lib_076) becomes:
     /Game/CityLib/<id>/<id>      the drawn static mesh: all non-collision nodes of models/library/<id>.glb,
                                  merged with their transforms baked (what prep.py's joined <id>.glb is today),
                                  imported the way build_street.py imports a city building: imported material
-                                 slots replaced by the grey M_Building / M_Glass (glass slots), Nanite off,
+                                 slots replaced by the dark weathered, parameterised M_Building / M_Glass (glass slots; rebuild_city_materials.py), Nanite off,
                                  no extra LODs (LOD0 only), axes checked against the source glb's bounds
     /Game/CityLib/<id>/<id>_col  the unseen collision mesh: the -colonly nodes of the same glb merged, with
                                  every triangle doubled in reversed winding (prep.py's two-sided soup);
@@ -389,25 +389,19 @@ def python_main():
                 last = err
         raise RuntimeError(f"{path}: could not store soft object ({last})")
 
-    def grey(name, value):
-        r, g, b = value if isinstance(value, tuple) else (value, value, value)
-        path = f"{PKG}/Materials/{name}"
-        if assets.does_asset_exist(path):
-            mat = assets.load_asset(path)
-            if mat is not None:
-                return mat
-        mat = tools.create_asset(name, f"{PKG}/Materials", unreal.Material, unreal.MaterialFactoryNew())
-        lib = unreal.MaterialEditingLibrary
-        colour = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -350, 0)
-        colour.set_editor_property("constant", unreal.LinearColor(r, g, b, 1.0))
-        lib.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
-        rough = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 200)
-        rough.set_editor_property("r", 0.85)
-        lib.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-        mat.set_editor_property("two_sided", True)
-        lib.recompile_material(mat)
-        assets.save_loaded_asset(mat)
-        return mat
+    def city_materials():
+        """Pass 2B: M_Building / M_Glass come from rebuild_city_materials.py (the same graphs the standalone
+        `live.py run tools\\unreal\\rebuild_city_materials.py` rebuilds in place): BaseColor / Roughness / Metallic /
+        GrimeStrength / GroundZ parameters, procedural world-space weathering, UsedWithInstancedStaticMeshes. The
+        runtime city (City/Runtime/MACityStreetFurniture.cpp) gives every building its own dynamic instance. An
+        existing material that is not this version (the old parameterless grey, or the first parameterised one) is
+        rebuilt in place."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("rebuild_city_materials", HERE / "rebuild_city_materials.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        made = mod.build_all(unreal, PKG, log=log, force=False)
+        return made["M_Building"], made["M_Glass"]
 
     def import_pipeline():
         """The Interchange pipeline for our glbs: the default generic assets pipeline (loaded from the engine
@@ -488,8 +482,7 @@ def python_main():
 
     # 2. Import each pair into /Game/CityLib/<id>/<id> and <id>_col, same settings as build_street.py.
     t_import = time.perf_counter()
-    building_grey = grey("M_Building", 0.45)
-    glass_grey = grey("M_Glass", 0.08)
+    building_grey, glass_grey = city_materials()
     t_meshes = time.perf_counter()
     for eid in ids:
         drawn = import_one(SCRATCH / f"{eid}.glb", eid, eid)

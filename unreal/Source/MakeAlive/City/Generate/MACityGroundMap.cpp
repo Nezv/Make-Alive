@@ -5,12 +5,47 @@
 
 namespace
 {
-	/** Lawn reaches this far from a lot, metres. */
+	/** Lawn reaches this far from a house-level lot, metres. */
 	const double TownM = 22.0;
+	/** Concrete apron reaches this far beyond a dense urban lot, metres. */
+	const double UrbanApronM = 7.0;
 	/** Forest floor lies this far round a tree (its grass), and blends out to twice as far (its texture). */
 	const double CrownM = 4.5;
 	/** Grass is kept this far off a road, past its kerb. */
 	const double VergeM = 0.35;
+
+	bool IsDenseUrban(const FMACityBuilding& B)
+	{
+		const FString& D = B.WorldDistrict.IsEmpty() ? B.District : B.WorldDistrict;
+		return D == TEXT("downtown") || D == TEXT("old_town") || D == TEXT("commercial_strip")
+			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0;
+	}
+
+	bool IsUrbanCoast(const FMACityCoastSegment& Seg)
+	{
+		return Seg.CoastType == TEXT("promenade") || Seg.CoastType == TEXT("quay") || Seg.CoastType == TEXT("bridge_abutment");
+	}
+
+	bool OnLandwardCoast(const FVector2D& P, const FVector2D& A, const FVector2D& B,
+		const FVector2D* NA, const FVector2D* NB, double ReachM)
+	{
+		const FVector2D Q = FMath::ClosestPointOnSegment2D(P, A, B);
+		if (FVector2D::DistSquared(P, Q) > ReachM * ReachM)
+		{
+			return false;
+		}
+		if (NA && NB)
+		{
+			const double SegLenSq = FVector2D::DistSquared(A, B);
+			const double T = SegLenSq > 1e-6 ? FMath::Clamp(FVector2D::DotProduct(P - A, B - A) / SegLenSq, 0.0, 1.0) : 0.0;
+			const FVector2D N = FMath::Lerp(*NA, *NB, T).GetSafeNormal();
+			if (!N.IsNearlyZero() && FVector2D::DotProduct(P - Q, N) < -1.0)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 
 	double SegmentDistance(const FVector2D& P, const FVector2D& A, const FVector2D& B)
 	{
@@ -76,10 +111,10 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		}
 	};
 
-	// what grows: town lawn, then forest floor, then the shores
+	// what grows: house-level town lawn, then forest floor, then the shores
 	for (const FMACityBuilding& B : Layout.Buildings)
 	{
-		if (B.Lot.Num() >= 3)
+		if (!IsDenseUrban(B) && B.Lot.Num() >= 3)
 		{
 			const FBox2D Box(B.Lot);
 			Paint(Box.Min - FVector2D(TownM, TownM), Box.Max + FVector2D(TownM, TownM), EMACityCover::Lawn, All);
@@ -116,7 +151,12 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		const bool bCrop = Farm.Kind == TEXT("crop");
 		PastureY = bCrop ? PastureY : FMath::Max(PastureY, Farm.YM);
 		// the slabs drawn follow the polygon (P322)
-		PaintPolygon(Farm.Polygon, bCrop ? EMACityCover::None : EMACityCover::Pasture);
+		// P326: never over wet cells, which the shore pass already cleared
+		{
+			const FBox2D FarmBox(Farm.Polygon);
+			Paint(FarmBox.Min, FarmBox.Max, bCrop ? EMACityCover::None : EMACityCover::Pasture,
+				[&Farm, &Water](const FVector2D& P, EMACityCover Was) { return Was != EMACityCover::None && !Water.IsWet(P) && Inside(Farm.Polygon, P); });
+		}
 	}
 	for (const FMACityPlaza& Plaza : Layout.Plazas)
 	{
@@ -126,8 +166,20 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		}
 		const bool bGreen = Plaza.Kind == TEXT("greensward");
 		GreenY = bGreen ? FMath::Max(GreenY, Plaza.YM) : GreenY;
-		const FBox2D Box(Plaza.Polygon);
-		Paint(Box.Min, Box.Max, bGreen ? EMACityCover::Green : EMACityCover::None, All);
+		// P326: the exact polygon, not its bounding box
+		PaintPolygon(Plaza.Polygon, bGreen ? EMACityCover::Green : EMACityCover::None);
+	}
+	// reserved wave-3 pads and the military walls keep their ground bare
+	for (const FMACityWave3Lot& Pad : Layout.Wave3Lots)
+	{
+		PaintPolygon(Pad.Polygon, EMACityCover::None);
+	}
+	for (const FMACityWall& Wall : Layout.MilitaryWalls)
+	{
+		const double Half = Wall.ThicknessM * 0.5 + 1.0;
+		const FVector2D Reach(Half, Half);
+		Paint(FVector2D::Min(Wall.A, Wall.B) - Reach, FVector2D::Max(Wall.A, Wall.B) + Reach, EMACityCover::None,
+			[&Wall, Half](const FVector2D& P, EMACityCover) { return SegmentDistance(P, Wall.A, Wall.B) < Half; });
 	}
 	for (const FMACityRoad& Road : Layout.Roads)
 	{
@@ -140,6 +192,45 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	{
 		PaintPolygon(B.Lot, EMACityCover::None);
 		PaintPolygon(B.Footprint, EMACityCover::None);
+	}
+	// dense urban concrete aprons: clear all grass blades between multi-story buildings without touching parks
+	for (const FMACityBuilding& B : Layout.Buildings)
+	{
+		if (!IsDenseUrban(B))
+		{
+			continue;
+		}
+		const TArray<FVector2D>& Src = B.Lot.Num() >= 3 ? B.Lot : B.Footprint;
+		if (Src.Num() >= 3)
+		{
+			const FBox2D Box(Src);
+			const FVector2D Pad(UrbanApronM, UrbanApronM);
+			Paint(Box.Min - Pad, Box.Max + Pad, EMACityCover::None,
+				[&Water](const FVector2D& P, EMACityCover Was) { return Was != EMACityCover::Green && !Water.IsWet(P); });
+		}
+	}
+	// urban riverfronts: clear grass so the Waterfront spawner controls riverside plantings
+	for (const FMACityCoastSegment& Seg : Layout.CoastSegments)
+	{
+		if (!IsUrbanCoast(Seg) || Seg.BankLine.Num() < 2)
+		{
+			continue;
+		}
+		const double Reach = FMath::Max(0.0, Seg.WidthM) + 1.0;
+		const FVector2D Pad(Reach, Reach);
+		const bool bHasNormals = Seg.LandNormals.Num() == Seg.BankLine.Num();
+		for (int32 I = 0; I + 1 < Seg.BankLine.Num(); ++I)
+		{
+			const FVector2D& A = Seg.BankLine[I];
+			const FVector2D& B = Seg.BankLine[I + 1];
+			const FVector2D* NA = bHasNormals ? &Seg.LandNormals[I] : nullptr;
+			const FVector2D* NB = bHasNormals ? &Seg.LandNormals[I + 1] : nullptr;
+			Paint(FVector2D::Min(A, B) - Pad, FVector2D::Max(A, B) + Pad, EMACityCover::None,
+				[&Water, &A, &B, NA, NB, Reach](const FVector2D& P, EMACityCover Was)
+				{
+					return Was != EMACityCover::Green && !Water.IsWet(P) && OnLandwardCoast(P, A, B, NA, NB, Reach);
+				});
+		}
 	}
 
 	// the textures' blend, on the drawn ground's own corners

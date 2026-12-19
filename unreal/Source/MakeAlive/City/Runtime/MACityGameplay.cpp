@@ -23,6 +23,7 @@
 #include "City/Interactables/MABreakableWindowActor.h"
 #include "City/Interactables/MADoorActor.h"
 #include "Vehicles/MAVehicleLoot.h"
+#include "Vehicles/MAVehicleWeathering.h"
 #include "City/Runtime/MACityLibrary.h"
 #include "City/Runtime/MACityRuntime.h"
 
@@ -957,14 +958,22 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 			continue;
 		}
 		++Stats.Vehicles;
-		UStaticMesh* Mesh = LoadCached(FString::Printf(TEXT("/Game/Vehicles/%s"), *Item.Model));
+		// P-vis-vehicles: some sedans become police cruisers; every wreck gets its own paint, dust and pose (hash of the id)
+		const FString WeatherKey = Item.Id.IsEmpty() ? FString::Printf(TEXT("vehicle_%d"), ItemIndex) : Item.Id;
+		FString ModelName = MAVehicleWeathering::PickModel(Item.Model, WeatherKey);
+		UStaticMesh* Mesh = LoadCached(FString::Printf(TEXT("/Game/Vehicles/%s"), *ModelName));
+		if (!Mesh && ModelName != Item.Model)
+		{
+			ModelName = Item.Model;
+			Mesh = LoadCached(FString::Printf(TEXT("/Game/Vehicles/%s"), *ModelName));
+		}
 		if (!Mesh)
 		{
 			++Stats.VehicleMeshesMissing;
 			continue;
 		}
 		AStaticMeshActor* Actor = SpawnMeshActor(Mesh, Item.AtM, Item.Dir, true,
-			FString::Printf(TEXT("MACityVehicle_%s"), *Token(Item.Id.IsEmpty() ? FString::Printf(TEXT("%d"), ItemIndex) : Item.Id)),
+			FString::Printf(TEXT("MACityVehicle_%s"), *Token(WeatherKey)),
 			TEXT("MABarricade_vehicle"));
 		if (!Actor)
 		{
@@ -973,10 +982,15 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 		Actor->Tags.AddUnique(TEXT("MABarricade"));
 		Actor->Tags.AddUnique(TEXT("MAVehicle"));
 		TrackActor(Actor);
+		MAVehicleWeathering::Apply(Actor, ModelName, WeatherKey);
 		if (UMAVehicleLootSubsystem::AttachLootToVehicle(Actor))
 		{
 			++Stats.VehicleLootVehicles;
 			Stats.VehicleLootSpots += CountVehicleLootSpots(Actor);
+		}
+		if (AActor* Lightbar = MAVehicleWeathering::AddPoliceLightbar(Actor))
+		{
+			TrackActor(Lightbar);
 		}
 	}
 
@@ -999,6 +1013,10 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 		}
 		TrackActor(Actor);
 		++Stats.CoverPlaced;
+		if (Item.Model.Contains(TEXT("wreck")))
+		{
+			MAVehicleWeathering::Apply(Actor, Item.Model, FString::Printf(TEXT("cover_%d_%s"), ItemIndex, *Item.Model));
+		}
 		// The cover wrecks (sedan_wreck, pickup_wreck) carry vehicle loot in the baked map too.
 		if (Item.Model.Contains(TEXT("wreck")) && UMAVehicleLootSubsystem::AttachLootToVehicle(Actor))
 		{

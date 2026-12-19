@@ -184,6 +184,8 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 			ReadString(Obj, TEXT("glb"), B.Glb);
 			ReadPolygon(Obj, TEXT("lot"), B.Lot);
 			ReadPolygon(Obj, TEXT("footprint"), B.Footprint);
+			ReadPolygon(Obj, TEXT("limit_box"), B.LimitBox);
+			ReadDouble(Obj, TEXT("limit_pad_m"), B.LimitPadM);
 			ReadBool(Obj, TEXT("main_street"), B.bMainStreet);
 
 			bool bHasOrigin = false;
@@ -450,6 +452,29 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 		}
 	}
 
+	if (const TArray<TSharedPtr<FJsonValue>>* PropValues = ReadArray(Root, TEXT("props")))
+	{
+		Props.Reserve(PropValues->Num());
+		for (const TSharedPtr<FJsonValue>& Value : *PropValues)
+		{
+			const TSharedPtr<FJsonObject> Obj = Value.IsValid() ? Value->AsObject() : nullptr;
+			if (!Obj.IsValid())
+			{
+				continue;
+			}
+			FMACityProp P;
+			ReadString(Obj, TEXT("category"), P.Category);
+			ReadString(Obj, TEXT("subtype"), P.Subtype);
+			ReadPoint3(Obj, TEXT("at"), P.AtM);
+			ReadPoint3(Obj, TEXT("end"), P.EndM);
+			ReadDouble(Obj, TEXT("yaw_deg"), P.YawDeg);
+			ReadDouble(Obj, TEXT("scale"), P.Scale);
+			ReadString(Obj, TEXT("zone"), P.Zone);
+			ReadString(Obj, TEXT("owner"), P.OwnerId);
+			Props.Add(MoveTemp(P));
+		}
+	}
+
 	return true;
 }
 
@@ -460,6 +485,6 @@ FString FMACityLayout::Summary() const
 	{
 		Doors += B.Doors.Num();
 	}
-	return FString::Printf(TEXT("%s seed %d: %d buildings (%d doors), %d roads, %d plazas, %d farms, %d trees, %d lamps, %d barricades"),
-		*Name, Seed, Buildings.Num(), Doors, Roads.Num(), Plazas.Num(), Farms.Num(), Forest.Num(), Lamps.Num(), Barricades.Num());
+	return FString::Printf(TEXT("%s seed %d: %d buildings (%d doors), %d roads, %d plazas, %d farms, %d trees, %d lamps, %d barricades, %d props"),
+		*Name, Seed, Buildings.Num(), Doors, Roads.Num(), Plazas.Num(), Farms.Num(), Forest.Num(), Lamps.Num(), Barricades.Num(), Props.Num());
 }

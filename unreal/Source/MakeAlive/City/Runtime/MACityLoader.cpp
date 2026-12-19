@@ -218,12 +218,20 @@ void UMACityLoaderSubsystem::RunGenerate()
 {
 	const double Start = FPlatformTime::Seconds();
 	FString Error;
-	if (!MACityGen::Generate(Seed, RulesPath, LibraryPath, Layout, Error))
+	USurvivorGroup* Kept = GetWorld() && GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<USurvivorGroup>() : nullptr;
+	if (Kept && Kept->bHasPreviewLayout && Kept->PreviewLayoutSeed == Seed)
+	{
+		Layout = MoveTemp(Kept->PreviewLayout);
+		Kept->PreviewLayout = FMACityLayout();
+		Kept->bHasPreviewLayout = false;
+		UE_LOG(LogTemp, Display, TEXT("CITYLOADER reused previewed layout seed=%d (1:1 parity)"), Seed);
+	}
+	else if (!MACityGen::Generate(Seed, RulesPath, LibraryPath, Layout, Error))
 	{
 		Fail(Error);
 		return;
 	}
-	GenMs = (FPlatformTime::Seconds() - Start) * 1000.0;
+	GenMs =(FPlatformTime::Seconds() - Start) * 1000.0;
 	UE_LOG(LogTemp, Display, TEXT("CITYLOADER stage Generate: seed=%d name=%s buildings=%d roads=%d %.1f ms"),
 		Seed, *Layout.Name, Layout.Buildings.Num(), Layout.Roads.Num(), GenMs);
 	Stage = EStage::Barricades;

@@ -28,10 +28,10 @@ MP = unreal.MaterialProperty
 
 # the layers, in the shader's order: how many metres one picture covers, and its tint (linear)
 LAYERS = (
-    ("meadow", 2.6, (0.52, 0.84, 0.42)),
-    ("lawn", 2.2, (0.42, 0.66, 0.34)),
+    ("meadow", 2.6, (0.62, 0.66, 0.48)),   # muted cool olive (also set at run time, MACityRuntimeParts.cpp)
+    ("lawn", 2.2, (0.56, 0.60, 0.46)),
     ("dirt", 2.0, (0.85, 0.85, 0.85)),
-    ("forest", 2.4, (0.55, 0.62, 0.45)),
+    ("forest", 2.4, (0.48, 0.54, 0.42)),
     ("shore", 3.0, (0.85, 0.85, 0.85)),
     ("rock", 16.0, (0.90, 0.90, 0.88)),
 )
@@ -170,7 +170,7 @@ return Tint * lerp(0.6, 1.25, saturate(Root)) * lerp(0.82, 1.18, Rand) * lerp(fl
 
 # the kits the game stands on the ground (MACityGrass.cpp) and where they are, and their material slots (linear)
 USED = {"turf": "turf", "turf_dry": "turf", "tall_verge_grass": "groundcover", "coastal_dune_grass": "groundcover"}
-BLADES = {"grass_dark": (0.052, 0.082, 0.020), "grass_light": (0.120, 0.165, 0.042), "dry": (0.230, 0.185, 0.072)}
+BLADES = {"grass_dark": (0.060, 0.070, 0.040), "grass_light": (0.135, 0.145, 0.078), "dry": (0.215, 0.185, 0.105)}
 
 
 def made(path, cls, factory):

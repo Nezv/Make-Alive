@@ -547,6 +547,8 @@ namespace
 		F2 Perp = F2(0.0, 1.0);
 		double Len = 0.0;
 		double CorrHw = 0.0;
+		bool bBridge = false;
+		bool bFarmTrack = false;
 	};
 
 	struct FDoorB
@@ -648,6 +650,7 @@ namespace
 		TArray<TArray<F2>> WaterPolys;
 		TArray<TPair<F2, F2>> Walls;
 		F2 GatePt = F2(297.5, -370.0);
+		TArray<TPair<F2, double>> AvoidCircles; // lamp posts and exterior props barricades must not swallow
 		TArray<TPair<FString, TArray<F2>>> FarmRegions;
 		TArray<FString> FarmKeysSorted;
 		TMap<FString, int32> FarmRegionByKey;
@@ -1198,6 +1201,16 @@ namespace
 		Ctx.RoadY = Layout.RoadY;
 		Ctx.PavementY = Layout.PavementY;
 		Ctx.GatePt = Layout.GateAtM;
+		Ctx.AvoidCircles.Reset();
+		for (const FMACityLamp& Lp : Layout.Lamps)
+		{
+			Ctx.AvoidCircles.Add(TPair<F2, double>(F2(Lp.AtM.X, Lp.AtM.Z), 1.5));
+		}
+		for (const FMACityProp& Pr : Layout.Props)
+		{
+			if (Pr.Subtype == TEXT("alley_wire")) { continue; }
+			Ctx.AvoidCircles.Add(TPair<F2, double>(F2(Pr.AtM.X, Pr.AtM.Z), 1.2));
+		}
 
 		for (const FMACityPlaza& P : Layout.Plazas)
 		{
@@ -1282,6 +1295,8 @@ namespace
 			Rd.RoadW = R.RoadWidthM;
 			Rd.CurbW = R.CurbWidthM;
 			Rd.Kind = R.Kind;
+			Rd.bBridge = R.bBridge;
+			Rd.bFarmTrack = R.bFarmTrack;
 			Rd.WorldDistrict = R.WorldDistrict;
 			bool bHasLabel = false;
 			FString Label = LegacyDistrictName(R.WorldDistrict, bHasLabel);
@@ -1759,6 +1774,25 @@ namespace
 			if (PointPolyDistance2(Ctx.Spawn, Poly) < 25.0)
 			{
 				return false;
+			}
+			if (const int32* RoadIdx = Ctx.RoadByUid.Find(Item.RoadUid))
+			{
+				const FRoadB& Rd = Ctx.Roads[*RoadIdx];
+				if (Rd.bBridge || Rd.bFarmTrack)
+				{
+					return false;
+				}
+			}
+			for (const TPair<F2, double>& Av : Ctx.AvoidCircles)
+			{
+				if (Av.Key.X < Bb.X0 - Av.Value || Av.Key.X > Bb.X1 + Av.Value || Av.Key.Y < Bb.Z0 - Av.Value || Av.Key.Y > Bb.Z1 + Av.Value)
+				{
+					continue;
+				}
+				if (PointPolyDistance2(Av.Key, Poly) < Av.Value)
+				{
+					return false;
+				}
 			}
 			for (const TArray<F2>& Water : Ctx.WaterPolys)
 			{
@@ -2781,7 +2815,10 @@ namespace
 				const double D = Dist2(C.At, Ctx.GatePt);
 				return D >= 30.0 && D <= 140.0;
 			};
-			MilitaryWave(Targets.OutpostMilitary, OutpostKeep, OutpostPointOk, TArray<FString>());
+			if (Ctx.MilitaryPad.Num() >= 3 && !Ctx.GatePt.IsNearlyZero())
+			{
+				MilitaryWave(Targets.OutpostMilitary, OutpostKeep, OutpostPointOk, TArray<FString>());
+			}
 		}
 
 		// buses across the street by defended buildings (furniture lines top up)

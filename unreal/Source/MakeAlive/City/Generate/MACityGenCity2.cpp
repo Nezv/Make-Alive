@@ -1,4 +1,5 @@
 ﻿#include "MACityGenInternal.h"
+#include "MACityPropGen.h"
 
 #include <algorithm>
 #include <cmath>
@@ -201,7 +202,6 @@ namespace MACityGenDetail
 			const double Fd = FMaxY - FMinY;
 			const double Lw = OldSpec.LotW;
 			const double Ld = OldSpec.LotD;
-			const FLibraryEntry* Pick = Cand[0];
 			auto ScoreLess = [&](const FLibraryEntry* E, const FLibraryEntry* B)
 			{
 				int32 A0 = (E->Style == OldSpec.Sector) ? 0 : 1;
@@ -224,18 +224,121 @@ namespace MACityGenDetail
 				if (A5 != B5) return A5 < B5;
 				return E->Id.Compare(B->Id, ESearchCase::CaseSensitive) < 0;
 			};
+			Cand.StableSort([&](const FLibraryEntry& A, const FLibraryEntry& B) { return ScoreLess(&A, &B); });
+			const FLibraryEntry* Pick = Cand[0];
+			const FSpec SpecBefore = Archetypes[I];
+
+			// P326: swap, recompute the affected lots' boxes, and accept only a pick that creates no new overlap or door block
+			auto TrySwap = [&](const FLibraryEntry* E, TArray<TPair<int32, FLot>>& Out, bool bForce) -> bool
+			{
+				Out.Reset();
+				Archetypes[I] = E->Spec;
+				ArchIndex.Remove(OldId);
+				ArchIndex.Add(E->Id, I);
+				bool bOk = true;
+				for (int32 LIdx = 0; LIdx < Lots.Num() && (bOk || bForce); ++LIdx)
+				{
+					const FLot& L = Lots[LIdx];
+					if (L.Arch != OldId) continue;
+					FLot G;
+					Geometry(E->Id, L.Pl, L.RoadIndex, G);
+					const bool bTown = L.LotPoly.Num() == L.LimitBox.Num() && L.LotPoly.Num() > 0 && L.LotPoly[0] == L.LimitBox[0];
+					if (bTown) G.LotPoly = G.LimitBox;
+					G.Id = L.Id;
+					G.Centre = L.Centre;
+					G.RoadIndex = L.RoadIndex;
+					const TArray<int32> Near = LotIndex.Near(BBoxOf(G.LimitBox, 4.0));
+					TArray<int32> Others;
+					for (int32 OI : Near)
+					{
+						if (OI == LIdx) continue;
+						Others.Add(OI);
+						const FLot& O = Lots[OI];
+						if (Overlaps(G.FpPoly, O.FpPoly) || Overlaps(G.LimitBox, O.LimitBox, 0.02))
+						{
+							bOk = false;
+							break;
+						}
+					}
+					if (bOk && !DoorClear(G, Others)) bOk = false;
+					Out.Emplace(LIdx, MoveTemp(G));
+				}
+				if (!bOk && !bForce)
+				{
+					Archetypes[I] = SpecBefore;
+					ArchIndex.Remove(E->Id);
+					ArchIndex.Add(OldId, I);
+				}
+				return bOk;
+			};
+			TArray<TPair<int32, FLot>> NewLots;
+			bool bAccepted = false;
 			for (const FLibraryEntry* E : Cand)
 			{
-				if (ScoreLess(E, Pick))
+				if (TrySwap(E, NewLots, false))
 				{
 					Pick = E;
+					bAccepted = true;
+					break;
 				}
+			}
+			if (!bAccepted)
+			{
+				// try smaller matching-role / matching-use entries before giving up; never force-accept a colliding swap
+				const FString OldRole = RoleOfArch(OldId);
+				const double OldArea = FMath::Max(0.0, Fw) * FMath::Max(0.0, Fd);
+				TArray<const FLibraryEntry*> Fallback;
+				for (const FLibraryEntry& E : Library.Entries)
+				{
+					if (E.Id == OldId) continue;
+					const bool bRoleMatch = (!OldRole.IsEmpty() && E.Role == OldRole) || (!OldSpec.Use.IsEmpty() && E.Use == OldSpec.Use);
+					if (!bRoleMatch) continue;
+					if (E.FpW * E.FpD <= OldArea + 1e-3 || (E.FpW <= Fw + 0.5 && E.FpD <= Fd + 0.5))
+					{
+						Fallback.Add(&E);
+					}
+				}
+				Fallback.StableSort([&](const FLibraryEntry& A, const FLibraryEntry& B)
+				{
+					const int32 AU = Used.Contains(A.Id) ? 1 : 0;
+					const int32 BU = Used.Contains(B.Id) ? 1 : 0;
+					if (AU != BU) return AU < BU;
+					const int32 AR = (!OldRole.IsEmpty() && A.Role == OldRole) ? 0 : 1;
+					const int32 BR = (!OldRole.IsEmpty() && B.Role == OldRole) ? 0 : 1;
+					if (AR != BR) return AR < BR;
+					const double AA = A.FpW * A.FpD;
+					const double BA = B.FpW * B.FpD;
+					if (AA != BA) return AA < BA;
+					return A.Id.Compare(B.Id, ESearchCase::CaseSensitive) < 0;
+				});
+				for (const FLibraryEntry* E : Fallback)
+				{
+					if (TrySwap(E, NewLots, false))
+					{
+						Pick = E;
+						bAccepted = true;
+						break;
+					}
+				}
+			}
+			if (!bAccepted)
+			{
+				// keep the non-overlapping original spec instead of introducing a collision
+				Gaps.Add(FString::Printf(TEXT("library swap %s -> %s skipped: overlaps a neighbour or blocks a door"), *OldId, *Pick->Id));
+				continue;
 			}
 			const FString NewId = Pick->Id;
 			Used.Add(NewId);
-			Archetypes[I] = Pick->Spec;
-			ArchIndex.Remove(OldId);
-			ArchIndex.Add(NewId, I);
+			for (TPair<int32, FLot>& NL : NewLots)
+			{
+				FLot& L = Lots[NL.Key];
+				L.Arch = NewId;
+				L.LotPoly = NL.Value.LotPoly;
+				L.FpPoly = NL.Value.FpPoly;
+				L.LimitBox = NL.Value.LimitBox;
+				L.LimitPadM = NL.Value.LimitPadM;
+				L.Fronts = NL.Value.Fronts;
+			}
 			for (TPair<FString, FString>& P : RolePairs)
 			{
 				if (P.Value == OldId)
@@ -249,13 +352,6 @@ namespace MACityGenDetail
 				const FString R = *OldRole;
 				RoleOf.Remove(OldId);
 				RoleOf.Add(NewId, R);
-			}
-			for (FLot& L : Lots)
-			{
-				if (L.Arch == OldId)
-				{
-					L.Arch = NewId;
-				}
 			}
 		}
 	}
@@ -476,9 +572,30 @@ namespace MACityGenDetail
 		if (IsWaterPoint(P)) return false;
 		if (InCorridor(P, 2.0) >= 0) return false;
 		if (bHasMilitaryPad && (Inside(P, MilitaryPad) || PointPolyDist(P, MilitaryPad) < 2.0)) return false;
-		for (int32 OI : LotIndex.Near(FBox{X - 4.0, Z - 4.0, X + 4.0, Z + 4.0}))
+		for (int32 OI : LotIndex.Near(FBox{X - 24.0, Z - 24.0, X + 24.0, Z + 24.0}))
 		{
-			if (Inside(P, Lots[OI].LotPoly) || PointPolyDist(P, Lots[OI].LotPoly) < 2.5) return false;
+			const FLot& L = Lots[OI];
+			const double DistLot = Inside(P, L.LotPoly) ? 0.0 : PointPolyDist(P, L.LotPoly);
+			if (DistLot < 2.5) return false;
+			if (DistLot < 22.0)
+			{
+				const FString Dst = DistrictAt(L.Centre);
+				const bool bDenseDst = Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip") || Dst == TEXT("civic");
+				const bool bTall = ArchIndex.Contains(L.Arch) && SpecHeight(Arch(L.Arch)) >= 10.0;
+				if (bDenseDst || bTall) return false;
+			}
+			// P326: keep every exterior door and shopfront clear
+			if (DistLot < 4.5)
+			{
+				for (const FMACityDoor& D : L.Fronts.Doors)
+				{
+					if (Dist(P, FVector2D(D.AtM.X, D.AtM.Z)) < 3.5) return false;
+				}
+				for (const FMACityDoor& D : L.Fronts.Shopfronts)
+				{
+					if (Dist(P, FVector2D(D.AtM.X, D.AtM.Z)) < 3.5) return false;
+				}
+			}
 		}
 		for (int32 OI : Wave3Index.Near(FBox{X - 2.0, Z - 2.0, X + 2.0, Z + 2.0}))
 		{
@@ -512,22 +629,49 @@ namespace MACityGenDetail
 			}
 		}
 		const double ForestAreaKm2 = (double)FCells * (double)CellM * (double)CellM / 1e6;
-		int32 Target = ClampI(RoundInt(CropAreaKm2 * 2600.0 * 0.45), 300, 4200);
+		int32 Target = ClampI(RoundInt(ForestAreaKm2 * 6500.0), 400, 9500);
 		if (ForestAreaKm2 <= 1e-6) Target = 0;
 		TArray<FVector2D> Pts;
+		// P326: spatial hash so no two trees stand closer than MinTreeGap
+		const double MinTreeGap = 2.6;
+		TMap<int64, TArray<FVector2D>> Hash;
+		auto CellKey = [&](int32 Cx, int32 Cz) -> int64 { return ((int64)Cx << 32) ^ (int64)(uint32)Cz; };
+		auto TooClose = [&](const FVector2D& P) -> bool
+		{
+			const int32 Cx = (int32)std::floor(P.X / MinTreeGap), Cz = (int32)std::floor(P.Y / MinTreeGap);
+			for (int32 Dx = -1; Dx <= 1; ++Dx)
+			{
+				for (int32 Dz = -1; Dz <= 1; ++Dz)
+				{
+					if (const TArray<FVector2D>* Cell = Hash.Find(CellKey(Cx + Dx, Cz + Dz)))
+					{
+						for (const FVector2D& Q : *Cell)
+						{
+							if (Dist(P, Q) < MinTreeGap) return true;
+						}
+					}
+				}
+			}
+			return false;
+		};
+		auto HashAdd = [&](const FVector2D& P)
+		{
+			Hash.FindOrAdd(CellKey((int32)std::floor(P.X / MinTreeGap), (int32)std::floor(P.Y / MinTreeGap))).Add(P);
+		};
 		if (Target > 0)
 		{
 			int32 Attempts = 0;
 			while (Pts.Num() < Target && Attempts < 3)
 			{
 				++Attempts;
-				double Spacing = FMath::Max(4.0, std::sqrt(FMath::Max(ForestAreaKm2 * 1e6 / (double)FMath::Max(Target, 1), 1.0))
+				double Spacing = FMath::Max(3.0, std::sqrt(FMath::Max(ForestAreaKm2 * 1e6 / (double)FMath::Max(Target, 1), 1.0))
 					* std::pow(0.9, (double)(Attempts - 1)));
 				Spacing = FMath::Min(Spacing, 40.0);
 				const int32 Nx = (int32)((MaxX - MinX) / Spacing) + 1;
 				const int32 Nz = (int32)((MaxZ - MinZ) / Spacing) + 1;
 				const double Ph = RngF.Uniform(0.0, 6.28);
 				Pts.Reset();
+				Hash.Reset();
 				for (int32 J = 0; J < Nz; ++J)
 				{
 					for (int32 I = 0; I < Nx; ++I)
@@ -535,9 +679,21 @@ namespace MACityGenDetail
 						const double X = MinX + (I + 0.5 + RngF.Uniform(-0.42, 0.42)) * Spacing;
 						const double Z = MinZ + (J + 0.5 + RngF.Uniform(-0.42, 0.42)) * Spacing;
 						if (!ForestAt(FVector2D(X, Z))) continue;
-						const double Keep = 0.72 + 0.28 * std::sin(X / 47.0 + Ph) * std::cos(Z / 39.0 - Ph);
+						{
+							const FString Dst = DistrictAt(FVector2D(X, Z));
+							if (Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip") || Dst == TEXT("civic")) continue;
+						}
+						// multi-frequency groves: dense conifer stands (G near 1) frame open clearings (G < -0.55)
+						const double G = 0.50 * std::sin(X / 83.0 + Ph) * std::cos(Z / 71.0 - Ph * 1.3)
+							+ 0.30 * std::sin((X + Z) / 37.0 + Ph * 0.7) + 0.20 * std::cos((X - Z) / 19.0 - Ph);
+						if (G < -0.55) continue;
+						const double Keep = FMath::Clamp(0.78 + 0.30 * G, 0.30, 1.0);
 						if (RngF.Random() > Keep) continue;
-						if (TreeFree(FVector2D(X, Z))) Pts.Add(FVector2D(X, Z));
+						if (!TooClose(FVector2D(X, Z)) && TreeFree(FVector2D(X, Z)))
+						{
+							Pts.Add(FVector2D(X, Z));
+							HashAdd(FVector2D(X, Z));
+						}
 					}
 				}
 				if ((double)Pts.Num() >= (double)Target * 0.8) break;
@@ -555,7 +711,11 @@ namespace MACityGenDetail
 					const double Px = X + RngF.Uniform(-0.3, 0.3) * FallbackSpacing;
 					const double Pz = Z + RngF.Uniform(-0.3, 0.3) * FallbackSpacing;
 					const FVector2D P(Px, Pz);
-					if (TreeFree(P) && !InUrbanCell(P)) Pts.Add(P);
+					if (!TooClose(P) && TreeFree(P) && !InUrbanCell(P))
+					{
+						Pts.Add(P);
+						HashAdd(P);
+					}
 					Z += FallbackSpacing;
 				}
 				X += FallbackSpacing;
@@ -568,10 +728,10 @@ namespace MACityGenDetail
 				return A.Y < B.Y;
 			});
 		}
-		if (Pts.Num() > 2750)
+		if (Pts.Num() > 9500)
 		{
 			RngF.Shuffle(Pts);
-			Pts.SetNum(2750);
+			Pts.SetNum(9500);
 			Pts.Sort([](const FVector2D& A, const FVector2D& B)
 			{
 				if (A.X != B.X) return A.X < B.X;
@@ -609,11 +769,13 @@ namespace MACityGenDetail
 		for (int32 I = 0; I < Plazas.Num(); ++I)
 		{
 			const FString& K = Plazas[I].Kind;
-			if (K == TEXT("school_yard") || K == TEXT("greensward") || K == TEXT("military_pad"))
+			if (K == TEXT("school_yard") || K == TEXT("greensward"))
 			{
 				Parks.Add(I);
 			}
 		}
+		Hash.Reset();
+		for (const FVector2D& Q : Pts) HashAdd(Q);
 		struct FAccent { FString PlazaId; FVector2D P; };
 		TArray<FAccent> Accents;
 		for (int32 PIdx : Parks)
@@ -639,7 +801,8 @@ namespace MACityGenDetail
 						break;
 					}
 				}
-				if (bNear) continue;
+				if (bNear || TooClose(P)) continue;
+				HashAdd(P);
 				Accents.Add(FAccent{Pl.Id, P});
 				++Got;
 			}
@@ -671,6 +834,7 @@ namespace MACityGenDetail
 			for (int32 RI : Sel)
 			{
 				const FRoad& R = Roads[RI];
+				if (R.bBridge || R.bFarmTrack) continue;
 				const double L = Dist(R.A, R.B);
 				if (L < 8.0) continue;
 				const FVector2D U((R.B.X - R.A.X) / L, (R.B.Y - R.A.Y) / L);
@@ -692,11 +856,6 @@ namespace MACityGenDetail
 			TArray<int32> Sel;
 			for (int32 I = 0; I < Roads.Num(); ++I) if (Roads[I].bMainStreet) Sel.Add(I);
 			Along(Sel, 20.0, true, 0.0);
-		}
-		{
-			TArray<int32> Sel;
-			for (int32 I = 0; I < Roads.Num(); ++I) if (Roads[I].Name == TEXT("Harbour Blvd")) Sel.Add(I);
-			Along(Sel, 26.0, true, 0.0);
 		}
 		{
 			TArray<int32> Sel;
@@ -738,6 +897,26 @@ namespace MACityGenDetail
 			}
 			if (bSkip) continue;
 			if (IsWaterPoint(P)) continue;
+			// P326: clear of every nearby road, not just the one the lamp was laid along
+			for (int32 RI : RoadIndex.Near(FBox{P.X - 12.0, P.Y - 12.0, P.X + 12.0, P.Y + 12.0}))
+			{
+				const FRoad& R = Roads[RI];
+				if (PointSegment(P, R.A, R.B) < R.RoadW / 2.0 + 0.3) { bSkip = true; break; }
+			}
+			if (bSkip) continue;
+			for (int32 LI : LotIndex.Near(FBox{P.X - 4.0, P.Y - 4.0, P.X + 4.0, P.Y + 4.0}))
+			{
+				for (const FMACityDoor& D : Lots[LI].Fronts.Doors)
+				{
+					if (Dist(P, FVector2D(D.AtM.X, D.AtM.Z)) < 3.0) bSkip = true;
+				}
+				for (const FMACityDoor& D : Lots[LI].Fronts.Shopfronts)
+				{
+					if (Dist(P, FVector2D(D.AtM.X, D.AtM.Z)) < 3.0) bSkip = true;
+				}
+				if (bSkip) break;
+			}
+			if (bSkip) continue;
 			for (int32 FI : FarmIndex.Near(FBox{P.X - 1.0, P.Y - 1.0, P.X + 1.0, P.Y + 1.0}))
 			{
 				if (Inside(P, Farms[FI].Polygon)) { bSkip = true; break; }
@@ -1208,13 +1387,14 @@ namespace MACityGenDetail
 		WaterIndex.Reset(40.0);
 		Wave3Index.Reset(40.0);
 		BuildLandWater();
-		BuildFarms();
 		BuildStreets();
 		if (!PromoteMainStreet())
 		{
 			OutError = FString::Printf(TEXT("city seed %d: could not lay a main street near the centre"), Seed);
 			return false;
 		}
+		// P326 v3: the farm valley is laid against the real town street network
+		BuildFarms();
 		BuildFarmTracks();
 		BuildMilitary();
 		BuildSquare();
@@ -1288,6 +1468,8 @@ namespace MACityGenDetail
 			B.ProvisionRole = L.ProvisionRole;
 			B.ProvisionLabel = L.ProvisionLabel;
 			B.ProvisionNeeds = L.ProvisionNeeds;
+			B.LimitBox = L.LimitBox;
+			B.LimitPadM = L.LimitPadM;
 			Out.Buildings.Add(MoveTemp(B));
 		}
 		BuildWorldCover(Out.Buildings);
@@ -1669,6 +1851,8 @@ namespace MACityGenDetail
 				Out.Pois.Add(MoveTemp(M));
 			}
 		}
+		// seed-wired category props: every layout array (buildings, roads, farms, plazas, water, lamps) is filled by now
+		MACityPropGen::Generate(Out);
 		Out.Gaps = Gaps;
 		Out.Notes = Notes;
 		LastGenMs = (FPlatformTime::Seconds() - TStart) * 1000.0;

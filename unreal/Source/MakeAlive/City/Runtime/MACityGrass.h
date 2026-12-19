@@ -9,6 +9,8 @@
 #include "MACityGrass.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UStaticMesh;
 
 UCLASS()
@@ -46,6 +48,12 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Made;
+
+	/** The clump materials (MI_CityBlade_*) with their tints moved to muted olive and straw at run time. */
+	UPROPERTY()
+	TMap<TObjectPtr<UMaterialInterface>, TObjectPtr<UMaterialInstanceDynamic>> Muted;
+
+	UMaterialInterface* Mute(UMaterialInterface* Base);
 
 	TMap<FIntPoint, FCell> Cells;
 	/** Components of cells that dropped out, for the next ones. */

@@ -730,93 +730,650 @@ namespace MACityGenDetail
 	}
 
 	// ------------------------------------------------------------------ farms
+	// P326 v3: ONE agricultural valley. The farms sit in a ~116 deg wedge round the town (the rest stays wild),
+	// served by a branching rural road tree (spine -> branch lanes -> forks) with contiguous, road-hugging,
+	// edge-tessellated trapezoid plots on both sides of every road. Runs AFTER BuildStreets/PromoteMainStreet.
 
 	void FRollCity::BuildFarms()
 	{
-		int32 Fid = 0;
-		// P322: the field's parcels when the roll made them, else the fields themselves
-		const TArray<FMAWorldFarmOut>& FarmSource = World.FarmParcels.Num() > 0 ? World.FarmParcels : World.Farms;
-		for (const FMAWorldFarmOut& F : FarmSource)
+		struct FFarmRoadPoly
 		{
-			if (F.Polygon.Num() == 0)
+			TArray<FVector2D> Pts;
+			double W = 0.0;
+			int32 Class = 0; // 0 spine, 1 secondary branch, 2 tertiary fork
+			double Len = 0.0;
+		};
+
+		Farms.Reset();
+		FarmSteads.Reset();
+		FarmIndex.Reset(40.0);
+		if (TargetIdx < 0 || TargetIdx >= Settlements.Num())
+		{
+			return;
+		}
+		FMAPyRandom RngF(FString::Printf(TEXT("farmreg:%d"), Seed));
+		const FString Settle = Settlements[TargetIdx].Id;
+		const FString RegionId = TEXT("valley");
+		const int32 MaxPlots = 260;
+
+		auto InsetBox = [](const FBox& B, double D) -> FBox { return FBox{B.X0 + D, B.Z0 + D, B.X1 - D, B.Z1 - D}; };
+		const FBox Box18 = InsetBox(GroundBounds, 18.0);
+		const FBox Box50 = InsetBox(GroundBounds, 50.0);
+		const FBox Box60 = InsetBox(GroundBounds, 60.0);
+		auto InBox = [](const FBox& B, const FVector2D& P) -> bool { return P.X >= B.X0 && P.X <= B.X1 && P.Y >= B.Z0 && P.Y <= B.Z1; };
+		auto Heading2D = [](double Deg) -> FVector2D { const double R = Radians(Deg); return FVector2D(std::cos(R), std::sin(R)); };
+		auto AngDiff = [](double A, double B) -> double
+		{
+			double D = std::fmod(A - B, 360.0);
+			if (D < 0.0) D += 360.0;
+			return D > 180.0 ? 360.0 - D : D;
+		};
+		auto Land = [&](const FVector2D& P) -> bool { return WaterCharAt(P) == TEXT("."); };
+		auto IsUrbanRoad = [](const FRoad& R) -> bool { return R.Street >= 0 && !R.bFarmTrack; };
+		auto HeightAt = [&](int32 C, int32 R, double& Out) -> bool
+		{
+			if (R < 0 || R >= World.HeightRows.Num()) return false;
+			const TArray<int32>& Row = World.HeightRows[R];
+			if (C < 0 || C >= Row.Num()) return false;
+			Out = (double)Row[C];
+			return true;
+		};
+		auto SlopeAt = [&](const FVector2D& P) -> double
+		{
+			int32 C = 0, R = 0;
+			CellOfLocal(P, C, R);
+			double H0 = 0.0;
+			if (!HeightAt(C, R, H0)) return 0.0;
+			const int32 Dc[4] = {1, -1, 0, 0};
+			const int32 Dr[4] = {0, 0, 1, -1};
+			double Worst = 0.0;
+			for (int32 K = 0; K < 4; ++K)
 			{
-				continue;
+				double H1 = 0.0;
+				if (HeightAt(C + Dc[K], R + Dr[K], H1)) Worst = FMath::Max(Worst, std::abs(H1 - H0) / (double)CellM);
 			}
-			TArray<FVector2D> Poly;
-			for (const FVector2D& P : F.Polygon)
+			return Worst;
+		};
+
+		// ---- stage 1: the town's reach and the best wedge for the valley
+		const FVector2D TownC = Heart();
+		double TownR = 300.0;
+		{
+			TArray<double> Ds;
+			for (const FRoad& R : Roads)
 			{
-				Poly.Add(WorldToLocal(P));
+				if (!IsUrbanRoad(R) || R.bBridge) continue;
+				if (!InUrbanCell((R.A + R.B) * 0.5)) continue;
+				Ds.Add(Dist(R.A, TownC));
+				Ds.Add(Dist(R.B, TownC));
 			}
-			TArray<FVector2D> Clipped = ClipPoly(Poly, GroundBounds);
-			if (Clipped.Num() < 3 || PolyAreaAbs(Clipped) < 80.0)
+			if (Ds.Num() > 0)
 			{
-				continue;
+				Ds.Sort();
+				TownR = Ds[(int32)std::floor(0.85 * (double)(Ds.Num() - 1))];
 			}
-			double Angle = F.RowAngleDeg;
-			if (!std::isfinite(Angle))
+			TownR = ClampD(TownR, 180.0, 550.0);
+		}
+
+		int32 ExitCount[12] = {};
+		for (const FRoad& R : Roads)
+		{
+			if (!IsUrbanRoad(R) || R.bBridge || R.Tier > 3) continue;
+			const FVector2D M = (R.A + R.B) * 0.5;
+			if (Dist(M, TownC) < TownR * 0.7) continue;
+			const double Ang = Degrees(std::atan2(M.Y - TownC.Y, M.X - TownC.X));
+			for (int32 K = 0; K < 12; ++K)
 			{
-				Angle = 0.0;
-				double BestLen = -1.0;
-				for (int32 I = 0; I < Clipped.Num(); ++I)
+				if (AngDiff(Ang, K * 30.0) <= 58.0) ++ExitCount[K];
+			}
+		}
+		int32 BestWedge = 0;
+		double BestScore = -1e30;
+		for (int32 K = 0; K < 12; ++K)
+		{
+			double Score = (double)FMath::Min(ExitCount[K], 4) * 6.0;
+			for (int32 Ri = 0; Ri < 11; ++Ri)
+			{
+				const double Rad = TownR + 20.0 + Ri * 60.0;
+				for (int32 Ai = -4; Ai <= 4; ++Ai)
 				{
-					const FVector2D& A = Clipped[I];
-					const FVector2D& B = Clipped[(I + 1) % Clipped.Num()];
-					const double Dx = B.X - A.X;
-					const double Dz = B.Y - A.Y;
-					const double Len = Dx * Dx + Dz * Dz;
-					if (Len > BestLen)
+					const FVector2D P = TownC + Heading2D(K * 30.0 + Ai * 14.5) * Rad;
+					if (!InBox(Box60, P)) { Score -= 0.3; continue; }
+					if (!Land(P)) { Score -= 1.0; continue; }
+					if (InUrbanCell(P)) { Score -= 0.2; continue; }
+					const double Slope = SlopeAt(P);
+					if (Slope > 0.15) { Score -= 0.6; continue; }
+					Score += (ForestAt(P) ? 0.3 : 1.0) - Slope * 3.0;
+				}
+			}
+			if (Score > BestScore)
+			{
+				BestScore = Score;
+				BestWedge = K;
+			}
+		}
+		const double BestAngle = BestWedge * 30.0 + RngF.Uniform(-8.0, 8.0);
+		const double LogAngle = std::fmod(std::fmod(BestAngle, 360.0) + 360.0, 360.0);
+
+		// ---- stage 2: the branching rural road tree
+		TArray<FFarmRoadPoly> FarmRoads;
+		auto PolyLength = [](const TArray<FVector2D>& P) -> double
+		{
+			double L = 0.0;
+			for (int32 I = 0; I + 1 < P.Num(); ++I) L += Dist(P[I], P[I + 1]);
+			return L;
+		};
+		auto PointAlong = [](const TArray<FVector2D>& P, double S, FVector2D& OutP, FVector2D& OutT)
+		{
+			double Acc = 0.0;
+			for (int32 I = 0; I + 1 < P.Num(); ++I)
+			{
+				const double L = Dist(P[I], P[I + 1]);
+				if (L < 1e-6) continue;
+				if (S <= Acc + L || I + 2 >= P.Num())
+				{
+					const double T = ClampD((S - Acc) / L, 0.0, 1.0);
+					OutP = P[I] + (P[I + 1] - P[I]) * T;
+					OutT = (P[I + 1] - P[I]) / L;
+					return;
+				}
+				Acc += L;
+			}
+		};
+
+		auto TraceCountryRoad = [&](const FVector2D& Start, double InitAngle, double MaxLenM, double CurvAmp, double WidthM,
+			const FString& Kind, const FString& Name, TArray<FVector2D>& OutPts) -> double
+		{
+			(void)WidthM; (void)Kind; (void)Name;
+			OutPts.Reset();
+			OutPts.Add(Start);
+			const double Phase = RngF.Uniform(0.0, 2.0 * Pi);
+			const double Freq = RngF.Uniform(0.0045, 0.0085);
+			const double Sin0 = std::sin(Phase);
+			FVector2D Cur = Start;
+			double S = 0.0;
+			while (S + 28.0 <= MaxLenM + 0.01)
+			{
+				const double Heading = InitAngle + CurvAmp * (std::sin((S + 14.0) * Freq + Phase) - Sin0);
+				const FVector2D Next = Cur + Heading2D(Heading) * 28.0;
+				if (!InBox(Box50, Next) || !Land(Next) || !Land((Cur + Next) * 0.5)) break;
+				if (S + 28.0 > 40.0)
+				{
+					bool bStop = false;
+					for (int32 RI : RoadIndex.Near(BBoxOfPoint(Next, 50.0)))
 					{
-						BestLen = Len;
-						Angle = Degrees(std::atan2(Dz, Dx));
+						const FRoad& R = Roads[RI];
+						const double D = PointSegment(Next, R.A, R.B);
+						if ((IsUrbanRoad(R) && D < 45.0) || (R.bFarmTrack && D < 18.0)) { bStop = true; break; }
+					}
+					if (bStop) break;
+				}
+				Cur = Next;
+				OutPts.Add(Cur);
+				S += 28.0;
+			}
+			return S;
+		};
+
+		auto CommitRoad = [&](const TArray<FVector2D>& Pts, double W, const FString& Kind, const FString& Name, int32 Class)
+		{
+			FFarmRoadPoly Rp;
+			Rp.Pts = Pts;
+			Rp.W = W;
+			Rp.Class = Class;
+			Rp.Len = PolyLength(Pts);
+			for (int32 I = 0; I + 1 < Pts.Num(); ++I)
+			{
+				const int32 Idx = AddRoad(Name, 3, Pts[I], Pts[I + 1], true, 0.0, Kind, true, false, FString(), FString(),
+					Settle, FString(), false, false);
+				if (Idx >= 0)
+				{
+					Roads[Idx].RoadW = W;
+					Roads[Idx].CurbW = 0.0;
+				}
+			}
+			FarmRoads.Add(MoveTemp(Rp));
+		};
+
+		// the root: a Tier 1-3 asphalt street near the town rim, facing the wedge
+		FVector2D RootPt = TownC + Heading2D(BestAngle) * TownR;
+		{
+			double BestRoot = 1e30;
+			for (const FRoad& R : Roads)
+			{
+				if (!IsUrbanRoad(R) || R.bBridge || R.Tier > 3 || R.Kind != TEXT("asphalt")) continue;
+				for (int32 K = 0; K <= 4; ++K)
+				{
+					const FVector2D P = R.A + (R.B - R.A) * (K / 4.0);
+					const double D = Dist(P, TownC);
+					if (D < TownR * 0.5) continue;
+					const double AD = AngDiff(Degrees(std::atan2(P.Y - TownC.Y, P.X - TownC.X)), BestAngle);
+					if (AD > 70.0 || !InBox(Box60, P) || !Land(P)) continue;
+					const double Sc = AD + 0.08 * std::abs(D - TownR);
+					if (Sc < BestRoot)
+					{
+						BestRoot = Sc;
+						RootPt = P;
 					}
 				}
 			}
-			Angle = std::fmod(Angle, 180.0);
-			if (Angle < 0.0)
+		}
+
+		// 1 primary spine (several tries at bent angles; keep the first long one, else the longest)
+		{
+			const double Offs[7] = {0.0, 14.0, -14.0, 28.0, -28.0, 42.0, -42.0};
+			TArray<FVector2D> SpinePts;
+			double SpineLen = -1.0;
+			for (double Off : Offs)
 			{
-				Angle += 180.0;
+				TArray<FVector2D> Tmp;
+				const double L = TraceCountryRoad(RootPt, BestAngle + Off, 900.0, 18.0, 6.0, TEXT("asphalt"), TEXT("Farm Road"), Tmp);
+				if (L > SpineLen)
+				{
+					SpineLen = L;
+					SpinePts = Tmp;
+				}
+				if (L >= 420.0) break;
 			}
-			if (Angle > 90.0)
+			if (SpineLen >= 80.0)
 			{
-				Angle -= 180.0;
+				CommitRoad(SpinePts, 6.0, TEXT("asphalt"), TEXT("Farm Road"), 0);
 			}
-			++Fid;
+		}
+		if (FarmRoads.Num() == 0)
+		{
+			Gaps.Add(TEXT("farm valley: no room for a rural road spine; no farms"));
+			Notes.Add(FString::Printf(TEXT("farm valley: angle %.0f deg, no rural road fits"), LogAngle));
+			UE_LOG(LogTemp, Display, TEXT("CITYGEN farms: angle=%.0f deg roads=%d plots=%d"), LogAngle, 0, 0);
+			return;
+		}
+
+		// 3-5 secondary branch lanes forking off the spine, alternating left and right
+		{
+			const int32 NB = (int32)RngF.RandInt(3, 5);
+			const double Fr3[3] = {0.25, 0.55, 0.82};
+			const double Fr4[4] = {0.22, 0.44, 0.64, 0.82};
+			const double Fr5[5] = {0.16, 0.34, 0.52, 0.70, 0.88};
+			const double* Fracs = NB == 3 ? Fr3 : (NB == 4 ? Fr4 : Fr5);
+			double Side = RngF.Random() < 0.5 ? 1.0 : -1.0;
+			const TArray<FVector2D> SpinePts = FarmRoads[0].Pts;
+			const double SpineLen = FarmRoads[0].Len;
+			for (int32 K = 0; K < NB; ++K)
+			{
+				FVector2D Fork, Tan;
+				PointAlong(SpinePts, Fracs[K] * SpineLen, Fork, Tan);
+				const double TH = Degrees(std::atan2(Tan.Y, Tan.X));
+				const double Spread = RngF.Uniform(60.0, 82.0);
+				TArray<FVector2D> Best;
+				double BestL = -1.0;
+				for (int32 Try = 0; Try < 2; ++Try)
+				{
+					TArray<FVector2D> Tmp;
+					const double L = TraceCountryRoad(Fork, TH + (Try == 0 ? Side : -Side) * Spread, 450.0, 22.0, 4.8,
+						TEXT("dirt"), TEXT("Farm Lane"), Tmp);
+					if (L > BestL)
+					{
+						BestL = L;
+						Best = Tmp;
+					}
+					if (L >= 80.0) break;
+				}
+				if (BestL >= 80.0)
+				{
+					CommitRoad(Best, 4.8, TEXT("dirt"), TEXT("Farm Lane"), 1);
+				}
+				Side = -Side;
+			}
+		}
+
+		// 1-3 tertiary forks off the longest branches, inside the wedge
+		{
+			TArray<int32> Sec;
+			for (int32 I = 0; I < FarmRoads.Num(); ++I)
+			{
+				if (FarmRoads[I].Class == 1) Sec.Add(I);
+			}
+			Sec.StableSort([&FarmRoads](int32 A, int32 B) { return FarmRoads[A].Len > FarmRoads[B].Len; });
+			const int32 NT = (int32)RngF.RandInt(1, 3);
+			double Side = RngF.Random() < 0.5 ? 1.0 : -1.0;
+			for (int32 K = 0; K < NT && Sec.Num() > 0; ++K)
+			{
+				const TArray<FVector2D> ParentPts = FarmRoads[Sec[K % Sec.Num()]].Pts;
+				const double ParentLen = FarmRoads[Sec[K % Sec.Num()]].Len;
+				FVector2D Fork, Tan;
+				PointAlong(ParentPts, RngF.Uniform(0.45, 0.75) * ParentLen, Fork, Tan);
+				if (AngDiff(Degrees(std::atan2(Fork.Y - TownC.Y, Fork.X - TownC.X)), BestAngle) > 58.0)
+				{
+					Side = -Side;
+					continue;
+				}
+				const double TH = Degrees(std::atan2(Tan.Y, Tan.X));
+				TArray<FVector2D> Tmp;
+				const double L = TraceCountryRoad(Fork, TH + Side * RngF.Uniform(50.0, 75.0), 260.0, 16.0, 4.4,
+					TEXT("dirt"), TEXT("Farm Track"), Tmp);
+				if (L >= 70.0)
+				{
+					CommitRoad(Tmp, 4.4, TEXT("dirt"), TEXT("Farm Track"), 2);
+				}
+				Side = -Side;
+			}
+		}
+
+		// ---- stage 3: tessellated road-hugging field plots
+		int32 Fid = 0;
+		auto ClipHalf = [](const TArray<FVector2D>& In, const FVector2D& O, const FVector2D& Nn) -> TArray<FVector2D>
+		{
+			TArray<FVector2D> Out;
+			const int32 Cnt = In.Num();
+			for (int32 I = 0; I < Cnt; ++I)
+			{
+				const FVector2D& Cu = In[I];
+				const FVector2D& Pr = In[(I + Cnt - 1) % Cnt];
+				const double Dc = FVector2D::DotProduct(Cu - O, Nn);
+				const double Dp = FVector2D::DotProduct(Pr - O, Nn);
+				if (Dc >= 0.0)
+				{
+					if (Dp < 0.0) Out.Add(Pr + (Cu - Pr) * (Dp / (Dp - Dc)));
+					Out.Add(Cu);
+				}
+				else if (Dp >= 0.0)
+				{
+					Out.Add(Pr + (Cu - Pr) * (Dp / (Dp - Dc)));
+				}
+			}
+			return Out;
+		};
+		auto AddFarmRec = [&](const TArray<FVector2D>& P, const FVector2D& FrontDir, bool bCrop) -> int32
+		{
 			FFarm Rec;
-			Rec.Id = FString::Printf(TEXT("farm_%02d"), Fid);
-			Rec.Region = F.Id.IsEmpty() ? FString(TEXT("world")) : F.Id;
-			for (const FVector2D& P : Clipped)
-			{
-				Rec.Polygon.Add(FVector2D(R2(P.X), R2(P.Y)));
-			}
-			Rec.Kind = F.Kind.IsEmpty() ? FString(TEXT("crop")) : F.Kind;
+			Rec.Id = FString::Printf(TEXT("farm_%02d"), ++Fid);
+			Rec.Region = RegionId;
+			for (const FVector2D& V : P) Rec.Polygon.Add(FVector2D(R2(V.X), R2(V.Y)));
+			Rec.Kind = bCrop ? FString(TEXT("crop")) : FString(TEXT("pasture"));
 			Rec.Y = FarmY;
+			double Angle = Degrees(std::atan2(FrontDir.Y, FrontDir.X));
+			if (RngF.Random() < 0.38) Angle += 90.0;
+			Angle = std::fmod(Angle, 180.0);
+			if (Angle < 0.0) Angle += 180.0;
+			if (Angle > 90.0) Angle -= 180.0;
 			Rec.RowAngle = R2(Angle);
 			const int32 Idx = Farms.Num();
 			Farms.Add(Rec);
 			FarmIndex.Add(Idx, BBoxOf(Rec.Polygon));
-			if (F.bHasFarmstead)
+			return Idx;
+		};
+
+		// returns the number of plots added (0 = rejected); OutFirst = index of the first one
+		auto TryAddPlot = [&](const TArray<FVector2D>& RawPoly, const FVector2D& FrontDir, bool bCrop, int32* OutFirst) -> int32
+		{
+			TArray<FVector2D> Clipped = ClipPoly(RawPoly, Box18);
+			if (Clipped.Num() < 3 || PolyAreaAbs(Clipped) < 450.0) return 0;
+			if (HitsWater(Clipped, 1.0)) return 0;
+			const FBox Fb = BBoxOf(Clipped);
+			FVector2D Cen = FVector2D::ZeroVector;
+			for (const FVector2D& V : Clipped) Cen += V / (double)Clipped.Num();
+			if (InUrbanCell(Cen)) return 0;
+			for (const FVector2D& V : Clipped)
 			{
-				const FVector2D Lp = WorldToLocal(F.FarmsteadAt);
-				if (MinX <= Lp.X && Lp.X <= MaxX && MinZ <= Lp.Y && Lp.Y <= MaxZ)
+				if (InUrbanCell(V)) return 0;
+			}
+			for (double X = Fb.X0 + 6.0; X < Fb.X1; X += 14.0)
+			{
+				for (double Z = Fb.Z0 + 6.0; Z < Fb.Z1; Z += 14.0)
 				{
-					FFarmStead Fs;
-					Fs.Id = Rec.Id;
-					Fs.At = FVector2D(R2(Lp.X), R2(Lp.Y));
-					Fs.WorldFarm = F.Id;
-					Fs.FarmIndex = Idx;
-					FarmSteads.Add(Fs);
+					const FVector2D Sp(X, Z);
+					if (Inside(Sp, Clipped) && !Land(Sp)) return 0;
 				}
 			}
+			for (int32 RI : RoadIndex.Near(BBoxOf(Clipped, 16.0)))
+			{
+				const FRoad& R = Roads[RI];
+				const double Lim = R.RoadW * 0.5 + (R.bFarmTrack ? 0.0 : R.CurbW) + 1.2;
+				if (PolySegDist(Clipped, R.A, R.B) < Lim) return 0;
+			}
+			for (const FPlaza& Pl : Plazas)
+			{
+				if (PolyPolyDist(Clipped, Pl.Polygon) < 1.0) return 0;
+			}
+			if (bHasMilitaryPad && PolyPolyDist(Clipped, MilitaryPad) < 2.0) return 0;
+			for (int32 LI : LotIndex.Near(BBoxOf(Clipped, 2.0)))
+			{
+				if (Overlaps(Clipped, Lots[LI].LotPoly, 0.3)) return 0;
+			}
+			// crisp ~2.8 m shared fence lanes
+			const TArray<FVector2D> Poly = InsetPoly(Clipped, 1.4);
+			if (Poly.Num() < 3 || AreaSigned(Poly) * AreaSigned(Clipped) <= 0.0 || PolyAreaAbs(Poly) < 350.0) return 0;
+			for (int32 FI : FarmIndex.Near(BBoxOf(Poly, 1.0)))
+			{
+				if (Overlaps(Poly, Farms[FI].Polygon, 0.3)) return 0;
+			}
+			TArray<TArray<FVector2D>> Parts;
+			if (PolyAreaAbs(Poly) > 6800.0)
+			{
+				FVector2D Fd = FrontDir.GetSafeNormal();
+				if (Fd.IsNearlyZero()) Fd = FVector2D(1.0, 0.0);
+				const FVector2D Nd(-Fd.Y, Fd.X);
+				double MinF = 1e30, MaxF = -1e30, MinN = 1e30, MaxN = -1e30;
+				for (const FVector2D& V : Poly)
+				{
+					const double Df = FVector2D::DotProduct(V, Fd);
+					const double Dn = FVector2D::DotProduct(V, Nd);
+					MinF = FMath::Min(MinF, Df); MaxF = FMath::Max(MaxF, Df);
+					MinN = FMath::Min(MinN, Dn); MaxN = FMath::Max(MaxN, Dn);
+				}
+				const bool bAlongF = (MaxF - MinF) >= (MaxN - MinN);
+				const FVector2D CutN = bAlongF ? Fd : Nd;
+				const FVector2D O = CutN * (bAlongF ? (MinF + MaxF) * 0.5 : (MinN + MaxN) * 0.5);
+				const TArray<FVector2D> HalfA = ClipHalf(Poly, O, CutN);
+				const TArray<FVector2D> HalfB = ClipHalf(Poly, O, -CutN);
+				if (HalfA.Num() >= 3 && HalfB.Num() >= 3 && PolyAreaAbs(HalfA) >= 450.0 && PolyAreaAbs(HalfB) >= 450.0)
+				{
+					Parts.Add(HalfA);
+					Parts.Add(HalfB);
+				}
+			}
+			if (Parts.Num() == 0) Parts.Add(Poly);
+			int32 First = -1;
+			for (const TArray<FVector2D>& Pt : Parts)
+			{
+				const int32 Idx = AddFarmRec(Pt, FrontDir, bCrop);
+				if (First < 0) First = Idx;
+			}
+			if (OutFirst) *OutFirst = First;
+			return Parts.Num();
+		};
+
+		const double Trims[4] = {1.0, 0.80, 0.62, 0.46};
+		int32 NumSteads = 0;
+		auto GenPlotsAlong = [&](const FFarmRoadPoly& Rd)
+		{
+			const TArray<FVector2D>& P = Rd.Pts;
+			const int32 N = P.Num();
+			if (N < 2) return;
+			TArray<double> Cum;
+			Cum.SetNumUninitialized(N);
+			Cum[0] = 0.0;
+			for (int32 I = 1; I < N; ++I) Cum[I] = Cum[I - 1] + Dist(P[I - 1], P[I]);
+			const double L = Cum.Last();
+			TArray<FVector2D> VN;
+			VN.SetNum(N);
+			for (int32 I = 0; I < N; ++I)
+			{
+				FVector2D T = FVector2D::ZeroVector;
+				if (I > 0) T += (P[I] - P[I - 1]).GetSafeNormal();
+				if (I < N - 1) T += (P[I + 1] - P[I]).GetSafeNormal();
+				T = T.GetSafeNormal();
+				VN[I] = FVector2D(-T.Y, T.X);
+			}
+			auto Frame = [&](double S, FVector2D& OutC, FVector2D& OutN)
+			{
+				int32 Seg = 0;
+				while (Seg + 2 < N && S > Cum[Seg + 1]) ++Seg;
+				const double SegL = FMath::Max(1e-6, Cum[Seg + 1] - Cum[Seg]);
+				const double T = ClampD((S - Cum[Seg]) / SegL, 0.0, 1.0);
+				OutC = P[Seg] + (P[Seg + 1] - P[Seg]) * T;
+				OutN = (VN[Seg] * (1.0 - T) + VN[Seg + 1] * T).GetSafeNormal();
+			};
+			const double Off = Rd.W * 0.5 + 1.6;
+			for (int32 SideI = 0; SideI < 2; ++SideI)
+			{
+				const double Side = SideI == 0 ? -1.0 : 1.0;
+				auto Front = [&](double S) -> FVector2D
+				{
+					FVector2D C, Nn;
+					Frame(S, C, Nn);
+					return C + Nn * (Side * Off);
+				};
+				auto DivDir = [&](double S, double AngleDeg) -> FVector2D
+				{
+					FVector2D C, Nn;
+					Frame(S, C, Nn);
+					const FVector2D B = Nn * Side;
+					const double R = Radians(AngleDeg);
+					const double Cs = std::cos(R), Sn = std::sin(R);
+					return FVector2D(B.X * Cs - B.Y * Sn, B.X * Sn + B.Y * Cs);
+				};
+				double S0 = Rd.Class == 0 ? 30.0 : 16.0;
+				FVector2D PrevFront = Front(S0);
+				FVector2D PrevDiv = DivDir(S0, RngF.Uniform(-10.0, 10.0));
+				while (S0 + 34.0 <= L && Farms.Num() < MaxPlots)
+				{
+					double S1 = FMath::Min(S0 + RngF.Uniform(52.0, 92.0), L);
+					if (L - S1 < 34.0) S1 = L;
+					const FVector2D NewFront = Front(S1);
+					const FVector2D NewDiv = DivDir(S1, RngF.Uniform(-10.0, 10.0));
+					TArray<FVector2D> FrontPts;
+					FrontPts.Add(PrevFront);
+					for (int32 K = 0; K < N; ++K)
+					{
+						if (Cum[K] > S0 + 6.0 && Cum[K] < S1 - 6.0)
+						{
+							FVector2D C, Nn;
+							Frame(Cum[K], C, Nn);
+							FrontPts.Add(C + Nn * (Side * Off));
+						}
+					}
+					FrontPts.Add(NewFront);
+					const FVector2D Tangent = (NewFront - PrevFront).GetSafeNormal();
+					const double D1 = RngF.Uniform(75.0, 125.0);
+					const bool bCrop = RngF.Random() < 0.70;
+
+					// tier 1: the front edge follows the road shoulder
+					FVector2D BackP = FVector2D::ZeroVector, BackN = FVector2D::ZeroVector;
+					int32 First1 = -1;
+					bool bTier1 = false;
+					for (double F : Trims)
+					{
+						const FVector2D BN = NewFront + NewDiv * (D1 * F);
+						const FVector2D BP = PrevFront + PrevDiv * (D1 * F);
+						if (Dist(BN, BP) < 14.0) continue;
+						TArray<FVector2D> Raw = FrontPts;
+						Raw.Add(BN);
+						Raw.Add(BP);
+						if (TryAddPlot(Raw, Tangent, bCrop, &First1) > 0)
+						{
+							bTier1 = true;
+							BackP = BP;
+							BackN = BN;
+							break;
+						}
+					}
+					if (bTier1)
+					{
+						// a few roadside farmsteads, one per road class at most every so often
+						if (NumSteads < 8 && Rd.Class <= 1 && First1 >= 0 && RngF.Random() < 0.10)
+						{
+							const FVector2D At = (PrevFront + NewFront) * 0.5 + ((PrevDiv + NewDiv) * 0.5).GetSafeNormal() * 18.0;
+							for (int32 Fi = First1; Fi < FMath::Min(First1 + 2, Farms.Num()); ++Fi)
+							{
+								if (Inside(At, Farms[Fi].Polygon) && PointPolyDist(At, Farms[Fi].Polygon) > 6.0)
+								{
+									FFarmStead Fs;
+									Fs.Id = Farms[Fi].Id;
+									Fs.At = FVector2D(R2(At.X), R2(At.Y));
+									Fs.WorldFarm = RegionId;
+									Fs.FarmIndex = Fi;
+									FarmSteads.Add(Fs);
+									++NumSteads;
+									break;
+								}
+							}
+						}
+						// tier 2 extrudes off tier 1's back edge, tier 3 (55%) off tier 2's
+						const double D2 = RngF.Uniform(70.0, 120.0);
+						const bool bTier3 = RngF.Random() < 0.55;
+						const double D3 = RngF.Uniform(65.0, 110.0);
+						const bool bCrop2 = RngF.Random() < 0.75 ? bCrop : !bCrop;
+						bool bTier2 = false;
+						FVector2D Back2P = FVector2D::ZeroVector, Back2N = FVector2D::ZeroVector;
+						for (double F : Trims)
+						{
+							const FVector2D BN = BackN + NewDiv * (D2 * F);
+							const FVector2D BP = BackP + PrevDiv * (D2 * F);
+							if (Dist(BN, BP) < 14.0) continue;
+							TArray<FVector2D> Raw;
+							Raw.Add(BackP);
+							Raw.Add(BackN);
+							Raw.Add(BN);
+							Raw.Add(BP);
+							if (TryAddPlot(Raw, Tangent, bCrop2, nullptr) > 0)
+							{
+								bTier2 = true;
+								Back2P = BP;
+								Back2N = BN;
+								break;
+							}
+						}
+						if (bTier2 && bTier3)
+						{
+							for (double F : Trims)
+							{
+								const FVector2D BN = Back2N + NewDiv * (D3 * F);
+								const FVector2D BP = Back2P + PrevDiv * (D3 * F);
+								if (Dist(BN, BP) < 14.0) continue;
+								TArray<FVector2D> Raw;
+								Raw.Add(Back2P);
+								Raw.Add(Back2N);
+								Raw.Add(BN);
+								Raw.Add(BP);
+								if (TryAddPlot(Raw, Tangent, bCrop, nullptr) > 0) break;
+							}
+						}
+					}
+					PrevFront = NewFront;
+					PrevDiv = NewDiv;
+					S0 = S1;
+				}
+			}
+		};
+
+		// primary spine first, then the branch lanes, then the forks
+		for (int32 Cls = 0; Cls <= 2; ++Cls)
+		{
+			for (int32 I = 0; I < FarmRoads.Num(); ++I)
+			{
+				if (FarmRoads[I].Class == Cls) GenPlotsAlong(FarmRoads[I]);
+			}
 		}
+
+		int32 NumLanes = 0;
+		for (const FFarmRoadPoly& Rp : FarmRoads) NumLanes += FMath::Max(0, Rp.Pts.Num() - 1);
+		Notes.Add(FString::Printf(TEXT("farm valley: wedge %.0f deg, town reach %.0f m, %d rural roads (%d segments), %d plots, %d farmsteads"),
+			LogAngle, TownR, FarmRoads.Num(), NumLanes, Farms.Num(), FarmSteads.Num()));
+		if (Farms.Num() < 40)
+		{
+			Gaps.Add(FString::Printf(TEXT("farm valley: only %d plots fit"), Farms.Num()));
+		}
+		UE_LOG(LogTemp, Display, TEXT("CITYGEN farms: angle=%.0f deg roads=%d plots=%d"), LogAngle, FarmRoads.Num(), Farms.Num());
 	}
 
 	void FRollCity::BuildFarmTracks()
 	{
+		// P326 v3: every farmstead sits at its plot's road shoulder; a dirt stub is cut only for one that ended up detached
 		for (const FFarmStead& Fs : FarmSteads)
 		{
 			const FVector2D P = Fs.At;
-			const TArray<FVector2D>& Poly = Farms[Fs.FarmIndex].Polygon;
-			const TArray<int32> Near = RoadIndex.Near(BBoxOfPoint(P, 260.0));
+			const TArray<int32> Near = RoadIndex.Near(BBoxOfPoint(P, 120.0));
 			bool bHasBest = false;
 			double BestD = 0.0;
 			FVector2D BestQ = FVector2D::ZeroVector;
@@ -842,61 +1399,27 @@ namespace MACityGenDetail
 					BestQ = Q;
 				}
 			}
-			bool bAdded = false;
-			if (bHasBest && BestD >= 3.0)
+			if (!bHasBest || BestD <= 35.0 || BestD > 120.0)
 			{
-				bool bWet = false;
-				for (int32 K = 1; K < 10; ++K)
+				continue;
+			}
+			// samples every 4 m, endpoints included, must be dry and clear of buildings
+			bool bClear = true;
+			const int32 Steps = FMath::Max(1, (int32)FMath::CeilToDouble(BestD / 4.0));
+			for (int32 K = 0; K <= Steps && bClear; ++K)
+			{
+				const double T = (double)K / Steps;
+				const FVector2D Sp(P.X + (BestQ.X - P.X) * T, P.Y + (BestQ.Y - P.Y) * T);
+				if (IsWaterPoint(Sp)) bClear = false;
+				for (int32 LI : LotIndex.Near(BBoxOfPoint(Sp, 3.0)))
 				{
-					const double T = K / 10.0;
-					const FVector2D Sp(P.X + (BestQ.X - P.X) * T, P.Y + (BestQ.Y - P.Y) * T);
-					const FString Ch = WaterCharAt(Sp);
-					if (Ch == TEXT("S") || Ch == TEXT("L") || Ch == TEXT("R"))
-					{
-						bWet = true;
-						break;
-					}
-				}
-				if (!bWet && BestD <= 400.0)
-				{
-					AddRoad(TEXT("Farm Track"), 5, P, BestQ, false, 0.0, TEXT("dirt"), true, false, FString(), FString(),
-						Settlements[TargetIdx].Id, FString(), false, false);
-					bAdded = true;
+					if (Inside(Sp, Lots[LI].FpPoly) || Inside(Sp, Lots[LI].LotPoly)) bClear = false;
 				}
 			}
-			if (!bAdded)
+			if (bClear)
 			{
-				double MinX2 = Poly[0].X, MaxX2 = Poly[0].X, MinZ2 = Poly[0].Y, MaxZ2 = Poly[0].Y;
-				for (const FVector2D& Q : Poly)
-				{
-					MinX2 = FMath::Min(MinX2, Q.X);
-					MaxX2 = FMath::Max(MaxX2, Q.X);
-					MinZ2 = FMath::Min(MinZ2, Q.Y);
-					MaxZ2 = FMath::Max(MaxZ2, Q.Y);
-				}
-				FVector2D A, B;
-				if ((MaxX2 - MinX2) >= (MaxZ2 - MinZ2))
-				{
-					const double Half = FMath::Min((MaxX2 - MinX2) * 0.35, 40.0);
-					A = FVector2D(P.X - Half, P.Y);
-					B = FVector2D(P.X + Half, P.Y);
-				}
-				else
-				{
-					const double Half = FMath::Min((MaxZ2 - MinZ2) * 0.35, 40.0);
-					A = FVector2D(P.X, P.Y - Half);
-					B = FVector2D(P.X, P.Y + Half);
-				}
-				TArray<FVector2D> Cross;
-				Cross.Add(A);
-				Cross.Add(FVector2D(B.X, A.Y));
-				Cross.Add(B);
-				Cross.Add(FVector2D(A.X, B.Y));
-				if (Inside(A, Poly) && Inside(B, Poly) && !HitsWater(Cross, 0.5))
-				{
-					AddRoad(TEXT("Farm Track"), 5, A, B, false, 0.0, TEXT("dirt"), true, false, FString(), FString(),
-						Settlements[TargetIdx].Id, FString(), false, false);
-				}
+				AddRoad(TEXT("Farm Track"), 5, P, BestQ, false, 0.0, TEXT("dirt"), true, false, FString(), FString(),
+					Settlements[TargetIdx].Id, FString(), false, false);
 			}
 		}
 	}
@@ -1012,6 +1535,48 @@ namespace MACityGenDetail
 		return FString();
 	}
 
+	TArray<FVector2D> ComputeLimitBox(const FSpec& Sp, const FPlacement& Pl, const FString& District, double& OutPadM)
+	{
+		double MinXl = 0.0, MaxXl = 0.0, MinYl = 0.0, MaxYl = 0.0;
+		if (Sp.Footprint.Num() > 0)
+		{
+			MinXl = MaxXl = Sp.Footprint[0].X;
+			MinYl = MaxYl = Sp.Footprint[0].Y;
+			for (const FVector2D& P : Sp.Footprint)
+			{
+				MinXl = FMath::Min(MinXl, P.X);
+				MaxXl = FMath::Max(MaxXl, P.X);
+				MinYl = FMath::Min(MinYl, P.Y);
+				MaxYl = FMath::Max(MaxYl, P.Y);
+			}
+		}
+		double SidePad = 1.35, RearPad = 1.45, FrontPad = 0.45, OverhangPad = 1.35;
+		if (District == TEXT("downtown") || District == TEXT("old_town") || District == TEXT("commercial_strip"))
+		{
+			SidePad = 0.60; RearPad = 0.75; FrontPad = 0.25; OverhangPad = 1.00;
+		}
+		else if (District == TEXT("residential") || District == TEXT("harbour") || District == TEXT("civic"))
+		{
+			SidePad = 0.85; RearPad = 1.00; FrontPad = 0.35;
+		}
+		// side overhangs (fire escape, side door) must not clip the neighbour
+		for (int32 E = 0; E < Sp.EdgeClear.Num(); ++E)
+		{
+			if (!Sp.StreetEdges.Contains(E) && Sp.EdgeClear[E] > SidePad)
+			{
+				SidePad = FMath::Max(SidePad, OverhangPad);
+				break;
+			}
+		}
+		OutPadM = SidePad;
+		TArray<FVector2D> Box;
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - SidePad, MinYl - FrontPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + SidePad, MinYl - FrontPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + SidePad, MaxYl + RearPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - SidePad, MaxYl + RearPad));
+		return Box;
+	}
+
 	bool FRollCity::Geometry(const FString& ArchId, const FPlacement& Pl, int32 RoadIdx, FLot& Out) const
 	{
 		const FSpec& Sp = Arch(ArchId);
@@ -1035,6 +1600,7 @@ namespace MACityGenDetail
 		Out.Pl = Pl;
 		Out.LotPoly = MoveTemp(Lot);
 		Out.FpPoly = MoveTemp(Fp);
+		Out.LimitBox = ComputeLimitBox(Sp, Pl, Sp.Sector.ToLower(), Out.LimitPadM);
 		Out.Fronts = MoveTemp(Fronts);
 		Out.RoadIndex = RoadIdx;
 		double Cx = 0.0, Cz = 0.0;
@@ -1318,11 +1884,11 @@ namespace MACityGenDetail
 				}
 			}
 		}
-		const TArray<int32> Others = LotIndex.Near(BBoxOf(Lot, 2.0));
+		const TArray<int32> Others = LotIndex.Near(BBoxOf(Lot, 4.0));
 		for (int32 OI : Others)
 		{
 			const FLot& O = Lots[OI];
-			if (Overlaps(Lot, O.LotPoly) || PolyPolyDist(Fp, O.FpPoly) < 1.5)
+			if (Overlaps(G.LimitBox, O.LimitBox, 0.02) || PolyPolyDist(Fp, O.FpPoly) < 1.0)
 			{
 				return false;
 			}
@@ -1799,6 +2365,10 @@ namespace MACityGenDetail
 				return A.P.Y < B.P.Y;
 			});
 			AddPlaza(TEXT("town_square"), TEXT("greensward"), Cands[0].Poly, true, PavementY);
+		}
+		else
+		{
+			Gaps.Add(TEXT("town square: no free site found near the settlement centre"));
 		}
 	}
 }

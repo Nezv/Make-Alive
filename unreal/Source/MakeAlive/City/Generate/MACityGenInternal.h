@@ -381,6 +381,9 @@ namespace MACityGenDetail
 		double T = 0.4;
 	};
 
+	/** Oriented per-building limit box in city metres; OutPadM = side half-gap. */
+	TArray<FVector2D> ComputeLimitBox(const FSpec& Sp, const FPlacement& Pl, const FString& District, double& OutPadM);
+
 	struct FLot
 	{
 		FString Id;
@@ -388,6 +391,8 @@ namespace MACityGenDetail
 		FPlacement Pl;
 		TArray<FVector2D> LotPoly;
 		TArray<FVector2D> FpPoly;
+		TArray<FVector2D> LimitBox;
+		double LimitPadM = 0.0;
 		FFrFronts Fronts;
 		int32 RoadIndex = -1;
 		FVector2D Centre = FVector2D::ZeroVector;

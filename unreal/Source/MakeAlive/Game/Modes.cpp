@@ -31,6 +31,13 @@
 #include "Widgets/SBoxPanel.h"
 #include "City/Runtime/MACityRuntime.h"
 #include "City/Runtime/MACityLoader.h" // P292: the city seed's roll and the [MACity] bRuntimeCity flag
+#include "City/Runtime/MACityMapPreview.h"
+#include "City/Generate/MACityGen.h"
+#include "City/Generate/MACityWater.h"
+#include "Engine/Texture2D.h"
+#include "Misc/Paths.h"
+#include "Styling/SlateBrush.h"
+#include "Widgets/Images/SImage.h"
 #include "Zombies/Body/MAZombieCharacter.h"
 #include "Zombies/Body/MAZombiePoolSubsystem.h"
 
@@ -38,6 +45,27 @@ DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
 
 namespace
 {
+	/** The same generation inputs the runtime loader uses (cmdline, else the staged Content/Authored/CityGen, else empty). */
+	void MapDataPaths(FString& OutRules, FString& OutLibrary)
+	{
+		OutRules.Empty();
+		OutLibrary.Empty();
+		FParse::Value(FCommandLine::Get(), TEXT("MACityRules="), OutRules);
+		FParse::Value(FCommandLine::Get(), TEXT("MACityLibrary="), OutLibrary);
+		if (!OutRules.IsEmpty() && !OutLibrary.IsEmpty())
+		{
+			return;
+		}
+		const FString Staged = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Authored/CityGen"));
+		const FString Rules = FPaths::Combine(Staged, TEXT("world_rules.json"));
+		const FString Library = FPaths::Combine(Staged, TEXT("library.json"));
+		if (FPaths::FileExists(Rules) && FPaths::FileExists(Library))
+		{
+			OutRules = Rules;
+			OutLibrary = Library;
+		}
+	}
+
 	using SurvivorCards::Words;
 	using SurvivorCards::Square;
 
@@ -122,9 +150,119 @@ void AMenuMode::SetMenuVisible(bool bVisible)
 	}
 }
 
+bool AMenuMode::RegeneratePreview()
+{
+	bHasPreview = false;
+	PreviewLayout = FMACityLayout();
+	FString Rules, Library, Err;
+	MapDataPaths(Rules, Library);
+	if (!MACityGen::Generate(CitySeed, Rules, Library, PreviewLayout, Err))
+	{
+		UE_LOG(LogMakeAlive, Warning, TEXT("DICE map preview: generation of seed %d failed: %s"), CitySeed, *Err);
+		MapPreviewTexture = nullptr;
+		return false;
+	}
+	FMACityWater Water;
+	Water.Init(PreviewLayout);
+	MapPreviewTexture = MACityMapPreview::BuildTexture(PreviewLayout, Water, 1024);
+	MapPreviewBrush = FSlateBrush();
+	MapPreviewBrush.ImageSize = FVector2D(1024, 1024);
+	MapPreviewBrush.DrawAs = ESlateBrushDrawType::Image;
+	if (MapPreviewTexture)
+	{
+		MapPreviewBrush.SetResourceObject(MapPreviewTexture);
+	}
+	bHasPreview = true;
+	PreviewSeed = CitySeed;
+	return true;
+}
+
+void AMenuMode::RefreshMapDice()
+{
+	if (MapTitle)
+	{
+		MapTitle->SetContent(Words(FString::Printf(TEXT("%s  ·  Seed %d"), *PreviewLayout.Name, CitySeed), 26, FLinearColor::White, "Bold"));
+	}
+	if (MapStats)
+	{
+		MapStats->SetContent(Words(bHasPreview
+			? FString::Printf(TEXT("%d buildings  ·  %d roads  ·  %d farms"), PreviewLayout.Buildings.Num(), PreviewLayout.Roads.Num(), PreviewLayout.Farms.Num())
+			: FString(TEXT("The city could not be generated for this seed.")), 16, FLinearColor::Gray));
+	}
+	if (MapImage)
+	{
+		MapImage->SetContent(SNew(SImage).Image(&MapPreviewBrush));
+	}
+}
+
+void AMenuMode::ShowMapDice()
+{
+	bDice = false;
+	bMapScreen = true;
+	bMapChosen = false;
+	if (CitySeed <= 0)
+	{
+		CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), 0);
+	}
+	if (!bHasPreview || PreviewSeed != CitySeed)
+	{
+		RegeneratePreview();
+	}
+	auto RollNew = [this]()
+	{
+		CitySeed = Dice::RollCitySeed();
+		RegeneratePreview();
+		RefreshMapDice();
+	};
+	Put(SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+		.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 1.f))
+		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 28, 0, 0)[SAssignNew(MapTitle, SBox)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 14)[SAssignNew(MapStats, SBox)]
+			+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor(FLinearColor(0.32f, 0.3f, 0.26f, 1.f))
+					.Padding(2.f)
+					[
+						SNew(SBox).WidthOverride(680.f).HeightOverride(680.f)[SAssignNew(MapImage, SBox)]
+					]
+				]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 28)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Back"), [this]() { ShowTitle(); }, 18)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Roll Map"), RollNew, 18)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Choose Survivors"), [this]()
+					{
+						bMapChosen = true;
+						if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
+						{
+							Kept->CitySeed = CitySeed;
+							Kept->bHasPreviewLayout = bHasPreview;
+							Kept->PreviewLayoutSeed = CitySeed;
+							if (bHasPreview)
+							{
+								Kept->PreviewLayout = PreviewLayout;
+							}
+						}
+						bMapScreen = false;
+						ShowDice();
+					}, 18)]
+				]
+		]);
+	RefreshMapDice();
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map screen: city seed %d, preview %s"), CitySeed, bHasPreview ? TEXT("ok") : TEXT("failed"));
+}
+
 void AMenuMode::ShowTitle()
 {
 	bDice = false;
+	bMapScreen = false;
 	Put(SNew(SBorder)
 		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 		.BorderBackgroundColor(FLinearColor::Black)
@@ -133,7 +271,7 @@ void AMenuMode::ShowTitle()
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowDice(); }, 32)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowMapDice(); }, 32)]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 24, 0, 0)
 				[Button(TEXT("Options"), [this]() { MAOptions::Open(GetWorld(), false); }, 20)]
 		]);
@@ -173,6 +311,7 @@ void AMenuMode::ShowDice()
 	At(0.5f, 1.f, FMargin(0, -72), SAssignNew(CityLine, SBox)); // P292: the city seed this roll makes (Roll fills it)
 	At(0.88f, 1.f, FMargin(0, -30), Button(TEXT("Start"), [this]() { Start(); }));
 	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowTitle(); }));
+	At(0.12f, 1.f, FMargin(0, -100), Button(TEXT("Change Map"), [this]() { ShowMapDice(); }, 12));
 	if (!Stage)
 	{
 		At(0.5f, 0.5f, FMargin(0), Words(TEXT("Her model is not in this build."), 18, FLinearColor::Gray));
@@ -186,7 +325,15 @@ void AMenuMode::Roll(int32 WithSeed)
 {
 	Seed = WithSeed;
 	Group = Dice::RollGroup(Seed);
-	CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), Seed); // P292: typed on the Dev page, else this roll's own seed
+	if (!bMapChosen && CitySeed <= 0)
+	{
+		// Nobody chose a map first (probe, pictures): typed on the Dev page, else this roll's own seed
+		CitySeed = MACityLoader::CitySeedForRoll(GetWorld(), Seed);
+	}
+	if (!bHasPreview || PreviewSeed != CitySeed)
+	{
+		RegeneratePreview();
+	}
 	if (Stage)
 	{
 		Stage->Show(Group);
@@ -212,6 +359,8 @@ void AMenuMode::Roll(int32 WithSeed)
 void AMenuMode::RollMap(int32 NewCitySeed)
 {
 	CitySeed = NewCitySeed;
+	bMapChosen = true;
+	RegeneratePreview();
 	if (CityLine)
 	{
 		CityLine->SetContent(Words(FString::Printf(TEXT("City seed %d"), CitySeed), 16, FLinearColor::White));
@@ -237,6 +386,16 @@ void AMenuMode::Start()
 	{
 		Kept->Chosen = Stage ? Group : TArray<FRolledSurvivor>();
 		Kept->CitySeed = CitySeed; // P292: carried to the runtime city (its loader reads it there)
+		if (bHasPreview && PreviewSeed == CitySeed)
+		{
+			Kept->bHasPreviewLayout = true; // the previewed layout is what gets built
+			Kept->PreviewLayoutSeed = CitySeed;
+			Kept->PreviewLayout = PreviewLayout;
+		}
+		else
+		{
+			Kept->bHasPreviewLayout = false;
+		}
 	}
 	// P292: [MACity] bRuntimeCity (DefaultGame.ini, default false) sends New Game to the empty
 	// RuntimeCity map, where the loader builds the rolled city before the survivors spawn.
@@ -302,7 +461,7 @@ void AMenuMode::Tick(float DeltaSeconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->WasInputKeyJustPressed(EKeys::Escape))
 	{
-		if (bDice)
+		if (bDice || bMapScreen)
 		{
 			ShowTitle();
 		}
@@ -392,9 +551,8 @@ void AStreetMode::WarmZombiePool()
 	Config.WorldSeed = WorldSeed;
 	Config.ActorClass = AMAZombieCharacter::StaticClass();
 	Config.ActorPoolSize = FMath::Clamp(GZombiePoolSize, 0, 128);
-	// Placeholder until P042's CO_Zombie_F/M: the Wave 2 zombie body (MetaHuman skeleton, deceased material) for both
-	// sexes; on placeholders the pawn hides severed limbs' bones itself (the pool header's contract).
-	const TSoftObjectPtr<USkeletalMesh> Placeholder{ FSoftObjectPath(TEXT("/Game/Authored/Characters/BodyWave2/SKM_W2_Zombie.SKM_W2_Zombie")) };
+	// The current slow variant shares the Play rig across the pool.
+	const TSoftObjectPtr<USkeletalMesh> Placeholder{ FSoftObjectPath(TEXT("/Game/Authored/Characters/SlowWalker/SK_SlowWalker.SK_SlowWalker")) };
 	Config.PlaceholderMeshesFemale.Add(Placeholder);
 	Config.PlaceholderMeshesMale.Add(Placeholder);
 
