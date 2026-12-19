@@ -1,12 +1,42 @@
 {
   "license": "CC0",
   "from": "https://polyhaven.com",
+  "resolution": "2k",
+  "format": "jpg",
   "sets": {
-    "meadow": "grass_ground",
+    "meadow": "forrest_ground_01",
     "lawn": "leafy_grass",
-    "dirt": "brown_mud_dry",
-    "forest": "forrest_ground_01",
-    "shore": "coast_sand_03",
-    "rock": "aerial_rocks_02"
+    "dirt": "rocky_trail",
+    "forest": "forest_leaves_02",
+    "shore": "ganges_river_pebbles",
+    "rock": "dark_rock_02"
+  },
+  "pages": {
+    "meadow": "https://polyhaven.com/a/forrest_ground_01",
+    "lawn": "https://polyhaven.com/a/leafy_grass",
+    "dirt": "https://polyhaven.com/a/rocky_trail",
+    "forest": "https://polyhaven.com/a/forest_leaves_02",
+    "shore": "https://polyhaven.com/a/ganges_river_pebbles",
+    "rock": "https://polyhaven.com/a/dark_rock_02"
+  },
+  "md5": {
+    "meadow_colour.jpg": "18fa30c294be21805159ca6e73a5e5fa",
+    "meadow_normal.jpg": "e1b78b45dde854401d82cfc7d4dcf6e5",
+    "meadow_rough.jpg": "a4c7ecc9cef47f5d097d4553e421ed6a",
+    "lawn_colour.jpg": "8014f4dace676a62ed71b3dd76119dae",
+    "lawn_normal.jpg": "82936efe4dd20543414cb55d47a9f53c",
+    "lawn_rough.jpg": "b5c551ed91162aab5afbfb03b73ae3f5",
+    "dirt_colour.jpg": "7327bf7d48d33688fb12465222ee3f22",
+    "dirt_normal.jpg": "fd65fe18c72f4d66cd75cd9ed4703686",
+    "dirt_rough.jpg": "f731e8566945924c07679de4af9b7460",
+    "forest_colour.jpg": "b7837ba1c51fb0e11af36d6b4e225c20",
+    "forest_normal.jpg": "3e1bac9be12674ebbabb3319cba30f4a",
+    "forest_rough.jpg": "76e0435a0a0a0db7e591641b0a918e9e",
+    "shore_colour.jpg": "c7265256e7cb4ee18d189c48e5d66f06",
+    "shore_normal.jpg": "282fce413952f299ad6f3e6dce191c2a",
+    "shore_rough.jpg": "2920b38c1584569b90b676e480e7f222",
+    "rock_colour.jpg": "492ae574844fa49cba63aee89ef226d1",
+    "rock_normal.jpg": "f3602096dcaa42da594b307072501e86",
+    "rock_rough.jpg": "b21b552d0b78eb3824ac159b51ddba14"
   }
 }

@@ -163,6 +163,100 @@ namespace
 			}
 		}
 	}
+
+	/** A closed ring round the map, Out metres past its edge: its points, and where each lies round it (0..4, one per
+	 *  side: from the corner at the lowest X and Y towards higher X first, then higher Y, then back). The map's own
+	 *  rim (Out 0) is the ground mesh's edge corners, with their grid indices. */
+	struct FGroundRing
+	{
+		TArray<FVector2D> Points;
+		TArray<double> Turn;
+		TArray<FIntPoint> Corners;
+		double Out = 0.0;
+	};
+
+	FGroundRing GroundRimRing(const FMACityWater& Water)
+	{
+		FGroundRing Ring;
+		const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
+		const FVector2D Lo = Water.Corner(0, 0), Hi = Water.Corner(NumX, NumZ);
+		const double W = FMath::Max(Hi.X - Lo.X, 1e-3), H = FMath::Max(Hi.Y - Lo.Y, 1e-3);
+		auto Add = [&](int32 I, int32 K, double Turn)
+		{
+			Ring.Points.Add(Water.Corner(I, K));
+			Ring.Turn.Add(Turn);
+			Ring.Corners.Add(FIntPoint(I, K));
+		};
+		for (int32 I = 0; I < NumX; ++I)
+		{
+			Add(I, 0, (Water.Corner(I, 0).X - Lo.X) / W);
+		}
+		for (int32 K = 0; K < NumZ; ++K)
+		{
+			Add(NumX, K, 1.0 + (Water.Corner(NumX, K).Y - Lo.Y) / H);
+		}
+		for (int32 I = NumX; I > 0; --I)
+		{
+			Add(I, NumZ, 2.0 + (Hi.X - Water.Corner(I, NumZ).X) / W);
+		}
+		for (int32 K = NumZ; K > 0; --K)
+		{
+			Add(0, K, 3.0 + (Hi.Y - Water.Corner(0, K).Y) / H);
+		}
+		return Ring;
+	}
+
+	int32 GroundRingSegments(double Length, double SpacingM)
+	{
+		return FMath::Max(1, FMath::CeilToInt32(Length / SpacingM));
+	}
+
+	FGroundRing GroundOuterRing(const FVector2D& Lo, const FVector2D& Hi, double Out, double SpacingM)
+	{
+		FGroundRing Ring;
+		Ring.Out = Out;
+		const FVector2D A(Lo.X - Out, Lo.Y - Out), C(Hi.X + Out, Hi.Y + Out);
+		const FVector2D Ends[5] = { A, FVector2D(C.X, A.Y), C, FVector2D(A.X, C.Y), A };
+		for (int32 Side = 0; Side < 4; ++Side)
+		{
+			const int32 Segs = GroundRingSegments(FVector2D::Distance(Ends[Side], Ends[Side + 1]), SpacingM);
+			for (int32 J = 0; J < Segs; ++J)
+			{
+				const double F = static_cast<double>(J) / Segs;
+				Ring.Points.Add(FMath::Lerp(Ends[Side], Ends[Side + 1], F));
+				Ring.Turn.Add(Side + F);
+			}
+		}
+		return Ring;
+	}
+
+	/** Triangles between two rings (indices from their first vertices), walking both round together; and the side of
+	 *  the map each triangle is on. */
+	void ZipGroundRings(const FGroundRing& A, int32 FirstA, const FGroundRing& B, int32 FirstB, TArray<FIntVector>& Out, TArray<int32>& Sides)
+	{
+		const int32 NA = A.Points.Num(), NB = B.Points.Num();
+		if (NA == 0 || NB == 0)
+		{
+			return;
+		}
+		int32 I = 0, J = 0;
+		while (I < NA || J < NB)
+		{
+			const double NextA = I + 1 < NA ? A.Turn[I + 1] : 4.0;
+			const double NextB = J + 1 < NB ? B.Turn[J + 1] : 4.0;
+			Sides.Add(FMath::Clamp(FMath::FloorToInt32(A.Turn[I % NA]), 0, 3));
+			if (I < NA && (J >= NB || NextA <= NextB))
+			{
+				Out.Add(FIntVector(FirstA + I % NA, FirstB + J % NB, FirstA + (I + 1) % NA));
+				++I;
+			}
+			else
+			{
+				Out.Add(FIntVector(FirstA + I % NA, FirstB + J % NB, FirstB + (J + 1) % NB));
+				++J;
+			}
+		}
+	}
 }
 
 void UMACityRuntimeSubsystem::SpawnGround()
@@ -174,11 +268,13 @@ void UMACityRuntimeSubsystem::SpawnGround()
 	Water.Init(Layout);
 	Terrain.Init(Layout, Water);
 	GroundMap.Init(Layout, Water, Terrain);
+	int32 SlopedCells = 0, OuterChunks = 0, OuterTris = 0;
 	AActor* Actor = (Max.X > Min.X && Max.Y > Min.Y) ? SpawnStageActor(GetWorld()) : nullptr;
 	if (Actor)
 	{
 		TrackActor(Actor);
 		const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
+		const double BaseY = Terrain.BaseSurfaceM();
 
 		// the banks: the line the water grid says the shore takes through each cell
 		for (int32 K = 0; K < NumZ; ++K)
@@ -188,6 +284,12 @@ void UMACityRuntimeSubsystem::SpawnGround()
 				const FVector2D C[4] = { Water.Corner(I, K), Water.Corner(I + 1, K), Water.Corner(I + 1, K + 1), Water.Corner(I, K + 1) };
 				const float V[4] = { Water.At(I, K), Water.At(I + 1, K), Water.At(I + 1, K + 1), Water.At(I, K + 1) };
 				const int32 Dry = (V[0] <= 0.f) + (V[1] <= 0.f) + (V[2] <= 0.f) + (V[3] <= 0.f);
+				if (Dry < 4)
+				{
+					const double High = FMath::Max(FMath::Max(Terrain.WaterSurfaceAt(I, K), Terrain.WaterSurfaceAt(I + 1, K)),
+						FMath::Max(Terrain.WaterSurfaceAt(I + 1, K + 1), Terrain.WaterSurfaceAt(I, K + 1)));
+					SlopedCells += High > BaseY + 0.05 ? 1 : 0;
+				}
 				if (Dry == 0 || Dry == 4)
 				{
 					continue;
@@ -222,6 +324,15 @@ void UMACityRuntimeSubsystem::SpawnGround()
 			}
 		}
 
+		// the land's slope at a corner, from its neighbours (the map's rim and the land past it share these)
+		auto CornerNormal = [this, NumX, NumZ](int32 I, int32 K)
+		{
+			const int32 W = FMath::Max(I - 1, 0), E = FMath::Min(I + 1, NumX), S = FMath::Max(K - 1, 0), N = FMath::Min(K + 1, NumZ);
+			const double Dx = (Terrain.At(E, K) - Terrain.At(W, K)) / FMath::Max(1.0, Water.Corner(E, K).X - Water.Corner(W, K).X);
+			const double Dz = (Terrain.At(I, N) - Terrain.At(I, S)) / FMath::Max(1.0, Water.Corner(I, N).Y - Water.Corner(I, S).Y);
+			return FVector(-Dx, -Dz, 1.0).GetSafeNormal();
+		};
+
 		// the land itself, in pieces the camera can drop: grass, and the bed where a whole cell is under water
 		const int32 Span = 32;
 		UMaterialInterface* Grass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/CityKit/Materials/MI_CityGrass.MI_CityGrass"), nullptr, LOAD_Quiet | LOAD_NoWarn);
@@ -241,11 +352,8 @@ void UMACityRuntimeSubsystem::SpawnGround()
 					for (int32 I = I0; I <= I1; ++I)
 					{
 						const FVector2D P = Water.Corner(I, K);
-						const int32 W = FMath::Max(I - 1, 0), E = FMath::Min(I + 1, NumX), S = FMath::Max(K - 1, 0), N = FMath::Min(K + 1, NumZ);
-						const double Dx = (Terrain.At(E, K) - Terrain.At(W, K)) / FMath::Max(1.0, Water.Corner(E, K).X - Water.Corner(W, K).X);
-						const double Dz = (Terrain.At(I, N) - Terrain.At(I, S)) / FMath::Max(1.0, Water.Corner(I, N).Y - Water.Corner(I, S).Y);
 						Verts.Add(FVector(P.X, P.Y, Terrain.At(I, K)) * 100.0);
-						Normals.Add(FVector(-Dx, -Dz, 1.0).GetSafeNormal());
+						Normals.Add(CornerNormal(I, K));
 						Uvs.Add(P / 1000.0);
 						Blends.Add(GroundMap.Blend(I, K));
 					}
@@ -284,46 +392,290 @@ void UMACityRuntimeSubsystem::SpawnGround()
 				++Stats.GroundChunks;
 			}
 		}
+		// P326: past the map's edge the land runs on to the horizon (3.5 km), with no town, no collision, no navigation:
+		// rings round the map, 40 m apart out to 600 m, then 120 m apart. The first is stitched to the ground mesh's
+		// own edge corners (same positions, same heights), so there is no crack between the two.
+		const int32 OuterBudget = 24000;
+		const double OuterReachM = 3500.0, NearReachM = 600.0;
+		const FVector2D Lo = Water.Corner(0, 0), Hi = Water.Corner(NumX, NumZ);
+		const FGroundRing Rim = GroundRimRing(Water);
+		TArray<TPair<double, double>> Rings;
+		for (double Scale = 1.0; Scale < 8.0; Scale *= 1.15)
+		{
+			Rings.Reset();
+			for (double D = 40.0 * Scale; D < NearReachM - 1.0; D += 40.0 * Scale)
+			{
+				Rings.Emplace(D, 40.0 * Scale);
+			}
+			Rings.Emplace(NearReachM, 40.0 * Scale);
+			for (double D = NearReachM + 120.0 * Scale; D < OuterReachM - 1.0; D += 120.0 * Scale)
+			{
+				Rings.Emplace(D, 120.0 * Scale);
+			}
+			Rings.Emplace(OuterReachM, 120.0 * Scale);
+			// every band between two rings has as many triangles as the two have points
+			int32 Estimate = Rim.Points.Num();
+			for (int32 R = 0; R < Rings.Num(); ++R)
+			{
+				const double Wide = Hi.X - Lo.X + 2.0 * Rings[R].Key, Deep = Hi.Y - Lo.Y + 2.0 * Rings[R].Key;
+				const int32 Count = 2 * (GroundRingSegments(Wide, Rings[R].Value) + GroundRingSegments(Deep, Rings[R].Value));
+				Estimate += Count * (R + 1 < Rings.Num() ? 2 : 1);
+			}
+			if (Estimate <= OuterBudget)
+			{
+				break;
+			}
+		}
+		TArray<FGroundRing> Loops;
+		Loops.Add(Rim);
+		for (const TPair<double, double>& Ring : Rings)
+		{
+			Loops.Add(GroundOuterRing(Lo, Hi, Ring.Key, Ring.Value));
+		}
+		// the colours: the rim's own near the edge, then grass, woods on the hillsides and pebbles down by the sea
+		const double Sx = (Layout.Seed % 613) * 0.37 + 5.3, Sz = (Layout.Seed % 587) * 0.41 + 2.1;
+		auto Byte = [](double V) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1.0) * 255.0)); };
+		auto OuterBlend = [&](const FVector2D& P, double H, double Out)
+		{
+			const double Shore = 1.0 - FMath::SmoothStep(BaseY + 0.4, BaseY + 3.0, H);
+			const double Canopy = 0.6 * FMath::PerlinNoise2D(FVector2D(P.X / 310.0 + Sx, P.Y / 310.0 + Sz))
+				+ 0.4 * FMath::PerlinNoise2D(FVector2D(P.X / 95.0 - Sz, P.Y / 95.0 + Sx));
+			const double Wood = FMath::Clamp((Canopy + 0.12) * 2.4, 0.0, 1.0) * FMath::SmoothStep(Terrain.PlaneM() + 2.0, Terrain.PlaneM() + 14.0, H) * (1.0 - Shore);
+			const double Patch = FMath::Clamp((FMath::PerlinNoise2D(FVector2D(P.X / 57.0 + Sz, P.Y / 57.0 - Sx)) - 0.2) * 2.5, 0.0, 1.0);
+			const double Dirt = Patch * 0.7 * (1.0 - Wood) * (1.0 - Shore);
+			const FColor Far(0, Byte(Wood), Byte(Shore), Byte(Dirt));
+			const int32 Ic = FMath::Clamp(FMath::RoundToInt32((P.X - Lo.X) / Water.Step()), 0, NumX);
+			const int32 Kc = FMath::Clamp(FMath::RoundToInt32((P.Y - Lo.Y) / Water.Step()), 0, NumZ);
+			const FColor Near = GroundMap.Blend(Ic, Kc);
+			const double T = FMath::SmoothStep(0.0, 200.0, Out);
+			auto Mix = [T](uint8 A, uint8 B) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Lerp(static_cast<double>(A), static_cast<double>(B), T))); };
+			return FColor(Mix(Near.R, Far.R), Mix(Near.G, Far.G), Mix(Near.B, Far.B), Mix(Near.A, Far.A));
+		};
+		TArray<FVector> OuterVerts, OuterNormals;
+		TArray<FVector2D> OuterUvs;
+		TArray<FColor> OuterColors;
+		TArray<double> OuterHeights;
+		TArray<int32> Firsts;
+		for (int32 L = 0; L < Loops.Num(); ++L)
+		{
+			const FGroundRing& Ring = Loops[L];
+			Firsts.Add(OuterVerts.Num());
+			const double Half = L > 0 ? FMath::Max(10.0, Rings[L - 1].Value * 0.5) : 0.0;
+			for (int32 J = 0; J < Ring.Points.Num(); ++J)
+			{
+				const FVector2D P = Ring.Points[J];
+				double H = 0.0;
+				if (L == 0)
+				{
+					// the rim: exactly the ground mesh's own corners
+					const FIntPoint C = Ring.Corners[J];
+					H = Terrain.At(C.X, C.Y);
+					OuterNormals.Add(CornerNormal(C.X, C.Y));
+					OuterColors.Add(GroundMap.Blend(C.X, C.Y));
+				}
+				else
+				{
+					H = Terrain.SampleOuterHeight(P);
+					const double Dx = (Terrain.SampleOuterHeight(P + FVector2D(Half, 0.0)) - Terrain.SampleOuterHeight(P - FVector2D(Half, 0.0))) / (2.0 * Half);
+					const double Dz = (Terrain.SampleOuterHeight(P + FVector2D(0.0, Half)) - Terrain.SampleOuterHeight(P - FVector2D(0.0, Half))) / (2.0 * Half);
+					OuterNormals.Add(FVector(-Dx, -Dz, 1.0).GetSafeNormal());
+					OuterColors.Add(OuterBlend(P, H, Ring.Out));
+				}
+				OuterVerts.Add(FVector(P.X, P.Y, H) * 100.0);
+				OuterUvs.Add(P / 1000.0);
+				OuterHeights.Add(H);
+			}
+		}
+		// the bands, in pieces by distance and by side: each its own component, so the camera drops what it cannot see
+		TMap<int32, TArray<int32>> Pieces;
+		TMap<int32, double> PieceReach;
+		TArray<int32> SeaTris;
+		for (int32 L = 0; L + 1 < Loops.Num(); ++L)
+		{
+			TArray<FIntVector> Tris;
+			TArray<int32> Sides;
+			ZipGroundRings(Loops[L], Firsts[L], Loops[L + 1], Firsts[L + 1], Tris, Sides);
+			const int32 Group = L == 0 ? 0 : 1 + (L - 1) / 6;
+			for (int32 T = 0; T < Tris.Num(); ++T)
+			{
+				int32 A = Tris[T].X, B = Tris[T].Y, C = Tris[T].Z;
+				const FVector& Pa = OuterVerts[A];
+				const FVector& Pb = OuterVerts[B];
+				const FVector& Pc = OuterVerts[C];
+				// wound the way the ground mesh is (clockwise seen from above)
+				const double Turn = (Pb.X - Pa.X) * (Pc.Y - Pa.Y) - (Pb.Y - Pa.Y) * (Pc.X - Pa.X);
+				if (FMath::Abs(Turn) < 1.0)
+				{
+					continue;
+				}
+				if (Turn > 0.0)
+				{
+					Swap(B, C);
+				}
+				const int32 Key = Group * 4 + Sides[T];
+				Pieces.FindOrAdd(Key).Append({ A, B, C });
+				double& Reach = PieceReach.FindOrAdd(Key);
+				Reach = FMath::Max(Reach, Loops[L + 1].Out);
+				if (FMath::Min3(OuterHeights[A], OuterHeights[B], OuterHeights[C]) < BaseY - 0.05)
+				{
+					SeaTris.Append({ A, B, C });
+				}
+			}
+		}
+		TArray<int32> Local;
+		Local.Init(INDEX_NONE, OuterVerts.Num());
+		auto OuterMesh = [&](const FString& MeshName, const TArray<int32>& Tris, UMaterialInterface* Material, bool bShadow, bool bFlatSea)
+		{
+			TArray<FVector> Verts, Normals;
+			TArray<FVector2D> Uvs;
+			TArray<FColor> Blends;
+			TArray<int32> Indices;
+			TArray<int32> Used;
+			Indices.Reserve(Tris.Num());
+			for (const int32 G : Tris)
+			{
+				if (Local[G] == INDEX_NONE)
+				{
+					Local[G] = Verts.Num();
+					Used.Add(G);
+					const FVector& V = OuterVerts[G];
+					Verts.Add(bFlatSea ? FVector(V.X, V.Y, BaseY * 100.0) : V);
+					Normals.Add(bFlatSea ? FVector::UpVector : OuterNormals[G]);
+					Uvs.Add(bFlatSea ? FVector2D(V.X, V.Y) / 1000.0 : OuterUvs[G]);
+					Blends.Add(OuterColors[G]);
+				}
+				Indices.Add(Local[G]);
+			}
+			for (const int32 G : Used)
+			{
+				Local[G] = INDEX_NONE;
+			}
+			UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(Actor, *MeshName);
+			Actor->AddInstanceComponent(Mesh);
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetupAttachment(Actor->GetRootComponent());
+			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+			Mesh->SetCanEverAffectNavigation(false);
+			Mesh->SetCastShadow(bShadow);
+			Mesh->CreateMeshSection(0, Verts, Indices, Normals, Uvs, Blends, TArray<FProcMeshTangent>(), false);
+			Mesh->SetMaterial(0, Material);
+			Mesh->RegisterComponent();
+			++OuterChunks;
+			OuterTris += Indices.Num() / 3;
+		};
+		for (const TPair<int32, TArray<int32>>& Piece : Pieces)
+		{
+			// the near rings keep their shadows on the hills by the map; the far ones go without
+			OuterMesh(FString::Printf(TEXT("GroundOuter_%d_%d"), Piece.Key / 4, Piece.Key % 4), Piece.Value, Grass,
+				PieceReach.FindRef(Piece.Key) <= NearReachM + 1.0, false);
+		}
+		if (SeaTris.Num() > 0)
+		{
+			// and the sea goes on out over the bed that sinks under it
+			UMaterialInterface* SeaMaterial = LoadObject<UMaterialInterface>(nullptr,
+				TEXT("/Game/CityKit/Materials/M_CityWater.M_CityWater"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+			OuterMesh(TEXT("OuterSea"), SeaTris, SeaMaterial, false, true);
+		}
 		if (!Grass || !Bed)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("CITYRUNTIME no ground material: run tools\\city.ps1 -Only kit"));
 		}
 	}
 	Stats.GroundMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: chunks=%d shore_cells=%d top=%.0f m at (%.0f, %.0f) %.1f ms"), Stats.GroundChunks,
-		Stats.ShoreCells, Terrain.TopM(), Terrain.Peak().X, Terrain.Peak().Y, Stats.GroundMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Ground: chunks=%d shore_cells=%d top=%.0f m at (%.0f, %.0f) outer_chunks=%d outer_tris=%d sloped_river_cells=%d %.1f ms"),
+		Stats.GroundChunks, Stats.ShoreCells, Terrain.TopM(), Terrain.Peak().X, Terrain.Peak().Y, OuterChunks, OuterTris, SlopedCells, Stats.GroundMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnWater()
 {
 	const double T0 = FPlatformTime::Seconds();
 	UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
+	int32 SlopedWaterCells = 0;
 	AActor* Actor = (Water.HasWater() && Cube) ? SpawnStageActor(GetWorld()) : nullptr;
 	if (Actor)
 	{
 		TrackActor(Actor);
 		const double SurfaceY = Layout.Waters.Num() > 0 ? Layout.Waters[0].YM : -1.6;
 
-		// the surface, over every cell that is not wholly land (the ground mesh is the bed)
+		// the surface, over every cell that is not wholly land (the ground mesh is the bed): flat water in merged slabs,
+		// the rivers' sloped stretches upstream as one mesh that follows their surface down the valley
 		const int32 NumX = Water.NumX(), NumZ = Water.NumZ();
+		UMaterialInterface* WaterMaterial = LoadObject<UMaterialInterface>(nullptr,
+			TEXT("/Game/CityKit/Materials/M_CityWater.M_CityWater"), nullptr, LOAD_Quiet | LOAD_NoWarn);
 		TArray<uint8> Cells;
 		Cells.Init(0, NumX * NumZ);
+		TArray<FIntPoint> Sloped;
 		for (int32 K = 0; K < NumZ; ++K)
 		{
 			for (int32 I = 0; I < NumX; ++I)
 			{
-				Cells[K * NumX + I] = Water.At(I, K) > 0.f || Water.At(I + 1, K) > 0.f || Water.At(I, K + 1) > 0.f || Water.At(I + 1, K + 1) > 0.f;
+				if (!(Water.At(I, K) > 0.f || Water.At(I + 1, K) > 0.f || Water.At(I, K + 1) > 0.f || Water.At(I + 1, K + 1) > 0.f))
+				{
+					continue;
+				}
+				const double High = FMath::Max(FMath::Max(Terrain.WaterSurfaceAt(I, K), Terrain.WaterSurfaceAt(I + 1, K)),
+					FMath::Max(Terrain.WaterSurfaceAt(I + 1, K + 1), Terrain.WaterSurfaceAt(I, K + 1)));
+				if (High > SurfaceY + 0.05)
+				{
+					Sloped.Add(FIntPoint(I, K));
+				}
+				else
+				{
+					Cells[K * NumX + I] = 1;
+				}
 			}
 		}
+		SlopedWaterCells = Sloped.Num();
 		TArray<FIntRect> Rects;
 		MergeCells(Cells, NumX, NumZ, Rects);
 		if (UHierarchicalInstancedStaticMeshComponent* Surface = MakeHism(Actor, TEXT("WaterSurface"), Cube, TEXT("NoCollision"), true, false))
 		{
-			UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr,
-				TEXT("/Game/CityKit/Materials/M_CityWater.M_CityWater"), nullptr, LOAD_Quiet | LOAD_NoWarn);
-			Surface->SetMaterial(0, Material);
+			Surface->SetMaterial(0, WaterMaterial);
 			Surface->SetCanEverAffectNavigation(false);
 			AddRects(Surface, Water, Rects, SurfaceY, 0.05);
+		}
+		if (Sloped.Num() > 0)
+		{
+			TArray<int32> Index;
+			Index.Init(INDEX_NONE, (NumX + 1) * (NumZ + 1));
+			TArray<FVector> Verts, Normals;
+			TArray<FVector2D> Uvs;
+			TArray<int32> Tris;
+			auto Vertex = [&](int32 I, int32 K)
+			{
+				const int32 N = K * (NumX + 1) + I;
+				if (Index[N] == INDEX_NONE)
+				{
+					Index[N] = Verts.Num();
+					const FVector2D P = Water.Corner(I, K);
+					// over a dry corner the water tucks under the bank, so no edge shows above the ground
+					const double Y = Terrain.WaterSurfaceAt(I, K) - (Water.At(I, K) > 0.f ? 0.0 : 0.08);
+					Verts.Add(FVector(P.X, P.Y, Y) * 100.0);
+					Uvs.Add(P / 10.0);
+					// the slope down the river, from the surface around the corner
+					const double Dx = Terrain.WaterSurfaceAt(FMath::Min(I + 1, NumX), K) - Terrain.WaterSurfaceAt(FMath::Max(I - 1, 0), K);
+					const double Dz = Terrain.WaterSurfaceAt(I, FMath::Min(K + 1, NumZ)) - Terrain.WaterSurfaceAt(I, FMath::Max(K - 1, 0));
+					Normals.Add(FVector(-Dx / (2.0 * Water.Step()), -Dz / (2.0 * Water.Step()), 1.0).GetSafeNormal());
+				}
+				return Index[N];
+			};
+			for (const FIntPoint& Cell : Sloped)
+			{
+				const int32 A = Vertex(Cell.X, Cell.Y), B = Vertex(Cell.X + 1, Cell.Y), C = Vertex(Cell.X + 1, Cell.Y + 1), D = Vertex(Cell.X, Cell.Y + 1);
+				Tris.Append({ A, C, B, A, D, C });
+			}
+			UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(Actor, TEXT("SlopedWaterSurface"));
+			Actor->AddInstanceComponent(Mesh);
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetupAttachment(Actor->GetRootComponent());
+			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+			Mesh->SetCanEverAffectNavigation(false);
+			Mesh->SetCastShadow(false);
+			Mesh->CreateMeshSection(0, Verts, Tris, Normals, Uvs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+			Mesh->SetMaterial(0, WaterMaterial);
+			Mesh->RegisterComponent();
 		}
 		TArray<FTransform> Walls, Decks, Rails, Piers;
 		auto Wall = [&Walls](const FVector2D& A, const FVector2D& B, double TopM, double BottomM)
@@ -339,7 +691,9 @@ void UMACityRuntimeSubsystem::SpawnWater()
 			Stretches(Edge.Key, Edge.Value, [&Strips](const FVector2D& P) { return !OnRoad(Strips, P, 0.2); }, Open);
 			for (const TPair<FVector2D, FVector2D>& Piece : Open)
 			{
-				Wall(Piece.Key, Piece.Value, 2.0, BedY);
+				// as high over the water and as deep under it as by the sea, wherever the river's surface is
+				const double Sa = Terrain.WaterSurfaceAt(Piece.Key), Sb = Terrain.WaterSurfaceAt(Piece.Value);
+				Wall(Piece.Key, Piece.Value, FMath::Max(Sa, Sb) + (2.0 - SurfaceY), FMath::Min(Sa, Sb) + (BedY - SurfaceY));
 			}
 		}
 
@@ -467,8 +821,8 @@ void UMACityRuntimeSubsystem::SpawnWater()
 		}
 	}
 	Stats.WaterMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Water: walls=%d bridges=%d (%.0f m) wet_buildings=%d wet_trees=%d wet_lamps=%d %.1f ms"),
-		Stats.ShoreWalls, Stats.Bridges, Stats.BridgeM, Stats.WetBuildings, Stats.WetTrees, Stats.WetLamps, Stats.WaterMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Water: sloped_cells=%d walls=%d bridges=%d (%.0f m) wet_buildings=%d wet_trees=%d wet_lamps=%d %.1f ms"),
+		SlopedWaterCells, Stats.ShoreWalls, Stats.Bridges, Stats.BridgeM, Stats.WetBuildings, Stats.WetTrees, Stats.WetLamps, Stats.WaterMs);
 }
 
 bool UMACityRuntimeSubsystem::CheckWater() const

@@ -20,6 +20,9 @@ public:
 	float At(int32 I, int32 K) const { return Value[K * (CountX + 1) + I]; }
 	float Sample(const FVector2D& P) const;
 	bool IsWet(const FVector2D& P) const { return bWater && Sample(P) > 0.f; }
+	/** The same as At, from the sea and the lakes alone (no rivers): what the terrain levels to the sea's surface. */
+	float SeaAt(int32 I, int32 K) const { return SeaValue.Num() > 0 ? SeaValue[K * (CountX + 1) + I] : -1000.f; }
+	bool HasSea() const { return bSea; }
 
 private:
 	FVector2D Min = FVector2D::ZeroVector;
@@ -28,5 +31,7 @@ private:
 	int32 CountX = 0;
 	int32 CountZ = 0;
 	bool bWater = false;
+	bool bSea = false;
 	TArray<float> Value;
+	TArray<float> SeaValue;
 };

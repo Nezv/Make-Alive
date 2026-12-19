@@ -3,6 +3,7 @@
 #include "City/Runtime/MACityGrass.h"
 #include "City/Runtime/MACityLoader.h"
 #include "City/Runtime/MACityPropSpawner.h"
+#include "City/Runtime/MACityRoadMarkings.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 #include "City/Runtime/MACityStreetClutter.h"
 #include "City/Runtime/MACityStreetFurniture.h"
@@ -441,6 +442,7 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME spawn %s"), *Layout.Summary());
 	SpawnGround();
 	SpawnRoads();
+	MACityRoadMarkings::Spawn(GetWorld(), Layout, SpawnedActors);
 	SpawnPavements();
 	SpawnPlazas();
 	SpawnFarms();
@@ -590,6 +592,8 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 	ComputeRoadEnds(Layout, Ends);
 	TArray<FTransform> PavementTransforms;
 	TArray<FTransform> LotPadTransforms;
+	TArray<FTransform> DenseLotPadTransforms;
+	TArray<FTransform> ConcreteBaseTransforms;
 	const double GroundY = Layout.Ground.YM;
 	const double LotThick = FMath::Max(0.05, Layout.PavementY - GroundY);
 
@@ -695,7 +699,7 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 	{
 		const FString& D = B.WorldDistrict.IsEmpty() ? B.District : B.WorldDistrict;
 		return D == TEXT("downtown") || D == TEXT("old_town") || D == TEXT("commercial_strip")
-			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0;
+			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0 || B.Floors >= 3;
 	};
 	auto DryEdge = [this](const FVector2D& P0, const FVector2D& P1)
 	{
@@ -739,7 +743,7 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 				const double ExtLeft = DryEdge(B.Lot[0] - Across * DenseExpandM, B.Lot[1] - Across * DenseExpandM) ? DenseExpandM : 0.0;
 				const double ExtRight = DryEdge(B.Lot[3] + Across * DenseExpandM, B.Lot[2] + Across * DenseExpandM) ? DenseExpandM : 0.0;
 				const FVector2D Shift = Across * ((ExtRight - ExtLeft) * 0.5);
-				LotPadTransforms.Add(SlabTransform(Mid03 - Along * ExtStart + Shift, Mid12 + Along * ExtEnd + Shift,
+				DenseLotPadTransforms.Add(SlabTransform(Mid03 - Along * ExtStart + Shift, Mid12 + Along * ExtEnd + Shift,
 					Width + ExtLeft + ExtRight, DensePadY, DenseLotThick));
 			}
 			else
@@ -756,7 +760,7 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 				const double X1 = Max.X + (DryEdge(FVector2D(Max.X + DenseExpandM, Min.Y), FVector2D(Max.X + DenseExpandM, Max.Y)) ? DenseExpandM : 0.0);
 				const double Y0 = Min.Y - (DryEdge(FVector2D(Min.X, Min.Y - DenseExpandM), FVector2D(Max.X, Min.Y - DenseExpandM)) ? DenseExpandM : 0.0);
 				const double Y1 = Max.Y + (DryEdge(FVector2D(Min.X, Max.Y + DenseExpandM), FVector2D(Max.X, Max.Y + DenseExpandM)) ? DenseExpandM : 0.0);
-				LotPadTransforms.Add(RectSlabTransform(X0, Y0, X1, Y1, DensePadY, DenseLotThick));
+				DenseLotPadTransforms.Add(RectSlabTransform(X0, Y0, X1, Y1, DensePadY, DenseLotThick));
 			}
 			else
 			{
@@ -766,7 +770,238 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 		}
 	}
 
-	if (PavementTransforms.Num() > 0 || LotPadTransforms.Num() > 0)
+	// P326: one continuous concrete base under every alley, setback, courtyard and gap between dense or commercial
+	// buildings, so no grass or bare earth shows between them. A 2 m raster: cells within 12 m of a dense lot, closed
+	// so narrow pockets fill, then opened again for water, park lawns and every carriageway; merged into rectangles.
+	{
+		const double ConcreteCellM = 2.0;
+		const double ConcreteReachM = 12.0;
+		const int32 CloseCells = 3;
+		const double ConcreteTopY = Layout.PavementY - 0.020;
+		const double ConcreteThick = FMath::Max(0.05, ConcreteTopY - GroundY + 0.25);
+		TArray<const TArray<FVector2D>*> DenseAreas;
+		FBox2D Region(ForceInit);
+		for (const FMACityBuilding& B : Layout.Buildings)
+		{
+			const TArray<FVector2D>* Area = B.Lot.Num() >= 3 ? &B.Lot : (B.Footprint.Num() >= 3 ? &B.Footprint : nullptr);
+			if (Area && IsDenseUrban(B))
+			{
+				DenseAreas.Add(Area);
+				Region += FBox2D(*Area);
+			}
+		}
+		if (DenseAreas.Num() > 0 && Region.bIsValid)
+		{
+			const double Pad = ConcreteReachM + (CloseCells + 1) * ConcreteCellM;
+			const FVector2D Lo(FMath::Max(Region.Min.X - Pad, Layout.Ground.MinM.X), FMath::Max(Region.Min.Y - Pad, Layout.Ground.MinM.Y));
+			const FVector2D Hi(FMath::Min(Region.Max.X + Pad, Layout.Ground.MaxM.X), FMath::Min(Region.Max.Y + Pad, Layout.Ground.MaxM.Y));
+			const int32 Nx = FMath::Max(0, FMath::FloorToInt32((Hi.X - Lo.X) / ConcreteCellM));
+			const int32 Nz = FMath::Max(0, FMath::FloorToInt32((Hi.Y - Lo.Y) / ConcreteCellM));
+			TArray<uint8> Mask;
+			Mask.Init(0, Nx * Nz);
+			auto CentreOf = [&](int32 X, int32 Z)
+			{
+				return FVector2D(Lo.X + (X + 0.5) * ConcreteCellM, Lo.Y + (Z + 0.5) * ConcreteCellM);
+			};
+			auto CellRange = [&](const FVector2D& BoxLo, const FVector2D& BoxHi, FIntPoint& C0, FIntPoint& C1)
+			{
+				C0 = FIntPoint(FMath::Max(0, FMath::FloorToInt32((BoxLo.X - Lo.X) / ConcreteCellM)), FMath::Max(0, FMath::FloorToInt32((BoxLo.Y - Lo.Y) / ConcreteCellM)));
+				C1 = FIntPoint(FMath::Min(Nx - 1, FMath::FloorToInt32((BoxHi.X - Lo.X) / ConcreteCellM)), FMath::Min(Nz - 1, FMath::FloorToInt32((BoxHi.Y - Lo.Y) / ConcreteCellM)));
+			};
+			auto InsidePoly = [](const TArray<FVector2D>& Poly, const FVector2D& P)
+			{
+				bool bIn = false;
+				for (int32 I = 0, J = Poly.Num() - 1; I < Poly.Num(); J = I++)
+				{
+					if ((Poly[I].Y > P.Y) != (Poly[J].Y > P.Y)
+						&& P.X < (Poly[J].X - Poly[I].X) * (P.Y - Poly[I].Y) / (Poly[J].Y - Poly[I].Y) + Poly[I].X)
+					{
+						bIn = !bIn;
+					}
+				}
+				return bIn;
+			};
+			auto PolyDistance = [&InsidePoly](const TArray<FVector2D>& Poly, const FVector2D& P)
+			{
+				if (InsidePoly(Poly, P))
+				{
+					return 0.0;
+				}
+				double Best = TNumericLimits<double>::Max();
+				for (int32 I = 0, J = Poly.Num() - 1; I < Poly.Num(); J = I++)
+				{
+					Best = FMath::Min(Best, OffSegment(P, Poly[J], Poly[I]));
+				}
+				return Best;
+			};
+			// near a dense lot
+			for (const TArray<FVector2D>* Area : DenseAreas)
+			{
+				const FBox2D Box(*Area);
+				FIntPoint C0, C1;
+				CellRange(Box.Min - FVector2D(ConcreteReachM, ConcreteReachM), Box.Max + FVector2D(ConcreteReachM, ConcreteReachM), C0, C1);
+				for (int32 Z = C0.Y; Z <= C1.Y; ++Z)
+				{
+					for (int32 X = C0.X; X <= C1.X; ++X)
+					{
+						uint8& Cell = Mask[Z * Nx + X];
+						if (!Cell && PolyDistance(*Area, CentreOf(X, Z)) < ConcreteReachM)
+						{
+							Cell = 1;
+						}
+					}
+				}
+			}
+			// closing: grow by CloseCells, then shrink back, so alleys and pockets narrower than that fill in
+			auto Spread = [Nx, Nz](const TArray<uint8>& In, uint8 Want, int32 Radius)
+			{
+				// Want 1: a cell is set if any within Radius is (grow); Want 0: cleared if any within Radius is clear (shrink)
+				TArray<uint8> Rows, Result;
+				Rows.Init(0, Nx * Nz);
+				Result.Init(0, Nx * Nz);
+				for (int32 Z = 0; Z < Nz; ++Z)
+				{
+					for (int32 X = 0; X < Nx; ++X)
+					{
+						bool bHit = false;
+						for (int32 D = -Radius; D <= Radius && !bHit; ++D)
+						{
+							const int32 Q = X + D;
+							bHit = Q >= 0 && Q < Nx ? In[Z * Nx + Q] == Want : Want == 0;
+						}
+						Rows[Z * Nx + X] = bHit ? Want : static_cast<uint8>(1 - Want);
+					}
+				}
+				for (int32 Z = 0; Z < Nz; ++Z)
+				{
+					for (int32 X = 0; X < Nx; ++X)
+					{
+						bool bHit = false;
+						for (int32 D = -Radius; D <= Radius && !bHit; ++D)
+						{
+							const int32 Q = Z + D;
+							bHit = Q >= 0 && Q < Nz ? Rows[Q * Nx + X] == Want : Want == 0;
+						}
+						Result[Z * Nx + X] = bHit ? Want : static_cast<uint8>(1 - Want);
+					}
+				}
+				return Result;
+			};
+			Mask = Spread(Spread(Mask, 1, CloseCells), 0, CloseCells);
+			// never over water or a park's lawn
+			for (int32 Z = 0; Z < Nz; ++Z)
+			{
+				for (int32 X = 0; X < Nx; ++X)
+				{
+					uint8& Cell = Mask[Z * Nx + X];
+					if (Cell && Water.HasWater())
+					{
+						const FVector2D C = CentreOf(X, Z);
+						const double H = ConcreteCellM * 0.5;
+						if (Water.IsWet(C) || Water.IsWet(C + FVector2D(H, H)) || Water.IsWet(C + FVector2D(-H, H))
+							|| Water.IsWet(C + FVector2D(H, -H)) || Water.IsWet(C + FVector2D(-H, -H)))
+						{
+							Cell = 0;
+						}
+					}
+				}
+			}
+			auto ClearPolygon = [&](const TArray<FVector2D>& Poly)
+			{
+				if (Poly.Num() < 3)
+				{
+					return;
+				}
+				const FBox2D Box(Poly);
+				FIntPoint C0, C1;
+				CellRange(Box.Min - FVector2D(ConcreteCellM, ConcreteCellM), Box.Max + FVector2D(ConcreteCellM, ConcreteCellM), C0, C1);
+				for (int32 Z = C0.Y; Z <= C1.Y; ++Z)
+				{
+					for (int32 X = C0.X; X <= C1.X; ++X)
+					{
+						uint8& Cell = Mask[Z * Nx + X];
+						if (Cell && PolyDistance(Poly, CentreOf(X, Z)) < ConcreteCellM * 0.75)
+						{
+							Cell = 0;
+						}
+					}
+				}
+			};
+			for (const FMACityPlaza& Plaza : Layout.Plazas)
+			{
+				if (Plaza.Kind == TEXT("greensward"))
+				{
+					ClearPolygon(Plaza.Polygon);
+				}
+			}
+			// fields lie lower than the concrete: never pave over one
+			for (const FMACityFarm& Farm : Layout.Farms)
+			{
+				ClearPolygon(Farm.Polygon);
+			}
+			// nor over any carriageway: the asphalt stands lower (RoadY) than the concrete
+			for (int32 j = 0; j < Layout.Roads.Num(); ++j)
+			{
+				if (!Ends[j].bValid)
+				{
+					continue;
+				}
+				const double Half = Layout.Roads[j].RoadWidthM * 0.5 + ConcreteCellM * 0.5;
+				FIntPoint C0, C1;
+				CellRange(Ends[j].Min - FVector2D(Half, Half), Ends[j].Max + FVector2D(Half, Half), C0, C1);
+				for (int32 Z = C0.Y; Z <= C1.Y; ++Z)
+				{
+					for (int32 X = C0.X; X <= C1.X; ++X)
+					{
+						uint8& Cell = Mask[Z * Nx + X];
+						if (Cell && OffSegment(CentreOf(X, Z), Ends[j].A, Ends[j].B) < Half)
+						{
+							Cell = 0;
+						}
+					}
+				}
+			}
+			// merged into rectangles: widest run along X first, then as many rows down as stay full
+			for (int32 Z = 0; Z < Nz; ++Z)
+			{
+				for (int32 X = 0; X < Nx; ++X)
+				{
+					if (Mask[Z * Nx + X] != 1)
+					{
+						continue;
+					}
+					int32 X1 = X;
+					while (X1 + 1 < Nx && Mask[Z * Nx + X1 + 1] == 1)
+					{
+						++X1;
+					}
+					int32 Z1 = Z;
+					for (bool bFull = true; bFull && Z1 + 1 < Nz;)
+					{
+						for (int32 Q = X; Q <= X1 && bFull; ++Q)
+						{
+							bFull = Mask[(Z1 + 1) * Nx + Q] == 1;
+						}
+						if (bFull)
+						{
+							++Z1;
+						}
+					}
+					for (int32 Rz = Z; Rz <= Z1; ++Rz)
+					{
+						for (int32 Rx = X; Rx <= X1; ++Rx)
+						{
+							Mask[Rz * Nx + Rx] = 2;
+						}
+					}
+					ConcreteBaseTransforms.Add(RectSlabTransform(Lo.X + X * ConcreteCellM, Lo.Y + Z * ConcreteCellM,
+						Lo.X + (X1 + 1) * ConcreteCellM, Lo.Y + (Z1 + 1) * ConcreteCellM, ConcreteTopY, ConcreteThick));
+				}
+			}
+		}
+	}
+
+	if (PavementTransforms.Num() > 0 || LotPadTransforms.Num() > 0 || DenseLotPadTransforms.Num() > 0 || ConcreteBaseTransforms.Num() > 0)
 	{
 		if (AActor* Actor = SpawnStageActor(GetWorld()))
 		{
@@ -789,11 +1024,29 @@ void UMACityRuntimeSubsystem::SpawnPavements()
 						Comp->AddInstances(LotPadTransforms, false, false, true);
 					}
 				}
+				// P326: dense and commercial lots stand on concrete, not the muddy house-lot ground
+				if (DenseLotPadTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("DenseLotPads"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Dress(Comp, TEXT("Concrete"));
+						Comp->AddInstances(DenseLotPadTransforms, false, false, true);
+					}
+				}
+				if (ConcreteBaseTransforms.Num() > 0)
+				{
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("UrbanConcreteBase"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					{
+						Dress(Comp, TEXT("Concrete"));
+						Comp->AddInstances(ConcreteBaseTransforms, false, false, true);
+					}
+				}
 			}
 		}
 	}
 	Stats.PavementsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Pavements: strips=%d lot_pads=%d %.1f ms"), Stats.Pavements, Stats.LotPads, Stats.PavementsMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Pavements: strips=%d lot_pads=%d (dense=%d) concrete_base=%d %.1f ms"),
+		Stats.Pavements, Stats.LotPads, DenseLotPadTransforms.Num(), ConcreteBaseTransforms.Num(), Stats.PavementsMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnPlazas()

@@ -572,6 +572,13 @@ namespace MACityGenDetail
 		if (IsWaterPoint(P)) return false;
 		if (InCorridor(P, 2.0) >= 0) return false;
 		if (bHasMilitaryPad && (Inside(P, MilitaryPad) || PointPolyDist(P, MilitaryPad) < 2.0)) return false;
+		// P326: no forest inside any dense or commercial district (the alleys between its blocks included)
+		auto IsDenseDistrict = [](const FString& Dst)
+		{
+			return Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip")
+				|| Dst == TEXT("civic") || Dst == TEXT("harbour") || Dst == TEXT("industrial");
+		};
+		if (IsDenseDistrict(DistrictAt(P))) return false;
 		for (int32 OI : LotIndex.Near(FBox{X - 24.0, Z - 24.0, X + 24.0, Z + 24.0}))
 		{
 			const FLot& L = Lots[OI];
@@ -579,9 +586,10 @@ namespace MACityGenDetail
 			if (DistLot < 2.5) return false;
 			if (DistLot < 22.0)
 			{
-				const FString Dst = DistrictAt(L.Centre);
-				const bool bDenseDst = Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip") || Dst == TEXT("civic");
-				const bool bTall = ArchIndex.Contains(L.Arch) && SpecHeight(Arch(L.Arch)) >= 10.0;
+				// dense district or multi-storey (10 m and up, or three floors): 22 m clears every alley and gap between
+				// two such blocks (26 m wide and less) as well as their setbacks and courtyards
+				const bool bDenseDst = IsDenseDistrict(DistrictAt(L.Centre));
+				const bool bTall = ArchIndex.Contains(L.Arch) && (SpecHeight(Arch(L.Arch)) >= 10.0 || Arch(L.Arch).Floors >= 3);
 				if (bDenseDst || bTall) return false;
 			}
 			// P326: keep every exterior door and shopfront clear
@@ -681,7 +689,8 @@ namespace MACityGenDetail
 						if (!ForestAt(FVector2D(X, Z))) continue;
 						{
 							const FString Dst = DistrictAt(FVector2D(X, Z));
-							if (Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip") || Dst == TEXT("civic")) continue;
+							if (Dst == TEXT("downtown") || Dst == TEXT("old_town") || Dst == TEXT("commercial_strip") || Dst == TEXT("civic")
+								|| Dst == TEXT("harbour") || Dst == TEXT("industrial")) continue;
 						}
 						// multi-frequency groves: dense conifer stands (G near 1) frame open clearings (G < -0.55)
 						const double G = 0.50 * std::sin(X / 83.0 + Ph) * std::cos(Z / 71.0 - Ph * 1.3)

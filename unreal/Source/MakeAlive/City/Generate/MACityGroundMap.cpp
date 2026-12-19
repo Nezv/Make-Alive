@@ -7,8 +7,13 @@ namespace
 {
 	/** Lawn reaches this far from a house-level lot, metres. */
 	const double TownM = 22.0;
-	/** Concrete apron reaches this far beyond a dense urban lot, metres. */
+	/** Concrete apron reaches this far beyond a dense urban lot anywhere, metres. */
 	const double UrbanApronM = 7.0;
+	/** Inside the town's urban polygons the bare ground reaches this far from a dense lot (P326): every alley, setback,
+	 *  courtyard and gap between two dense blocks (up to 26 m wide) is paved, not lawn. */
+	const double UrbanClearM = 18.0;
+	/** The lawn texture fades out over this much past UrbanClearM. */
+	const double UrbanFadeM = 6.0;
 	/** Forest floor lies this far round a tree (its grass), and blends out to twice as far (its texture). */
 	const double CrownM = 4.5;
 	/** Grass is kept this far off a road, past its kerb. */
@@ -18,7 +23,17 @@ namespace
 	{
 		const FString& D = B.WorldDistrict.IsEmpty() ? B.District : B.WorldDistrict;
 		return D == TEXT("downtown") || D == TEXT("old_town") || D == TEXT("commercial_strip")
-			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0;
+			|| D == TEXT("civic") || D == TEXT("harbour") || D == TEXT("industrial") || B.HeightM >= 10.0 || B.Floors >= 3;
+	}
+
+	/** The lot (or else the footprint) a dense building stands on; null if it has neither. */
+	const TArray<FVector2D>* DenseArea(const FMACityBuilding& B)
+	{
+		if (!IsDenseUrban(B))
+		{
+			return nullptr;
+		}
+		return B.Lot.Num() >= 3 ? &B.Lot : (B.Footprint.Num() >= 3 ? &B.Footprint : nullptr);
 	}
 
 	bool IsUrbanCoast(const FMACityCoastSegment& Seg)
@@ -193,21 +208,56 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		PaintPolygon(B.Lot, EMACityCover::None);
 		PaintPolygon(B.Footprint, EMACityCover::None);
 	}
-	// dense urban concrete aprons: clear all grass blades between multi-story buildings without touching parks
+	// dense urban ground (P326): no grass blade between multi-storey or commercial buildings. A 7 m apron round every
+	// dense lot, and inside the town's urban polygons (or everywhere, when the layout has none) out to 18 m, which
+	// takes every alley, setback, courtyard and gap between two dense blocks. Parks (Green) and water stay.
+	TArray<FBox2D> UrbanBoxes;
+	for (const TArray<FVector2D>& Poly : Layout.UrbanPolygons)
+	{
+		if (Poly.Num() >= 3)
+		{
+			UrbanBoxes.Add(FBox2D(Poly));
+		}
+	}
+	auto InUrban = [&Layout, &UrbanBoxes](const FVector2D& P)
+	{
+		if (UrbanBoxes.Num() == 0)
+		{
+			return true;
+		}
+		int32 Index = 0;
+		for (const TArray<FVector2D>& Poly : Layout.UrbanPolygons)
+		{
+			if (Poly.Num() < 3)
+			{
+				continue;
+			}
+			if (UrbanBoxes[Index++].IsInside(P) && Inside(Poly, P))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
 	for (const FMACityBuilding& B : Layout.Buildings)
 	{
-		if (!IsDenseUrban(B))
+		const TArray<FVector2D>* Src = DenseArea(B);
+		if (!Src)
 		{
 			continue;
 		}
-		const TArray<FVector2D>& Src = B.Lot.Num() >= 3 ? B.Lot : B.Footprint;
-		if (Src.Num() >= 3)
-		{
-			const FBox2D Box(Src);
-			const FVector2D Pad(UrbanApronM, UrbanApronM);
-			Paint(Box.Min - Pad, Box.Max + Pad, EMACityCover::None,
-				[&Water](const FVector2D& P, EMACityCover Was) { return Was != EMACityCover::Green && !Water.IsWet(P); });
-		}
+		const FBox2D Box(*Src);
+		const FVector2D Pad(UrbanClearM, UrbanClearM);
+		Paint(Box.Min - Pad, Box.Max + Pad, EMACityCover::None,
+			[&Water, &Box, &InUrban](const FVector2D& P, EMACityCover Was)
+			{
+				if (Was == EMACityCover::None || Was == EMACityCover::Green || Water.IsWet(P))
+				{
+					return false;
+				}
+				const double DistSq = Box.ComputeSquaredDistanceToPoint(P);
+				return DistSq < UrbanApronM * UrbanApronM || (DistSq < UrbanClearM * UrbanClearM && InUrban(P));
+			});
 	}
 	// urban riverfronts: clear grass so the Waterfront spawner controls riverside plantings
 	for (const FMACityCoastSegment& Seg : Layout.CoastSegments)
@@ -234,10 +284,11 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	}
 
 	// the textures' blend, on the drawn ground's own corners
-	TArray<float> Town, Forest, Track;
+	TArray<float> Town, Forest, Track, Dense;
 	Town.Init(0.f, CornersX * CornersZ);
 	Forest.Init(0.f, CornersX * CornersZ);
 	Track.Init(0.f, CornersX * CornersZ);
+	Dense.Init(0.f, CornersX * CornersZ);
 	const double Step = Water.Step();
 	auto Stamp = [&](TArray<float>& Field, const FVector2D& Lo, const FVector2D& Hi, double Reach, auto&& Value)
 	{
@@ -253,7 +304,17 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	};
 	for (const FMACityBuilding& B : Layout.Buildings)
 	{
-		if (B.Lot.Num() >= 3)
+		// lawn only round house-level lots; dense and commercial blocks stand on concrete (P326)
+		if (const TArray<FVector2D>* DenseSrc = DenseArea(B))
+		{
+			const FBox2D Box(*DenseSrc);
+			Stamp(Dense, Box.Min, Box.Max, UrbanClearM + UrbanFadeM, [&Box](const FVector2D& P, float& V)
+			{
+				const double D = FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(P));
+				V = FMath::Max(V, static_cast<float>(FMath::Clamp((UrbanClearM + UrbanFadeM - D) / UrbanFadeM, 0.0, 1.0)));
+			});
+		}
+		else if (B.Lot.Num() >= 3)
 		{
 			const FBox2D Box(B.Lot);
 			Stamp(Town, Box.Min, Box.Max, TownM, [&Box](const FVector2D& P, float& V)
@@ -290,8 +351,8 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 			const float Wood = Forest[N] * (1.f - Shore);
 			// bare earth: worn verges in the country, and patches
 			const float Patch = FMath::Clamp((FMath::PerlinNoise2D(P / 37.0) - 0.28f) * 3.f, 0.f, 1.f);
-			const float Dirt = FMath::Max(Track[N] * (1.f - Town[N]) * 0.7f, Patch * 0.8f) * (1.f - Shore) * (1.f - Wood);
-			const float Lawn = Town[N] * (1.f - Shore) * (1.f - Wood) * (1.f - Dirt);
+			const float Dirt = FMath::Max(Track[N] * (1.f - FMath::Max(Town[N], Dense[N])) * 0.7f, Patch * 0.8f) * (1.f - Shore) * (1.f - Wood);
+			const float Lawn = Town[N] * (1.f - Dense[N]) * (1.f - Shore) * (1.f - Wood) * (1.f - Dirt);
 			auto Byte = [](float V) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(V, 0.f, 1.f) * 255.f)); };
 			Blends[N] = FColor(Byte(Lawn), Byte(Wood), Byte(Shore), Byte(Dirt));
 		}

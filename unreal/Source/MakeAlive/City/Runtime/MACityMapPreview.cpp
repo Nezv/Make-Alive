@@ -19,14 +19,14 @@
 namespace
 {
 	// Barkhead / Watabou parchment palette.
-	const FColor kColParchment(232, 223, 194, 255);      // #E8DFC2
+	const FColor kColParchment(230, 232, 212, 255);      // pale sage-cream sheet (ref_city_distribution)
 	const FColor kColTitleBg(239, 232, 210, 230);        // #EFE8D2
 	const FColor kColFrame(92, 82, 66, 255);             // #5C5242
 
-	const FColor kColFarmFill(197, 207, 163, 255);       // #C5CFA3
-	const FColor kColFarmHatch(154, 169, 119, 255);      // #9AA977
-	const FColor kColFarmEdge(125, 138, 98, 255);        // #7D8A62
-	const FColor kColFarmFence(94, 81, 62, 255);         // #5E513E crisp fence-line boundary
+	const FColor kColFarmFill(210, 218, 184, 255);       // warm light sage-cream
+	const FColor kColFarmHatch(148, 164, 118, 255);      // sharper parallel furrow lines
+	const FColor kColFarmEdge(102, 116, 82, 255);        // crisp thin hedgerow edge
+	const FColor kColFarmFence(74, 82, 58, 255);         // clean dark olive fence / hedgerow line
 
 	const FColor kColWaterFill(111, 142, 137, 255);      // #6F8E89
 	const FColor kColWaterShore(73, 96, 92, 255);        // #49605C
@@ -41,21 +41,24 @@ namespace
 	const FColor kColCoastAbutment(207, 199, 181, 255);  // #CFC7B5 concrete bridge transition
 
 	const FColor kColPlazaPaved(221, 212, 184, 255);     // #DDD4B8
-	const FColor kColPlazaGreen(181, 196, 150, 255);     // #B5C496
-	const FColor kColPlazaEdge(122, 111, 90, 255);       // #7A6F5A
+	const FColor kColPlazaGreen(176, 194, 154, 255);     // botanical park green
+	const FColor kColPlazaEdge(104, 120, 86, 255);       // crisp park border
 
-	const FColor kColRoadCase(92, 82, 66, 255);          // #5C5242
-	const FColor kColRoadFill(244, 239, 224, 255);       // #F4EFE0
-	const FColor kColRoadDirt(234, 224, 197, 255);       // warm cream dirt track
+	const FColor kColRoadCase(52, 46, 38, 255);          // bold dark charcoal-ink casing
+	const FColor kColRoadFill(252, 250, 244, 255);       // bright ivory-white asphalt
+	const FColor kColRoadDirt(242, 236, 218, 255);       // warm pale sand dirt lane
 	const FColor kColBridgeRail(58, 48, 38, 255);        // #3A3026
 
-	const FColor kColBldgCivic(184, 107, 82, 255);       // #B86B52
-	const FColor kColBldgDowntown(200, 136, 98, 255);    // #C88862
-	const FColor kColBldgOldTown(210, 161, 104, 255);    // #D2A168
-	const FColor kColBldgRes(168, 183, 142, 255);        // #A8B78E
-	const FColor kColBldgInd(169, 148, 153, 255);        // #A99499
-	const FColor kColBldgHarbour(149, 165, 171, 255);    // #95A5AB
-	const FColor kColInk(45, 37, 30, 255);               // #2D251E
+	const FColor kColBldgCivic(176, 98, 74, 255);        // deep terracotta
+	const FColor kColBldgDowntown(198, 134, 94, 255);    // warm burnt ochre / terracotta
+	const FColor kColBldgOldTown(198, 174, 114, 255);    // golden sandstone
+	const FColor kColBldgRes(192, 148, 116, 255);        // dusty warm terracotta-tan
+	const FColor kColBldgInd(156, 144, 140, 255);        // muted warm slate-taupe
+	const FColor kColBldgHarbour(138, 158, 166, 255);    // muted dusty harbour blue
+	const FColor kColInk(42, 36, 30, 255);               // crisp deep charcoal-brown
+	const FColor kColTreeInk(40, 54, 36, 255);           // forest-ink tree outline
+	const FColor kColTreeFill(92, 132, 76, 255);         // rich botanical green
+	const FColor kColTreeLight(124, 162, 102, 255);      // sunlit top-left highlight
 
 	struct FMapTransform
 	{
@@ -102,10 +105,31 @@ namespace
 		return H ^ (H >> 16u);
 	}
 
+	// smooth value noise on a coarse grid: the soft mottled clouds of old paper
+	float ParchmentCloud(float X, float Y, int32 CellPx)
+	{
+		const float Fx = X / static_cast<float>(CellPx);
+		const float Fy = Y / static_cast<float>(CellPx);
+		const int32 X0 = FMath::FloorToInt(Fx);
+		const int32 Y0 = FMath::FloorToInt(Fy);
+		const float Tx = Fx - static_cast<float>(X0);
+		const float Ty = Fy - static_cast<float>(Y0);
+		const float Sx = Tx * Tx * (3.0f - 2.0f * Tx);
+		const float Sy = Ty * Ty * (3.0f - 2.0f * Ty);
+		auto Corner = [](int32 Cx, int32 Cy) -> float
+		{
+			return static_cast<float>(Hash2D(Cx + 4001, Cy + 977) & 1023u) / 1023.0f;
+		};
+		const float Top = FMath::Lerp(Corner(X0, Y0), Corner(X0 + 1, Y0), Sx);
+		const float Bot = FMath::Lerp(Corner(X0, Y0 + 1), Corner(X0 + 1, Y0 + 1), Sx);
+		return FMath::Lerp(Top, Bot, Sy) * 2.0f - 1.0f; // [-1, 1]
+	}
+
 	void FillParchmentBackground(TArray<FColor>& Pixels, int32 Size)
 	{
 		const float Half = 0.5f * static_cast<float>(Size);
 		const float InvHalf = (Half > 0.0f) ? (1.0f / Half) : 1.0f;
+		const int32 CloudCell = FMath::Max(24, Size / 18);
 
 		for (int32 Y = 0; Y < Size; ++Y)
 		{
@@ -116,16 +140,20 @@ namespace
 			{
 				const float Nx = (static_cast<float>(X) - Half) * InvHalf;
 				const uint32 H = Hash2D(X, Y);
-				const int32 Grain = static_cast<int32>(H & 7u) - 3; // [-3, +4]
+				const int32 Grain = static_cast<int32>(H % 13u) - 6; // [-6, +6] tactile paper grain
 				const int32 Soft = static_cast<int32>(Hash2D(X >> 2, Y >> 2) & 7u) - 3;
+				const float Cloud = 0.65f * ParchmentCloud(static_cast<float>(X), static_cast<float>(Y), CloudCell)
+					+ 0.35f * ParchmentCloud(static_cast<float>(X) + 311.0f, static_cast<float>(Y) + 97.0f, CloudCell / 3 + 1);
+				const int32 Mottle = FMath::RoundToInt(Cloud * 5.0f); // [-5, +5] low-frequency parchment clouds
 				const float R2 = FMath::Min(1.6f, Nx * Nx + Ny * Ny);
-				const int32 Vig = -static_cast<int32>(FMath::Max(0.0f, R2 - 0.55f) * 14.0f);
-				const int32 Delta = Grain + (Soft >> 1) + (Fibre >> 1) + Vig;
+				const int32 Vig = -static_cast<int32>(FMath::Max(0.0f, R2 - 0.55f) * 16.0f);
+				const int32 Delta = Grain + (Soft >> 1) + (Fibre >> 1) + Mottle + Vig;
 
+				// the vignette warms the edge: red holds, blue gives way
 				Row[X] = FColor(
-					static_cast<uint8>(FMath::Clamp(static_cast<int32>(kColParchment.R) + Delta, 0, 255)),
+					static_cast<uint8>(FMath::Clamp(static_cast<int32>(kColParchment.R) + Delta - (Vig < 0 ? Vig / 4 : 0), 0, 255)),
 					static_cast<uint8>(FMath::Clamp(static_cast<int32>(kColParchment.G) + Delta - (Vig < 0 ? 1 : 0), 0, 255)),
-					static_cast<uint8>(FMath::Clamp(static_cast<int32>(kColParchment.B) + Delta - (Vig < 0 ? 3 : 0), 0, 255)),
+					static_cast<uint8>(FMath::Clamp(static_cast<int32>(kColParchment.B) + Delta + (Vig < 0 ? Vig / 2 : 0) - (Vig < 0 ? 2 : 0), 0, 255)),
 					255);
 			}
 		}
@@ -743,15 +771,15 @@ namespace
 
 		const double UiScale = FMath::Clamp(static_cast<double>(Xf.Size) / 1600.0, 0.5, 2.0);
 
-		// Pass 1: thick outer casing (#5C5242) so intersections merge cleanly.
+		// Pass 1: bold charcoal-ink casing so streets cut sharply across parchment and farms alike.
 		for (int32 Idx : Order)
 		{
 			const FMACityRoad& R = Layout.Roads[Idx];
-			const double CaseWidthPx = FMath::Max(2.2 * UiScale, (R.RoadWidthM + 1.6) * Xf.PxPerM);
+			const double CaseWidthPx = FMath::Max(3.0 * UiScale, (R.RoadWidthM + 2.4) * Xf.PxPerM);
 			DrawCapsuleAA(Pixels, Xf.Size, Xf.WorldToPx(R.A), Xf.WorldToPx(R.B), CaseWidthPx * 0.5, kColRoadCase);
 		}
 
-		// Pass 2: inner cream fill (#F4EFE0).
+		// Pass 2: bright ivory fill (sand for dirt lanes).
 		for (int32 Idx : Order)
 		{
 			const FMACityRoad& R = Layout.Roads[Idx];
@@ -1072,6 +1100,187 @@ namespace
 		}
 	}
 
+	// Inked tree canopies as on the reference map: park trees plus a curated, spaced subset of the garden / hedgerow / rural
+	// fringe trees (near a farm border or a green plaza). The dense forest carpet stays off so the parchment reads.
+	double DistPointSeg2D(const FVector2D& P, const FVector2D& A, const FVector2D& B)
+	{
+		const FVector2D Ab = B - A;
+		const double L2 = Ab.SizeSquared();
+		const double T = L2 > 1e-9 ? FMath::Clamp(FVector2D::DotProduct(P - A, Ab) / L2, 0.0, 1.0) : 0.0;
+		return FVector2D::Distance(P, A + Ab * T);
+	}
+
+	double DistPointPolyEdge2D(const FVector2D& P, const TArray<FVector2D>& Poly)
+	{
+		double Best = TNumericLimits<double>::Max();
+		for (int32 I = 0; I < Poly.Num(); ++I)
+		{
+			Best = FMath::Min(Best, DistPointSeg2D(P, Poly[I], Poly[(I + 1) % Poly.Num()]));
+		}
+		return Best;
+	}
+
+	bool PointInPoly2D(const FVector2D& P, const TArray<FVector2D>& Poly)
+	{
+		bool bIn = false;
+		for (int32 I = 0, J = Poly.Num() - 1; I < Poly.Num(); J = I++)
+		{
+			if (((Poly[I].Y > P.Y) != (Poly[J].Y > P.Y))
+				&& (P.X < (Poly[J].X - Poly[I].X) * (P.Y - Poly[I].Y) / (Poly[J].Y - Poly[I].Y) + Poly[I].X))
+			{
+				bIn = !bIn;
+			}
+		}
+		return bIn;
+	}
+
+	void DrawTrees(TArray<FColor>& Pixels, const FMACityLayout& Layout, const FMapTransform& Xf)
+	{
+		struct FTreeZone
+		{
+			const TArray<FVector2D>* Poly = nullptr;
+			FBox2D Box;
+		};
+		constexpr double FringeM = 20.0;
+		constexpr double SpacingM = 9.0;
+		constexpr int32 MaxParkTrees = 300;
+		constexpr int32 MaxTrees = 450;
+
+		TArray<FTreeZone> EdgeZones; // farm borders and green plaza edges: hedgerow / garden trees stand along them
+		TArray<FTreeZone> GreenZones; // green and school-yard plazas: trees stand inside them
+		for (const FMACityFarm& Farm : Layout.Farms)
+		{
+			if (Farm.Polygon.Num() < 3) continue;
+			FTreeZone Z;
+			Z.Poly = &Farm.Polygon;
+			Z.Box = FBox2D(ForceInit);
+			ExpandBox(Z.Box, Farm.Polygon);
+			EdgeZones.Add(Z);
+		}
+		for (const FMACityPlaza& Plaza : Layout.Plazas)
+		{
+			if (Plaza.Polygon.Num() < 3) continue;
+			const FString KindL = Plaza.Kind.ToLower();
+			if (!IsGreenswardPlaza(Plaza.Kind) && !KindL.Contains(TEXT("school_yard"))) continue;
+			FTreeZone Z;
+			Z.Poly = &Plaza.Polygon;
+			Z.Box = FBox2D(ForceInit);
+			ExpandBox(Z.Box, Plaza.Polygon);
+			EdgeZones.Add(Z);
+			GreenZones.Add(Z);
+		}
+
+		TMap<int64, TArray<FVector2D>> Spacing;
+		auto SpaceKey = [](int32 Cx, int32 Cy) -> int64 { return (static_cast<int64>(Cx) << 32) ^ static_cast<int64>(static_cast<uint32>(Cy)); };
+		auto TooClose = [&](const FVector2D& P) -> bool
+		{
+			const int32 Cx = FMath::FloorToInt32(P.X / SpacingM);
+			const int32 Cy = FMath::FloorToInt32(P.Y / SpacingM);
+			for (int32 Dy = -1; Dy <= 1; ++Dy)
+			{
+				for (int32 Dx = -1; Dx <= 1; ++Dx)
+				{
+					if (const TArray<FVector2D>* Bucket = Spacing.Find(SpaceKey(Cx + Dx, Cy + Dy)))
+					{
+						for (const FVector2D& Q : *Bucket)
+						{
+							if (FVector2D::DistSquared(P, Q) < SpacingM * SpacingM) return true;
+						}
+					}
+				}
+			}
+			return false;
+		};
+
+		TArray<FVector2D> Picked;
+		for (int32 Pass = 0; Pass < 2 && Picked.Num() < MaxTrees; ++Pass)
+		{
+			for (const FMACityTree& Tree : Layout.Forest)
+			{
+				if (Picked.Num() >= (Pass == 0 ? MaxParkTrees : MaxTrees)) break;
+				const bool bPark = !Tree.Park.IsEmpty();
+				if (bPark != (Pass == 0)) continue;
+				const FVector2D P(Tree.AtM.X, Tree.AtM.Z);
+				if (!bPark)
+				{
+					// a deterministic third of the fringe, then only those beside a farm border or a plaza edge
+					if (Hash2D(FMath::RoundToInt32(P.X * 4.0), FMath::RoundToInt32(P.Y * 4.0)) % 3u != 0u) continue;
+					bool bFringe = false;
+					for (const FTreeZone& Z : GreenZones)
+					{
+						if (P.X < Z.Box.Min.X || P.X > Z.Box.Max.X || P.Y < Z.Box.Min.Y || P.Y > Z.Box.Max.Y) continue;
+						if (PointInPoly2D(P, *Z.Poly))
+						{
+							bFringe = true;
+							break;
+						}
+					}
+					for (const FTreeZone& Z : EdgeZones)
+					{
+						if (bFringe) break;
+						if (P.X < Z.Box.Min.X - FringeM || P.X > Z.Box.Max.X + FringeM
+							|| P.Y < Z.Box.Min.Y - FringeM || P.Y > Z.Box.Max.Y + FringeM) continue;
+						if (DistPointPolyEdge2D(P, *Z.Poly) <= FringeM)
+						{
+							bFringe = true;
+							break;
+						}
+					}
+					if (!bFringe) continue;
+					// not on the crop itself: trees stand in the hedgerow, beside it
+					bool bOnCrop = false;
+					for (const FMACityFarm& Farm : Layout.Farms)
+					{
+						if (Farm.Polygon.Num() >= 3 && PointInPoly2D(P, Farm.Polygon)) { bOnCrop = true; break; }
+					}
+					if (bOnCrop) continue;
+				}
+				if (TooClose(P)) continue;
+				Spacing.FindOrAdd(SpaceKey(FMath::FloorToInt32(P.X / SpacingM), FMath::FloorToInt32(P.Y / SpacingM))).Add(P);
+				Picked.Add(P);
+			}
+		}
+
+		const double UiScale = FMath::Clamp(static_cast<double>(Xf.Size) / 1600.0, 0.5, 2.0);
+		struct FCanopy
+		{
+			FVector2D Px = FVector2D::ZeroVector;
+			double Radius = 0.0;
+		};
+		TArray<FCanopy> Canopy;
+		for (const FVector2D& P : Picked)
+		{
+			const FVector2D Centre = Xf.WorldToPx(P);
+			if (Centre.X < -8.0 || Centre.Y < -8.0 || Centre.X > Xf.Size + 8.0 || Centre.Y > Xf.Size + 8.0) continue;
+			const uint32 H = Hash2D(FMath::RoundToInt32(P.X * 3.0), FMath::RoundToInt32(P.Y * 3.0) + 17);
+			const int32 Blobs = 2 + static_cast<int32>(H % 2u);
+			Canopy.Reset();
+			for (int32 K = 0; K < Blobs; ++K)
+			{
+				const uint32 Hk = Hash2D(static_cast<int32>(H & 0xFFFFu) + K * 131, K * 7 + 5);
+				FCanopy C;
+				C.Radius = (2.8 + 1.8 * static_cast<double>(Hk & 255u) / 255.0) * UiScale;
+				const double Ox = K == 0 ? 0.0 : (static_cast<double>((Hk >> 8) & 255u) / 255.0 - 0.5) * 5.0 * UiScale;
+				const double Oy = K == 0 ? 0.0 : (static_cast<double>((Hk >> 16) & 255u) / 255.0 - 0.5) * 5.0 * UiScale;
+				C.Px = Centre + FVector2D(Ox, Oy);
+				Canopy.Add(C);
+			}
+			// one ink outline round the whole clump, then the green, then a sunlit dot on each top-left
+			for (const FCanopy& C : Canopy)
+			{
+				DrawFilledCircleAA(Pixels, Xf.Size, C.Px.X, C.Px.Y, C.Radius + 1.0 * UiScale, kColTreeInk);
+			}
+			for (const FCanopy& C : Canopy)
+			{
+				DrawFilledCircleAA(Pixels, Xf.Size, C.Px.X, C.Px.Y, C.Radius, kColTreeFill);
+			}
+			for (const FCanopy& C : Canopy)
+			{
+				DrawFilledCircleAA(Pixels, Xf.Size, C.Px.X - C.Radius * 0.32, C.Px.Y - C.Radius * 0.32, C.Radius * 0.36, kColTreeLight, 0.9f);
+			}
+		}
+	}
+
 	void DrawCircleRingAA(TArray<FColor>& Pixels, int32 Size, double Cx, double Cy, double Radius,
 		double HalfThick, const FColor& Color, float MaxAlpha = 1.0f)
 	{
@@ -1286,6 +1495,7 @@ void MACityMapPreview::RenderPixels(const FMACityLayout& Layout, const FMACityWa
 	DrawPlazas(OutPixels, Layout, Xf);
 	DrawRoads(OutPixels, Layout, Xf);
 	DrawBuildings(OutPixels, Layout, Xf);
+	DrawTrees(OutPixels, Layout, Xf);
 	DrawMapChrome(OutPixels, Layout, Xf);
 }
 

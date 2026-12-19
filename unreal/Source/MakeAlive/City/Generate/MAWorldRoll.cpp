@@ -1595,7 +1595,7 @@ namespace
 			const TArray<uint8>& Sea, const TArray<uint8>& Lake, FMAPyRandom& Rng, double Meander,
 			const TArray<uint8>& Blocked, TArray<int32>& OutPath);
 		void BuildRivers(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<double>& Filled,
-			const TArray<int32>& Parent, const TArray<uint8>& Sea, const TArray<uint8>& Lake,
+			const TArray<int32>& Parent, const TArray<uint8>& Sea, TArray<uint8>& Lake, TArray<FInternalLake>& Lakes,
 			TArray<TCHAR>& WaterKind, TArray<FInternalRiver>& Rivers, TArray<uint8>& RiverMask);
 		void ShapeRiver(int32 RiverIdx, const TArray<int32>& Course, double WidthM, double WidthDownM, const TArray<uint8>& Sea,
 			const TArray<uint8>& Lake, const TArray<FInternalRiver>& Others, TArray<TCHAR>& WaterKind, TArray<uint8>& RiverMask,
@@ -1616,6 +1616,7 @@ namespace
 		void BuildFarms(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
 			const TArray<uint8>& Forest, const TArray<int32>& Slopes, const TArray<int32>& DistSettlement,
 			const TArray<int32>& DistRoadMain, const TArray<uint8>& SettlementMask, const FMAWorldMountain& Mountains,
+			const TArray<FInternalSettlement>& Placed,
 			const TArray<FInternalRoad>& Roads, TArray<FInternalFarm>& Fields, TArray<int32>& ClaimedField,
 			int32& ClaimedCount, TArray<int32>& Eligible, double& ActualPct);
 		void BuildPois(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
@@ -2471,7 +2472,7 @@ namespace
 	}
 
 	void FWorldRoller::BuildRivers(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<double>& Filled,
-		const TArray<int32>& Parent, const TArray<uint8>& Sea, const TArray<uint8>& Lake,
+		const TArray<int32>& Parent, const TArray<uint8>& Sea, TArray<uint8>& Lake, TArray<FInternalLake>& Lakes,
 		TArray<TCHAR>& WaterKind, TArray<FInternalRiver>& Rivers, TArray<uint8>& RiverMask)
 	{
 		const FOrderedJsonValue* Water = R(TEXT("water"));
@@ -2508,6 +2509,26 @@ namespace
 		{
 			if (Sea[I]) { bAnySea = true; break; }
 		}
+		// Rivers run the whole way: from the map edge (tried first) to the sea, a lake, another river or the far edge.
+		// Only without a usable edge source does one rise inside the map, and then out of a pond of its own.
+		TArray<int32> EdgeSources;
+		if (bAnySea)
+		{
+			const double EdgeThresh = Percentile(DryHeights, 0.35);
+			for (int32 I : Dry)
+			{
+				int32 EC = 0, ER = 0;
+				ColRow(I, Cols, EC, ER);
+				if ((EC == 0 || EC == Cols - 1 || ER == 0 || ER == Rows - 1) && (double)Heights[I] >= EdgeThresh)
+				{
+					EdgeSources.Add(I);
+				}
+			}
+			Rng.Shuffle(EdgeSources);
+		}
+		const int32 NumEdgeSources = EdgeSources.Num();
+		TArray<int32> AllSources = EdgeSources;
+		AllSources.Append(Sources);
 		TArray<int32> Nbs;
 		Nbs.Reserve(8);
 
@@ -2527,8 +2548,9 @@ namespace
 				FString Kind;
 				if (Sea[Cur]) Kind = TEXT("sea");
 				else if (Lake[Cur]) Kind = TEXT("lake");
-				else if (!bAnySea)
+				else
 				{
+					// leaving the map is a proper end too, so no river stops mid-map
 					int32 C = 0, Rr = 0;
 					ColRow(Cur, Cols, C, Rr);
 					if (C == 0 || C == Cols - 1 || Rr == 0 || Rr == Rows - 1) Kind = TEXT("edge");
@@ -2617,10 +2639,12 @@ namespace
 		{
 			bool bPlaced = false;
 			int32 PlacedSource = -1;
+			bool bPlacedFromEdge = false;
 			TArray<int32> PlacedPath;
 			FString PlacedMouth;
-			for (int32 Source : Sources)
+			for (int32 SrcIdx = 0; SrcIdx < AllSources.Num(); ++SrcIdx)
 			{
+				const int32 Source = AllSources[SrcIdx];
 				bool bTooNear = false;
 				for (int32 S : UsedSources)
 				{
@@ -2645,6 +2669,7 @@ namespace
 					continue;
 				}
 				bPlaced = true;
+				bPlacedFromEdge = SrcIdx < NumEdgeSources;
 				PlacedSource = Source;
 				PlacedPath = MoveTemp(Finished);
 				PlacedMouth = Mouth;
@@ -2663,6 +2688,49 @@ namespace
 			Riv.WidthDownstreamM = WDown;
 			Riv.Mouth = PlacedMouth;
 			Riv.SourceCell = PlacedSource;
+			if (!bPlacedFromEdge)
+			{
+				// a river that rises inside the map comes out of a small pond, never out of nothing. The pond is carved after
+				// the river is shaped so the river's own head is not mistaken for the lake it ends in.
+				TSet<int32> OwnCells;
+				OwnCells.Append(Riv.Cells);
+				const int32 PondWant = (int32)Rng.RandInt(5, 10);
+				TArray<int32> PondCells;
+				PondCells.Add(PlacedSource);
+				for (int32 Guard = 0; Guard < 240 && PondCells.Num() < PondWant; ++Guard)
+				{
+					const int32 Base = PondCells[(int32)Rng.RandInt(0, PondCells.Num() - 1)];
+					Neighbours4(Base, Cols, Rows, Nbs);
+					if (Nbs.Num() == 0)
+					{
+						continue;
+					}
+					const int32 Pick = Nbs[(int32)Rng.RandInt(0, Nbs.Num() - 1)];
+					int32 PickC = 0, PickR = 0;
+					ColRow(Pick, Cols, PickC, PickR);
+					const bool bBorder = PickC == 0 || PickC == Cols - 1 || PickR == 0 || PickR == Rows - 1;
+					const bool bFree = WaterKind[Pick] == TEXT('.') || OwnCells.Contains(Pick);
+					if (!bBorder && bFree && !Sea[Pick] && !Lake[Pick] && !PondCells.Contains(Pick))
+					{
+						PondCells.Add(Pick);
+					}
+				}
+				if (WaterKind[PlacedSource] == TEXT('.') || OwnCells.Contains(PlacedSource))
+				{
+					for (int32 Pc : PondCells)
+					{
+						WaterKind[Pc] = TEXT('L');
+						Lake[Pc] = 1;
+						RiverMask[Pc] = 0;
+					}
+					Riv.Cells.RemoveAll([&PondCells](int32 Cell) { return PondCells.Contains(Cell); });
+					PondCells.Sort();
+					FInternalLake Pond;
+					Pond.CentreCell = PlacedSource;
+					Pond.Cells = MoveTemp(PondCells);
+					Lakes.Add(MoveTemp(Pond));
+				}
+			}
 			Rivers.Add(MoveTemp(Riv));
 		}
 		if (Rivers.Num() < Want)
@@ -2692,6 +2760,24 @@ namespace
 		TArray<FVector2D> Bends;
 		for (int32 I = 0; I + 1 < Course.Num(); I += Every) Bends.Add(CellCentre(Course[I], Cols, CellM));
 		Bends.Add(CellCentre(Course.Last(), Cols, CellM));
+		// a river that enters or leaves over the map's edge runs right up to the edge, not to the centre of the border cell
+		auto PushToBorder = [&](FVector2D& Pt, int32 Cell)
+		{
+			int32 BC = 0, BR = 0;
+			ColRow(Cell, Cols, BC, BR);
+			if (BC == 0) Pt.X = 0.0;
+			else if (BC == Cols - 1) Pt.X = MaxX;
+			if (BR == 0) Pt.Y = 0.0;
+			else if (BR == Rows - 1) Pt.Y = MaxY;
+		};
+		if (Bends.Num() > 1)
+		{
+			PushToBorder(Bends[0], Course[0]);
+			if (Mouth == TEXT("edge"))
+			{
+				PushToBorder(Bends.Last(), Course.Last());
+			}
+		}
 		for (int32 I = 1; I + 1 < Bends.Num(); ++I)
 		{
 			const FVector2D Along = (Bends[I + 1] - Bends[I - 1]).GetSafeNormal();
@@ -5031,11 +5117,11 @@ namespace
 	{
 		if (Poly.Num() < 3) return;
 		const double Area = std::abs(FarmPolyArea(Poly));
-		if (Area < 600.0) return; // a sliver between two cuts
+		if (Area < 900.0) return; // a sliver between two cuts
 		FVector2D Long;
 		double Lu = 0.0, Lv = 0.0;
 		FarmBestBox(Poly, Long, Lu, Lv);
-		if (Depth >= 8 || Area <= LeafAreaM2 * 1.3 || Lu < 56.0)
+		if (Depth >= 8 || Area <= LeafAreaM2 * 1.35 || Lu < 82.0)
 		{
 			// one parcel: rows strictly aligned along its long (or perpendicular) edge, subtle organic tilt
 			const double Along = Degrees(std::atan2(Long.Y, Long.X)) + (Rng.Random() < 0.35 ? 90.0 : 0.0);
@@ -5065,9 +5151,86 @@ namespace
 		FarmSplitField(FarmClipHalfPlane(Poly, Normal, At, false), LeafAreaM2, Rng, Depth + 1, Out);
 	}
 
+	// P326 v4: cut a field along every World road that crosses it, leaving a verge on both sides of the road. Roads
+	// run right across the farmland; each parcel is born beside a street. Returns true if any road sliced the field.
+	bool FarmSlicePolyByRoads(const TArray<FVector2D>& FieldPoly, const TArray<FInternalRoad>& Roads, TArray<TArray<FVector2D>>& OutPieces)
+	{
+		bool bAnySlice = false;
+		TArray<TArray<FVector2D>> Pieces;
+		if (FieldPoly.Num() >= 3) Pieces.Add(FieldPoly);
+		for (const FInternalRoad& Rd : Roads)
+		{
+			const int32 NPts = Rd.Polyline.Num();
+			if (NPts < 2) continue;
+			const double HalfClear = Rd.WidthM * 0.5 + 2.5;
+			TArray<TArray<FVector2D>> NextPieces;
+			for (const TArray<FVector2D>& Piece : Pieces)
+			{
+				double Px0 = 0.0, Py0 = 0.0, Px1 = 0.0, Py1 = 0.0;
+				FarmPolyBBox(Piece, Px0, Py0, Px1, Py1);
+				TArray<int32> Crossing;
+				int32 ClosestK = -1;
+				double ClosestD = 1e300;
+				for (int32 K = 0; K + 1 < NPts; ++K)
+				{
+					const FVector2D& Sa = Rd.Polyline[K];
+					const FVector2D& Sb = Rd.Polyline[K + 1];
+					if (FMath::Max(Sa.X, Sb.X) + HalfClear < Px0 || FMath::Min(Sa.X, Sb.X) - HalfClear > Px1
+						|| FMath::Max(Sa.Y, Sb.Y) + HalfClear < Py0 || FMath::Min(Sa.Y, Sb.Y) - HalfClear > Py1)
+					{
+						continue;
+					}
+					const double D = FarmPolySegDist(Piece, Sa, Sb);
+					if (D < HalfClear)
+					{
+						Crossing.Add(K);
+						if (D < ClosestD) { ClosestD = D; ClosestK = K; }
+					}
+				}
+				if (Crossing.Num() == 0)
+				{
+					NextPieces.Add(Piece);
+					continue;
+				}
+				bAnySlice = true;
+				// the chord of the road through this piece: one cut, then each crossing segment trims its own side
+				FVector2D Dir = Rd.Polyline[Crossing.Last() + 1] - Rd.Polyline[Crossing[0]];
+				if (Dir.SizeSquared() <= 1e-12) Dir = Rd.Polyline[ClosestK + 1] - Rd.Polyline[ClosestK];
+				if (Dir.SizeSquared() > 1e-12) Dir *= 1.0 / std::sqrt(Dir.SizeSquared());
+				else Dir = FVector2D(1.0, 0.0);
+				const FVector2D Norm(-Dir.Y, Dir.X);
+				FVector2D Ref = FVector2D::ZeroVector;
+				for (int32 K : Crossing) Ref += (Rd.Polyline[K] + Rd.Polyline[K + 1]) * 0.5;
+				Ref *= 1.0 / (double)Crossing.Num();
+				const double RefN = FVector2D::DotProduct(Norm, Ref);
+				TArray<FVector2D> Left = FarmClipHalfPlane(Piece, Norm, RefN + HalfClear, false);
+				TArray<FVector2D> Right = FarmClipHalfPlane(Piece, Norm, RefN - HalfClear, true);
+				for (int32 K : Crossing)
+				{
+					const FVector2D& Sa = Rd.Polyline[K];
+					FVector2D DirS = Rd.Polyline[K + 1] - Sa;
+					if (DirS.SizeSquared() <= 1e-12) continue;
+					DirS *= 1.0 / std::sqrt(DirS.SizeSquared());
+					FVector2D Ns(-DirS.Y, DirS.X);
+					if (FVector2D::DotProduct(Ns, Norm) < 0.0) Ns = -Ns;
+					const double SaN = FVector2D::DotProduct(Ns, Sa);
+					if (Left.Num() >= 3) Left = FarmClipHalfPlane(Left, Ns, SaN + HalfClear, false);
+					if (Right.Num() >= 3) Right = FarmClipHalfPlane(Right, Ns, SaN - HalfClear, true);
+				}
+				// only a side that collapsed or shrank to a sliver is dropped
+				if (Left.Num() >= 3 && std::abs(FarmPolyArea(Left)) >= 600.0) NextPieces.Add(MoveTemp(Left));
+				if (Right.Num() >= 3 && std::abs(FarmPolyArea(Right)) >= 600.0) NextPieces.Add(MoveTemp(Right));
+			}
+			Pieces = MoveTemp(NextPieces);
+		}
+		OutPieces = MoveTemp(Pieces);
+		return bAnySlice;
+	}
+
 	void FWorldRoller::BuildFarms(FMAPyRandom& Rng, const TArray<int32>& Heights, const TArray<TCHAR>& WaterKind,
 		const TArray<uint8>& Forest, const TArray<int32>& Slopes, const TArray<int32>& DistSettlement,
 		const TArray<int32>& DistRoadMain, const TArray<uint8>& SettlementMask, const FMAWorldMountain& Mountains,
+		const TArray<FInternalSettlement>& Placed,
 		const TArray<FInternalRoad>& Roads, TArray<FInternalFarm>& Fields, TArray<int32>& ClaimedField,
 		int32& ClaimedCount, TArray<int32>& Eligible, double& ActualPct)
 	{
@@ -5105,12 +5268,112 @@ namespace
 			Eligible.Add(I);
 			EligibleMask[I] = 1;
 		}
+		// How flat the world is is judged on all eligible land, before the farm region is narrowed.
+		const int32 EligibleAllCount = Eligible.Num();
+
+		// P326 v4 rule 1: ONE agricultural sector (a ~136 deg wedge) per settlement, on its flat, road-served side.
+		if (Placed.Num() > 0 && Eligible.Num() > 0)
+		{
+			auto AngDiffDeg = [](double A, double B) -> double
+			{
+				double D = std::fmod(std::abs(A - B), 360.0);
+				if (D > 180.0) D = 360.0 - D;
+				return D;
+			};
+			const double SectorHalfDeg = 68.0;
+			TArray<double> SectorAngle;
+			SectorAngle.Init(0.0, Placed.Num());
+			for (int32 Si = 0; Si < Placed.Num(); ++Si)
+			{
+				const FInternalSettlement& Sett = Placed[Si];
+				double DirScore[12];
+				for (int32 K = 0; K < 12; ++K) DirScore[K] = 0.0;
+				for (int32 I : Eligible)
+				{
+					int32 Ci = 0, Ri = 0;
+					ColRow(I, Cols, Ci, Ri);
+					const double Dx = ((double)Ci + 0.5) * CellM - Sett.Centre.X;
+					const double Dy = ((double)Ri + 0.5) * CellM - Sett.Centre.Y;
+					const double Dist = std::hypot(Dx, Dy);
+					if (Dist < Sett.RadiusM + 80.0 || Dist > Sett.RadiusM + 1800.0) continue;
+					const double Bearing = Degrees(std::atan2(Dy, Dx));
+					double CellScore = 1.0 - (double)Slopes[I] * 0.05;
+					if (DistRoadMain[I] <= 4) CellScore += 2.5;
+					for (int32 K = 0; K < 12; ++K)
+					{
+						if (AngDiffDeg(Bearing, (double)K * 30.0) <= SectorHalfDeg) DirScore[K] += CellScore;
+					}
+				}
+				int32 BestK = 0;
+				for (int32 K = 1; K < 12; ++K)
+				{
+					if (DirScore[K] > DirScore[BestK]) BestK = K;
+				}
+				SectorAngle[Si] = (double)BestK * 30.0 + Rng.Uniform(-8.0, 8.0);
+			}
+			// every eligible cell belongs to its nearest settlement and survives only inside that settlement's wedge
+			TArray<int32> NearestS;
+			NearestS.Init(0, Eligible.Num());
+			TArray<double> CellBearing;
+			CellBearing.Init(0.0, Eligible.Num());
+			TArray<int32> KeptPerS;
+			KeptPerS.Init(0, Placed.Num());
+			TArray<uint8> Keep;
+			Keep.Init(0, Eligible.Num());
+			for (int32 Ei = 0; Ei < Eligible.Num(); ++Ei)
+			{
+				const int32 I = Eligible[Ei];
+				int32 Ci = 0, Ri = 0;
+				ColRow(I, Cols, Ci, Ri);
+				const double Cx = ((double)Ci + 0.5) * CellM;
+				const double Cy = ((double)Ri + 0.5) * CellM;
+				int32 BestS = 0;
+				double BestD = 1e300;
+				for (int32 Si = 0; Si < Placed.Num(); ++Si)
+				{
+					const double D = std::hypot(Cx - Placed[Si].Centre.X, Cy - Placed[Si].Centre.Y) - Placed[Si].RadiusM;
+					if (D < BestD) { BestD = D; BestS = Si; }
+				}
+				NearestS[Ei] = BestS;
+				CellBearing[Ei] = Degrees(std::atan2(Cy - Placed[BestS].Centre.Y, Cx - Placed[BestS].Centre.X));
+				if (AngDiffDeg(CellBearing[Ei], SectorAngle[BestS]) <= SectorHalfDeg
+					&& (double)DistRoadMain[I] * CellM <= 1200.0)
+				{
+					Keep[Ei] = 1;
+					++KeptPerS[BestS];
+				}
+			}
+			// a settlement with a poor wedge may reach further along roads, but never round the whole town
+			for (int32 Si = 0; Si < Placed.Num(); ++Si)
+			{
+				if (KeptPerS[Si] >= 40) continue;
+				for (int32 Ei = 0; Ei < Eligible.Num(); ++Ei)
+				{
+					if (Keep[Ei] || NearestS[Ei] != Si) continue;
+					if (AngDiffDeg(CellBearing[Ei], SectorAngle[Si]) <= SectorHalfDeg
+						&& (double)DistRoadMain[Eligible[Ei]] * CellM <= 2200.0)
+					{
+						Keep[Ei] = 1;
+					}
+				}
+			}
+			TArray<int32> Narrowed;
+			EligibleMask.Init(0, N);
+			for (int32 Ei = 0; Ei < Eligible.Num(); ++Ei)
+			{
+				if (!Keep[Ei]) continue;
+				Narrowed.Add(Eligible[Ei]);
+				EligibleMask[Eligible[Ei]] = 1;
+			}
+			Eligible = MoveTemp(Narrowed);
+		}
+
 		int32 LandCells = 0;
 		for (int32 I = 0; I < N; ++I)
 		{
 			if (WaterKind[I] == TEXT('.') || WaterKind[I] == TEXT('R')) ++LandCells;
 		}
-		const double EligLandFrac = (double)Eligible.Num() / (double)FMath::Max(LandCells, 1);
+		const double EligLandFrac = (double)EligibleAllCount / (double)FMath::Max(LandCells, 1);
 		const double FullAt = JGetD(Fcfg, TEXT("flatness_full_at_eligible_land_pct"), 45.0) / 100.0;
 		const double FlatPower = JGetD(Fcfg, TEXT("flatness_power"), 2.0);
 		const double FlatFactor = std::pow(ClampD(EligLandFrac / FMath::Max(FullAt, 1e-6), 0.0, 1.0), FlatPower);
@@ -5132,12 +5395,9 @@ namespace
 			double MinX = 0.0, MinY = 0.0, MaxX = 0.0, MaxY = 0.0;
 			bool bMajor = false;
 		};
-		TArray<uint8> RoadCells;
-		RoadCells.Init(0, N);
 		TArray<FRoadSeg> RoadSegs;
 		for (const FInternalRoad& Rd : Roads)
 		{
-			for (int32 C : Rd.Cells) RoadCells[C] = 1;
 			const TArray<FVector2D>& Pts = Rd.Polyline;
 			const double Width = Rd.WidthM;
 			const double Clearance = FMath::Max(Width / 2.0 + 3.0, 5.0);
@@ -5178,7 +5438,7 @@ namespace
 		for (int32 I = 0; I < N; ++I)
 		{
 			const bool bWater = WaterKind[I] != TEXT('.');
-			HardCell[I] = (bWater || SettlementMask[I] || RoadCells[I]) ? 1 : 0;
+			HardCell[I] = (bWater || SettlementMask[I]) ? 1 : 0; // P326 v4: roads run RIGHT ACROSS farms
 			SquareBad[I] = (bWater || SettlementMask[I]) ? 1 : 0;
 		}
 
@@ -5198,26 +5458,6 @@ namespace
 			}
 			return Best;
 		};
-		auto PolyClearOfRoads = [&](const TArray<FVector2D>& Poly) -> bool
-		{
-			double MinX = 0, MinY = 0, MaxX = 0, MaxY = 0;
-			FarmPolyBBox(Poly, MinX, MinY, MaxX, MaxY);
-			for (const FRoadSeg& Seg : RoadSegs)
-			{
-				const double Lim = Seg.Clearance;
-				if (Seg.MinX > MaxX + Lim || Seg.MaxX < MinX - Lim
-					|| Seg.MinY > MaxY + Lim || Seg.MaxY < MinY - Lim)
-				{
-					continue;
-				}
-				if (FarmPolySegDist(Poly, FVector2D(Seg.Ax, Seg.Ay), FVector2D(Seg.Bx, Seg.By)) < Lim - 1e-9)
-				{
-					return false;
-				}
-			}
-			return true;
-		};
-
 		TArray<double> AnchorJitter;
 		AnchorJitter.Init(0.0, N);
 		for (int32 I : Eligible)
@@ -5231,7 +5471,7 @@ namespace
 			const double Ds = (double)DistSettlement[I];
 			double Score = Dr * 1.4 + AnchorJitter[I];
 			if (Dr <= 3.0) Score -= 4.0;
-			if (Ds >= 1.0 && Ds <= 12.0) Score -= 3.5;
+			if (Ds >= 1.0 && Ds <= 12.0) Score += Ds * 0.35 - 6.0; // P326 v5: closest to the town rim first
 			else if (Ds > 12.0) Score += (Ds - 12.0) * 0.25;
 			return Score;
 		};
@@ -5245,8 +5485,8 @@ namespace
 			if (DistSettlement[A] != DistSettlement[B]) return DistSettlement[A] < DistSettlement[B];
 			return A < B;
 		});
-		// Cap tighter than world_rules.json so farmsteads cluster closely along roads exiting town.
-		const double SpacingCells = FMath::Min(JGetD(Fcfg, TEXT("farmstead_anchor_spacing_m"), 400.0), 450.0) / (double)CellM;
+		// P326 v4: tight packing inside the one agricultural region, so the fields fuse into a single farmland belt.
+		const double SpacingCells = FMath::Min(JGetD(Fcfg, TEXT("farmstead_anchor_spacing_m"), 400.0), 260.0) / (double)CellM;
 		const double MaxAnchorRoad = FMath::Min(JGetD(Fcfg, TEXT("farmstead_max_dist_to_road_m"), 300.0), 350.0) / (double)CellM;
 		const double FallbackAnchorRoad = JGetD(Fcfg, TEXT("farmstead_max_dist_to_road_m"), 800.0) / (double)CellM;
 		TArray<int32> Anchors;
@@ -5283,8 +5523,9 @@ namespace
 		{
 			ClusterFields = FMath::Max(1, AsI(ClusterCfg, 3));
 		}
-		const double FieldLo = JArrD(Fcfg, TEXT("field_size_m"), 0, 300.0);
-		const double FieldHi = JArrD(Fcfg, TEXT("field_size_m"), 1, 600.0);
+		ClusterFields = FMath::Max(ClusterFields, 6);
+		const double FieldLo = FMath::Max(JArrD(Fcfg, TEXT("field_size_m"), 0, 300.0), 360.0);
+		const double FieldHi = FMath::Max(JArrD(Fcfg, TEXT("field_size_m"), 1, 600.0), 660.0);
 		const double AvgFieldCells = FMath::Max(std::pow(((FieldLo + FieldHi) / 2.0) / (double)CellM, 2.0), 1.0);
 		const int32 AnchorsNeeded = Target != 0
 			? TruncInt((double)Target / FMath::Max(AvgFieldCells * (double)ClusterFields, 1.0)) + 12
@@ -5294,7 +5535,7 @@ namespace
 
 		const double CropChance = JGetD(Fcfg, TEXT("crop_chance"), 0.65);
 		const double JitterDeg = FMath::Min(JGetD(Fcfg, TEXT("row_jitter_deg"), 3.5), 4.0);
-		const double GapM = JGetD(Fcfg, TEXT("field_gap_m"), 50.0);
+		const double GapM = FMath::Min(JGetD(Fcfg, TEXT("field_gap_m"), 50.0), 3.5);
 
 		auto TryFields = [&](const TArray<int32>& StartList, double SizeLo, double SizeHi, double StopFraction,
 			bool bAnchorCorner, double MinEligibleFrac, bool bHasMaxFields, int32 MaxFields, bool bHasCluster,
@@ -5351,10 +5592,13 @@ namespace
 					const double Ux = std::cos(SegRad), Uy = std::sin(SegRad);
 					const double Vx = -Uy, Vy = Ux;
 					const double Ext = (0.5 * (std::abs(Nx * Ux + Ny * Uy) * Wm + std::abs(Nx * Vx + Ny * Vy) * Hm)) * 1.12;
+					// P326 v4: the field may sit ON the road (it is sliced along it later), so try the road point itself
+					// and centres that straddle it, instead of pushing the field off the road.
+					if (std::hypot(Qx - BaseX, Qy - BaseY) > 0.5) Centers.Add(FVector2D(Qx, Qy));
 					for (int32 Si = 0; Si < SideCount; ++Si)
 					{
 						const double Side = Sides[Si];
-						const double DistC = Seg.Clearance + Ext + 1.0;
+						const double DistC = Seg.Clearance + Ext * 0.45;
 						for (int32 ExtraI = 0; ExtraI < 2; ++ExtraI)
 						{
 							const double Extra = ExtraI == 0 ? 0.0 : 0.35 * FMath::Min(Wm, Hm);
@@ -5373,16 +5617,86 @@ namespace
 						}
 					}
 				}
-				bool bPlaced = false;
-				for (const FVector2D& Center : Centers)
+				// P326 v5: a cluster grows outward, shoulder to shoulder. Centres just across the outer edges of the fields it
+				// already has come first, in their row direction, so the fields join into one patchwork, not lone squares.
+				int32 GrownCount = 0;
+				TArray<double> GrownAngles;
+				if (bHasCluster && PlacedHere > 0)
 				{
-					const double Cxc = Center.X, Cyc = Center.Y;
+					struct FGrownTry
+					{
+						FVector2D Pos = FVector2D::ZeroVector;
+						double Angle = 0.0;
+						double Rank = 0.0;
+					};
+					TArray<FGrownTry> GrownTries;
+					FVector2D GrFirst = FVector2D::ZeroVector;
+					bool bGrFirst = true;
+					for (const FInternalFarm& GrOther : Fields)
+					{
+						const int32 GrNum = GrOther.Polygon.Num();
+						if (!GrOther.bHasCluster || GrOther.Cluster != ClusterId || GrNum < 3) continue;
+						FVector2D GrCen = FVector2D::ZeroVector;
+						for (const FVector2D& GrP : GrOther.Polygon) GrCen += GrP;
+						GrCen /= (double)GrNum;
+						if (bGrFirst)
+						{
+							GrFirst = GrCen;
+							bGrFirst = false;
+						}
+						for (int32 Ge = 0; Ge < GrNum; ++Ge)
+						{
+							const FVector2D GrEdge = GrOther.Polygon[(Ge + 1) % GrNum] - GrOther.Polygon[Ge];
+							if (GrEdge.SizeSquared() < 3600.0) continue;
+							const FVector2D GrMid = (GrOther.Polygon[(Ge + 1) % GrNum] + GrOther.Polygon[Ge]) * 0.5;
+							FVector2D GrN = FVector2D(GrEdge.Y, -GrEdge.X) / GrEdge.Size();
+							if (FVector2D::DotProduct(GrN, GrMid - GrCen) < 0.0) GrN = -GrN;
+							const double GrAngle = FarmNormAngle(GrOther.RowAngleDeg + Rng.Uniform(-8.0, 8.0));
+							const double GrRad = Radians(GrAngle);
+							const FVector2D GrU(std::cos(GrRad), std::sin(GrRad));
+							const FVector2D GrV(-GrU.Y, GrU.X);
+							const double GrNewHalf = 0.5 * (std::abs(FVector2D::DotProduct(GrN, GrU)) * Wm
+								+ std::abs(FVector2D::DotProduct(GrN, GrV)) * Hm);
+							for (int32 GrPass = 0; GrPass < 2; ++GrPass)
+							{
+								FGrownTry GrTry;
+								GrTry.Pos = GrMid + GrN * (GrNewHalf + GapM + (GrPass == 0 ? 5.0 : 14.0));
+								GrTry.Angle = GrAngle;
+								GrownTries.Add(GrTry);
+							}
+						}
+					}
+					for (FGrownTry& GrTry : GrownTries)
+					{
+						GrTry.Rank = FVector2D::Distance(GrTry.Pos, GrFirst);
+					}
+					std::stable_sort(GrownTries.GetData(), GrownTries.GetData() + GrownTries.Num(), [](const FGrownTry& GA, const FGrownTry& GB)
+					{
+						return GA.Rank < GB.Rank;
+					});
+					TArray<FVector2D> GrownCentres;
+					for (const FGrownTry& GrTry : GrownTries)
+					{
+						GrownCentres.Add(GrTry.Pos);
+						GrownAngles.Add(GrTry.Angle);
+					}
+					GrownCount = GrownCentres.Num();
+					Centers.Insert(GrownCentres, 0);
+				}
+				bool bPlaced = false;
+				for (int32 CenterIdx = 0; CenterIdx < Centers.Num(); ++CenterIdx)
+				{
+					const double Cxc = Centers[CenterIdx].X, Cyc = Centers[CenterIdx].Y;
 					const FNearSeg NearMajor = NearestRoadSeg(Cxc, Cyc, HeadingSegs);
 					const FNearSeg NearAny = NearestRoadSeg(Cxc, Cyc, AllRoadSegPtrs);
 					const FNearSeg& NearC = (NearAny.bFound && (!NearMajor.bFound || NearAny.Dist < NearMajor.Dist * 0.6))
 						? NearAny : NearMajor;
 					double AngleDeg = 0.0;
-					if (NearC.bFound)
+					if (CenterIdx < GrownCount)
+					{
+						AngleDeg = GrownAngles[CenterIdx];
+					}
+					else if (NearC.bFound)
 					{
 						const double J = Rng.Uniform(-JitterDeg, JitterDeg);
 						AngleDeg = FarmNormAngle(NearC.Seg->AngleDeg + J);
@@ -5405,7 +5719,6 @@ namespace
 					{
 						continue;
 					}
-					if (RoadSegs.Num() > 0 && !PolyClearOfRoads(Poly)) continue;
 					const int32 Pc0 = FMath::Max(0, TruncInt(std::floor(MinX / (double)CellM)));
 					const int32 Pc1 = FMath::Min(Cols - 1, TruncInt(std::floor(MaxX / (double)CellM)));
 					const int32 Pr0 = FMath::Max(0, TruncInt(std::floor(MinY / (double)CellM)));
@@ -5521,7 +5834,7 @@ namespace
 			}
 		};
 
-		const double ClusterRadius = FMath::Max(SpacingCells, 500.0 / (double)CellM);
+		const double ClusterRadius = FMath::Max(SpacingCells, 650.0 / (double)CellM);
 		for (int32 Ci = 0; Ci < Anchors.Num(); ++Ci)
 		{
 			const int32 Anch = Anchors[Ci];
@@ -6744,8 +7057,14 @@ namespace
 				Cy /= (double)FMath::Max(F.Polygon.Num(), 1);
 				FMAPyRandom ParcelRng(((int64)std::llround(Cx * 10.0) * 1000003LL) ^ ((int64)std::llround(Cy * 10.0) * 7919LL) ^ 0x5eedfa12LL);
 				TArray<FFarmParcel> Parcels;
-				FarmSplitField(F.Polygon, ParcelRng.Uniform(4200.0, 9500.0), ParcelRng, 0, Parcels);
-				if (Parcels.Num() == 0)
+				// P326 v4: the field is first sliced along every road that crosses it, then each side is split into parcels.
+				TArray<TArray<FVector2D>> RoadPieces;
+				const bool bRoadSliced = FarmSlicePolyByRoads(F.Polygon, Roads, RoadPieces);
+				for (const TArray<FVector2D>& RoadPiece : RoadPieces)
+				{
+					FarmSplitField(RoadPiece, ParcelRng.Uniform(9000.0, 18500.0), ParcelRng, 0, Parcels);
+				}
+				if (Parcels.Num() == 0 && !bRoadSliced)
 				{
 					FFarmParcel Whole;
 					Whole.Poly = F.Polygon;
@@ -6906,7 +7225,7 @@ namespace
 		TArray<FInternalRiver> Rivers;
 		TArray<uint8> RiverMask;
 		FMAPyRandom Rng40 = Stream(40);
-		BuildRivers(Rng40, Heights, Filled, Parent, Sea, Lake, WaterKind, Rivers, RiverMask);
+		BuildRivers(Rng40, Heights, Filled, Parent, Sea, Lake, Lakes, WaterKind, Rivers, RiverMask);
 		TArray<uint8> Forest;
 		TArray<double> ForestScores;
 		FMAPyRandom Rng50 = Stream(50);
@@ -6981,7 +7300,7 @@ namespace
 		double FarmPct = 0.0;
 		FMAPyRandom Rng70 = Stream(70);
 		BuildFarms(Rng70, Heights, WaterKind, Forest, Slopes, DistSettlement, DistRoadMain, SettlementMask, Mountains,
-			Roads, Fields, ClaimedField, ClaimedCount, Eligible, FarmPct);
+			Placed, Roads, Fields, ClaimedField, ClaimedCount, Eligible, FarmPct);
 		for (int32 I = 0; I < N; ++I)
 		{
 			if (ClaimedField[I] >= 0) Forest[I] = 0;

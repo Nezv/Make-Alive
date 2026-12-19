@@ -14,7 +14,9 @@ void FMACityWater::Init(const FMACityLayout& Layout, double InStepM)
 	CountX = FMath::Max(0, FMath::CeilToInt32((Max.X - Min.X) / StepM));
 	CountZ = FMath::Max(0, FMath::CeilToInt32((Max.Y - Min.Y) / StepM));
 	bWater = false;
+	bSea = false;
 	Value.Init(-1000.f, (CountX + 1) * (CountZ + 1));
+	SeaValue.Reset();
 	if (CountX == 0 || CountZ == 0)
 	{
 		return;
@@ -62,6 +64,15 @@ void FMACityWater::Init(const FMACityLayout& Layout, double InStepM)
 					FMath::Lerp(Cell(C, R + 1), Cell(C + 1, R + 1), U - C), V - R);
 				Value[K * (CountX + 1) + I] = static_cast<float>((Share - 0.5) * WaterCellM);
 			}
+		}
+	}
+	SeaValue = Value;
+	for (const float V : SeaValue)
+	{
+		if (V > 0.f)
+		{
+			bSea = true;
+			break;
 		}
 	}
 

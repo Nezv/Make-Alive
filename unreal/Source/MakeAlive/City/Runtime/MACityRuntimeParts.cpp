@@ -65,23 +65,20 @@ namespace MACityParts
 		{
 			const TCHAR* Surface;
 			FLinearColor A, B, C, Side;
-			float PatchCm, GrainCm, GrainAmount, BareAt, Rough;
+			float PatchCm, GrainCm, GrainAmount, BareAt, JointCm, Rough;
+			float NormalStrength, RoughVar, CrackAmount, OilAmount, WearAmount;
 		};
 
-		// M_CityGround's parameters (tools\unreal\city_kit.py), linear. Roads and slabs: dusty mid grey with pale dust and
-		// grime patches, as the references (a road under dust and fallen leaves, cracked weathered concrete).
+		// M_CityGround's parameters (tools\unreal\city_kit.py GROUNDS and GROUND_EXTRAS, kept in step), linear. Roads: a
+		// dark weathered urban asphalt with aggregate, oil and damp patches and polished wheel tracks (ref_city_terrain.jpg);
+		// slabs: poured concrete panels with recessed joints, per-slab tone, seam grime and hairline cracks.
 		const FGroundLook GroundLooks[] = {
-			{ TEXT("Asphalt"),  { 0.165f, 0.163f, 0.155f, 1.f }, { 0.190f, 0.187f, 0.177f, 1.f }, { 0.212f, 0.205f, 0.188f, 1.f }, { 0.110f, 0.105f, 0.095f, 1.f }, 1200.f, 6.f, 0.08f, 0.60f, 0.93f },
-			{ TEXT("Pavement"), { 0.165f, 0.168f, 0.164f, 1.f }, { 0.200f, 0.203f, 0.198f, 1.f }, { 0.140f, 0.142f, 0.138f, 1.f }, { 0.130f, 0.130f, 0.124f, 1.f }, 700.f, 5.f, 0.28f, 0.45f, 0.90f },
-			{ TEXT("Plaza"),    { 0.160f, 0.163f, 0.159f, 1.f }, { 0.195f, 0.198f, 0.193f, 1.f }, { 0.138f, 0.140f, 0.136f, 1.f }, { 0.130f, 0.130f, 0.124f, 1.f }, 800.f, 5.f, 0.28f, 0.48f, 0.90f },
-			{ TEXT("Lot"),      { 0.130f, 0.125f, 0.110f, 1.f }, { 0.185f, 0.176f, 0.155f, 1.f }, { 0.100f, 0.105f, 0.070f, 1.f }, { 0.100f, 0.095f, 0.085f, 1.f }, 420.f, 6.f, 0.75f, 0.55f, 0.95f },
-			{ TEXT("Concrete"), { 0.168f, 0.170f, 0.166f, 1.f }, { 0.205f, 0.207f, 0.201f, 1.f }, { 0.142f, 0.144f, 0.140f, 1.f }, { 0.130f, 0.130f, 0.124f, 1.f }, 700.f, 5.f, 0.28f, 0.45f, 0.90f },
+			{ TEXT("Asphalt"),  { 0.062f, 0.061f, 0.058f, 1.f }, { 0.076f, 0.074f, 0.070f, 1.f }, { 0.095f, 0.092f, 0.086f, 1.f }, { 0.050f, 0.048f, 0.045f, 1.f }, 1100.f, 4.f, 0.22f, 0.62f,   0.f, 0.74f, 1.0f, 0.55f, 0.35f, 0.55f, 0.70f },
+			{ TEXT("Pavement"), { 0.172f, 0.170f, 0.162f, 1.f }, { 0.208f, 0.205f, 0.195f, 1.f }, { 0.145f, 0.143f, 0.137f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  700.f, 5.f, 0.26f, 0.46f, 150.f, 0.84f, 1.0f, 0.30f, 0.45f, 0.12f, 0.00f },
+			{ TEXT("Plaza"),    { 0.168f, 0.165f, 0.156f, 1.f }, { 0.202f, 0.198f, 0.188f, 1.f }, { 0.142f, 0.139f, 0.132f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  800.f, 5.f, 0.26f, 0.48f, 100.f, 0.80f, 1.0f, 0.30f, 0.30f, 0.06f, 0.00f },
+			{ TEXT("Lot"),      { 0.130f, 0.125f, 0.110f, 1.f }, { 0.185f, 0.176f, 0.155f, 1.f }, { 0.100f, 0.105f, 0.070f, 1.f }, { 0.100f, 0.095f, 0.085f, 1.f },  420.f, 6.f, 0.75f, 0.55f,   0.f, 0.93f, 0.6f, 0.20f, 0.00f, 0.10f, 0.00f },
+			{ TEXT("Concrete"), { 0.176f, 0.173f, 0.165f, 1.f }, { 0.214f, 0.210f, 0.199f, 1.f }, { 0.148f, 0.145f, 0.138f, 1.f }, { 0.132f, 0.130f, 0.124f, 1.f },  700.f, 5.f, 0.28f, 0.45f, 200.f, 0.82f, 1.0f, 0.35f, 0.60f, 0.18f, 0.00f },
 		};
-
-		// M_CityLand's tints per layer (meadow, lawn, dirt, forest, shore, rock): the green photos pulled to cool olive
-		// and dry straw. Dirt, shore and rock stay as built.
-		const FLinearColor LandTints[4] = {
-			{ 0.62f, 0.66f, 0.48f, 1.f }, { 0.56f, 0.60f, 0.46f, 1.f }, { 0.85f, 0.85f, 0.85f, 1.f }, { 0.48f, 0.54f, 0.42f, 1.f } };
 	}
 
 	UMaterialInterface* Weather(UMaterialInterface* Base, UObject* Outer, const TCHAR* Surface)
@@ -91,14 +88,10 @@ namespace MACityParts
 			return Base;
 		}
 		const FString Name(Surface);
+		// P326: the land surfaces keep M_CityLand's own tints (tools\unreal\city_land.py) at run time
 		if (Name == TEXT("Grass") || Name == TEXT("Lawn") || Name == TEXT("Pasture") || Name == TEXT("Dirt"))
 		{
-			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Base, Outer);
-			for (int32 I = 0; I < 4; ++I)
-			{
-				Mid->SetVectorParameterValue(*FString::Printf(TEXT("Tint%d"), I), LandTints[I]);
-			}
-			return Mid;
+			return Base;
 		}
 		for (const FGroundLook& L : GroundLooks)
 		{
@@ -113,7 +106,13 @@ namespace MACityParts
 				Mid->SetScalarParameterValue(TEXT("GrainCm"), L.GrainCm);
 				Mid->SetScalarParameterValue(TEXT("GrainAmount"), L.GrainAmount);
 				Mid->SetScalarParameterValue(TEXT("BareAt"), L.BareAt);
+				Mid->SetScalarParameterValue(TEXT("JointCm"), L.JointCm);
 				Mid->SetScalarParameterValue(TEXT("Roughness"), L.Rough);
+				Mid->SetScalarParameterValue(TEXT("NormalStrength"), L.NormalStrength);
+				Mid->SetScalarParameterValue(TEXT("RoughVar"), L.RoughVar);
+				Mid->SetScalarParameterValue(TEXT("CrackAmount"), L.CrackAmount);
+				Mid->SetScalarParameterValue(TEXT("OilAmount"), L.OilAmount);
+				Mid->SetScalarParameterValue(TEXT("WearAmount"), L.WearAmount);
 				return Mid;
 			}
 		}

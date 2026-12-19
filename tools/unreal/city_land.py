@@ -3,7 +3,8 @@ after its own ground().
 
     /Game/CityKit/Ground/T_Ground_{Colour,Normal,Rough}   six surfaces each, from assets/textures/ground (fetch.py)
     /Game/CityKit/Materials/M_CityLand                    the ground: the surfaces blended by the mesh's vertex colours
-                                                          (FMACityGroundMap) and by slope. MI_CityGrass (the land),
+                                                          (FMACityGroundMap) and by slope, rock triplanar on
+                                                          the steep, a wet band at the water. MI_CityGrass (the land),
                                                           MI_CityLawn, MI_CityPasture and MI_CityDirt are its instances
     /Game/CityKit/Materials/M_CityBlade, MI_CityBlade_*   the clumps: two-sided, in the wind, parted by whoever walks
     /Game/CityKit/Grass/<kit>[_lod1]/<kit>[_lod1]         turf patches (assets/foliage/turf, turf.py) and two tufts
@@ -26,20 +27,23 @@ mel = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 MP = unreal.MaterialProperty
 
-# the layers, in the shader's order: how many metres one picture covers, and its tint (linear)
+# the layers, in the shader's order: how many metres one picture covers, and its tint (linear). The tints take each
+# photo's own mean (fetch.py's sets) to a daylight albedo: green grass, a pale stony trail, mossy forest floor, pale dry
+# river pebbles, grey layered rock (library/references/ref_terrain_{1,2}.png). Nothing overrides them at run time.
 LAYERS = (
-    ("meadow", 2.6, (0.62, 0.66, 0.48)),   # muted cool olive (also set at run time, MACityRuntimeParts.cpp)
-    ("lawn", 2.2, (0.56, 0.60, 0.46)),
-    ("dirt", 2.0, (0.85, 0.85, 0.85)),
-    ("forest", 2.4, (0.48, 0.54, 0.42)),
-    ("shore", 3.0, (0.85, 0.85, 0.85)),
-    ("rock", 16.0, (0.90, 0.90, 0.88)),
+    ("meadow", 2.4, (0.47, 0.80, 0.50)),   # forrest_ground_01 -> ~(0.135, 0.20, 0.06)
+    ("lawn", 2.2, (0.37, 0.79, 0.48)),     # leafy_grass       -> ~(0.115, 0.185, 0.05)
+    ("dirt", 2.6, (1.10, 1.30, 1.50)),     # rocky_trail       -> ~(0.33, 0.29, 0.22)
+    ("forest", 3.0, (0.38, 0.62, 0.88)),   # forest_leaves_02  -> ~(0.11, 0.11, 0.05)
+    ("shore", 3.2, (1.25, 1.40, 1.55)),    # ganges_river_pebbles, a little larger than life: cobbles
+    ("rock", 6.0, (2.60, 3.10, 3.70)),     # dark_rock_02 (very dark) -> ~(0.11, 0.105, 0.095); triplanar
 )
 # the slabs that are one surface only: instance -> layer
 SLABS = {"Grass": -1, "Lawn": 1, "Pasture": 0, "Dirt": 2}
 
 # Inputs: Position (world), Normal (vertex), Depth, VC (vertex colour: lawn, forest, shore), Bare (its alpha: dirt),
 # Only (-1: blend; else that layer alone), Tile0..5 (metres), Tint0..5, and the three texture arrays.
+# Outputs: the colour, OutNormal (world), OutRough, OutSpec.
 LAND_CODE = """struct FLand
 {
 	float H(float2 C)
@@ -55,16 +59,15 @@ LAND_CODE = """struct FLand
 	}
 };
 FLand G;
-float2 P = Position.xy;
-float2 Dx = ddx(P), Dy = ddy(P);
+float3 Wp = Position;
+float2 P = Wp.xy;
+float3 Dp = ddx(Wp), Ep = ddy(Wp);
 float3 Nv = normalize(Normal);
 OutNormal = Nv;
-OutRough = 0.95;
-if (abs(Nv.z) < 0.5)
-{
-	return float3(0.070, 0.048, 0.030) * (0.7 + 0.6 * G.N(float2(Position.x + Position.y, Position.z) / float2(120.0, 25.0)));
-}
+OutRough = 0.9;
+OutSpec = 0.22;
 float W[6] = { 0, 0, 0, 0, 0, 0 };
+float Wet = 0.0;
 if (Only < -0.5)
 {
 	// the blend's edges broken up, so the 10 m corners they are kept on do not show
@@ -73,9 +76,9 @@ if (Only < -0.5)
 	float Wood = smoothstep(0.3, 0.7, VC.g + Ragged);
 	float Shore = smoothstep(0.3, 0.7, VC.b + Ragged * 0.6);
 	float Dirt = smoothstep(0.3, 0.7, Bare + Ragged);
-	// hillsides show earth, then rock
-	Dirt = max(Dirt, smoothstep(0.945, 0.89, Nv.z + Ragged * 0.04));
-	float Rock = smoothstep(0.87, 0.79, Nv.z + Ragged * 0.06);
+	// hillsides show scree, then the cliff's rock
+	Dirt = max(Dirt, smoothstep(0.90, 0.80, Nv.z + Ragged * 0.05));
+	float Rock = smoothstep(0.84, 0.72, Nv.z + Ragged * 0.06);
 	float Left = 1.0;
 	W[5] = Rock * Left;	Left -= W[5];
 	W[4] = Shore * Left;	Left -= W[4];
@@ -83,6 +86,8 @@ if (Only < -0.5)
 	W[3] = Wood * Left;	Left -= W[3];
 	W[1] = Lawn * Left;	Left -= W[1];
 	W[0] = Left;
+	// the waterline: VC.b is highest at the water's edge (FMACityGroundMap), the sea's or a river's up in the hills
+	Wet = smoothstep(0.62, 0.97, VC.b + Ragged * 0.12);
 }
 else
 {
@@ -91,9 +96,12 @@ else
 float Tile[6] = { Tile0, Tile1, Tile2, Tile3, Tile4, Tile5 };
 float3 Tint[6] = { Tint0, Tint1, Tint2, Tint3, Tint4, Tint5 };
 float Far = smoothstep(1200.0, 6000.0, Depth);
-float3 C = 0;
-float2 Lean = 0;
-float Rough = 0;
+// rock is projected from all three sides (triplanar), so a cliff is never a smear
+float3 Tri = pow(abs(Nv), 4.0);
+Tri /= max(Tri.x + Tri.y + Tri.z, 0.0001);
+float3 C = float3(0, 0, 0);
+float3 Lean = float3(0, 0, 0);
+float Rough = 0.0;
 [unroll]
 for (int i = 0; i < 6; i++)
 {
@@ -101,25 +109,58 @@ for (int i = 0; i < 6; i++)
 	if (W[i] > 0.004)
 	{
 		float Cm = Tile[i] * 100.0;
-		float3 UV = float3(P / Cm, i);
-		// the same picture again much larger and turned: its blotches hide the repeats
-		float3 Big = float3(float2(P.x * 0.8 - P.y * 0.6, P.x * 0.6 + P.y * 0.8) / (Cm * 6.3), i);
-		float2 Bx = float2(Dx.x * 0.8 - Dx.y * 0.6, Dx.x * 0.6 + Dx.y * 0.8) / (Cm * 6.3);
-		float2 By = float2(Dy.x * 0.8 - Dy.y * 0.6, Dy.x * 0.6 + Dy.y * 0.8) / (Cm * 6.3);
-		float3 Near = Colour.SampleGrad(ColourSampler, UV, Dx / Cm, Dy / Cm).rgb;
-		float3 Wide = Colour.SampleGrad(ColourSampler, Big, Bx, By).rgb;
-		C += W[i] * Tint[i] * lerp(Near, Wide, lerp(0.35, 0.8, Far));
-		Lean += W[i] * (Bumps.SampleGrad(BumpsSampler, UV, Dx / Cm, Dy / Cm).rg * 2.0 - 1.0);
-		Rough += W[i] * Rougher.SampleGrad(RougherSampler, UV, Dx / Cm, Dy / Cm).r;
+		float3 Pick = i == 5 ? Tri : float3(0, 0, 1);
+		float3 Ci = float3(0, 0, 0);
+		float3 Li = float3(0, 0, 0);
+		float Ri = 0.0;
+		float Si = 0.0;
+		[unroll]
+		for (int k = 0; k < 3; k++)
+		{
+			float Wk = k == 0 ? Pick.x : (k == 1 ? Pick.y : Pick.z);
+			[branch]
+			if (Wk > 0.02)
+			{
+				// the picture's two axes in the world: across (U) and, on a wall, downwards (V)
+				float3 Au = k == 0 ? float3(0, Nv.x < 0.0 ? -1.0 : 1.0, 0) : (k == 1 ? float3(Nv.y < 0.0 ? 1.0 : -1.0, 0, 0) : float3(1, 0, 0));
+				float3 Av = k == 2 ? float3(0, 1, 0) : float3(0, 0, -1);
+				float2 Q = float2(dot(Wp, Au), dot(Wp, Av)) / Cm;
+				float2 Qx = float2(dot(Dp, Au), dot(Dp, Av)) / Cm;
+				float2 Qy = float2(dot(Ep, Au), dot(Ep, Av)) / Cm;
+				// the same picture again much larger (turned, on the ground): its blotches hide the repeats
+				float Cs = k == 2 ? 0.8 : 1.0;
+				float Sn = k == 2 ? 0.6 : 0.0;
+				float2 B = float2(Q.x * Cs - Q.y * Sn, Q.x * Sn + Q.y * Cs) / 6.3 + 0.37;
+				float2 Bx = float2(Qx.x * Cs - Qx.y * Sn, Qx.x * Sn + Qx.y * Cs) / 6.3;
+				float2 By = float2(Qy.x * Cs - Qy.y * Sn, Qy.x * Sn + Qy.y * Cs) / 6.3;
+				float3 Near = Colour.SampleGrad(ColourSampler, float3(Q, i), Qx, Qy).rgb;
+				float3 Wide = Colour.SampleGrad(ColourSampler, float3(B, i), Bx, By).rgb;
+				float2 Bump = Bumps.SampleGrad(BumpsSampler, float3(Q, i), Qx, Qy).rg * 2.0 - 1.0;
+				Ci += Wk * lerp(Near, Wide, lerp(0.35, 0.8, Far));
+				Li += Wk * (Bump.x * Au + Bump.y * Av);
+				Ri += Wk * Rougher.SampleGrad(RougherSampler, float3(Q, i), Qx, Qy).r;
+				Si += Wk;
+			}
+		}
+		Si = max(Si, 0.0001);
+		Ri /= Si;
+		// dry pebbles stay matt
+		Ri = i == 4 ? lerp(0.78, 0.88, Ri) : Ri;
+		C += W[i] * Tint[i] * (Ci / Si);
+		Lean += W[i] * (Li / Si);
+		Rough += W[i] * Ri;
 	}
 }
-// wide, slow changes of light and dryness
+// wide, slow changes of light and dryness, kept green
 float Broad = G.N(P / 2600.0 + 71.0) * 0.65 + G.N(P / 850.0 + 13.0) * 0.35;
-C *= lerp(float3(0.78, 0.80, 0.78), float3(1.22, 1.16, 1.02), Broad);
-Lean *= lerp(1.0, 0.25, Far);
-float2 Tilt = Nv.xy + Lean * 0.9;
-OutNormal = normalize(float3(Tilt, max(Nv.z * sqrt(saturate(1.0 - dot(Lean, Lean))), 0.2)));
-OutRough = saturate(Rough);
+C *= lerp(float3(0.84, 0.86, 0.84), float3(1.14, 1.12, 1.04), Broad);
+// the wet band along the water: darker, glossier, a little more specular, the gaps filled
+C *= lerp(1.0, 0.48, Wet);
+Lean *= lerp(1.0, 0.25, Far) * (1.0 - 0.35 * Wet);
+float3 Flat = Lean - Nv * dot(Lean, Nv);
+OutNormal = normalize(Nv + Flat * 1.1);
+OutRough = lerp(saturate(Rough), 0.18, Wet);
+OutSpec = lerp(0.22, 0.55, Wet);
 return C;"""
 
 # The clumps. VC: the kit's wind weights (B: height, 0 at the root), sRGB on the way in (as the bushes').
@@ -165,12 +206,13 @@ float3 Stored = saturate(VC.rgb);
 float Root = lerp(Stored.b / 12.92, pow((Stored.b + 0.055) / 1.055, 2.4), step(0.04045, Stored.b));
 float2 P = Position.xy / 850.0;
 float Broad = sin(P.x * 1.7 + sin(P.y * 0.9) * 2.0) * sin(P.y * 1.3 + sin(P.x * 0.7) * 2.0) * 0.5 + 0.5;
-return Tint * lerp(0.6, 1.25, saturate(Root)) * lerp(0.82, 1.18, Rand) * lerp(float3(0.85, 0.95, 0.85), float3(1.25, 1.12, 0.9), Broad);
+return Tint * lerp(0.6, 1.25, saturate(Root)) * lerp(0.82, 1.18, Rand) * lerp(float3(0.88, 0.96, 0.88), float3(1.15, 1.12, 0.95), Broad);
 """
 
 # the kits the game stands on the ground (MACityGrass.cpp) and where they are, and their material slots (linear)
 USED = {"turf": "turf", "turf_dry": "turf", "tall_verge_grass": "groundcover", "coastal_dune_grass": "groundcover"}
-BLADES = {"grass_dark": (0.060, 0.070, 0.040), "grass_light": (0.135, 0.145, 0.078), "dry": (0.215, 0.185, 0.105)}
+# sunlit natural greens to match the meadow and lawn layers (P326), and straw for the dry clumps
+BLADES = {"grass_dark": (0.050, 0.085, 0.030), "grass_light": (0.105, 0.165, 0.050), "dry": (0.200, 0.180, 0.090)}
 
 
 def made(path, cls, factory):
@@ -290,11 +332,11 @@ def land(textures):
         inputs.append((pin, g.node("TextureObjectParameter", parameter_name=title, texture=textures[title],
                                    sampler_type=sampler), ""))
     one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
-    shader = g.custom(LAND_CODE, inputs, three, (("OutNormal", three), ("OutRough", one)))
-    for pin, prop in (("return", MP.MP_BASE_COLOR), ("OutNormal", MP.MP_NORMAL), ("OutRough", MP.MP_ROUGHNESS)):
+    shader = g.custom(LAND_CODE, inputs, three, (("OutNormal", three), ("OutRough", one), ("OutSpec", one)))
+    for pin, prop in (("return", MP.MP_BASE_COLOR), ("OutNormal", MP.MP_NORMAL), ("OutRough", MP.MP_ROUGHNESS),
+                      ("OutSpec", MP.MP_SPECULAR)):
         if not mel.connect_material_property(shader, "" if pin == "return" else pin, prop):
             raise RuntimeError(f"M_CityLand: cannot connect {pin}")
-    mel.connect_material_property(g.node("Constant", r=0.2), "", MP.MP_SPECULAR)
     g.finish()
 
     for surface, only in SLABS.items():
