@@ -829,6 +829,58 @@ namespace MACityGenDetail
 			T.bHasPark = true;
 			Trees.Add(MoveTemp(T));
 		}
+		// P326 farm patterns: orchard plots carry an oriented grid of fruit trees (22 m along the rows, 20 m across)
+		for (const FFarm& Orch : Farms)
+		{
+			if (Orch.Kind != TEXT("orchard") || Orch.Polygon.Num() < 3) continue;
+			const double RowRad = Radians(Orch.RowAngle);
+			const FVector2D AxU(std::cos(RowRad), std::sin(RowRad));
+			const FVector2D AxV(-AxU.Y, AxU.X);
+			double UMin = 1e18, UMax = -1e18, VMin = 1e18, VMax = -1e18;
+			for (const FVector2D& Vtx : Orch.Polygon)
+			{
+				const double Pu = FVector2D::DotProduct(Vtx, AxU);
+				const double Pv = FVector2D::DotProduct(Vtx, AxV);
+				UMin = FMath::Min(UMin, Pu);
+				UMax = FMath::Max(UMax, Pu);
+				VMin = FMath::Min(VMin, Pv);
+				VMax = FMath::Max(VMax, Pv);
+			}
+			const double StepU = 22.0, StepV = 20.0;
+			for (double Gu = UMin + StepU * 0.5; Gu < UMax; Gu += StepU)
+			{
+				for (double Gv = VMin + StepV * 0.5; Gv < VMax; Gv += StepV)
+				{
+					const FVector2D GridP = AxU * Gu + AxV * Gv;
+					if (!Inside(GridP, Orch.Polygon) || PointPolyDist(GridP, Orch.Polygon) < 9.0) continue;
+					if (InUrbanCell(GridP) || InCorridor(GridP, 3.0) >= 0) continue;
+					TArray<FVector2D> WetBox;
+					WetBox.Add(FVector2D(GridP.X - 3.0, GridP.Y - 3.0));
+					WetBox.Add(FVector2D(GridP.X + 3.0, GridP.Y - 3.0));
+					WetBox.Add(FVector2D(GridP.X + 3.0, GridP.Y + 3.0));
+					WetBox.Add(FVector2D(GridP.X - 3.0, GridP.Y + 3.0));
+					if (HitsWater(WetBox, 1.0)) continue;
+					bool bNearLot = false;
+					for (int32 LI : LotIndex.Near(BBoxOfPoint(GridP, 16.0)))
+					{
+						if (Inside(GridP, Lots[LI].LotPoly) || PointPolyDist(GridP, Lots[LI].LotPoly) < 14.0)
+						{
+							bNearLot = true;
+							break;
+						}
+					}
+					if (bNearLot) continue;
+					FTree OrchTree;
+					OrchTree.Species = RngF.Random() < 0.7 ? FString(TEXT("oak_broad")) : FString(TEXT("birch_slender"));
+					OrchTree.At = FVector(R2(GridP.X), ForestY, R2(GridP.Y));
+					OrchTree.Yaw = R2(RngF.Uniform(0.0, 360.0));
+					OrchTree.Scale = R2(RngF.Uniform(0.58, 0.78));
+					OrchTree.Park = TEXT("orchard");
+					OrchTree.bHasPark = true;
+					Trees.Add(MoveTemp(OrchTree));
+				}
+			}
+		}
 		Forest = MoveTemp(Trees);
 	}
 

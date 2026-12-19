@@ -23,8 +23,12 @@ namespace
 	const FColor kColTitleBg(239, 232, 210, 230);        // #EFE8D2
 	const FColor kColFrame(92, 82, 66, 255);             // #5C5242
 
-	const FColor kColFarmFill(210, 218, 184, 255);       // warm light sage-cream
+	const FColor kColFarmFill(210, 218, 184, 255);       // warm light sage-cream (crop)
+	const FColor kColFarmPasture(186, 204, 162, 255);    // warm meadow green (pasture)
+	const FColor kColFarmOrchard(178, 198, 152, 255);    // rich fresh orchard green
 	const FColor kColFarmHatch(148, 164, 118, 255);      // sharper parallel furrow lines
+	const FColor kColOrchardDot(102, 132, 86, 255);      // orchard tree crown fill
+	const FColor kColOrchardRim(68, 92, 56, 255);        // orchard tree crown ink rim
 	const FColor kColFarmEdge(102, 116, 82, 255);        // crisp thin hedgerow edge
 	const FColor kColFarmFence(74, 82, 58, 255);         // clean dark olive fence / hedgerow line
 
@@ -440,6 +444,24 @@ namespace
 		}
 	}
 
+	bool PointInPoly2D(const FVector2D& P, const TArray<FVector2D>& Poly);
+
+	double PointToPolyEdgeDist2D(const FVector2D& Pt, const TArray<FVector2D>& Poly)
+	{
+		double BestSq = 1e18;
+		const int32 N = Poly.Num();
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector2D& A = Poly[I];
+			const FVector2D& B = Poly[(I + 1) % N];
+			const FVector2D AB = B - A;
+			const double L2 = AB.SizeSquared();
+			const double T = (L2 > 1e-12) ? FMath::Clamp(FVector2D::DotProduct(Pt - A, AB) / L2, 0.0, 1.0) : 0.0;
+			BestSq = FMath::Min(BestSq, (Pt - (A + AB * T)).SizeSquared());
+		}
+		return FMath::Sqrt(BestSq);
+	}
+
 	void DrawFarms(TArray<FColor>& Pixels, const FMACityLayout& Layout, const FMapTransform& Xf)
 	{
 		TArray<FVector2D> PxPoly;
@@ -458,30 +480,70 @@ namespace
 				PxPoly.Add(Xf.WorldToPx(Pt));
 			}
 
+			const bool bOrchard = Farm.Kind.Equals(TEXT("orchard"), ESearchCase::IgnoreCase);
 			const bool bPasture = Farm.Kind.Equals(TEXT("pasture"), ESearchCase::IgnoreCase);
-			const double Spacing = bPasture ? (BaseSpacing * 1.7) : BaseSpacing;
-			const float HatchAlpha = bPasture ? 0.35f : 0.90f;
+			const FColor FillCol = bOrchard ? kColFarmOrchard : (bPasture ? kColFarmPasture : kColFarmFill);
+			const double Spacing = bPasture ? (BaseSpacing * 1.9) : BaseSpacing;
+			const float HatchAlpha = bPasture ? 0.28f : 0.90f;
 			const double Rad = FMath::DegreesToRadians(Farm.RowAngleDeg);
 			const double Nx = -FMath::Sin(Rad);
 			const double Ny = FMath::Cos(Rad);
 			const double InvSpacing = 1.0 / FMath::Max(2.0, Spacing);
-			const double LineHalf = bPasture ? 0.45 : 0.62;
+			const double LineHalf = bPasture ? 0.42 : 0.62;
 
 			FillPolygonScanline(Xf.Size, PxPoly, [&](int32 X, int32 Y)
 			{
 				FColor& Dst = Pixels[static_cast<int64>(Y) * Xf.Size + X];
-				Dst = kColFarmFill;
+				Dst = FillCol;
 
-				// Crisp anti-aliased parallel crop-row hatch lines.
-				const double Coord = (static_cast<double>(X) + 0.5) * Nx + (static_cast<double>(Y) + 0.5) * Ny;
-				const double Phase = Coord * InvSpacing;
-				const double DistToLine = FMath::Abs(Phase - FMath::RoundToDouble(Phase)) * Spacing;
-				if (DistToLine < LineHalf + 0.5)
+				if (!bOrchard)
 				{
-					const float Cov = static_cast<float>(FMath::Clamp((LineHalf + 0.5) - DistToLine, 0.0, 1.0));
-					BlendPixel(Dst, kColFarmHatch, Cov * HatchAlpha);
+					// Crisp anti-aliased parallel crop-row hatch lines.
+					const double Coord = (static_cast<double>(X) + 0.5) * Nx + (static_cast<double>(Y) + 0.5) * Ny;
+					const double Phase = Coord * InvSpacing;
+					const double DistToLine = FMath::Abs(Phase - FMath::RoundToDouble(Phase)) * Spacing;
+					if (DistToLine < LineHalf + 0.5)
+					{
+						const float Cov = static_cast<float>(FMath::Clamp((LineHalf + 0.5) - DistToLine, 0.0, 1.0));
+						BlendPixel(Dst, kColFarmHatch, Cov * HatchAlpha);
+					}
 				}
 			});
+
+			if (bOrchard)
+			{
+				// Neat dotted orchard tree circles matching the 22 m x 20 m world tree grid.
+				const FVector2D AxU(FMath::Cos(Rad), FMath::Sin(Rad));
+				const FVector2D AxV(-AxU.Y, AxU.X);
+				double UMin = 1e18, UMax = -1e18, VMin = 1e18, VMax = -1e18;
+				for (const FVector2D& Wp : Farm.Polygon)
+				{
+					const double Pu = FVector2D::DotProduct(Wp, AxU);
+					const double Pv = FVector2D::DotProduct(Wp, AxV);
+					UMin = FMath::Min(UMin, Pu);
+					UMax = FMath::Max(UMax, Pu);
+					VMin = FMath::Min(VMin, Pv);
+					VMax = FMath::Max(VMax, Pv);
+				}
+				const double StepU = 22.0;
+				const double StepV = 20.0;
+				const double OuterR = FMath::Max(1.6 * UiScale, 3.2 * Xf.PxPerM);
+				const double InnerR = FMath::Max(1.0 * UiScale, OuterR - 0.7 * UiScale);
+				for (double Gu = UMin + StepU * 0.5; Gu < UMax; Gu += StepU)
+				{
+					for (double Gv = VMin + StepV * 0.5; Gv < VMax; Gv += StepV)
+					{
+						const FVector2D Wp = AxU * Gu + AxV * Gv;
+						if (!PointInPoly2D(Wp, Farm.Polygon) || PointToPolyEdgeDist2D(Wp, Farm.Polygon) < 8.0)
+						{
+							continue;
+						}
+						const FVector2D Pp = Xf.WorldToPx(Wp);
+						DrawCapsuleAA(Pixels, Xf.Size, Pp, Pp, OuterR, kColOrchardRim, 0.90f);
+						DrawCapsuleAA(Pixels, Xf.Size, Pp, Pp, InnerR, kColOrchardDot, 0.98f);
+					}
+				}
+			}
 
 			DrawPolyOutline(Pixels, Xf.Size, PxPoly, 0.90 * UiScale, kColFarmEdge, 0.70f);
 			DrawPolyFenceOutline(Pixels, Xf.Size, PxPoly,
@@ -1596,29 +1658,66 @@ int32 UMACityMapPreviewCommandlet::Main(const FString& Params)
 	FString LibraryPath;
 	ResolveDataPaths(RulesPath, LibraryPath);
 
-	FMACityLayout Layout;
-	FString Error;
-	if (!MACityGen::Generate(Seed, RulesPath, LibraryPath, Layout, Error))
+	TArray<int32> Seeds;
+	FString SeedsArg;
+	if (FParse::Value(*Params, TEXT("seeds="), SeedsArg) && !SeedsArg.IsEmpty())
 	{
-		UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d generate: %s"), Seed, *Error);
-		return 1;
+		TArray<FString> Parts;
+		SeedsArg.ParseIntoArray(Parts, TEXT(","), true);
+		for (const FString& Part : Parts)
+		{
+			const FString Trimmed = Part.TrimStartAndEnd();
+			if (!Trimmed.IsEmpty())
+			{
+				Seeds.Add(FCString::Atoi(*Trimmed));
+			}
+		}
+	}
+	if (Seeds.Num() == 0)
+	{
+		Seeds.Add(Seed);
 	}
 
-	FMACityWater Water;
-	Water.Init(Layout);
+	FString OutDirArg;
+	const bool bHasOutDir = FParse::Value(*Params, TEXT("outdir="), OutDirArg) && !OutDirArg.IsEmpty();
+	const bool bMulti = (Seeds.Num() > 1) || bHasOutDir;
+	const FString OutDirResolved = bHasOutDir ? ResolveOutputPath(OutDirArg) : FString();
 
-	FMACityTerrain Terrain;
-	Terrain.Init(Layout, Water);
-
-	MACityValidator::Run(Layout, Water, Terrain);
-
-	if (!MACityMapPreview::SavePng(Layout, Water, Size, OutPath))
+	int32 Failures = 0;
+	for (int32 CurSeed : Seeds)
 	{
-		UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d save: %s"), Seed, *OutPath);
-		return 1;
-	}
+		const FString CurOutPath = bMulti
+			? (bHasOutDir
+				? FPaths::Combine(OutDirResolved, FString::Printf(TEXT("seed_%d.png"), CurSeed))
+				: ResolveOutputPath(FString::Printf(TEXT("work/gated/map_preview/seed_%d.png"), CurSeed)))
+			: OutPath;
 
-	UE_LOG(LogTemp, Display, TEXT("MAPPREVIEW OK seed=%d name=%s buildings=%d roads=%d farms=%d out=%s"),
-		Seed, *Layout.Name, Layout.Buildings.Num(), Layout.Roads.Num(), Layout.Farms.Num(), *OutPath);
-	return 0;
+		FMACityLayout Layout;
+		FString Error;
+		if (!MACityGen::Generate(CurSeed, RulesPath, LibraryPath, Layout, Error))
+		{
+			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d generate: %s"), CurSeed, *Error);
+			++Failures;
+			continue;
+		}
+
+		FMACityWater Water;
+		Water.Init(Layout);
+
+		FMACityTerrain Terrain;
+		Terrain.Init(Layout, Water);
+
+		MACityValidator::Run(Layout, Water, Terrain);
+
+		if (!MACityMapPreview::SavePng(Layout, Water, Size, CurOutPath))
+		{
+			UE_LOG(LogTemp, Error, TEXT("MAPPREVIEW FAIL seed=%d save: %s"), CurSeed, *CurOutPath);
+			++Failures;
+			continue;
+		}
+
+		UE_LOG(LogTemp, Display, TEXT("MAPPREVIEW OK seed=%d name=%s buildings=%d roads=%d farms=%d out=%s"),
+			CurSeed, *Layout.Name, Layout.Buildings.Num(), Layout.Roads.Num(), Layout.Farms.Num(), *CurOutPath);
+	}
+	return Failures == 0 ? 0 : 1;
 }
