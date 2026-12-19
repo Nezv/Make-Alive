@@ -3,6 +3,7 @@
 
     python tools\\verify.py                  everything, unattended (offscreen, the editor build in -game)
     python tools\\verify.py --packaged       the installed game the Desktop shortcut opens (needs a package with P307)
+    python tools\\verify.py --cars           four close views of city vehicles
     python tools\\verify.py --manual         stops at the teleports until someone writes <run>\\views.json
     python tools\\verify.py summary <run>    what is in the rolled city, for choosing views
     --show (a window instead of offscreen), --group-seed N, --city-seed N (replay a run), --views file.json
@@ -146,6 +147,40 @@ def pick_views(layout):
     return [v for v in views if v]
 
 
+def car_views(layout):
+    """Frame different models, preferring clear sight lines away from other cars."""
+    cars = layout.get("vehicles", [])
+    candidates = []
+    for car in cars:
+        x, y, z = car["at"]
+        dx, dz = car["dir"]
+        length = math.hypot(dx, dz)
+        if not length:
+            continue
+        dx, dz = dx / length, dz / length
+        model = car["model"]
+        distance = 10 if model.startswith(("bus", "fire", "army", "military")) else 6.5
+        for side, end in [(1, 1), (-1, 1), (1, -1), (-1, -1)]:
+            ux = end * .6 * dx - side * .8 * dz
+            uz = end * .6 * dz + side * .8 * dx
+            cx, cz = x + ux * distance, z + uz * distance
+            if any(blocked((x + ux * d, z + uz * d), layout) for d in (2, 4, distance)):
+                continue
+            clearance = min((math.hypot(other["at"][0] - x - ux * d, other["at"][2] - z - uz * d)
+                             for other in cars if other is not car for d in (2, 4, distance)), default=100)
+            candidates.append((clearance, {"name": model, "cam": [cx, cz, y + 2.1],
+                                           "look": [x, z, y + .95], "fov": 58}))
+    views = []
+    while candidates and len(views) < VIEWS:
+        used = {v["name"] for v in views}
+        # Outlying roads can be buried by hills. Prefer the central road network.
+        best = max(candidates, key=lambda c: (c[0] >= 3, math.hypot(*c[1]["look"][:2]) < 400,
+                                              c[1]["name"] not in used, c[0]))
+        views.append(best[1])
+        candidates = [c for c in candidates if c[1]["look"] != best[1]["look"]]
+    return views
+
+
 def world_views(layout):
     """Six views of the ground itself: the whole map from above, two obliques, water, farm, street level."""
     ends = [r[k] for r in layout["roads"] for k in ("a", "b")]
@@ -183,9 +218,9 @@ def world_views(layout):
 
 def summary(run):
     layout = read_json(run / "layout.json")
-    print(f"seed {layout['seed']} · {layout['name']} · spawn [x,z] {layout['spawn'][0]:.0f},{layout['spawn'][2]:.0f}")
+    print(f"seed {layout['seed']} Ã‚Â· {layout['name']} Ã‚Â· spawn [x,z] {layout['spawn'][0]:.0f},{layout['spawn'][2]:.0f}")
     cx, cz = town_centre(layout)
-    print(f"town centre {cx:.0f},{cz:.0f} · {len(layout['buildings'])} buildings, {len(layout['roads'])} roads, "
+    print(f"town centre {cx:.0f},{cz:.0f} Ã‚Â· {len(layout['buildings'])} buildings, {len(layout['roads'])} roads, "
           f"{len(layout.get('farms', []))} farms, {len(layout.get('plazas', []))} plazas")
     main = [r for r in layout["roads"] if r.get("main")]
     for r in main[:6]:
@@ -237,14 +272,16 @@ def sheet(run, shots):
 
 
 def play(args):
-    run = Path(args.out) if args.out else ROOT / "work" / "gated" / "verify" / time.strftime("%m-%d_%H%M%S")
+    run = Path(args.out) if args.out else ROOT / "work" / "gated" / "verify" / (time.strftime("%m-%d_%H%M%S") + f"_{os.getpid()}")
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
     log = run / "game.log"
+    if log.exists() or (run / "layout.json").exists() or any(run.glob("[1-9]_*.png")):
+        sys.exit(f"verify: choose a fresh run folder to avoid stale results: {run}")
     command = game_command(args) + [
         f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={run / 'profile'}",  # your own saves and options stay untouched
         "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes",
-        "-unattended", "-nosplash", "-NoSound",
+        "-unattended", "-CrashForUAT", "-NoMetaHumanAccountPortalLoginFallback", "-nosplash", "-NoSound",
         "-windowed" if args.show else "-RenderOffScreen",
     ]
     if args.group_seed:
@@ -257,7 +294,7 @@ def play(args):
     elif args.city_seed:
         command.append(f"-MAVerifyCity={args.city_seed}")
     print(f"verify: run folder {run}", flush=True)
-    process = subprocess.Popen([sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--no-watch", "--"]
+    process = subprocess.Popen([sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--wait-only", "--no-watch", "--"]
                                + command, cwd=ROOT)
     started = None
     asked = False
@@ -271,7 +308,14 @@ def play(args):
             break
         if not asked and (run / "layout.json").exists():
             asked = True
-            if args.views:
+            if args.cars:
+                views = car_views(read_json(run / "layout.json"))
+                if len(views) != VIEWS:
+                    print("verify: insufficient vehicle positions. Check the editor build and city seed.")
+                    stop(process)
+                    return 1
+                write_json(run / "views.json", {"views": views})
+            elif args.views:
                 write_json(run / "views.json", read_json(args.views))
             elif args.manual:
                 summary(run)
@@ -291,6 +335,9 @@ def play(args):
         print("  " + line)
     made = sheet(run, shots) if shots else None
     print(f"verify: {made or run}")
+    if process.returncode != 0:
+        print(f"verify: game failed or timed out (exit {process.returncode})")
+        return 1
     return 0 if len(shots) >= wanted else 1
 
 
@@ -309,7 +356,11 @@ def main():
     parser.add_argument("--views", help="a views.json to use instead of picking")
     parser.add_argument("--out", help="run folder (default: work/gated/verify/<time>)")
     parser.add_argument("--timeout", type=float, default=30, help="minutes, from the game's start")
-    return play(parser.parse_args())
+    parser.add_argument("--cars", action="store_true", help="frame four vehicles in the rolled city")
+    args = parser.parse_args()
+    if args.cars and (args.world or args.manual or args.views):
+        parser.error("--cars selects its own city views")
+    return play(args)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Run a command when a slot is free: python tools/night/turn.py [--ue] [--stall MIN | --no-watch] -- <exe> <args>
+--wait-only waits without asking a live editor to close.
 Three slots for Blender; --ue is the single Unreal slot.
 
 Nobody sits at the PC, so nothing may wait for a click (Nez · 2026-12-07):
@@ -119,7 +120,7 @@ while True:
         finally:
             info.unlink(missing_ok=True)
         sys.exit(code)
-    if name == "ue" and not is_live_editor and time.time() - last_ask >= 30:
+    if name == "ue" and "--wait-only" not in flags and not is_live_editor and time.time() - last_ask >= 30:
         # an editor kept open (tools/unreal/live.py) gives way to a non-live run that waits; re-check periodically
         last_ask = time.time()
         for home in [root, *root.glob(".worktrees/*")]:   # the editor may have been opened from the tree

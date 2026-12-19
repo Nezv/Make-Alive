@@ -1,5 +1,14 @@
 {
  "threads": {
+  "P321_ZombieMotion": {
+   "title": "Zombie motion",
+   "waves": {
+    "WaveOne": {
+     "what": "Slow walker locomotion, recovery and runtime city",
+     "sources": ["work/gated/slow_walkers"]
+    }
+   }
+  },
   "P242_City": {
    "title": "City",
    "waves": {
@@ -444,6 +453,12 @@
      "sources": [
       "work/gated/P273"
      ]
+    },
+    "WaveThree": {
+     "what": "car realism (P319)",
+     "sources": [
+      "work/gated/P319"
+     ]
     }
    }
   },
@@ -455,12 +470,6 @@
      "sources": [
       "work/gated/S037",
       "work/gated/S131"
-     ]
-    },
-    "WaveThree": {
-     "what": "car realism (P319)",
-     "sources": [
-      "work/gated/P319"
      ]
     }
    }

@@ -31,6 +31,7 @@ private:
 		FVector2D Stand = FVector2D::ZeroVector;
 		bool bStand = false;
 		float Fov = 75.f;
+		bool bWalkers = false;
 	};
 
 	void TickMenu(double Waited);
@@ -44,6 +45,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ACameraActor> Camera;
 	TArray<FView> Views;
+	TWeakObjectPtr<AActor> WalkerSubject;
 	FString OutDir;
 	double Since = 0.0;
 	double LastNote = 0.0;

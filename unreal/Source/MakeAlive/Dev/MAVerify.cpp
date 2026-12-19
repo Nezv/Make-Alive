@@ -1,6 +1,10 @@
 #include "Dev/MAVerify.h"
 
 #include "Camera/CameraActor.h"
+#include "EngineUtils.h"
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
@@ -254,6 +258,10 @@ void UMAVerifySubsystem::TickCity(double Waited)
 			}
 			break;
 		}
+		if (bAimed && WalkerSubject.IsValid() && Camera)
+		{
+			Camera->SetActorRotation((WalkerSubject->GetActorLocation() - Camera->GetActorLocation()).Rotation());
+		}
 		if (!bAimed)
 		{
 			Aim(Views[ViewIndex]);
@@ -262,6 +270,23 @@ void UMAVerifySubsystem::TickCity(double Waited)
 		}
 		else if (!bShot && Waited > 6.0) // exposure, textures and temporal AA settle
 		{
+			if (Views[ViewIndex].bWalkers)
+			{
+				// P324: which mesh LOD each zombie actor draws in this picture.
+				int32 PerLod[4] = {};
+				for (TActorIterator<AMAZombieCharacter> It(GetWorld()); It; ++It)
+				{
+					if (It->IsActivated() && !It->IsHidden())
+					{
+						++PerLod[FMath::Clamp(It->GetMesh()->GetPredictedLODLevel(), 0, 3)];
+					}
+				}
+				const AMAZombieCharacter* Subject = Cast<AMAZombieCharacter>(WalkerSubject.Get());
+				UE_LOG(LogVerify, Display, TEXT("VERIFY lods %s: subject LOD%d at %.1f m; actors at LOD0 %d, LOD1 %d, LOD2 %d, LOD3 %d"),
+					*Views[ViewIndex].Name, Subject ? Subject->GetMesh()->GetPredictedLODLevel() : -1,
+					Subject && Camera ? FVector::Dist(Subject->GetActorLocation(), Camera->GetActorLocation()) / 100.0 : -1.0,
+					PerLod[0], PerLod[1], PerLod[2], PerLod[3]);
+			}
 			Shot(FString::Printf(TEXT("%d_%s"), ViewIndex + 3, *Views[ViewIndex].Name), false);
 			bShot = true;
 			Since = FPlatformTime::Seconds();
@@ -284,8 +309,55 @@ void UMAVerifySubsystem::Aim(const FView& View)
 	{
 		return;
 	}
-	const FVector CamCm = View.Cam * 100.0;
-	const FVector LookCm = View.Look * 100.0;
+	FVector CamCm = View.Cam * 100.0;
+	FVector LookCm = View.Look * 100.0;
+	WalkerSubject.Reset();
+	if (View.bWalkers)
+	{
+		// Choose a real moving subject with a clear view. Never move or direct the crowd.
+		TArray<AMAZombieCharacter*> Active;
+		for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
+		{
+			if (It->IsActivated() && !It->IsHidden() && !It->IsDead() && It->GetMesh()->GetSingleNodeInstance())
+			{
+				Active.Add(*It);
+			}
+		}
+		double Best = -1.e9;
+		for (AMAZombieCharacter* Z : Active)
+		{
+			const FVector Centre = Z->GetActorLocation();
+			const FVector Forward = Z->GetActorForwardVector();
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(WalkerView), false, Z);
+			for (int32 I = 0; I < 12; ++I)
+			{
+				const FVector Offset = View.Cam.RotateAngleAxis(Forward.Rotation().Yaw + 30.f * I, FVector::UpVector) * 100.;
+				const FVector Candidate = Centre + Offset;
+				if (World->LineTraceTestByChannel(Centre, Candidate, ECC_Visibility, Params)) { continue; }
+				double Score = 2. * FVector::DotProduct(Offset.GetSafeNormal2D(), Forward);
+				Score += Z->GetVelocity().Size2D() > 14. ? 2. : 0.;
+				for (AMAZombieCharacter* Other : Active)
+				{
+					if (Other == Z) { continue; }
+					const FVector Delta = Other->GetActorLocation() - Candidate;
+					if (Delta.Size() < 170.) { Score -= 8.; }
+					if (FVector::DotProduct(Delta.GetSafeNormal(), -Offset.GetSafeNormal()) > .86
+						&& !World->LineTraceTestByChannel(Candidate, Other->GetActorLocation(), ECC_WorldStatic, Params))
+					{
+						Score += 1.;
+					}
+				}
+				if (Score > Best)
+				{
+					Best = Score;
+					CamCm = Candidate;
+					LookCm = Centre;
+					WalkerSubject = Z;
+				}
+			}
+		}
+		UE_LOG(LogVerify, Display, TEXT("VERIFY walkers %d active, subject %s"), Active.Num(), *GetNameSafe(WalkerSubject.Get()));
+	}
 	if (!Camera)
 	{
 		Camera = World->SpawnActor<ACameraActor>();
@@ -348,6 +420,7 @@ bool UMAVerifySubsystem::ReadViews()
 		{
 			View.Fov = static_cast<float>(Fov);
 		}
+		Object->TryGetBoolField(TEXT("walkers"), View.bWalkers);
 		Views.Add(View);
 	}
 	return Views.Num() > 0;
@@ -373,6 +446,17 @@ bool UMAVerifySubsystem::WriteLayout() const
 		const FVector2D Peak = Runtime->GetTerrain().Peak();
 		Point(W, TEXT("peak"), FVector(Peak.X, Runtime->GetTerrain().TopM(), Peak.Y));
 	}
+	W->WriteArrayStart(TEXT("vehicles"));
+	for (const FMACityBarricade& Item : L.Barricades)
+	{
+		if (Item.Kind != TEXT("vehicle")) { continue; }
+		W->WriteObjectStart();
+		W->WriteValue(TEXT("model"), Item.Model);
+		Point(W, TEXT("at"), Item.AtM);
+		Point(W, TEXT("dir"), Item.Dir);
+		W->WriteObjectEnd();
+	}
+	W->WriteArrayEnd();
 	W->WriteArrayStart(TEXT("buildings"));
 	for (const FMACityBuilding& B : L.Buildings)
 	{
