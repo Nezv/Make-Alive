@@ -1,5 +1,6 @@
 #include "Physics/MAPhysicsClutterActor.h"
 
+#include "Components/AudioComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
@@ -7,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "StreetAcousticsSubsystem.h"
 #include "Physics/MAPhysicsTypes.h"
 #include "Net/UnrealNetwork.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
@@ -407,7 +409,20 @@ void AMAPhysicsClutterActor::OnMeshHit(UPrimitiveComponent* HitComponent, AActor
 		if (Sound)
 		{
 			const float Volume = FMath::Clamp(ImpactSpeed / FMath::Max(ReferenceImpactSpeedCmS, 1.f), 0.15f, 1.5f);
-			UGameplayStatics::PlaySoundAtLocation(this, Sound, Location, Volume, FMath::FRandRange(0.92f, 1.08f), 0.f, ClatterAttenuation);
+			const float Pitch = FMath::FRandRange(0.92f, 1.08f);
+			if (UStreetAcousticsSubsystem* Acoustics = GetWorld() ? GetWorld()->GetSubsystem<UStreetAcousticsSubsystem>() : nullptr)
+			{
+				if (UAudioComponent* Comp = UGameplayStatics::SpawnSoundAtLocation(this, Sound, Location, FRotator::ZeroRotator, Volume, Pitch, 0.f, ClatterAttenuation, nullptr, true))
+				{
+					Comp->bAllowSpatialization = true;
+					Comp->bIsUISound = false;
+					Acoustics->Adopt(Comp);
+				}
+			}
+			else
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, Sound, Location, Volume, Pitch, 0.f, ClatterAttenuation);
+			}
 		}
 	}
 

@@ -7,6 +7,8 @@
 #include "Physics/MAPhysicsTypes.h"
 #include "Physics/MARagdollComponent.h"
 #include "Zombies/Body/MAZombieDamageComponent.h"
+#include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Body/MAZombieHitRewindSubsystem.h"
 #include "City/Interactables/MABreakableWindowActor.h"
 #include "Components/DecalComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -14,12 +16,15 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
-#include "GameFramework/Info.h"
+#include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "NightGunsEvents.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "UObject/UnrealType.h"
@@ -58,100 +63,33 @@ namespace
 		return !(Surface == EMASurfaceType::Metal || Surface == EMASurfaceType::Concrete || Surface == EMASurfaceType::Asphalt);
 	}
 
-	/** Niagara is not linked into this module: the engine's pooled spawn function is called by name, skipped if the plugin is not there. */
-	UObject* SpawnNiagaraPooled(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
+	/** Spawns a Niagara system using the engine's component pool (direct link, no reflection). */
+	UNiagaraComponent* SpawnNiagaraPooled(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
 	{
-		if (!System)
+		UNiagaraSystem* NiagaraAsset = Cast<UNiagaraSystem>(System);
+		if (!NiagaraAsset || !World)
 		{
 			return nullptr;
 		}
-		UClass* Library = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraFunctionLibrary"));
-		UFunction* Function = Library ? Library->FindFunctionByName(TEXT("SpawnSystemAtLocation")) : nullptr;
-		if (!Function)
-		{
-			return nullptr;
-		}
-		uint8* Params = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize, 16));
-		FMemory::Memzero(Params, Function->ParmsSize);
-		Function->InitializeStruct(Params);
-		auto SetObject = [&](const TCHAR* Name, UObject* Value)
-		{
-			if (FObjectProperty* P = CastField<FObjectProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetObjectPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetBool = [&](const TCHAR* Name, bool Value)
-		{
-			if (FBoolProperty* P = CastField<FBoolProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetStruct = [&](const TCHAR* Name, const auto& Value)
-		{
-			if (FStructProperty* P = CastField<FStructProperty>(Function->FindPropertyByName(Name)))
-			{
-				if (P->Struct->GetStructureSize() == sizeof(Value))
-				{
-					FMemory::Memcpy(P->ContainerPtrToValuePtr<void>(Params), &Value, sizeof(Value));
-				}
-			}
-		};
-		SetObject(TEXT("WorldContextObject"), World);
-		SetObject(TEXT("SystemTemplate"), System);
-		SetStruct(TEXT("Location"), At);
-		SetStruct(TEXT("Rotation"), Rotation);
-		SetStruct(TEXT("Scale"), FVector::OneVector);
-		SetBool(TEXT("bAutoDestroy"), true);
-		SetBool(TEXT("bAutoActivate"), true);
-		SetBool(TEXT("bPreCullCheck"), true);
-		// ENCPoolMethod::AutoRelease == 1: the engine's own pool takes the component back when it finishes.
-		if (FProperty* Pool = Function->FindPropertyByName(TEXT("PoolingMethod")))
-		{
-			void* Where = Pool->ContainerPtrToValuePtr<void>(Params);
-			if (FEnumProperty* E = CastField<FEnumProperty>(Pool))
-			{
-				E->GetUnderlyingProperty()->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-			else if (FByteProperty* B = CastField<FByteProperty>(Pool))
-			{
-				B->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-		}
-		Library->GetDefaultObject()->ProcessEvent(Function, Params);
-		UObject* Spawned = nullptr;
-		if (FObjectProperty* Return = CastField<FObjectProperty>(Function->GetReturnProperty()))
-		{
-			Spawned = Return->GetObjectPropertyValue(Return->ContainerPtrToValuePtr<void>(Params));
-		}
-		Function->DestroyStruct(Params);
-		FMemory::Free(Params);
-		return Spawned;
+		return UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			NiagaraAsset,
+			At,
+			Rotation,
+			FVector::OneVector,
+			/*bAutoDestroy=*/true,
+			/*bAutoActivate=*/true,
+			ENCPoolMethod::AutoRelease,
+			/*bPreCullCheck=*/true);
 	}
 
-	/** UNiagaraComponent::SetVariableFloat(Name, Value), by name: the burst's "Amount" user parameter, if the system has one. */
+	/** Direct UNiagaraComponent::SetVariableFloat call: the burst's "Amount" user parameter, if the system has one. */
 	void SetNiagaraFloat(UObject* Component, FName Name, float Value)
 	{
-		UFunction* Function = Component ? Component->FindFunction(TEXT("SetVariableFloat")) : nullptr;
-		if (!Function || Function->ParmsSize < static_cast<int32>(sizeof(FName) + sizeof(float)))
+		if (UNiagaraComponent* NiagaraComp = Cast<UNiagaraComponent>(Component))
 		{
-			return;
+			NiagaraComp->SetVariableFloat(Name, Value);
 		}
-		uint8* Params = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize, 16));
-		FMemory::Memzero(Params, Function->ParmsSize);
-		Function->InitializeStruct(Params);
-		if (FNameProperty* N = CastField<FNameProperty>(Function->FindPropertyByName(TEXT("InVariableName"))))
-		{
-			N->SetPropertyValue(N->ContainerPtrToValuePtr<void>(Params), Name);
-		}
-		if (FFloatProperty* V = CastField<FFloatProperty>(Function->FindPropertyByName(TEXT("InValue"))))
-		{
-			V->SetPropertyValue(V->ContainerPtrToValuePtr<void>(Params), Value);
-		}
-		Component->ProcessEvent(Function, Params);
-		Function->DestroyStruct(Params);
-		FMemory::Free(Params);
 	}
 
 	UObject* LoadIfThere(const FSoftObjectPath& Path)
@@ -227,7 +165,7 @@ void UMABallisticsSubsystem::EnsureHost()
 	FActorSpawnParameters Spawn;
 	Spawn.ObjectFlags |= RF_Transient;
 	Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Host = GetWorld()->SpawnActor<AInfo>(AInfo::StaticClass(), FTransform::Identity, Spawn);
+	Host = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Spawn);
 	if (!Host)
 	{
 		return;
@@ -369,11 +307,28 @@ void UMABallisticsSubsystem::HandleGunImpact(const FNightGunEvent& Event)
 	Params.Damage = Weapon ? Weapon->BaseDamage : 20.f;
 	Params.Push = Weapon ? Weapon->ImpulsePush : 0.7f;
 	Params.GunId = Event.GunId;
+	Params.bCanPenetrateFlesh = Weapon && (Weapon->CasingType == EMAWeaponCasing::Rifle || Weapon->CasingType == EMAWeaponCasing::Sniper);
 	// NightGuns damaged and pushed the first thing its Visibility trace met: that one is not hit twice.
 	Follow(Params, Event.HitActor.Get(), true);
 }
 
-bool UMABallisticsSubsystem::CanPenetrate(EMASurfaceType Surface, const FResolved& Surf, float& OutMaxCm) const
+bool UMABallisticsSubsystem::CanWeaponPenetrateFlesh(const FMABulletParams& Params) const
+{
+	if (Params.bCanPenetrateFlesh)
+	{
+		return true;
+	}
+	if (!Params.GunId.IsNone())
+	{
+		if (const UMAWeaponData* Weapon = MAData::FindWeapon(Params.GunId))
+		{
+			return Weapon->CasingType == EMAWeaponCasing::Rifle || Weapon->CasingType == EMAWeaponCasing::Sniper;
+		}
+	}
+	return false;
+}
+
+bool UMABallisticsSubsystem::CanPenetrate(EMASurfaceType Surface, const FResolved& Surf, bool bAllowFlesh, float& OutMaxCm) const
 {
 	if (Surface == EMASurfaceType::Glass)
 	{
@@ -385,8 +340,39 @@ bool UMABallisticsSubsystem::CanPenetrate(EMASurfaceType Surface, const FResolve
 		OutMaxCm = Surf.Entry.PenetrationThicknessCm;
 		return OutMaxCm > 0.f;
 	}
+	if (bAllowFlesh && (Surface == EMASurfaceType::Flesh || Surface == EMASurfaceType::HeadBone))
+	{
+		// DA_SurfaceImpacts defaults: Flesh = 30 cm, HeadBone = 8 cm (sniper/rifle over-penetration through heads/limbs).
+		OutMaxCm = FMath::Max(Surf.Entry.PenetrationThicknessCm, Surface == EMASurfaceType::HeadBone ? 12.f : 35.f);
+		return true;
+	}
 	OutMaxCm = 0.f;
 	return false;
+}
+
+void UMABallisticsSubsystem::RefreshZombieBonesAlongRay(const FVector& Start, const FVector& End, const AActor* IgnoredActor) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	// Broad-phase sweep against zombie outer capsules only (never evaluates meshes the ray misses).
+	TArray<FHitResult> CapsuleHits;
+	FCollisionQueryParams BroadParams(SCENE_QUERY_STAT(MABulletBroadPhase), false, IgnoredActor);
+	FCollisionObjectQueryParams ObjParams;
+	ObjParams.AddObjectTypesToQuery(MAPhysics::ECC_Zombie);
+	if (!World->LineTraceMultiByObjectType(CapsuleHits, Start, End, ObjParams, BroadParams))
+	{
+		return;
+	}
+	for (const FHitResult& CHit : CapsuleHits)
+	{
+		if (AMAZombieCharacter* Zombie = Cast<AMAZombieCharacter>(CHit.GetActor()))
+		{
+			Zombie->EnsureFreshBonesForTrace();
+		}
+	}
 }
 
 bool UMABallisticsSubsystem::MeasureThickness(const FHitResult& Hit, const FVector& Dir, float MaxCm, FHitResult& OutExit) const
@@ -423,6 +409,7 @@ FMABulletResult UMABallisticsSubsystem::Follow(const FMABulletParams& Params, co
 	}
 	++RoundsFollowed;
 	const bool bLog = CVarBallisticsLog.GetValueOnGameThread() != 0;
+	const bool bAllowFleshPen = CanWeaponPenetrateFlesh(Params);
 	FVector Pos = Params.Origin;
 	FVector Dir = Params.Direction.GetSafeNormal();
 	float Remaining = Params.RangeCm;
@@ -432,12 +419,46 @@ FMABulletResult UMABallisticsSubsystem::Follow(const FMABulletParams& Params, co
 
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(MABulletFollow), false, Params.Shooter);
 	Query.bReturnPhysicalMaterial = true;
+	TArray<TObjectPtr<AActor>> RewindIgnored;
+
+	// Broad-phase outer-capsule check: force bone refresh only on zombies whose outer capsule the ray actually intersects.
+	if (Params.ClientShotTime < 0.0)
+	{
+		RefreshZombieBonesAlongRay(Pos, Pos + Dir * Remaining, Params.Shooter);
+	}
 
 	for (int32 Segment = 0; Segment < MaxSegments && Remaining > 1.f; ++Segment)
 	{
 		FHitResult Hit;
 		const FVector End = Pos + Dir * Remaining;
-		if (!World->LineTraceSingleByChannel(Hit, Pos, End, MAPhysics::ECC_Bullet, Query))
+		const bool bWorldHit = World->LineTraceSingleByChannel(Hit, Pos, End, MAPhysics::ECC_Bullet, Query);
+
+		// Optional server-side analytical hitbox rewind: compare rewound zombie hit distance against the live trace.
+		bool bUsedRewind = false;
+		if (IsAuthorityWorld() && Params.ClientShotTime >= 0.0)
+		{
+			if (const UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(World))
+			{
+				const float MaxCheckDist = bWorldHit ? Hit.Distance : Remaining;
+				FMARewindHitResult RewindHit;
+				if (Rewind->TraceRewound(Pos, Dir, MaxCheckDist, Params.ClientShotTime, Params.Shooter, RewindIgnored, RewindHit) && RewindHit.Zombie)
+				{
+					Hit = FHitResult();
+					Hit.bBlockingHit = true;
+					Hit.Distance = RewindHit.DistanceCm;
+					Hit.Location = RewindHit.ImpactPoint;
+					Hit.ImpactPoint = RewindHit.ImpactPoint;
+					Hit.Normal = RewindHit.ImpactNormal;
+					Hit.ImpactNormal = RewindHit.ImpactNormal;
+					Hit.BoneName = RewindHit.BoneName;
+					Hit.HitObjectHandle = FActorInstanceHandle(RewindHit.Zombie);
+					Hit.Component = RewindHit.Zombie->GetMesh();
+					bUsedRewind = true;
+				}
+			}
+		}
+
+		if (!bWorldHit && !bUsedRewind)
 		{
 			Result.EndPoint = End;
 			break;
@@ -446,7 +467,11 @@ FMABulletResult UMABallisticsSubsystem::Follow(const FMABulletParams& Params, co
 		Result.EndPoint = Hit.ImpactPoint;
 		Remaining -= Hit.Distance;
 		AActor* HitActor = Hit.GetActor();
-		const EMASurfaceType Surface = SurfaceOf(Hit.PhysMaterial.Get());
+		EMASurfaceType Surface = SurfaceOf(Hit.PhysMaterial.Get());
+		if (bUsedRewind && Surface == EMASurfaceType::Default)
+		{
+			Surface = Hit.BoneName == FName(TEXT("head")) ? EMASurfaceType::HeadBone : EMASurfaceType::Flesh;
+		}
 		const FResolved& Surf = Resolved(Surface);
 		if (Segment == 0)
 		{
@@ -513,25 +538,40 @@ FMABulletResult UMABallisticsSubsystem::Follow(const FMABulletParams& Params, co
 			continue;
 		}
 
-		// ---- Penetration: thin glass, thin wood
+		// ---- Penetration: thin glass, thin wood, and flesh/head bone for rifles/snipers
 		float MaxCm = 0.f;
-		FHitResult Exit;
-		if (Penetrations < MaxPenetrations && CanPenetrate(Surface, Surf, MaxCm) && MeasureThickness(Hit, Dir, MaxCm, Exit))
+		const bool bFleshSurface = (Surface == EMASurfaceType::Flesh || Surface == EMASurfaceType::HeadBone);
+		if (Penetrations < MaxPenetrations && CanPenetrate(Surface, Surf, bAllowFleshPen, MaxCm))
 		{
-			const EMASurfaceType ExitSurface = SurfaceOf(Exit.PhysMaterial.Get());
-			if (IsCosmeticWorld())
+			FHitResult Exit;
+			const bool bMeasuredExit = MeasureThickness(Hit, Dir, MaxCm, Exit);
+			if (bMeasuredExit || (bFleshSurface && Cast<USkeletalMeshComponent>(Hit.GetComponent())))
 			{
-				const FResolved& ExitSurf = Resolved(ExitSurface);
-				PlaceDecal(ExitSurf, Exit.ImpactPoint, Exit.ImpactNormal.GetSafeNormal(), Exit.GetComponent());
-				Burst(ExitSurf, ExitSurface, Exit.ImpactPoint, Exit.ImpactNormal.GetSafeNormal());
+				const EMASurfaceType ExitSurface = bMeasuredExit ? SurfaceOf(Exit.PhysMaterial.Get()) : Surface;
+				const FVector ExitPoint = bMeasuredExit ? FVector(Exit.ImpactPoint) : (Hit.ImpactPoint + Dir * FMath::Min(MaxCm, 18.f));
+				const FVector ExitNormal = bMeasuredExit ? Exit.ImpactNormal.GetSafeNormal() : Dir;
+				if (IsCosmeticWorld())
+				{
+					const FResolved& ExitSurf = Resolved(ExitSurface);
+					PlaceDecal(ExitSurf, ExitPoint, ExitNormal, bMeasuredExit ? Exit.GetComponent() : nullptr);
+					Burst(ExitSurf, ExitSurface, ExitPoint, ExitNormal);
+				}
+				const float Retain = (Surface == EMASurfaceType::HeadBone)
+					? ResidualAfterHeadBonePenetration
+					: (Surface == EMASurfaceType::Flesh ? ResidualAfterFleshPenetration : ResidualAfterPenetration);
+				Damage *= Retain;
+				Query.AddIgnoredComponent(Hit.GetComponent());
+				if (bFleshSurface && HitActor)
+				{
+					Query.AddIgnoredActor(HitActor);
+					RewindIgnored.Add(HitActor);
+				}
+				Pos = (bMeasuredExit ? ExitPoint : Hit.ImpactPoint) + Dir * StepOffCm;
+				Remaining = FMath::Max(0.f, Remaining - FVector::Dist(Hit.ImpactPoint, Pos));
+				++Penetrations;
+				if (bLog) { UE_LOG(LogMABallistics, Display, TEXT("BALLISTICS through %s (%.1f cm): damage %.1f"), *UEnum::GetValueAsString(Surface), FVector::Dist(Hit.ImpactPoint, ExitPoint), Damage); }
+				continue;
 			}
-			Damage *= ResidualAfterPenetration;
-			Query.AddIgnoredComponent(Hit.GetComponent());
-			Pos = Exit.ImpactPoint + Dir * StepOffCm;
-			Remaining = FMath::Max(0.f, Remaining - FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint));
-			++Penetrations;
-			if (bLog) { UE_LOG(LogMABallistics, Display, TEXT("BALLISTICS through %s (%.1f cm): damage %.1f"), *UEnum::GetValueAsString(Surface), FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint), Damage); }
-			continue;
 		}
 
 		if (bLog) { UE_LOG(LogMABallistics, Display, TEXT("BALLISTICS stopped by %s on %s"), *UEnum::GetValueAsString(Surface), *GetNameSafe(HitActor)); }

@@ -1,0 +1,9 @@
+CC0 / Public Domain footstep sources used in assets/sounds/steps_wav/:
+- asphalt (step_asphalt_1..6.wav): Fantozzi (OGA: qubodup), CC0 - https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- concrete (step_concrete_1..6.wav): GboxMikeFozzy, CC0 - https://opengameart.org/content/footsteps-0
+- wood (step_wood_1..6.wav): mikeask (CC0 - https://opengameart.org/content/steps-in-wood-floor) & TinyWorlds [kdd] (CC0 - https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud)
+- metal (step_metal_1..6.wav): Thimras, CC0 - https://opengameart.org/content/metal-footsteps-on-concrete
+- grass (step_grass_1..6.wav): Fantozzi (CC0) & TinyWorlds [kdd] (CC0)
+- gravel (step_gravel_1..6.wav): TinyWorlds [kdd] (CC0) & Corsica_S (CC0 - https://opengameart.org/content/42-snow-and-gravel-footsteps)
+- glass (step_glass_1..6.wav): rubberduck, CC0 - https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- puddle (step_puddle_1..6.wav): TinyWorlds [kdd] mud02 + GboxMikeFozzy concrete layered with synthesized water-splash envelope (CC0)

@@ -132,7 +132,8 @@ namespace
 		if (IsTextureRow(Var))
 		{
 			const int32 Level = FMath::Clamp(FMath::RoundToInt(V), 0, 2);
-			const int32 PoolMb[3] = { 400, 1000, 2000 };
+			// Capped at 1400 MB on High to avoid VRAM thrashing on 6 GB laptop GPUs alongside G-Buffer/Mutable/hair.
+			const int32 PoolMb[3] = { 400, 1000, 1400 };
 			SetCVar(TEXT("r.Streaming.PoolSize"), static_cast<float>(PoolMb[Level]));
 			return;
 		}

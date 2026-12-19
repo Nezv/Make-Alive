@@ -16,9 +16,12 @@
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 #include "Engine/TextureCube.h"
+#include "Engine/TextureLightProfile.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -28,6 +31,7 @@
 #include "Math/RotationMatrix.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -208,14 +212,20 @@ AMALightingRig::AMALightingRig()
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	SkyLight->SetupAttachment(Root);
 	SkyLight->SetMobility(EComponentMobility::Movable);
-	SkyLight->bRealTimeCapture = true;
+	// Never capture continuously: recapture only on time-of-day transitions (huge CPU/GPU win on RTX 3050).
+	SkyLight->bRealTimeCapture = false;
 	SkyLight->bLowerHemisphereIsBlack = false;
+	// Mesh Distance Field AO (DFAO) paired with cached 2-cascade CSM moon shadows for grounded alley contact darkness.
+	SkyLight->CastShadows = true;
+	SkyLight->OcclusionMaxDistance = SkyLightOcclusionMaxDistance;
+	SkyLight->Contrast = SkyLightOcclusionContrast;
+	SkyLight->MinOcclusion = SkyLightMinOcclusion;
 
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(Root);
 	Fog->bEnableVolumetricFog = true;
 	Fog->FogHeightFalloff = 0.05f;
-	Fog->VolumetricFogDistance = 6000.f;
+	Fog->VolumetricFogDistance = VolumetricFogDistance;
 
 	// Clouds: the engine's own simple volumetric clouds, lit by the sun, the moon and the sky, so the sky is no flat gradient.
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> CloudMaterial(TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst"));
@@ -313,6 +323,22 @@ void AMALightingRig::LoadChosen()
 		}
 		UE_LOG(LogMALighting, Display, TEXT("MALIGHT chosen %s%s"), *Line, Property ? TEXT("") : TEXT(": no such float property"));
 	}
+	if (!StreetLampIES && FPackageName::DoesPackageExist(TEXT("/Game/Authored/Lighting/IES_StreetLamp")))
+	{
+		StreetLampIES = LoadObject<UTextureLightProfile>(nullptr, TEXT("/Game/Authored/Lighting/IES_StreetLamp.IES_StreetLamp"));
+	}
+	if (!RoomFixtureIES && FPackageName::DoesPackageExist(TEXT("/Game/Authored/Lighting/IES_RoomFixture")))
+	{
+		RoomFixtureIES = LoadObject<UTextureLightProfile>(nullptr, TEXT("/Game/Authored/Lighting/IES_RoomFixture.IES_RoomFixture"));
+	}
+	if (!FlashlightIES && FPackageName::DoesPackageExist(TEXT("/Game/Authored/Lighting/IES_Flashlight")))
+	{
+		FlashlightIES = LoadObject<UTextureLightProfile>(nullptr, TEXT("/Game/Authored/Lighting/IES_Flashlight.IES_Flashlight"));
+	}
+	if (!ColorGradingLUT && FPackageName::DoesPackageExist(TEXT("/Game/Authored/Lighting/LUT_NightHorror")))
+	{
+		ColorGradingLUT = LoadObject<UTexture>(nullptr, TEXT("/Game/Authored/Lighting/LUT_NightHorror.LUT_NightHorror"));
+	}
 }
 
 void AMALightingRig::BeginPlay()
@@ -389,7 +415,12 @@ void AMALightingRig::BuildLamps()
 		Spot->OuterConeAngle = 78.f;
 		Spot->SourceRadius = 9.f;
 		Spot->LightColor = FColor(255, 196, 128);
-		Spot->VolumetricScatteringIntensity = 1.6f;
+		// Volumetric fog scattering is enabled dynamically only on the closest MaxVolumetricStreetLamps in TickLamps().
+		Spot->VolumetricScatteringIntensity = 0.f;
+		if (StreetLampIES)
+		{
+			Spot->SetIESTexture(StreetLampIES);
+		}
 		Spot->MaxDrawDistance = 6000.f;
 		Spot->MaxDistanceFadeRange = 1000.f;
 		Spot->RegisterComponent();
@@ -404,7 +435,8 @@ void AMALightingRig::BuildLamps()
 		Halo->AttenuationRadius = 900.f;
 		Halo->LightColor = FColor(255, 196, 128);
 		Halo->CastShadows = false;
-		Halo->VolumetricScatteringIntensity = 0.5f;
+		// Fill halos never scatter volumetric fog.
+		Halo->VolumetricScatteringIntensity = 0.f;
 		Halo->MaxDrawDistance = 4000.f;
 		Halo->MaxDistanceFadeRange = 1000.f;
 		Halo->RegisterComponent();
@@ -730,6 +762,10 @@ void AMALightingRig::BuildWindows()
 	Flash->IntensityUnits = ELightUnits::Candelas;
 	Flash->SourceRadius = 2.5f;
 	Flash->SetCastShadows(true);
+	if (FlashlightIES)
+	{
+		Flash->SetIESTexture(FlashlightIES);
+	}
 	Flash->RegisterComponent();
 	Flash->SetVisibility(false);
 }
@@ -1032,7 +1068,12 @@ void AMALightingRig::AddFixture(const FString& Name, const FString& Kind, const 
 		Bulb->AttenuationRadius = 900.f;
 		Bulb->SourceRadius = 14.f;
 		Bulb->SetCastShadows(true);
-		Bulb->VolumetricScatteringIntensity = 1.2f;
+		// Keep volumetric scattering off on room/fill fixtures.
+		Bulb->VolumetricScatteringIntensity = 0.f;
+		if (RoomFixtureIES)
+		{
+			Bulb->SetIESTexture(RoomFixtureIES);
+		}
 		Bulb->SetLightColor(Colour);
 		Bulb->RegisterComponent();
 		Bulb->SetWorldLocation(At);
@@ -1050,7 +1091,11 @@ void AMALightingRig::AddFixture(const FString& Name, const FString& Kind, const 
 		Spot->InnerConeAngle = bDoor ? 25.f : Kind == TEXT("wall") ? 30.f : 15.f;
 		Spot->OuterConeAngle = bDoor ? 65.f : Kind == TEXT("wall") ? 85.f : 40.f;
 		Spot->SetCastShadows(true);
-		Spot->VolumetricScatteringIntensity = 1.2f;
+		Spot->VolumetricScatteringIntensity = 0.f;
+		if (RoomFixtureIES)
+		{
+			Spot->SetIESTexture(RoomFixtureIES);
+		}
 		Spot->SetLightColor(Colour);
 		Spot->RegisterComponent();
 		Spot->SetWorldLocationAndRotation(bDoor ? At + Dir * 6.f : At, Dir.Rotation());   // a door's light starts at the wall's face
@@ -1126,9 +1171,37 @@ void AMALightingRig::TickLamps()
 	{
 		Player->GetPlayerViewPoint(View, Look);
 	}
+	// Pick only the closest MaxVolumetricStreetLamps (2-4) to scatter volumetric fog; distant lamps use 0.
+	TArray<int32> VolumetricLampIndices;
+	if (Player && MaxVolumetricStreetLamps > 0 && Now.Lamps > 0.001f)
+	{
+		TArray<TPair<float, int32>> Candidates;
+		Candidates.Reserve(LampSpots.Num());
+		for (int32 i = 0; i < LampSpots.Num(); ++i)
+		{
+			const float DistSq = FVector::DistSquared(LampSpots[i]->GetComponentLocation(), View);
+			if (DistSq <= FMath::Square(VolumetricFogDistance))
+			{
+				Candidates.Emplace(DistSq, i);
+			}
+		}
+		Candidates.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
+		const int32 KeepCount = FMath::Min(MaxVolumetricStreetLamps, Candidates.Num());
+		VolumetricLampIndices.Reserve(KeepCount);
+		for (int32 k = 0; k < KeepCount; ++k)
+		{
+			VolumetricLampIndices.Add(Candidates[k].Value);
+		}
+	}
 	for (int32 i = 0; i < LampSpots.Num(); ++i)
 	{
 		// What a lamp holds is what it was last given. bUseTemperature is off until its first update, which every lamp gets.
+		const bool bScatterFog = VolumetricLampIndices.Contains(i);
+		const float TargetVolumetric = bScatterFog ? StreetLampVolumetricIntensity : 0.f;
+		if (!FMath::IsNearlyEqual(LampSpots[i]->VolumetricScatteringIntensity, TargetVolumetric))
+		{
+			LampSpots[i]->SetVolumetricScatteringIntensity(TargetVolumetric);
+		}
 		if (Player && LampSpots[i]->bUseTemperature
 			&& FVector::DistSquared(LampSpots[i]->GetComponentLocation(), View) > FMath::Square(LampReach))
 		{
@@ -1172,19 +1245,63 @@ void AMALightingRig::Apply(const FMASky& S)
 	const FVector ToSun = TowardSky(S.SunElevation, S.SunAzimuth);
 	Sun->SetWorldRotation((-ToSun).Rotation());
 	const float Closed = 1.f - 0.65f * RainAmount; // under a rain cloud the sun is a glow, not a light
+	// Daytime is a misty overcast (night untouched): 1 at noon, 0 at night. The sky is the main light, the sun a faint wide disc.
+	const float Overcast = FMath::Clamp(OvercastAmount, 0.f, 1.f) * FMath::Square(1.f - FMath::Clamp(S.Lamps, 0.f, 1.f));
 	const float Dim = 1.f - (1.f - DarkSkyLeak) * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
-	Sun->SetIntensity(S.SunLux * Closed * Dim);
-	Sun->SetLightColor(S.SunColor);
+	Sun->SetIntensity(S.SunLux * FMath::Lerp(1.f, OvercastSunShare, Overcast) * Closed * Dim);
+	Sun->SetLightColor(FMath::Lerp(S.SunColor, FLinearColor(0.93f, 0.96f, 1.f), Overcast)); // cool-neutral, not warm noon
+	Sun->SetLightSourceAngle(FMath::Lerp(0.54f, FMath::Clamp(OvercastSunAngle, 0.54f, 5.f), Overcast)); // soft penumbra
+	Sun->SetShadowAmount(FMath::Lerp(1.f, FMath::Clamp(OvercastShadowAmount, 0.f, 1.f), Overcast));    // low-contrast shadows
 	Sun->SetVisibility(S.SunLux > 0.005f);
+	const float FlashBoost = LightningFlash * LightningDistanceFactor;
 	Moon->SetWorldRotation((-TowardSky(38.f, 135.f)).Rotation());
-	Moon->SetIntensity(S.MoonLux * (1.f - 0.5f * RainAmount) * Dim);
-	Moon->SetVisibility(S.MoonLux > 0.001f);
+	Moon->SetIntensity(S.MoonLux * (1.f - 0.5f * RainAmount) * Dim + FlashBoost * 4.5f * Dim);
+	Moon->SetLightColor(FMath::Lerp(FLinearColor(FColor(150, 175, 230)), FLinearColor(0.76f, 0.86f, 1.f), FMath::Clamp(FlashBoost, 0.f, 1.f)));
+	Moon->SetVisibility(S.MoonLux > 0.001f || FlashBoost > 0.01f);
 
-	SkyLight->SetIntensity(S.SkyIntensity * (1.f - 0.3f * RainAmount) * Dim);
-	SkyLight->SetLowerHemisphereColor(S.LowerHemisphere);
-	Fog->SetFogDensity(S.FogDensity * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors) // no blue haze inside a room,
-		+ DarkDust * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors);                        // but dust in a dark one, for the rays
-	Fog->SetFogInscatteringColor(S.FogColor);
+	SkyLight->OcclusionMaxDistance = SkyLightOcclusionMaxDistance;
+	SkyLight->Contrast = SkyLightOcclusionContrast;
+	SkyLight->MinOcclusion = FMath::Lerp(SkyLightMinOcclusion, FMath::Max(SkyLightMinOcclusion, 0.28f), Overcast); // soft grounded AO (contact depth under cars, curbs, trees), no black cutouts
+	SkyLight->SetIntensity(S.SkyIntensity * FMath::Lerp(1.f, OvercastSkyBoost, Overcast) * (1.f - 0.3f * RainAmount) * Dim + FlashBoost * 1.6f * Dim);
+	SkyLight->SetLowerHemisphereColor(FMath::Lerp(S.LowerHemisphere, FLinearColor(0.30f, 0.32f, 0.34f), Overcast)); // wet grey ground bounce
+
+	// Keep VolumetricFogDistance within 3500-6000 cm budget.
+	Fog->SetVolumetricFogDistance(FMath::Clamp(VolumetricFogDistance, 3500.f, 6000.f));
+	Fog->SetFogDensity((S.FogDensity + OvercastFogDensity * Overcast) * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors) // no blue haze inside a room,
+		+ DarkDust * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors                        // but dust in a dark one, for the rays
+		+ FlashBoost * 0.012f * (1.f - 0.85f * Indoors));                               // brief fog spike on lightning
+	// Overcast mist: luminous cool white (~#d8e0e6 and up), starting ~32 m out so 0-30 m stays crisp and the far trees fade into glowing white.
+	const FLinearColor MistColor(0.80f, 0.84f, 0.87f);
+	Fog->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(S.FogColor, MistColor, Overcast), FLinearColor(0.18f, 0.24f, 0.40f), FMath::Clamp(FlashBoost * 0.7f, 0.f, 1.f)));
+	Fog->SetStartDistance(OvercastFogStart * Overcast);
+	Fog->SetFogMaxOpacity(1.f);
+	Fog->SetVolumetricFogScatteringDistribution(FMath::Lerp(0.2f, 0.65f, FMath::Clamp(FlashBoost, 0.f, 1.f)));
+
+	// Milky overcast sky: Mie-heavy, soft-phase scattering whitens the dome, the luminance factor lifts it to a glowing pale #e6ecf0-#f6f8fa.
+	Atmosphere->SetRayleighScatteringScale(FMath::Lerp(0.0331f, 0.012f, Overcast));
+	Atmosphere->SetMieScatteringScale(FMath::Lerp(0.003996f, 0.05f, Overcast));
+	Atmosphere->SetMieAnisotropy(FMath::Lerp(0.8f, 0.5f, Overcast));
+	Atmosphere->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(2.8f, 2.9f, 3.0f), Overcast));
+
+	// Swap volumetric clouds off at night (daytime / High preset only).
+	if (Clouds)
+	{
+		if (!CloudMid && Clouds->GetMaterial())
+		{
+			CloudMid = UMaterialInstanceDynamic::Create(Clouds->GetMaterial(), this);
+			Clouds->SetMaterial(CloudMid);
+		}
+		if (CloudMid && Overcast > 0.01f)
+		{
+			// A full, pale cloud deck, low and thick (parameter names of the engine's m_SimpleVolumetricCloud; unknown ones are ignored).
+			CloudMid->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(0.5f, 1.f, Overcast));
+			CloudMid->SetVectorParameterValue(TEXT("Cloud_AlbedoColor"), FLinearColor(0.96f, 0.97f, 0.98f));
+		}
+		Clouds->SetLayerBottomAltitude(FMath::Lerp(2.f, 1.2f, Overcast));
+		Clouds->SetLayerHeight(FMath::Lerp(5.f, 3.f, Overcast));
+		const bool bShowVolumetricClouds = bVolumetricCloudsAtNight || Now.Lamps < 0.5f;
+		Clouds->SetVisibility(bShowVolumetricClouds);
+	}
 
 	FPostProcessSettings& P = Post->Settings;
 	const float Open = FMath::Pow(2.f, -S.IndoorStops * Indoors);
@@ -1202,15 +1319,40 @@ void AMALightingRig::Apply(const FMASky& S)
 	P.AutoExposureSpeedDown = 1.2f;
 	P.bOverride_AutoExposureBias = true;
 	P.AutoExposureBias = FMath::Lerp(OutdoorBrightness, IndoorBrightness, Indoors);
+	// Local exposure: lift dark interiors while compressing bright lamp highlights.
+	P.bOverride_LocalExposureMethod = true;
+	P.LocalExposureMethod = ELocalExposureMethod::Bilateral;
+	P.bOverride_LocalExposureShadowContrastScale = true;
+	P.LocalExposureShadowContrastScale = FMath::Lerp(FMath::Lerp(1.f, LocalExposureShadowContrast, 0.5f), LocalExposureShadowContrast, Indoors);
+	P.bOverride_LocalExposureHighlightContrastScale = true;
+	P.LocalExposureHighlightContrastScale = LocalExposureHighlightContrast;
+	P.bOverride_LocalExposureBlurredLuminanceBlend = true;
+	P.LocalExposureBlurredLuminanceBlend = LocalExposureBlurredLuminanceBlend;
+	P.bOverride_LocalExposureMiddleGreyBias = true;
+	P.LocalExposureMiddleGreyBias = LocalExposureMiddleGreyBias * Indoors;
+	// Optional moody 3D color grading LUT.
+	P.bOverride_ColorGradingLUT = ColorGradingLUT != nullptr;
+	P.bOverride_ColorGradingIntensity = ColorGradingLUT != nullptr;
+	if (ColorGradingLUT)
+	{
+		P.ColorGradingLUT = ColorGradingLUT;
+		P.ColorGradingIntensity = ColorGradingIntensity;
+	}
 	P.bOverride_AmbientCubemapIntensity = true;
 	P.bOverride_AmbientCubemapTint = true;
 	P.AmbientCubemapIntensity = S.IndoorAmbient * Indoors * (1.f - FMath::Clamp(DarkLevel, 0.f, 1.f));
 	P.AmbientCubemapTint = FLinearColor(1.f, 0.84f, 0.66f); // rooms: the colour of a lamp's bounce, not a blue box
 	P.AmbientCubemap = AmbientCube;
 	P.bOverride_BloomIntensity = true;
-	P.BloomIntensity = 0.5f;
+	P.BloomIntensity = FMath::Lerp(0.5f, 0.38f, Overcast);   // gentle glow on the bright sky's edges
 	P.bOverride_BloomThreshold = true;
-	P.BloomThreshold = 0.5f;
+	P.BloomThreshold = FMath::Lerp(0.5f, 1.f, Overcast);
+	// Gritty cinematic overcast grade: desaturated, shadows lifted (never crushed) and tinted cool slate.
+	const float Sat = FMath::Lerp(1.f, OvercastSaturation, Overcast);
+	P.bOverride_ColorSaturation = true;
+	P.ColorSaturation = FVector4(Sat, Sat, Sat, 1.0);
+	P.bOverride_ColorOffsetShadows = true;
+	P.ColorOffsetShadows = FVector4(OvercastShadowLift * 0.85f * Overcast, OvercastShadowLift * Overcast, OvercastShadowLift * 1.2f * Overcast, 0.0);
 	P.bOverride_VignetteIntensity = true;
 	P.VignetteIntensity = 0.3f;
 	P.bOverride_LumenSceneLightingQuality = true;
@@ -1243,8 +1385,57 @@ void AMALightingRig::SetTime(EMATime NewTime, float Seconds)
 		Apply(Now);
 		TickLamps();
 		RoomClock = 0.f;
+		if (SkyLight)
+		{
+			SkyLight->RecaptureSky();
+		}
+		bSkyCapturePending = false;
+	}
+	else
+	{
+		bSkyCapturePending = true;
 	}
 	OnTimeChanged.Broadcast(Time, Preset(Time).Lamps);
+}
+
+void AMALightingRig::TriggerLightning(float DistanceMeters, float ThunderDelay)
+{
+	(void)ThunderDelay;
+	LightningTimer = 0.f;
+	LightningDuration = 0.14f;
+	// Closer strikes feel brighter; keep distant ones subtle.
+	LightningDistanceFactor = FMath::Clamp(1.f - (DistanceMeters - 350.f) / 3000.f, 0.35f, 1.f);
+}
+
+void AMALightingRig::TickLightning(float DeltaSeconds)
+{
+	if (LightningTimer < 0.f)
+	{
+		LightningFlash = 0.f;
+		return;
+	}
+	LightningTimer += DeltaSeconds;
+	if (LightningTimer >= LightningDuration)
+	{
+		LightningTimer = -1.f;
+		LightningFlash = 0.f;
+		return;
+	}
+	// Double-pulse within 0.1-0.14 s: sharp leader peak, brief dip, stronger return stroke decay.
+	const float U = LightningTimer / FMath::Max(LightningDuration, 0.01f);
+	if (U < 0.28f)
+	{
+		LightningFlash = FMath::Sin(U / 0.28f * PI) * 0.75f;
+	}
+	else if (U < 0.42f)
+	{
+		LightningFlash = 0.08f;
+	}
+	else
+	{
+		const float V = (U - 0.42f) / 0.58f;
+		LightningFlash = FMath::Pow(1.f - V, 1.8f);
+	}
 }
 
 void AMALightingRig::ToggleNight()
@@ -1333,7 +1524,16 @@ void AMALightingRig::Tick(float DeltaSeconds)
 		Alpha = FMath::Min(1.f, Alpha + DeltaSeconds / BlendSeconds);
 		Now = Blend(From, Preset(Time), FMath::SmoothStep(0.f, 1.f, Alpha));
 		RoomClock = 0.f;
+		if (Alpha >= 1.f && bSkyCapturePending)
+		{
+			bSkyCapturePending = false;
+			if (SkyLight)
+			{
+				SkyLight->RecaptureSky();
+			}
+		}
 	}
+	TickLightning(DeltaSeconds);
 	FVector Eye = FVector::ZeroVector;
 	FRotator Look = FRotator::ZeroRotator;
 	if (Player)

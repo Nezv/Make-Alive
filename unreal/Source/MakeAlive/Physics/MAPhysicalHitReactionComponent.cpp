@@ -4,22 +4,34 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Physics/MARagdollComponent.h"
+#include "PhysicsControlComponent.h"
+#include "PhysicsControlData.h"
 #include "PhysicsEngine/BodyInstance.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAHitReaction, Log, All);
+
+namespace
+{
+	FName ChainSetNameFor(FName RootBone)
+	{
+		return FName(*FString::Printf(TEXT("MAHitChain_%s"), *RootBone.ToString()));
+	}
+}
 
 UMAPhysicalHitReactionComponent::UMAPhysicalHitReactionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = false; // only for the 0.28 s of a flinch
+	PrimaryComponentTick.bStartWithTickEnabled = false; // only while at least one chain is active
 	SetIsReplicatedByDefault(true);
 
 	TorsoRootBone = FName(TEXT("spine_02"));
 	ArmRootBones.Add(FName(TEXT("clavicle_l")));
 	ArmRootBones.Add(FName(TEXT("clavicle_r")));
 
-	// Local-space orientation motors only: the chain stays glued to the animated pose and the impulse swings it off and back.
+	// Local-space orientation motors only: each chain stays glued to the animated pose and the impulse swings it off and back.
 	MotorSpring.bIsLocalSimulation = true;
 	MotorSpring.OrientationStrength = 3000.f;
 	MotorSpring.AngularVelocityStrength = 140.f;
@@ -40,9 +52,9 @@ void UMAPhysicalHitReactionComponent::BeginPlay()
 
 void UMAPhysicalHitReactionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (bReacting && EndPlayReason == EEndPlayReason::Destroyed)
+	if (!ActiveChains.IsEmpty() && EndPlayReason == EEndPlayReason::Destroyed)
 	{
-		bReacting = false; // the mesh goes with the actor: nothing to hand back
+		ActiveChains.Empty(); // the mesh goes with the actor: nothing to hand back
 	}
 	Super::EndPlay(EndPlayReason);
 }
@@ -67,12 +79,16 @@ void UMAPhysicalHitReactionComponent::ReactToHit(FName HitBone, FVector ImpulseV
 	{
 		return; // dead bodies do not flinch
 	}
+	const USkeletalMeshComponent* Mesh = GetTargetMesh();
+	const FName BodyBone = Mesh ? UMARagdollComponent::ResolveBodyBone(Mesh, HitBone) : HitBone;
+	const FName ChainRoot = (Mesh && BodyBone != NAME_None) ? PickRootBone(Mesh, BodyBone) : TorsoRootBone;
+
 	const double Now = World->GetTimeSeconds();
-	if (Now - LastHitTime < MinRetriggerSeconds)
+	if (const double* Last = LastChainHitTime.Find(ChainRoot); Last && (Now - *Last) < MinRetriggerSeconds)
 	{
 		return;
 	}
-	LastHitTime = Now;
+	LastChainHitTime.Add(ChainRoot, Now);
 
 	// Quantize once here; the server's own PlayHit (the multicast runs on it too) and every client use the same numbers.
 	Multicast_PlayHit(FMAQuantizedImpulse::Make(HitBone, ImpulseVector));
@@ -109,6 +125,105 @@ FName UMAPhysicalHitReactionComponent::PickRootBone(const USkeletalMeshComponent
 	return TorsoRootBone;
 }
 
+void UMAPhysicalHitReactionComponent::CollectSimulatedBonesBelow(const USkeletalMeshComponent* Mesh, FName Root, TArray<FName>& OutBones) const
+{
+	OutBones.Reset();
+	const UPhysicsAsset* PhysicsAsset = Mesh ? Mesh->GetPhysicsAsset() : nullptr;
+	if (!PhysicsAsset)
+	{
+		return;
+	}
+	for (const USkeletalBodySetup* Setup : PhysicsAsset->SkeletalBodySetups)
+	{
+		if (!Setup)
+		{
+			continue;
+		}
+		const FName BoneName = Setup->BoneName;
+		if (BoneName == Root || Mesh->BoneIsChildOf(BoneName, Root))
+		{
+			if (Mesh->GetBodyInstance(BoneName, /*bGetWelded=*/false))
+			{
+				OutBones.Add(BoneName);
+			}
+		}
+	}
+}
+
+void UMAPhysicalHitReactionComponent::EnsureControlComponent(USkeletalMeshComponent* Mesh)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || !Mesh || PhysicsControl)
+	{
+		return;
+	}
+	PhysicsControl = NewObject<UPhysicsControlComponent>(Owner, TEXT("MAHitReactionPC"));
+	PhysicsControl->RegisterComponent();
+	PhysicsControl->SetComponentTickEnabled(true);
+}
+
+void UMAPhysicalHitReactionComponent::ActivateChain(USkeletalMeshComponent* Mesh, FName Root)
+{
+	const bool bWasIdle = ActiveChains.IsEmpty();
+	if (bWasIdle)
+	{
+		bSavedBlendPhysics = Mesh->bBlendPhysics;
+		Mesh->SetEnablePhysicsBlending(true);
+	}
+
+	EnsureControlComponent(Mesh);
+
+	FActiveChain Chain;
+	Chain.RootBone = Root;
+	Chain.SetName = ChainSetNameFor(Root);
+	Chain.Age = 0.f;
+	Chain.Weight = PeakBlendWeight;
+	CollectSimulatedBonesBelow(Mesh, Root, Chain.Bones);
+
+	if (PhysicsControl)
+	{
+		PhysicsControl->SetComponentTickEnabled(true);
+
+		FPhysicsControlData ControlData;
+		ControlData.bEnabled = true;
+		ControlData.LinearStrength = FMath::Max(0.f, MotorSpring.PositionStrength * 0.01f);
+		ControlData.LinearDampingRatio = 1.f;
+		ControlData.MaxForce = MotorSpring.MaxLinearForce;
+		// Map the legacy OrientationStrength (~3000) into PhysicsControl's angular strength (~10-30 rad/s^2 feel).
+		ControlData.AngularStrength = FMath::Clamp(MotorSpring.OrientationStrength * 0.01f, 1.f, 100.f);
+		ControlData.AngularDampingRatio = 1.f;
+		ControlData.AngularExtraDamping = MotorSpring.AngularVelocityStrength * 0.01f;
+		ControlData.MaxTorque = MotorSpring.MaxAngularForce;
+		ControlData.bUseSkeletalAnimation = true;
+		ControlData.bUseAccelerationDriveMode = true;
+
+		Chain.ControlNames = PhysicsControl->CreateControlsFromSkeletalMeshBelow(
+			Mesh, Root, /*bIncludeSelf=*/true, EPhysicsControlType::ParentSpace, ControlData, Chain.SetName);
+
+		FPhysicsControlModifierData ModifierData(
+			EPhysicsMovementType::Simulated,
+			ECollisionEnabled::QueryAndPhysics,
+			/*InGravityMultiplier=*/1.f,
+			/*InPhysicsBlendWeight=*/PeakBlendWeight,
+			EPhysicsControlKinematicTargetSpace::OffsetInBoneSpace,
+			/*InUpdateKinematicFromSimulation=*/true,
+			/*InEnableCCD=*/false);
+
+		Chain.ModifierNames = PhysicsControl->CreateBodyModifiersFromSkeletalMeshBelow(
+			Mesh, Root, /*bIncludeSelf=*/true, Chain.SetName, ModifierData);
+
+		PhysicsControl->SetBodyModifiersInSetMovementType(Chain.SetName, EPhysicsMovementType::Simulated);
+	}
+	else
+	{
+		Mesh->SetAllBodiesBelowSimulatePhysics(Root, true, /*bIncludeSelf=*/true);
+	}
+
+	ActiveChains.Add(Root, MoveTemp(Chain));
+	bReleasePending = false;
+	SetComponentTickEnabled(true);
+}
+
 void UMAPhysicalHitReactionComponent::PlayHit(const FMAQuantizedImpulse& Hit)
 {
 	AActor* Owner = GetOwner();
@@ -123,37 +238,29 @@ void UMAPhysicalHitReactionComponent::PlayHit(const FMAQuantizedImpulse& Hit)
 	}
 
 	const FName BodyBone = UMARagdollComponent::ResolveBodyBone(Mesh, Hit.Bone);
-	FName Root = BodyBone == NAME_None ? TorsoRootBone : PickRootBone(Mesh, BodyBone);
+	const FName Root = BodyBone == NAME_None ? TorsoRootBone : PickRootBone(Mesh, BodyBone);
 	if (!Mesh->GetBodyInstance(Root, /*bGetWelded=*/false))
 	{
 		UE_LOG(LogMAHitReaction, Verbose, TEXT("%s: no physics body on root bone %s, no flinch."), *GetNameSafe(Owner), *Root.ToString());
 		return;
 	}
 
-	if (bReacting && Root != ActiveRoot)
+	if (FActiveChain* Existing = ActiveChains.Find(Root))
 	{
-		EndReaction(); // the other limb takes over: hand the old one back first
-	}
-	if (!bReacting)
-	{
-		if (!PhysicalAnimation)
+		// Same chain hit again: restart its blend-out without touching any other active chain.
+		Existing->Age = 0.f;
+		Existing->Weight = PeakBlendWeight;
+		if (PhysicsControl)
 		{
-			PhysicalAnimation = NewObject<UPhysicalAnimationComponent>(Owner, TEXT("MAHitReactionPA"));
-			PhysicalAnimation->RegisterComponent();
+			PhysicsControl->SetBodyModifiersInSetPhysicsBlendWeight(Existing->SetName, PeakBlendWeight);
 		}
-		PhysicalAnimation->SetSkeletalMeshComponent(Mesh);
-		PhysicalAnimation->SetComponentTickEnabled(true); // it applies the motors on its next tick
-		PhysicalAnimation->ApplyPhysicalAnimationSettingsBelow(Root, MotorSpring, /*bIncludeSelf=*/true);
-
-		bSavedBlendPhysics = Mesh->bBlendPhysics;
-		Mesh->SetEnablePhysicsBlending(true);
-		Mesh->SetAllBodiesBelowSimulatePhysics(Root, true, /*bIncludeSelf=*/true);
-		ActiveRoot = Root;
-		bReacting = true;
-		SetComponentTickEnabled(true);
 	}
-	ReactionAge = 0.f; // a second hit during a flinch restarts the 0.28 s
-	ApplyBlend(0.f);
+	else
+	{
+		ActivateChain(Mesh, Root);
+	}
+
+	RecomputeBlends(Mesh);
 
 	const FVector Impulse = Hit.GetImpulse() * ImpulseScale;
 	if (!Impulse.IsNearlyZero())
@@ -162,69 +269,159 @@ void UMAPhysicalHitReactionComponent::PlayHit(const FMAQuantizedImpulse& Hit)
 	}
 }
 
-void UMAPhysicalHitReactionComponent::ApplyBlend(float Alpha) const
+void UMAPhysicalHitReactionComponent::RecomputeBlends(USkeletalMeshComponent* Mesh)
 {
-	USkeletalMeshComponent* Mesh = GetTargetMesh();
-	if (!Mesh || ActiveRoot == NAME_None)
+	if (!Mesh || ActiveChains.IsEmpty())
 	{
 		return;
 	}
-	// Smooth fall from the peak to exactly 0.0 at Alpha 1.
-	const float Weight = PeakBlendWeight * (1.f - FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Alpha, 0.f, 1.f)));
-	Mesh->SetAllBodiesBelowPhysicsBlendWeight(ActiveRoot, Weight, /*bSkipCustomPhysicsType=*/false, /*bIncludeSelf=*/true);
+
+	// Overlapping chains (e.g. an arm hit inside the torso subtree) take the maximum active weight per bone so neither snaps.
+	TMap<FName, float> BoneWeights;
+	for (const TPair<FName, FActiveChain>& Pair : ActiveChains)
+	{
+		const FActiveChain& Chain = Pair.Value;
+		for (const FName& Bone : Chain.Bones)
+		{
+			float& Best = BoneWeights.FindOrAdd(Bone, 0.f);
+			Best = FMath::Max(Best, Chain.Weight);
+		}
+	}
+
+	for (const TPair<FName, float>& Entry : BoneWeights)
+	{
+		if (FBodyInstance* Body = Mesh->GetBodyInstance(Entry.Key, /*bGetWelded=*/false))
+		{
+			Body->PhysicsBlendWeight = Entry.Value;
+		}
+	}
 }
 
 void UMAPhysicalHitReactionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (!bReacting)
+	if (ActiveChains.IsEmpty())
 	{
 		if (bReleasePending)
 		{
 			bReleasePending = false;
-			if (PhysicalAnimation)
+			if (PhysicsControl)
 			{
-				PhysicalAnimation->SetComponentTickEnabled(false); // drives released; idle until the next hit
+				PhysicsControl->SetComponentTickEnabled(false); // drives released; idle until the next hit
 			}
 		}
 		SetComponentTickEnabled(false);
 		return;
 	}
-	ReactionAge += DeltaTime;
-	const float Alpha = ReactionAge / FMath::Max(BlendOutSeconds, UE_KINDA_SMALL_NUMBER);
-	if (Alpha >= 1.f)
+
+	USkeletalMeshComponent* Mesh = GetTargetMesh();
+	const float Duration = FMath::Max(BlendOutSeconds, UE_KINDA_SMALL_NUMBER);
+	TArray<FName> Finished;
+
+	for (TPair<FName, FActiveChain>& Pair : ActiveChains)
 	{
-		EndReaction();
+		FActiveChain& Chain = Pair.Value;
+		Chain.Age += DeltaTime;
+		const float Alpha = Chain.Age / Duration;
+		if (Alpha >= 1.f)
+		{
+			Finished.Add(Pair.Key);
+		}
+		else
+		{
+			// Smooth fall from the peak to exactly 0.0 at Alpha 1.
+			Chain.Weight = PeakBlendWeight * (1.f - FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Alpha, 0.f, 1.f)));
+			if (PhysicsControl)
+			{
+				PhysicsControl->SetBodyModifiersInSetPhysicsBlendWeight(Chain.SetName, Chain.Weight);
+			}
+		}
+	}
+
+	for (const FName& Root : Finished)
+	{
+		EndChain(Root);
+	}
+
+	if (!ActiveChains.IsEmpty())
+	{
+		RecomputeBlends(Mesh);
+	}
+}
+
+void UMAPhysicalHitReactionComponent::EndChain(FName Root)
+{
+	FActiveChain Removed;
+	if (!ActiveChains.RemoveAndCopyValue(Root, Removed))
+	{
 		return;
 	}
-	ApplyBlend(Alpha);
+
+	USkeletalMeshComponent* Mesh = GetTargetMesh();
+
+	// Collect bones still owned by any remaining active chain so we don't turn off simulation on them.
+	TSet<FName> StillOwned;
+	for (const TPair<FName, FActiveChain>& Pair : ActiveChains)
+	{
+		for (const FName& Bone : Pair.Value.Bones)
+		{
+			StillOwned.Add(Bone);
+		}
+	}
+
+	if (PhysicsControl)
+	{
+		for (const FName& ControlName : Removed.ControlNames)
+		{
+			PhysicsControl->DestroyControl(ControlName);
+		}
+		for (const FName& ModifierName : Removed.ModifierNames)
+		{
+			PhysicsControl->DestroyBodyModifier(ModifierName);
+		}
+	}
+
+	if (Mesh)
+	{
+		for (const FName& Bone : Removed.Bones)
+		{
+			if (StillOwned.Contains(Bone))
+			{
+				continue;
+			}
+			if (FBodyInstance* Body = Mesh->GetBodyInstance(Bone, /*bGetWelded=*/false))
+			{
+				Body->PhysicsBlendWeight = 0.f;
+				Body->SetInstanceSimulatePhysics(false);
+			}
+		}
+		if (ActiveChains.IsEmpty())
+		{
+			Mesh->SetEnablePhysicsBlending(bSavedBlendPhysics);
+		}
+	}
+
+	if (ActiveChains.IsEmpty())
+	{
+		bReleasePending = true;
+		// Our tick stays on for one more frame so TickComponent switches PhysicsControl off, then itself.
+	}
 }
 
 void UMAPhysicalHitReactionComponent::CancelReaction()
 {
-	if (bReacting)
+	if (!ActiveChains.IsEmpty())
 	{
-		EndReaction();
+		EndAllReactions();
 	}
 }
 
-void UMAPhysicalHitReactionComponent::EndReaction()
+void UMAPhysicalHitReactionComponent::EndAllReactions()
 {
-	USkeletalMeshComponent* Mesh = GetTargetMesh();
-	if (Mesh && ActiveRoot != NAME_None)
+	TArray<FName> Roots;
+	ActiveChains.GetKeys(Roots);
+	for (const FName& Root : Roots)
 	{
-		Mesh->SetAllBodiesBelowPhysicsBlendWeight(ActiveRoot, 0.f, /*bSkipCustomPhysicsType=*/false, /*bIncludeSelf=*/true);
-		Mesh->SetAllBodiesBelowSimulatePhysics(ActiveRoot, false, /*bIncludeSelf=*/true);
-		Mesh->SetEnablePhysicsBlending(bSavedBlendPhysics);
-		if (PhysicalAnimation)
-		{
-			// Zero strengths: the motors are off until the next hit (the bodies are kinematic again anyway).
-			PhysicalAnimation->ApplyPhysicalAnimationSettingsBelow(ActiveRoot, FPhysicalAnimationData(), /*bIncludeSelf=*/true);
-		}
+		EndChain(Root);
 	}
-	bReacting = false;
-	bReleasePending = true;
-	ActiveRoot = NAME_None;
-	ReactionAge = 0.f;
-	// Our tick stays on for one more frame (TickComponent switches the motor component off, then itself).
 }

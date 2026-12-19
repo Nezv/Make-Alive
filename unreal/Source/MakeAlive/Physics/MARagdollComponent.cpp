@@ -1,10 +1,14 @@
 #include "Physics/MARagdollComponent.h"
 
+#include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "NavigationSystem.h"
 #include "Physics/MAPhysicalHitReactionComponent.h"
 #include "Physics/MAPhysicsTypes.h"
 #include "Net/UnrealNetwork.h"
@@ -13,7 +17,19 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogMARagdoll, Log, All);
 
+static TAutoConsoleVariable<int32> CVarMaxSimulatingRagdolls(
+	TEXT("MA.Ragdoll.MaxSimulating"),
+	8,
+	TEXT("Hard cap on simultaneous live Chaos ragdolls. When full, the farthest (or oldest) corpse is frozen immediately."),
+	ECVF_Default);
+
 int32 UMARagdollComponent::NumSimulating = 0;
+TArray<TWeakObjectPtr<UMARagdollComponent>> UMARagdollComponent::ActiveSimulating;
+
+int32 UMARagdollComponent::GetMaxSimulatingRagdolls()
+{
+	return FMath::Max(1, CVarMaxSimulatingRagdolls.GetValueOnGameThread());
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // FMAQuantizedImpulse
@@ -51,12 +67,100 @@ void UMARagdollComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 void UMARagdollComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UnregisterSimulating();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UMARagdollComponent::RegisterSimulating()
+{
+	if (!bSimulatedHere)
+	{
+		bSimulatedHere = true;
+		++NumSimulating;
+		ActiveSimulating.AddUnique(this);
+	}
+}
+
+void UMARagdollComponent::UnregisterSimulating()
+{
+	ActiveSimulating.RemoveAll([this](const TWeakObjectPtr<UMARagdollComponent>& Entry)
+	{
+		return !Entry.IsValid() || Entry.Get() == this;
+	});
 	if (bSimulatedHere)
 	{
 		bSimulatedHere = false;
 		NumSimulating = FMath::Max(0, NumSimulating - 1);
 	}
-	Super::EndPlay(EndPlayReason);
+}
+
+void UMARagdollComponent::EnforceSimulatingCap(const UWorld* World)
+{
+	ActiveSimulating.RemoveAll([](const TWeakObjectPtr<UMARagdollComponent>& Entry)
+	{
+		return !Entry.IsValid() || !Entry->bSimulatedHere || Entry->bFrozen;
+	});
+
+	const int32 Cap = GetMaxSimulatingRagdolls();
+	if (ActiveSimulating.Num() < Cap)
+	{
+		return;
+	}
+
+	bool bHasViewer = false;
+	FVector ViewLoc = FVector::ZeroVector;
+	if (World)
+	{
+		if (const APlayerController* PC = World->GetFirstPlayerController())
+		{
+			FRotator ViewRot;
+			PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+			bHasViewer = true;
+		}
+	}
+
+	while (ActiveSimulating.Num() >= Cap)
+	{
+		int32 VictimIdx = 0;
+		if (bHasViewer)
+		{
+			float FarthestDistSq = -1.f;
+			for (int32 i = 0; i < ActiveSimulating.Num(); ++i)
+			{
+				if (const UMARagdollComponent* R = ActiveSimulating[i].Get())
+				{
+					const float DistSq = FVector::DistSquared(R->GetPelvisLocation(), ViewLoc);
+					if (DistSq > FarthestDistSq)
+					{
+						FarthestDistSq = DistSq;
+						VictimIdx = i;
+					}
+				}
+			}
+		}
+
+		UMARagdollComponent* Victim = ActiveSimulating[VictimIdx].Get();
+		ActiveSimulating.RemoveAt(VictimIdx);
+		if (Victim && !Victim->bFrozen)
+		{
+			UE_LOG(LogMARagdoll, Verbose, TEXT("Ragdoll cap (%d) reached: freezing %s early."), Cap, *GetNameSafe(Victim->GetOwner()));
+			Victim->FreezeNow();
+		}
+	}
+}
+
+void UMARagdollComponent::SetBodiesCCD(bool bEnable) const
+{
+	if (USkeletalMeshComponent* Mesh = GetTargetMesh())
+	{
+		for (FBodyInstance* Body : Mesh->Bodies)
+		{
+			if (Body && Body->IsValidBodyInstance())
+			{
+				Body->SetUseCCD(bEnable);
+			}
+		}
+	}
 }
 
 USkeletalMeshComponent* UMARagdollComponent::FindBodyMesh(const AActor* Owner)
@@ -128,6 +232,8 @@ void UMARagdollComponent::ResetRagdoll()
 		return;
 	}
 	NetState = FMARagdollNetState();
+	Owner->SetNetDormancy(DORM_Awake);
+	Owner->FlushNetDormancy();
 	Owner->ForceNetUpdate();
 	EndRagdollLocal();
 }
@@ -193,6 +299,8 @@ void UMARagdollComponent::BeginRagdollLocal(const FMAQuantizedImpulse& Hit)
 		return;
 	}
 
+	EnforceSimulatingCap(GetWorld());
+
 	SavedMeshProfile = Mesh->GetCollisionProfileName();
 	SavedMeshRelative = Mesh->GetRelativeTransform();
 	SavedParent = Mesh->GetAttachParent();
@@ -214,7 +322,17 @@ void UMARagdollComponent::BeginRagdollLocal(const FMAQuantizedImpulse& Hit)
 	Mesh->SetAllBodiesPhysicsBlendWeight(1.f);
 	Mesh->SetAllPhysicsLinearVelocity(InheritedVelocity, /*bAddToCurrent=*/false);
 
-	const FVector Impulse = Hit.GetImpulse() * ImpulseScale;
+	FVector Impulse = Hit.GetImpulse() * ImpulseScale;
+	if (MaxImpulseMagnitude > 0.f)
+	{
+		Impulse = Impulse.GetClampedToMaxSize(MaxImpulseMagnitude);
+	}
+	const float ImpulseSize = Impulse.Size();
+	if (CCDImpulseThreshold > 0.f && ImpulseSize >= CCDImpulseThreshold)
+	{
+		SetBodiesCCD(true);
+		bCCDActive = true;
+	}
 	if (!Impulse.IsNearlyZero())
 	{
 		const FName Body = ResolveBodyBone(Mesh, Hit.Bone);
@@ -222,8 +340,7 @@ void UMARagdollComponent::BeginRagdollLocal(const FMAQuantizedImpulse& Hit)
 	}
 	Mesh->WakeAllRigidBodies();
 
-	bSimulatedHere = true;
-	++NumSimulating;
+	RegisterSimulating();
 	SetComponentTickEnabled(true);
 }
 
@@ -235,10 +352,11 @@ void UMARagdollComponent::EndRagdollLocal()
 	}
 	AActor* Owner = GetOwner();
 	SetComponentTickEnabled(false);
-	if (bSimulatedHere)
+	UnregisterSimulating();
+	if (bCCDActive)
 	{
-		bSimulatedHere = false;
-		NumSimulating = FMath::Max(0, NumSimulating - 1);
+		SetBodiesCCD(false);
+		bCCDActive = false;
 	}
 
 	if (USkeletalMeshComponent* Mesh = GetTargetMesh(); Mesh && GetNetMode() != NM_DedicatedServer && Mesh->GetPhysicsAsset())
@@ -346,10 +464,11 @@ void UMARagdollComponent::FreezeNow()
 	}
 	bFrozen = true;
 	SetComponentTickEnabled(false);
-	if (bSimulatedHere)
+	UnregisterSimulating();
+	if (bCCDActive)
 	{
-		bSimulatedHere = false;
-		NumSimulating = FMath::Max(0, NumSimulating - 1);
+		SetBodiesCCD(false);
+		bCCDActive = false;
 	}
 
 	AActor* Owner = GetOwner();
@@ -376,8 +495,92 @@ void UMARagdollComponent::FreezeNow()
 			}
 		}
 		Owner->SetActorTickEnabled(false);
+		if (Owner->HasAuthority())
+		{
+			Owner->FlushNetDormancy();
+			Owner->SetNetDormancy(DORM_DormantAll);
+		}
 	}
 
 	UE_LOG(LogMARagdoll, Verbose, TEXT("%s frozen after %.1f s (%d still simulating)."), *GetNameSafe(Owner), SimSeconds, NumSimulating);
 	OnFrozen.Broadcast(this);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Knockdown recovery
+
+FVector UMARagdollComponent::GetPelvisLocation() const
+{
+	if (const USkeletalMeshComponent* Mesh = GetTargetMesh())
+	{
+		if (Mesh->GetBoneIndex(PelvisBoneName) != INDEX_NONE)
+		{
+			return Mesh->GetBoneLocation(PelvisBoneName);
+		}
+		return Mesh->GetComponentLocation();
+	}
+	const AActor* Owner = GetOwner();
+	return Owner ? Owner->GetActorLocation() : FVector::ZeroVector;
+}
+
+bool UMARagdollComponent::IsFacingUp() const
+{
+	const USkeletalMeshComponent* Mesh = GetTargetMesh();
+	if (!Mesh || Mesh->GetBoneIndex(PelvisBoneName) == INDEX_NONE)
+	{
+		return true;
+	}
+	// On MetaHuman / UE Mannequin skeletons, pelvis local +X or -Z aligns with the front/back depending on rig;
+	// forward vector of the bone transform points outward along local X, right vector along local Y.
+	// Checking the bone's forward (X) vs world up determines supine vs prone on the ground.
+	const FTransform PelvisTM = Mesh->GetBoneTransform(PelvisBoneName);
+	return FVector::DotProduct(PelvisTM.GetUnitAxis(EAxis::Y), FVector::UpVector) >= 0.f;
+}
+
+bool UMARagdollComponent::PrepareKnockdownRecovery(FName SnapshotName, bool& bOutFaceUp, FVector& OutCapsuleLocation)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || !Owner->HasAuthority() || !bRagdolling)
+	{
+		return false;
+	}
+
+	bOutFaceUp = IsFacingUp();
+	FVector PelvisLoc = GetPelvisLocation();
+
+	if (USkeletalMeshComponent* Mesh = GetTargetMesh())
+	{
+		if (UAnimInstance* Anim = Mesh->GetAnimInstance(); Anim && SnapshotName != NAME_None)
+		{
+			Anim->SavePoseSnapshot(SnapshotName);
+		}
+	}
+
+	FVector TargetGround = PelvisLoc;
+	if (UWorld* World = GetWorld())
+	{
+		if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
+		{
+			FNavLocation Projected;
+			if (NavSys->ProjectPointToNavigation(PelvisLoc, Projected, FVector(120.f, 120.f, 200.f)))
+			{
+				TargetGround = Projected.Location;
+			}
+		}
+	}
+
+	float CapsuleHalfHeight = 0.f;
+	if (const ACharacter* Character = Cast<ACharacter>(Owner))
+	{
+		if (const UCapsuleComponent* Capsule = Character->GetCapsuleComponent())
+		{
+			CapsuleHalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+		}
+	}
+
+	OutCapsuleLocation = TargetGround + FVector(0.f, 0.f, CapsuleHalfHeight);
+	Owner->SetActorLocation(OutCapsuleLocation, /*bSweep=*/false, nullptr, ETeleportType::TeleportPhysics);
+
+	ResetRagdoll();
+	return true;
 }

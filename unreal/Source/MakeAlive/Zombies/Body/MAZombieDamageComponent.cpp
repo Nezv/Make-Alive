@@ -3,13 +3,19 @@
 #include "AbilitySystemComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/DamageType.h"
 #include "GameplayEffectTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "StreetAcousticsSubsystem.h"
 #include "Zombies/Body/MAZombieAttributeSet.h"
 #include "Zombies/Body/MAGoreSubsystem.h"
 #include "Zombies/Body/MAZombieCharacter.h"
@@ -27,77 +33,24 @@ namespace
 {
 	constexpr int32 KZoneCount = 6;
 
-	/** Niagara is not linked into this module: the engine's pooled spawn function is called by name, skipped if the plugin is not there (the same call as the ballistics subsystem's bursts). */
-	UObject* SpawnNiagaraPooledAt(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
+	/** Spawns a Niagara system using the engine's component pool (direct link, no reflection). */
+	UNiagaraComponent* SpawnNiagaraPooledAt(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
 	{
-		if (!System)
+		UNiagaraSystem* NiagaraAsset = Cast<UNiagaraSystem>(System);
+		if (!NiagaraAsset || !World)
 		{
 			return nullptr;
 		}
-		UClass* Library = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraFunctionLibrary"));
-		UFunction* Function = Library ? Library->FindFunctionByName(TEXT("SpawnSystemAtLocation")) : nullptr;
-		if (!Function)
-		{
-			return nullptr;
-		}
-		uint8* Params = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize, 16));
-		FMemory::Memzero(Params, Function->ParmsSize);
-		Function->InitializeStruct(Params);
-		auto SetObject = [&](const TCHAR* Name, UObject* Value)
-		{
-			if (FObjectProperty* P = CastField<FObjectProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetObjectPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetBool = [&](const TCHAR* Name, bool Value)
-		{
-			if (FBoolProperty* P = CastField<FBoolProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetStruct = [&](const TCHAR* Name, const auto& Value)
-		{
-			if (FStructProperty* P = CastField<FStructProperty>(Function->FindPropertyByName(Name)))
-			{
-				if (P->Struct->GetStructureSize() == sizeof(Value))
-				{
-					FMemory::Memcpy(P->ContainerPtrToValuePtr<void>(Params), &Value, sizeof(Value));
-				}
-			}
-		};
-		const FVector OneScale = FVector::OneVector;
-		SetObject(TEXT("WorldContextObject"), World);
-		SetObject(TEXT("SystemTemplate"), System);
-		SetStruct(TEXT("Location"), At);
-		SetStruct(TEXT("Rotation"), Rotation);
-		SetStruct(TEXT("Scale"), OneScale);
-		SetBool(TEXT("bAutoDestroy"), true);
-		SetBool(TEXT("bAutoActivate"), true);
-		SetBool(TEXT("bPreCullCheck"), true);
-		// ENCPoolMethod::AutoRelease == 1: the engine's own pool takes the component back when it finishes.
-		if (FProperty* Pool = Function->FindPropertyByName(TEXT("PoolingMethod")))
-		{
-			void* Where = Pool->ContainerPtrToValuePtr<void>(Params);
-			if (FEnumProperty* E = CastField<FEnumProperty>(Pool))
-			{
-				E->GetUnderlyingProperty()->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-			else if (FByteProperty* B = CastField<FByteProperty>(Pool))
-			{
-				B->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-		}
-		Library->GetDefaultObject()->ProcessEvent(Function, Params);
-		UObject* Spawned = nullptr;
-		if (FObjectProperty* Return = CastField<FObjectProperty>(Function->GetReturnProperty()))
-		{
-			Spawned = Return->GetObjectPropertyValue(Return->ContainerPtrToValuePtr<void>(Params));
-		}
-		Function->DestroyStruct(Params);
-		FMemory::Free(Params);
-		return Spawned;
+		return UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			NiagaraAsset,
+			At,
+			Rotation,
+			FVector::OneVector,
+			/*bAutoDestroy=*/true,
+			/*bAutoActivate=*/true,
+			ENCPoolMethod::AutoRelease,
+			/*bPreCullCheck=*/true);
 	}
 
 	bool StartsWithAny(const FString& Name, std::initializer_list<const TCHAR*> Prefixes)
@@ -147,10 +100,35 @@ void UMAZombieDamageComponent::BeginPlay()
 		Owner->OnTakeRadialDamage.AddDynamic(this, &UMAZombieDamageComponent::HandleRadialDamage);
 		bBound = true;
 	}
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		TArray<FSoftObjectPath> ToLoad;
+		if (!HelmetClangSound.IsNull())
+		{
+			ToLoad.Add(HelmetClangSound.ToSoftObjectPath());
+		}
+		if (!VestHitSound.IsNull())
+		{
+			ToLoad.Add(VestHitSound.ToSoftObjectPath());
+		}
+		if (!ArmorSparkSystem.IsNull())
+		{
+			ToLoad.Add(ArmorSparkSystem.ToSoftObjectPath());
+		}
+		if (ToLoad.Num() > 0)
+		{
+			ArmorAssetLoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(ToLoad);
+		}
+	}
 }
 
 void UMAZombieDamageComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ArmorAssetLoadHandle.IsValid())
+	{
+		ArmorAssetLoadHandle->ReleaseHandle();
+		ArmorAssetLoadHandle.Reset();
+	}
 	if (bBound)
 	{
 		if (AActor* Owner = GetOwner())
@@ -545,16 +523,24 @@ void UMAZombieDamageComponent::Multicast_ArmorPing_Implementation(FVector_NetQua
 		return; // nobody to hear or see it
 	}
 	const TSoftObjectPtr<USoundBase>& Sound = bHelmet ? HelmetClangSound : VestHitSound;
-	if (!Sound.IsNull())
+	if (USoundBase* Loaded = Sound.Get())
 	{
-		if (USoundBase* Loaded = Sound.LoadSynchronous())
+		const float Pitch = FMath::FRandRange(0.92f, 1.08f);
+		if (UStreetAcousticsSubsystem* Acoustics = World->GetSubsystem<UStreetAcousticsSubsystem>())
 		{
-			UGameplayStatics::PlaySoundAtLocation(World, Loaded, At, 1.f, FMath::FRandRange(0.92f, 1.08f));
+			Acoustics->PlaySpatialSound(Loaded, At, 1.f, Pitch, 120.f, 3500.f);
+		}
+		else
+		{
+			UGameplayStatics::PlaySoundAtLocation(World, Loaded, At, 1.f, Pitch);
 		}
 	}
-	if (bHelmet && !ArmorSparkSystem.IsNull())
+	if (bHelmet)
 	{
-		SpawnNiagaraPooledAt(World, ArmorSparkSystem.LoadSynchronous(), At, Facing.Rotation());
+		if (UObject* Spark = ArmorSparkSystem.Get())
+		{
+			SpawnNiagaraPooledAt(World, Spark, At, Facing.Rotation());
+		}
 	}
 }
 

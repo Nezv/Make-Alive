@@ -315,4 +315,6 @@ private:
 	/** Something has been recorded since the last reset. */
 	bool bDirty = false;
 	bool bBound = false;
+	/** Async preload handle for armor ping audio/VFX (avoids LoadSynchronous hitches on hit). */
+	TSharedPtr<struct FStreamableHandle> ArmorAssetLoadHandle;
 };

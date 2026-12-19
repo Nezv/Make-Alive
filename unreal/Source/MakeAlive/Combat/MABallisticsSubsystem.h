@@ -31,7 +31,7 @@
 #include "MABallisticsSubsystem.generated.h"
 
 struct FNightGunEvent;
-class AInfo;
+class AActor;
 class UDecalComponent;
 class UMaterialInterface;
 class USceneComponent;
@@ -65,6 +65,14 @@ struct MAKEALIVE_API FMABulletParams
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bullet")
 	FName GunId;
+
+	/** Optional client timestamp (world seconds) for server-side hitbox rewind. Negative = live Chaos trace only. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bullet")
+	double ClientShotTime = -1.0;
+
+	/** If true, this round can penetrate flesh and head bone (e.g. rifles and snipers). Derived from GunId when unset via UMAWeaponData. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bullet")
+	bool bCanPenetrateFlesh = false;
 };
 
 /** What a bullet did, for FireBullet's caller (and the checks). */
@@ -134,7 +142,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ballistics|Penetration", meta = (ClampMin = "0", ClampMax = "1"))
 	float ResidualAfterPenetration = 0.65f;
 
-	/** Glass and wood crossed by one round. */
+	/** Damage kept after a rifle/sniper passes through flesh (soft tissue). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ballistics|Penetration", meta = (ClampMin = "0", ClampMax = "1"))
+	float ResidualAfterFleshPenetration = 0.72f;
+
+	/** Damage kept after a rifle/sniper passes through head bone. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ballistics|Penetration", meta = (ClampMin = "0", ClampMax = "1"))
+	float ResidualAfterHeadBonePenetration = 0.55f;
+
+	/** Glass, wood, or flesh crossed by one round. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ballistics|Penetration", meta = (ClampMin = "0", ClampMax = "6"))
 	int32 MaxPenetrations = 2;
 
@@ -179,7 +195,10 @@ private:
 	const FResolved& Resolved(EMASurfaceType Surface) const;
 	void LoadSurfaces();
 
-	bool CanPenetrate(EMASurfaceType Surface, const FResolved& Surface_, float& OutMaxCm) const;
+	bool CanPenetrate(EMASurfaceType Surface, const FResolved& Surface_, bool bAllowFlesh, float& OutMaxCm) const;
+	bool CanWeaponPenetrateFlesh(const FMABulletParams& Params) const;
+	/** Broad-phase outer-capsule sweep that calls EnsureFreshBonesForTrace() only on zombies actually intersected by the ray. */
+	void RefreshZombieBonesAlongRay(const FVector& Start, const FVector& End, const AActor* IgnoredActor) const;
 	/** The thickness of the component the hit entered along Dir, up to MaxCm: false if it is not crossed (too thick, or unknown). */
 	bool MeasureThickness(const FHitResult& Hit, const FVector& Dir, float MaxCm, FHitResult& OutExit) const;
 
@@ -203,7 +222,7 @@ private:
 	TArray<TObjectPtr<UDecalComponent>> DecalRing;
 
 	UPROPERTY(Transient)
-	TObjectPtr<AInfo> Host;
+	TObjectPtr<AActor> Host;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> HostRoot;

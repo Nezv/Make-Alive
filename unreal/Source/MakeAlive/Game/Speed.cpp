@@ -24,6 +24,10 @@ namespace
 		{ TEXT("r.Shadow.DistanceScale"), TEXT("0.5") },
 		{ TEXT("r.Shadow.RadiusThreshold"), TEXT("0.04") }, // tiny things cast none
 		{ TEXT("r.Shadow.CSMCaching"), TEXT("1") },         // what stands still keeps its moon shadow
+		// Volumetric fog budget (RTX 3050 6 GB): 16px grid is 4x cheaper than 8px.
+		{ TEXT("r.VolumetricFog.GridPixelSize"), TEXT("16") },
+		{ TEXT("r.VolumetricFog.GridSizeZ"), TEXT("64") },
+		{ TEXT("r.VolumetricFog.TemporalReprojection"), TEXT("1") },
 	};
 	// Not the shadow resolution: at 1024 the moon leaks into the corridors.
 

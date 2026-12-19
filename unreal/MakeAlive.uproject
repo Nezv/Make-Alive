@@ -25,6 +25,8 @@
 		{ "Name": "MassCrowd", "Enabled": true },
 		{ "Name": "StateTree", "Enabled": true },
 		{ "Name": "GameplayStateTree", "Enabled": true },
-		{ "Name": "ChaosVehiclesPlugin", "Enabled": true }
+		{ "Name": "ChaosVehiclesPlugin", "Enabled": true },
+		{ "Name": "PhysicsControl", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true }
 	]
 }

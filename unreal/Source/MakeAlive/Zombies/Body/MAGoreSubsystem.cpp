@@ -6,6 +6,10 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "TimerManager.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
@@ -18,100 +22,33 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarGore(TEXT("MA.Gore"), 1, TEXT("P048: 1 = blood bursts, wound decals, puddles and survivor splatter, 0 = none."), ECVF_Default);
 
-	/** Niagara is not linked into this module: the engine's pooled spawn function is called by name, skipped if the plugin is not there. */
-	UObject* SpawnNiagaraPooled(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
+	/** Spawns a Niagara system using the engine's component pool (direct link, no reflection). */
+	UNiagaraComponent* SpawnNiagaraPooled(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
 	{
-		if (!System)
+		UNiagaraSystem* NiagaraAsset = Cast<UNiagaraSystem>(System);
+		if (!NiagaraAsset || !World)
 		{
 			return nullptr;
 		}
-		UClass* Library = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraFunctionLibrary"));
-		UFunction* Function = Library ? Library->FindFunctionByName(TEXT("SpawnSystemAtLocation")) : nullptr;
-		if (!Function)
-		{
-			return nullptr;
-		}
-		uint8* Params = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize, 16));
-		FMemory::Memzero(Params, Function->ParmsSize);
-		Function->InitializeStruct(Params);
-		auto SetObject = [&](const TCHAR* Name, UObject* Value)
-		{
-			if (FObjectProperty* P = CastField<FObjectProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetObjectPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetBool = [&](const TCHAR* Name, bool Value)
-		{
-			if (FBoolProperty* P = CastField<FBoolProperty>(Function->FindPropertyByName(Name)))
-			{
-				P->SetPropertyValue(P->ContainerPtrToValuePtr<void>(Params), Value);
-			}
-		};
-		auto SetStruct = [&](const TCHAR* Name, const auto& Value)
-		{
-			if (FStructProperty* P = CastField<FStructProperty>(Function->FindPropertyByName(Name)))
-			{
-				if (P->Struct->GetStructureSize() == sizeof(Value))
-				{
-					FMemory::Memcpy(P->ContainerPtrToValuePtr<void>(Params), &Value, sizeof(Value));
-				}
-			}
-		};
-		SetObject(TEXT("WorldContextObject"), World);
-		SetObject(TEXT("SystemTemplate"), System);
-		SetStruct(TEXT("Location"), At);
-		SetStruct(TEXT("Rotation"), Rotation);
-		SetStruct(TEXT("Scale"), FVector::OneVector);
-		SetBool(TEXT("bAutoDestroy"), true);
-		SetBool(TEXT("bAutoActivate"), true);
-		SetBool(TEXT("bPreCullCheck"), true);
-		// ENCPoolMethod::AutoRelease == 1: the engine's own pool takes the component back when it finishes.
-		if (FProperty* Pool = Function->FindPropertyByName(TEXT("PoolingMethod")))
-		{
-			void* Where = Pool->ContainerPtrToValuePtr<void>(Params);
-			if (FEnumProperty* E = CastField<FEnumProperty>(Pool))
-			{
-				E->GetUnderlyingProperty()->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-			else if (FByteProperty* B = CastField<FByteProperty>(Pool))
-			{
-				B->SetIntPropertyValue(Where, static_cast<int64>(1));
-			}
-		}
-		Library->GetDefaultObject()->ProcessEvent(Function, Params);
-		UObject* Spawned = nullptr;
-		if (FObjectProperty* Return = CastField<FObjectProperty>(Function->GetReturnProperty()))
-		{
-			Spawned = Return->GetObjectPropertyValue(Return->ContainerPtrToValuePtr<void>(Params));
-		}
-		Function->DestroyStruct(Params);
-		FMemory::Free(Params);
-		return Spawned;
+		return UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			NiagaraAsset,
+			At,
+			Rotation,
+			FVector::OneVector,
+			/*bAutoDestroy=*/true,
+			/*bAutoActivate=*/true,
+			ENCPoolMethod::AutoRelease,
+			/*bPreCullCheck=*/true);
 	}
 
-	/** UNiagaraComponent::SetVariableFloat(Name, Value), by name. */
+	/** Direct UNiagaraComponent::SetVariableFloat call. */
 	void SetNiagaraFloat(UObject* Component, FName Name, float Value)
 	{
-		UFunction* Function = Component ? Component->FindFunction(TEXT("SetVariableFloat")) : nullptr;
-		if (!Function || Function->ParmsSize < static_cast<int32>(sizeof(FName) + sizeof(float)))
+		if (UNiagaraComponent* NiagaraComp = Cast<UNiagaraComponent>(Component))
 		{
-			return;
+			NiagaraComp->SetVariableFloat(Name, Value);
 		}
-		uint8* Params = static_cast<uint8*>(FMemory::Malloc(Function->ParmsSize, 16));
-		FMemory::Memzero(Params, Function->ParmsSize);
-		Function->InitializeStruct(Params);
-		if (FNameProperty* N = CastField<FNameProperty>(Function->FindPropertyByName(TEXT("InVariableName"))))
-		{
-			N->SetPropertyValue(N->ContainerPtrToValuePtr<void>(Params), Name);
-		}
-		if (FFloatProperty* V = CastField<FFloatProperty>(Function->FindPropertyByName(TEXT("InValue"))))
-		{
-			V->SetPropertyValue(V->ContainerPtrToValuePtr<void>(Params), Value);
-		}
-		Component->ProcessEvent(Function, Params);
-		Function->DestroyStruct(Params);
-		FMemory::Free(Params);
 	}
 
 	/** Where a zone's hit lands on the body (the bone the zone is named after). */
@@ -242,6 +179,22 @@ void UMAGoreSubsystem::OnWorldBeginPlay(UWorld& World)
 	{
 		BindZombie(*It);
 	}
+	if (WoundDecalMaterial.IsNull())
+	{
+		static const FSoftObjectPath DefaultWoundDecal(TEXT("/Game/Authored/Gore/M_BloodWoundDecal.M_BloodWoundDecal"));
+		if (FPackageName::DoesPackageExist(DefaultWoundDecal.GetLongPackageName()))
+		{
+			WoundDecalMaterial = TSoftObjectPtr<UMaterialInterface>(DefaultWoundDecal);
+		}
+	}
+	if (PuddleDecalMaterial.IsNull())
+	{
+		static const FSoftObjectPath DefaultPuddleDecal(TEXT("/Game/Authored/Gore/M_BloodPuddleDecal.M_BloodPuddleDecal"));
+		if (FPackageName::DoesPackageExist(DefaultPuddleDecal.GetLongPackageName()))
+		{
+			PuddleDecalMaterial = TSoftObjectPtr<UMaterialInterface>(DefaultPuddleDecal);
+		}
+	}
 	bReady = true;
 	UE_LOG(LogMAGore, Display, TEXT("GORE ready: <= %d emitters, %d wound decals, %d puddles; systems %s, decal materials %s"), MaxLiveEmitters, MaxDecals, MaxPuddles,
 		(BulletWoundPuff.IsNull() && HeadshotMist.IsNull() && ArterialFountain.IsNull()) ? TEXT("not set") : TEXT("set"),
@@ -367,6 +320,7 @@ void UMAGoreSubsystem::NotifyBulletWound(AMAZombieCharacter* Zombie, FVector Loc
 	{
 		return;
 	}
+	Zombie->AddWoundSphere(Location, bHeadshot ? 9.f : 6.5f);
 	const FVector Direction = TravelDirection.GetSafeNormal();
 	// The puff and the mist spray out the way the round went.
 	SpawnFx(bHeadshot ? HeadshotMist : BulletWoundPuff, Location, Direction.IsNearlyZero() ? FRotator::ZeroRotator : Direction.Rotation(), false);

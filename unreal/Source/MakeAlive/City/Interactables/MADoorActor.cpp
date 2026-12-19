@@ -16,6 +16,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Kismet/GameplayStatics.h"
+#include "StreetAcousticsSubsystem.h"
 #include "Items/Loot.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "NavAreas/NavArea_Default.h"
@@ -292,7 +293,15 @@ void AMADoorActor::Play(USoundBase* Sound) const
 {
 	if (Sound && !IsNetMode(NM_DedicatedServer))
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, Sound, LeafCentre());
+		const FVector At = LeafCentre();
+		if (UStreetAcousticsSubsystem* Acoustics = GetWorld() ? GetWorld()->GetSubsystem<UStreetAcousticsSubsystem>() : nullptr)
+		{
+			Acoustics->PlaySpatialSound(Sound, At, 1.f, 1.f, 150.f, 3500.f);
+		}
+		else
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, Sound, At);
+		}
 	}
 }
 

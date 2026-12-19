@@ -106,6 +106,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "MA|Physics")
 	void FreezeNow();
 
+	/** Returns the world location of the pelvis bone (or owner location if unavailable). */
+	UFUNCTION(BlueprintPure, Category = "MA|Physics")
+	FVector GetPelvisLocation() const;
+
+	/** True when the pelvis faces upward (lying on its back); false when lying face-down. */
+	UFUNCTION(BlueprintPure, Category = "MA|Physics")
+	bool IsFacingUp() const;
+
+	/**
+	 * Prepares a clean knockdown recovery: saves the settled ragdoll pose snapshot into the AnimInstance,
+	 * determines face-up vs. face-down orientation, snaps the owner capsule onto the navmesh-projected pelvis,
+	 * and calls ResetRagdoll() so the caller can blend directly into the matching get-up montage.
+	 * Must be called on the authority (or standalone). Returns true if recovery succeeded.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MA|Physics")
+	bool PrepareKnockdownRecovery(FName SnapshotName, bool& bOutFaceUp, FVector& OutCapsuleLocation);
+
 	/** Fired on the machine that froze the corpse. */
 	UPROPERTY(BlueprintAssignable, Category = "MA|Physics")
 	FMARagdollFrozen OnFrozen;
@@ -123,6 +140,9 @@ public:
 
 	/** How many ragdolls are simulating in the world right now (frozen ones do not count). */
 	static int32 GetSimulatingCount() { return NumSimulating; }
+
+	/** Hard cap on simultaneous live ragdolls (CVar MA.Ragdoll.MaxSimulating, default 8). */
+	static int32 GetMaxSimulatingRagdolls();
 
 	// ---- Tuning (defaults suit a 75 kg human on PA_MetaHuman_Human) -----------------------------------------------
 
@@ -163,6 +183,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|Ragdoll", meta = (ClampMin = "0"))
 	float ImpulseScale = 1.f;
 
+	/** Hard clamp on the scaled impulse magnitude (kg*cm/s) so shotgun/explosion blasts cannot tunnel bodies through thin _col walls. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|Ragdoll", meta = (ClampMin = "0"))
+	float MaxImpulseMagnitude = 5000.f;
+
+	/** If the scaled, clamped impulse exceeds this (kg*cm/s), enable CCD on the ragdoll bodies until freeze/reset. 0 = always off. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|Ragdoll", meta = (ClampMin = "0"))
+	float CCDImpulseThreshold = 1800.f;
+
+	/** Bone used for pelvis location/orientation checks during knockdown recovery. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|Ragdoll")
+	FName PelvisBoneName = TEXT("pelvis");
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -175,6 +207,10 @@ private:
 	void BeginRagdollLocal(const FMAQuantizedImpulse& Hit);
 	void EndRagdollLocal();
 	bool AreBodiesSettled() const;
+	void SetBodiesCCD(bool bEnable) const;
+	void RegisterSimulating();
+	void UnregisterSimulating();
+	static void EnforceSimulatingCap(const UWorld* World);
 
 	UPROPERTY(ReplicatedUsing = OnRep_NetState)
 	FMARagdollNetState NetState;
@@ -185,6 +221,7 @@ private:
 	bool bRagdolling = false;
 	bool bFrozen = false;
 	bool bSimulatedHere = false;
+	bool bCCDActive = false;
 	float SimSeconds = 0.f;
 	float SettledSeconds = 0.f;
 	float SinceCheck = 0.f;
@@ -200,4 +237,5 @@ private:
 	FName SavedSocket = NAME_None;
 
 	static int32 NumSimulating;
+	static TArray<TWeakObjectPtr<UMARagdollComponent>> ActiveSimulating;
 };

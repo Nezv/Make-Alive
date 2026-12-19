@@ -22,6 +22,7 @@
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
 #include "Animation/PoseSnapshot.h"
+#include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Data/MAZombieData.h"
 #include "Physics/MARagdollComponent.h"
@@ -89,9 +90,11 @@ class MAKEALIVE_API AMAZombieCharacter : public ACharacter, public IAbilitySyste
 
 public:
 	AMAZombieCharacter();
+	void BeginWalkerRise(bool bSeated);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
@@ -281,7 +284,7 @@ public:
 
 	/** After the ragdoll ends: seconds upright but unable to move, for the get-up animation. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown", meta = (ClampMin = "0", Units = "s"))
-	float GetUpSeconds = 0.9f;
+	float GetUpSeconds = 6.5f;
 
 	/** After a get-up: seconds before another knockdown can happen (a shotgun cannot keep it on the floor for ever). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Knockdown", meta = (ClampMin = "0", Units = "s"))
@@ -294,6 +297,20 @@ public:
 	/** The shove of the leg's fall, as a multiple of the cutting hit's impulse. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0"))
 	float LegSeverKnockdownScale = 1.5f;
+
+	/** Marks the current wound spheres onto the zombie's material (up to MaxWoundSpheres). Purely cosmetic (no-op on dedicated server). */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Zombie|Gore")
+	void AddWoundSphere(const FVector& WorldLocation, float RadiusCm = 8.f);
+
+	/** Clears all shader wound spheres (called on pool reset). */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Zombie|Gore")
+	void ClearWoundSpheres();
+
+	/** Async-preloads StumpMeshesFemale / StumpMeshesMale so severing never calls LoadSynchronous(). Safe to call repeatedly. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Zombie|Limbs")
+	void PreloadStumpMeshes();
+
+	static constexpr int32 MaxWoundSpheres = 4;
 
 	/** The class of the flying limb. Null: AMASeveredLimbActor itself; a Blueprint child brings authored pieces and caps. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
@@ -317,6 +334,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
 	FTransform StumpRelativeTransform = FTransform(FRotator(-90.f, 0.f, 0.f));
 
+	/**
+	 * Optional modular skeletal body material sections (RE2R / L4D2 style): when non-empty, severing toggles these sections
+	 * directly on the skeletal mesh (zero mesh rebuilds, unlimited multi-limb combos, works mid-ragdoll).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs|Modular")
+	TMap<EMAZombieLimb, int32> ModularLimbMaterialSections;
+
+	/** Matching flesh/bone stump cap material sections shown when the corresponding limb is severed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs|Modular")
+	TMap<EMAZombieLimb, int32> ModularStumpMaterialSections;
+
 	/** Limb radii, cm, of the flying pieces (Head, L arm, R arm, L leg, R leg): the zombie body is thinner than the survivor's. 0 means the actor's default. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs")
 	TArray<float> FlyingLimbRadiiCm = { 0.f, 0.f, 0.f, 0.f, 0.f };
@@ -331,6 +359,27 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Physics")
 	TSoftObjectPtr<UPhysicsAsset> PhysicsAssetMale;
+
+	/** Physical material override applied to armored head/torso bodies (defaults to /Game/Authored/Physics/PM_Metal). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Physics")
+	TSoftObjectPtr<class UPhysicalMaterial> ArmorPhysicalMaterial;
+
+	/** Distance (cm) within which a zombie keeps AlwaysTickPoseAndRefreshBones with URO disabled for exact hitbox sync. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Physics", meta = (ClampMin = "100", Units = "cm"))
+	float CloseAnimTierDistanceCm = 1500.f;
+
+	/** Distance (cm) beyond which URO is enabled on top of OnlyTickPoseWhenRendered. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Physics", meta = (ClampMin = "500", Units = "cm"))
+	float MediumAnimTierDistanceCm = 3500.f;
+
+	/**
+	 * Broad-phase-triggered bone refresh: called by ballistics when a ray actually intersects this zombie's outer
+	 * bounding capsule so off-screen zombies don't burn CPU refreshing bones every frame.
+	 */
+	void EnsureFreshBonesForTrace();
+
+	/** Updates skeletal mesh VisibilityBasedAnimTickOption and URO based on nearest viewer distance. */
+	void UpdateAnimTickTier(float NearestViewerDistanceCm);
 
 	/** P040's SM_ZombieHelmet_Security. Not built yet: null-safe, the armoured zombie is simply bare-headed until it exists. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Armor")
@@ -362,6 +411,8 @@ private:
 	/** Limbs the current mesh has cut away itself (a Mutable cut mesh): their bones must not be hidden, or the stump cap collapses with them. */
 	uint8 ComputeBakedMask(const USkeletalMesh* Asset) const;
 	void ApplyStumps(uint8 HiddenBits);
+	void ApplyModularLimbSections(uint8 SeveredMask);
+	void UpdateWoundMaterialParameters();
 	void SpawnFlyingLimb(EMAZombieLimb Limb, FName Bone);
 	void OnSeverMeshReady(int32 VariantIndex, EMAZombieLimb Limb);
 	void UnbindSeverReady();
@@ -375,6 +426,7 @@ private:
 	/** Authority: forgets a knockdown or get-up in progress (death, pool reset). */
 	void ClearKnockdownState();
 	void ApplyArmor();
+	void ApplyArmorPhysicalMaterials();
 	void ApplyPosture(bool bMoveActor);
 	void RefreshMoveSpeed();
 	void ApplyBodyLook();
@@ -448,7 +500,18 @@ private:
 	// ---- Local state
 	bool bActivated = false;
 	bool bIsCrawler = false;
+	UPROPERTY(Replicated)
 	bool bChasing = false;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UAnimSequence>> WalkerClips;
+
+	UPROPERTY(Replicated)
+	bool bSeatedRise = false;
+
+	int32 WalkerClip = INDEX_NONE;
+	FVector PreviousWalkerLocation = FVector::ZeroVector;
+	float WalkerSpeed = 0.f;
 	bool bHelmetLoose = false;
 	bool bHelmetLoadTried = false;
 	/** The helmet's physics push on this machine (set by DetachHelmet on the authority; zero on clients). */
@@ -473,6 +536,18 @@ private:
 	/** Stump caps on the body, by limb. */
 	UPROPERTY(Transient)
 	TMap<EMAZombieLimb, TObjectPtr<UStaticMeshComponent>> StumpComponents;
+	/** Async-preloaded stump meshes so severing never stalls on LoadSynchronous(). */
+	UPROPERTY(Transient)
+	TMap<EMAZombieLimb, TObjectPtr<UStaticMesh>> LoadedStumpsFemale;
+	UPROPERTY(Transient)
+	TMap<EMAZombieLimb, TObjectPtr<UStaticMesh>> LoadedStumpsMale;
+	TSharedPtr<struct FStreamableHandle> StumpLoadHandle;
+	/** Ring of up to MaxWoundSpheres object-space wound spheres (XYZ = local position, W = radius cm). */
+	TArray<FLinearColor> WoundSpheres;
+	int32 NextWoundSlot = 0;
+	/** Lazy MIDs created only when a zombie actually receives a wound sphere. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> WoundMaterials;
 	/** Authority: knocked to the floor by a leg cut, not yet crawling. */
 	bool bFallStun = false;
 	FTimerHandle LegFallTimer;
@@ -480,10 +555,16 @@ private:
 	// ---- Knockdown, authority
 	/** In the temporary ragdoll (the replicated ragdoll state is on, the zombie is alive). */
 	bool bKnockdownRagdoll = false;
+	UPROPERTY(Replicated)
 	bool bGettingUp = false;
 	/** The way the knocking blow went: the zombie rises facing back along it. */
 	FVector KnockdownDirection = FVector::ZeroVector;
 	double LastGetUpTime = -1000.0;
+	double NextAnimTierCheckTime = 0.0;
+	uint64 LastBoneRefreshFrame = 0;
+	bool bArmorPhysMatLoadTried = false;
+	UPROPERTY(Transient)
+	TObjectPtr<class UPhysicalMaterial> CachedArmorPhysMat;
 	FTimerHandle KnockdownTimer;
 	FTimerHandle GetUpTimer;
 	FPoseSnapshot GetUpSnapshot;

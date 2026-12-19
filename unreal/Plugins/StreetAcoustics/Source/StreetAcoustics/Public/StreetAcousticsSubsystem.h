@@ -102,7 +102,7 @@ public:
 	/** Smoothed values are jumped, not eased, on the next tick. */
 	void Snap() { bSnap = true; }
 	/** Forget every sound (the demo, between takes). */
-	void Forget() { Heard.Reset(); }
+	void Forget() { Heard.Reset(); TraceCursor = 0; }
 
 	static const TCHAR* SpaceName(EAcousticSpace Space);
 
@@ -112,16 +112,21 @@ private:
 		TWeakObjectPtr<UAudioComponent> Component;
 		FAcousticProbe At;
 		FAcousticOcclusion Blocked;
+		FVector LastProbePos = FVector::ZeroVector;
+		FVector LastOccSourcePos = FVector::ZeroVector;
+		FVector LastOccEarPos = FVector::ZeroVector;
 		float Age = 0.f;
 		float AppliedGain = 1.f;
 		float AppliedCutoff = 20000.f;
 		bool bNew = true;
 		bool bMuffled = false;
+		bool bHasProbed = false;
+		bool bHasOccluded = false;
 	};
 
 	FVector Ear() const;
 	bool Build();
-	void Apply(FHeard& Sound);
+	void Apply(FHeard& Sound, const FVector& Listening, bool bAllowTraces, bool* OutDidTrace = nullptr);
 	USoundAttenuation* AttenuationFor(float InnerRadiusCm, float FalloffCm);
 
 	UPROPERTY() TArray<TObjectPtr<USoundSubmix>> Submixes;
@@ -132,7 +137,11 @@ private:
 
 	TArray<FHeard> Heard;
 	FAcousticProbe Listener;
+	FAcousticProbe ListenerTarget;
+	FVector ListenerPos = FVector::ZeroVector;
 	float ListenerAge = 1.f;
+	int32 TraceCursor = 0;
+	bool bHasListenerPos = false;
 	bool bSnap = true;
 	bool bBuilt = false;
 };

@@ -1,5 +1,6 @@
 #include "Physics/MAFootstepComponent.h"
 
+#include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -8,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GroundWaterActor.h"
 #include "Kismet/GameplayStatics.h"
+#include "StreetAcousticsSubsystem.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
@@ -686,7 +688,19 @@ bool UMAFootstepComponent::FireStep(bool bRightFoot, EMAFootstepGait Gait, bool 
 				Volume *= 1.2f;
 			}
 			const float Pitch = 1.f + FMath::FRandRange(-PitchJitter, PitchJitter);
-			UGameplayStatics::PlaySoundAtLocation(this, Sound, Ground, Volume, Pitch, 0.f, Attenuation, Concurrency);
+			if (UStreetAcousticsSubsystem* Acoustics = GetWorld() ? GetWorld()->GetSubsystem<UStreetAcousticsSubsystem>() : nullptr)
+			{
+				if (UAudioComponent* Comp = UGameplayStatics::SpawnSoundAtLocation(this, Sound, Ground, FRotator::ZeroRotator, Volume, Pitch, 0.f, Attenuation, Concurrency, true))
+				{
+					Comp->bAllowSpatialization = true;
+					Comp->bIsUISound = false;
+					Acoustics->Adopt(Comp);
+				}
+			}
+			else
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, Sound, Ground, Volume, Pitch, 0.f, Attenuation, Concurrency);
+			}
 		}
 	}
 

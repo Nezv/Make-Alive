@@ -29,13 +29,19 @@ namespace
 	constexpr int32 Spaces = 5;
 	constexpr float Metre = 100.f;
 	constexpr int32 ProbeRays = 96;
+	constexpr float MoveSkipCm = 25.f;
+	constexpr float MoveSkipSq = MoveSkipCm * MoveSkipCm;
+	constexpr int32 MaxSoundTracesPerTick = 4;
 	/** The wet level of each kind of place over what the ray trace gave (1 = as traced). */
 	const float WetTrim[Spaces] = { 1.f, 1.f, 1.f, 1.f, 1.f };
 
 	bool Trace(const UWorld* World, const FVector& From, const FVector& To, FHitResult& Hit)
 	{
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(StreetAcoustics), true);
-		return World->LineTraceSingleByObjectType(Hit, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+		// ECC_GameTraceChannel8 = "Breakable" (DefaultEngine.ini): unbroken glass windows occlude sound too
+		FCollisionObjectQueryParams Objects(ECC_WorldStatic);
+		Objects.AddObjectTypesToQuery(ECC_GameTraceChannel8);
+		return World->LineTraceSingleByObjectType(Hit, From, To, Objects, Params);
 	}
 
 	bool Clear(const UWorld* World, const FVector& From, const FVector& To)
@@ -253,7 +259,7 @@ FAcousticProbe UStreetAcousticsSubsystem::Probe(const FVector& At) const
 		FHitResult Hit;
 		const bool bHit = Trace(World, At, At + Dir * 40.f * Metre, Hit);
 		const float Distance = bHit ? Hit.Distance / Metre : 40.f;
-		if (Dir.Z > 0.5f)
+		if (Dir.Z > 0.75f) // ~41 deg cone: a 2-3 m alley is not a room
 		{
 			++Up;
 			UpNear += bHit && Distance < 9.f;
@@ -276,11 +282,15 @@ FAcousticProbe UStreetAcousticsSubsystem::Probe(const FVector& At) const
 	Out.NearMedian = Level.Num() ? Level[Level.Num() / 2] : 40.f;
 	Out.Slanted = float(Slopes) / FMath::Max(Hits, 1);
 	FHitResult Down;
-	Out.FloorZ = Trace(World, At, At - FVector(0, 0, 60.f * Metre), Down) ? Down.ImpactPoint.Z / Metre : 0.f;
+	const bool bDown = Trace(World, At, At - FVector(0, 0, 60.f * Metre), Down);
+	Out.FloorZ = bDown ? Down.ImpactPoint.Z / Metre : 0.f;
+	// FloorZ is absolute: only a floor that is not the ground (a roof) counts, so an open hillside stays OpenStreet
+	const UPrimitiveComponent* DownComp = bDown ? Down.GetComponent() : nullptr;
+	const bool bRoofFloor = DownComp && !DownComp->GetName().Contains(TEXT("Ground")) && Out.FloorZ > 2.5f;
 
 	const float Indoor = FMath::SmoothStep(0.35f, 0.75f, Out.Roofed);
 	const float Stair = FMath::SmoothStep(0.035f, 0.09f, Out.Slanted) * (1.f - FMath::SmoothStep(3.f, 5.f, Out.NearMedian));
-	const float OnRoof = FMath::SmoothStep(2.5f, 4.5f, Out.FloorZ) * FMath::SmoothStep(0.55f, 0.85f, Out.Sky);
+	const float OnRoof = (bRoofFloor ? FMath::SmoothStep(2.5f, 4.5f, Out.FloorZ) : 0.f) * FMath::SmoothStep(0.55f, 0.85f, Out.Sky);
 	const float Narrow = 1.f - FMath::SmoothStep(3.5f, 6.5f, Out.NearMedian);
 	const float Outdoor = 1.f - Indoor;
 	Out.Weights[int32(EAcousticSpace::OpenStreet)] = Outdoor * (1.f - OnRoof) * (1.f - Narrow);
@@ -463,27 +473,55 @@ void UStreetAcousticsSubsystem::Adopt(UAudioComponent* Component)
 	if (bBuilt)
 	{
 		// Apply now rather than on the next tick: a shot or a voice should not start dry.
-		Apply(Sound);
+		Apply(Sound, Ear(), true);
 	}
 }
 
-void UStreetAcousticsSubsystem::Apply(FHeard& Sound)
+void UStreetAcousticsSubsystem::Apply(FHeard& Sound, const FVector& Listening, bool bAllowTraces, bool* OutDidTrace)
 {
 	UAudioComponent* Component = Sound.Component.Get();
-	const FVector Listening = Ear();
 	// A 2D sound (the player's own gun) is where the ear is.
 	const bool bPlaced = Component->bAllowSpatialization;
 	const FVector Where = bPlaced ? Component->GetComponentLocation() : Listening;
-	if (Sound.bNew || Sound.Age > 0.2f)
+	bool bDidTrace = false;
+
+	const bool bSourceMovedForProbe = !Sound.bHasProbed || FVector::DistSquared(Where, Sound.LastProbePos) >= MoveSkipSq;
+	if (Sound.bNew || (bAllowTraces && bPlaced && Sound.Age > 0.2f && bSourceMovedForProbe))
 	{
-		Sound.At = bPlaced ? Probe(Where) : Listener;
+		if (bPlaced)
+		{
+			Sound.At = Probe(Where);
+			Sound.LastProbePos = Where;
+			Sound.bHasProbed = true;
+			bDidTrace = true;
+		}
+		else
+		{
+			Sound.At = Listener;
+		}
 		Sound.Age = 0.f;
 	}
+	else if (!bPlaced)
+	{
+		Sound.At = Listener;
+	}
+
 	if (bPlaced)
 	{
 		if (bMuffle)
 		{
-			const FAcousticOcclusion Now = Occlusion(Listening, Where);
+			const bool bOccMoved = !Sound.bHasOccluded
+				|| FVector::DistSquared(Where, Sound.LastOccSourcePos) >= MoveSkipSq
+				|| FVector::DistSquared(Listening, Sound.LastOccEarPos) >= MoveSkipSq;
+			FAcousticOcclusion Now = Sound.Blocked;
+			if (Sound.bNew || (bAllowTraces && bOccMoved))
+			{
+				Now = Occlusion(Listening, Where);
+				Sound.LastOccSourcePos = Where;
+				Sound.LastOccEarPos = Listening;
+				Sound.bHasOccluded = true;
+				bDidTrace = true;
+			}
 			const bool bBlocked = Now.Walls > 0;
 			const float Gain = bBlocked ? Now.Gain : 1.f;
 			const bool bChanged = bBlocked != Sound.bMuffled
@@ -512,6 +550,7 @@ void UStreetAcousticsSubsystem::Apply(FHeard& Sound)
 			Sound.Blocked = FAcousticOcclusion();
 			Sound.AppliedGain = 1.f;
 			Sound.AppliedCutoff = 20000.f;
+			Sound.bHasOccluded = false;
 		}
 	}
 	// Further off, more of what arrives is the place and less the sound itself.
@@ -523,6 +562,10 @@ void UStreetAcousticsSubsystem::Apply(FHeard& Sound)
 		Component->SetSubmixSend(Submixes[i], bReverb ? Mix * Further * WetTrim[i] : 0.f);
 	}
 	Sound.bNew = false;
+	if (OutDidTrace)
+	{
+		*OutDidTrace = bDidTrace;
+	}
 }
 
 void UStreetAcousticsSubsystem::Tick(float DeltaTime)
@@ -533,17 +576,24 @@ void UStreetAcousticsSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	UWorld* World = GetWorld();
+	const FVector Listening = Ear();
 	ListenerAge += DeltaTime;
 	if (bSnap || ListenerAge > 0.1f)
 	{
-		const FAcousticProbe Now = Probe(Ear());
+		const bool bEarMoved = !bHasListenerPos || FVector::DistSquared(Listening, ListenerPos) >= MoveSkipSq;
+		if (bSnap || bEarMoved)
+		{
+			ListenerTarget = Probe(Listening);
+			ListenerPos = Listening;
+			bHasListenerPos = true;
+		}
 		const float Ease = bSnap ? 1.f : FMath::Min(1.f, ListenerAge * 6.f);
 		float Weights[Spaces];
 		for (int32 i = 0; i < Spaces; ++i)
 		{
-			Weights[i] = FMath::Lerp(Listener.Weights[i], Now.Weights[i], Ease);
+			Weights[i] = FMath::Lerp(Listener.Weights[i], ListenerTarget.Weights[i], Ease);
 		}
-		Listener = Now;
+		Listener = ListenerTarget;
 		FMemory::Memcpy(Listener.Weights, Weights, sizeof(Weights));
 		ListenerAge = 0.f;
 		bSnap = false;
@@ -561,9 +611,30 @@ void UStreetAcousticsSubsystem::Tick(float DeltaTime)
 		if (!Sound.Component.IsValid() || !Sound.Component->IsPlaying())
 		{
 			Heard.RemoveAtSwap(i);
-			continue;
 		}
-		Sound.Age += DeltaTime;
-		Apply(Sound);
 	}
+	const int32 Count = Heard.Num();
+	if (Count == 0)
+	{
+		TraceCursor = 0;
+		return;
+	}
+	int32 Budget = MaxSoundTracesPerTick;
+	const int32 Start = TraceCursor % Count;
+	int32 NextCursor = Start;
+	for (int32 Offset = 0; Offset < Count; ++Offset)
+	{
+		const int32 Index = (Start + Offset) % Count;
+		FHeard& Sound = Heard[Index];
+		Sound.Age += DeltaTime;
+		const bool bAllowTraces = Budget > 0;
+		bool bDidTrace = false;
+		Apply(Sound, Listening, bAllowTraces, &bDidTrace);
+		if (bDidTrace && bAllowTraces)
+		{
+			--Budget;
+			NextCursor = (Index + 1) % Count;
+		}
+	}
+	TraceCursor = NextCursor;
 }

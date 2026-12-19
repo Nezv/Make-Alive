@@ -18,7 +18,9 @@ class USkyAtmosphereComponent;
 class USkyLightComponent;
 class USpotLightComponent;
 class UStaticMesh;
+class UTexture;
 class UTextureCube;
+class UTextureLightProfile;
 
 UENUM(BlueprintType)
 enum class EMATime : uint8
@@ -98,6 +100,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Lighting") FMATimeChanged OnTimeChanged;
 	/** How hard it rains, 0..1 (the rain's own actor says: Source/MakeAlive/WeatherJoin): the sky closes, the fog thickens. */
 	UFUNCTION(BlueprintCallable, Category = "Lighting") void SetRainAmount(float Amount) { RainAmount = FMath::Clamp(Amount, 0.f, 1.f); }
+	/** Triggers a 0.1-0.15 s double-pulse directional lightning flash (cool-blue moon/sky boost + brief volumetric fog spike). */
+	UFUNCTION(BlueprintCallable, Category = "Lighting") void TriggerLightning(float DistanceMeters = 800.f, float ThunderDelay = 2.3f);
 
 	// Filled by place.py.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TArray<FMAWindow> Windows;
@@ -107,6 +111,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> WindowMaterial;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> LampGlowMaterial;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting") TObjectPtr<UMaterialInterface> PoleMaterial;
+	/** Optional IES light profiles (near-zero GPU cost on SM5/deferred). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting|IES") TObjectPtr<UTextureLightProfile> StreetLampIES;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting|IES") TObjectPtr<UTextureLightProfile> RoomFixtureIES;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting|IES") TObjectPtr<UTextureLightProfile> FlashlightIES;
+	/** Optional 3D color grading LUT for moody night/interior grading. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting|Post") TObjectPtr<UTexture> ColorGradingLUT;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lighting|Post") float ColorGradingIntensity = 0.7f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float LampCandelas = 26.f;
 	/** B001: the lamp of a lit window's room, in unitless brightness at the window's full glow (strength 1, WindowGlow 1). Tuned so a wall of the
@@ -155,6 +166,36 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chosen") float OutdoorBrightness = 0.f;
 	/** 0: no window has a light on. 1: as the time of day says. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning") float WindowsOn = 1.f;
+	/** Volumetric fog distance budget in cm (kept within 3500-6000 cm for RTX 3050 6 GB). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Fog") float VolumetricFogDistance = 4500.f;
+	/** Only this many nearest streetlamps scatter volumetric fog (2-4 recommended); distant lamps and halos use 0. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Fog") int32 MaxVolumetricStreetLamps = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Fog") float StreetLampVolumetricIntensity = 1.6f;
+	/** Keep volumetric clouds off at night by default (use for daytime / High preset). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") bool bVolumetricCloudsAtNight = false;
+	/** Local exposure tuning to lift dark interiors without blowing out streetlamps. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Exposure") float LocalExposureShadowContrast = 0.72f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Exposure") float LocalExposureHighlightContrast = 0.85f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Exposure") float LocalExposureBlurredLuminanceBlend = 0.55f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Exposure") float LocalExposureMiddleGreyBias = 0.35f;
+	/** Mesh Distance Field AO (DFAO) settings on the SkyLight for grounded alley contact darkness. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightOcclusionMaxDistance = 600.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightOcclusionContrast = 0.35f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightMinOcclusion = 0.22f;
+	/** The daytime look: a misty Pacific Northwest overcast. 1 is fully overcast by day, 0 the old clear noon (night is never touched). Console / ini: `OvercastAmount`. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastAmount = 1.f;
+	/** The sun's share of its clear-day lux under the cloud deck, and the sky light's multiplier (the sky is the main light). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunShare = 0.7f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSkyBoost = 1.65f;
+	/** The sun's apparent size (degrees, 5 is the engine's limit) and its shadow strength: a big, faint disc gives soft low-contrast shadows. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunAngle = 3.4f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowAmount = 0.85f;
+	/** Mist: fog density added on top of the time's own, and where it starts (cm). 0.03 from 32 m out is ~42% opaque at 50 m, ~88% at 150 m, ~98% at 300 m. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogDensity = 0.03f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogStart = 3200.f;
+	/** Grade: colour saturation and the lift of the darkest tones (so shadows never crush). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSaturation = 0.81f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowLift = 0.0015f;
 
 	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). A black colour means a lamp at InsideKelvin. Kinds: ceiling (a bulb under the ceiling),
 	 *  wall (a sconce washing a wall), spot. Flicker: none, failing (mostly on, dips), candle, buzz. */
@@ -204,6 +245,7 @@ private:
 	void TickRoomFade(float DeltaSeconds);
 	void TickShafts(const FVector& Eye);
 	void TickFixtures();
+	void TickLightning(float DeltaSeconds);
 
 	struct FFixture
 	{
@@ -229,6 +271,7 @@ private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UVolumetricCloudComponent> Clouds;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> WindowMesh;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WindowGlowMid;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMid;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LampMid;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FlickerMid;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> LampSpots;
@@ -280,4 +323,9 @@ private:
 	float RainAmount = 0.f;
 	float RoomClock = 0.f;
 	bool bLuminanceIsEV = false;
+	bool bSkyCapturePending = false;
+	float LightningTimer = -1.f;
+	float LightningDuration = 0.14f;
+	float LightningFlash = 0.f;
+	float LightningDistanceFactor = 1.f;
 };

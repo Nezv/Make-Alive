@@ -1,16 +1,21 @@
 #include "Zombies/Body/MAZombieCharacter.h"
 
 #include "AbilitySystemComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Data/MADataRegistry.h"
+#include "Engine/AssetManager.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayEffect.h"
 #include "GameplayEffectTypes.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Zombies/Body/MAZombieAttributeSet.h"
 #include "Zombies/Body/MAZombieDamageComponent.h"
 #include "Zombies/AI/MAZombieAIController.h"
@@ -21,9 +26,12 @@
 #include "Physics/MAPhysicalHitReactionComponent.h"
 #include "Physics/MAPhysicsTypes.h"
 #include "Physics/MARagdollComponent.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "TimerManager.h"
 #include "Zombies/Body/MAZombiePoolSubsystem.h"
+#include "Zombies/Body/MAZombieHitRewindSubsystem.h"
 #include "Zombies/Body/MASeveredLimbActor.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -63,8 +71,8 @@ namespace
 
 AMAZombieCharacter::AMAZombieCharacter()
 {
-	// The actor itself never ticks: the movement, the animation and the few components that need it tick on their own.
-	PrimaryActorTick.bCanEverTick = false;
+	// The pool enables this only for promoted actors. Medium representations run at their reduced tick rate.
+	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
 	SetReplicateMovement(true);
 	// Twenty of them at once: a low rate, a short reach. (A zombie 80 m away is not drawn anyway.)
@@ -87,10 +95,10 @@ AMAZombieCharacter::AMAZombieCharacter()
 	Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -StandHalfHeightCm), FRotator(0.f, -90.f, 0.f));
 	Body->SetCollisionProfileName(MAPhysics::Profile::HitboxMesh);
 	Body->SetGenerateOverlapEvents(false);
-	// A hit on a distant zombie is traced against its bodies, so they must follow the pose even when nobody sees it; the update
-	// rate optimisation keeps that cheap for the crowd.
-	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-	Body->bEnableUpdateRateOptimizations = true;
+	// Default to off-screen culling; close combat zombies are promoted by UpdateAnimTickTier, and bullets trigger
+	// EnsureFreshBonesForTrace() only when a ray actually intersects the outer bounding capsule.
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	Body->bEnableUpdateRateOptimizations = false;
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bRunPhysicsWithNoController = true;
@@ -135,6 +143,9 @@ void AMAZombieCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(AMAZombieCharacter, ArmorMask);
 	DOREPLIFETIME(AMAZombieCharacter, SeverImpulse);
 	DOREPLIFETIME(AMAZombieCharacter, bInPool);
+	DOREPLIFETIME(AMAZombieCharacter, bChasing);
+	DOREPLIFETIME(AMAZombieCharacter, bGettingUp);
+	DOREPLIFETIME(AMAZombieCharacter, bSeatedRise);
 }
 
 UAbilitySystemComponent* AMAZombieCharacter::GetAbilitySystemComponent() const
@@ -163,20 +174,38 @@ void AMAZombieCharacter::BeginPlay()
 	}
 
 	// Whatever was replicated before the first frame (or the defaults, for a zombie that nobody activated).
+	PreloadStumpMeshes();
 	ApplyIdentity();
 	ApplySeveredLimbs(/*bQuiet=*/true);
 	ApplyArmor();
+
+	if (HasAuthority() && !bInPool)
+	{
+		if (UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(GetWorld()))
+		{
+			Rewind->RegisterZombie(this);
+		}
+	}
 }
 
 void AMAZombieCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ClearHelmetTimer();
 	UnbindSeverReady();
+	if (StumpLoadHandle.IsValid())
+	{
+		StumpLoadHandle->ReleaseHandle();
+		StumpLoadHandle.Reset();
+	}
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(LegFallTimer);
 		World->GetTimerManager().ClearTimer(KnockdownTimer);
 		World->GetTimerManager().ClearTimer(GetUpTimer);
+		if (UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(World))
+		{
+			Rewind->UnregisterZombie(this);
+		}
 	}
 	Super::EndPlay(Reason);
 }
@@ -210,6 +239,9 @@ void AMAZombieCharacter::ActivateFromPool(const FMAZombieSpawnSpec& Spec)
 	ApplySeveredLimbs(/*bQuiet=*/true); // already gone at spawn: no gibs, no sound
 	ApplyArmor();
 
+	PreviousWalkerLocation = GetActorLocation();
+	WalkerSpeed = 0.f;
+	WalkerClip = INDEX_NONE;
 	if (Footsteps)
 	{
 		Footsteps->SetFootstepsEnabled(true);
@@ -221,6 +253,12 @@ void AMAZombieCharacter::ActivateFromPool(const FMAZombieSpawnSpec& Spec)
 			Movement->SetMovementMode(MOVE_Walking);
 		}
 	}
+	if (UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(GetWorld()))
+	{
+		Rewind->RegisterZombie(this);
+	}
+	SetNetDormancy(DORM_Awake);
+	FlushNetDormancy();
 	ForceNetUpdate();
 }
 
@@ -244,7 +282,12 @@ void AMAZombieCharacter::ReturnToPool()
 	{
 		Movement->StopMovementImmediately();
 	}
+	if (UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(GetWorld()))
+	{
+		Rewind->UnregisterZombie(this);
+	}
 	ForceNetUpdate();
+	SetNetDormancy(DORM_DormantAll);
 }
 
 void AMAZombieCharacter::SeedAttributes()
@@ -315,6 +358,7 @@ void AMAZombieCharacter::ResetToClean()
 	bActivated = false;
 
 	ApplySeveredLimbs(/*bQuiet=*/true); // every bone visible again
+	ClearWoundSpheres();
 	SeedAttributes();
 	ApplyPosture(/*bMoveActor=*/true);  // standing: the capsule back to full height with the feet where they were
 	RefreshMoveSpeed();
@@ -442,6 +486,8 @@ void AMAZombieCharacter::ApplyBodyLook()
 			Body->SetPhysicsAsset(Physics, /*bForceReInit=*/true);
 		}
 	}
+
+	ApplyArmorPhysicalMaterials();
 }
 
 // ---- Posture and speed ----------------------------------------------------------------------------------------------
@@ -499,7 +545,9 @@ float AMAZombieCharacter::ComputeMoveSpeed() const
 	const UMAZombieArchetypeData* Data = GetArchetypeData();
 	const float Walk = Data ? Data->WalkSpeed : 90.f;
 	const float Chase = Data ? Data->ChaseSpeed : 180.f;
-	const float Base = bChasing ? Chase : Walk;
+	const float Base = Archetype == EMAZombieClass::Shambler
+		? (bChasing ? FMath::Min(Chase, 95.f) : FMath::Min(Walk, 65.f))
+		: (bChasing ? Chase : Walk);
 	if (bFallStun || bKnockdownRagdoll || bGettingUp)
 	{
 		return 0.f; // on the floor (a leg gone, or a blast): it cannot move until it has fallen and starts to crawl, or has got up
@@ -710,6 +758,180 @@ void AMAZombieCharacter::UnbindSeverReady()
 	}
 }
 
+void AMAZombieCharacter::PreloadStumpMeshes()
+{
+	if (GetNetMode() == NM_DedicatedServer || StumpLoadHandle.IsValid())
+	{
+		return;
+	}
+	TArray<FSoftObjectPath> Paths;
+	auto Gather = [&Paths](const TMap<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Map, TMap<EMAZombieLimb, TObjectPtr<UStaticMesh>>& Cache)
+	{
+		for (const TPair<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Pair : Map)
+		{
+			if (Pair.Value.IsNull())
+			{
+				continue;
+			}
+			if (UStaticMesh* AlreadyLoaded = Pair.Value.Get())
+			{
+				Cache.Add(Pair.Key, AlreadyLoaded);
+			}
+			else
+			{
+				Paths.Add(Pair.Value.ToSoftObjectPath());
+			}
+		}
+	};
+	Gather(StumpMeshesFemale, LoadedStumpsFemale);
+	Gather(StumpMeshesMale, LoadedStumpsMale);
+	if (Paths.Num() == 0)
+	{
+		return;
+	}
+	TWeakObjectPtr<AMAZombieCharacter> WeakThis(this);
+	StumpLoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+		Paths,
+		FStreamableDelegate::CreateWeakLambda(this, [WeakThis]()
+		{
+			AMAZombieCharacter* Self = WeakThis.Get();
+			if (!Self)
+			{
+				return;
+			}
+			for (const TPair<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Pair : Self->StumpMeshesFemale)
+			{
+				if (UStaticMesh* Mesh = Pair.Value.Get())
+				{
+					Self->LoadedStumpsFemale.Add(Pair.Key, Mesh);
+				}
+			}
+			for (const TPair<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Pair : Self->StumpMeshesMale)
+			{
+				if (UStaticMesh* Mesh = Pair.Value.Get())
+				{
+					Self->LoadedStumpsMale.Add(Pair.Key, Mesh);
+				}
+			}
+		}));
+}
+
+void AMAZombieCharacter::ApplyModularLimbSections(uint8 SeveredMask)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	if (ModularLimbMaterialSections.IsEmpty() && ModularStumpMaterialSections.IsEmpty())
+	{
+		return;
+	}
+	// Toggle authored body/stump material sections directly on the skeletal mesh (zero rebuilds, unlimited combos, works mid-ragdoll).
+	const int32 NumLODs = Body->GetNumLODs();
+	for (int32 I = 0; I < KLimbCount; ++I)
+	{
+		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
+		const bool bSevered = (SeveredMask & FMAZombieSpawnSpec::LimbBit(Limb)) != 0;
+		if (const int32* BodyMatIdx = ModularLimbMaterialSections.Find(Limb))
+		{
+			for (int32 LOD = 0; LOD < NumLODs; ++LOD)
+			{
+				Body->ShowMaterialSection(*BodyMatIdx, *BodyMatIdx, !bSevered, LOD);
+			}
+		}
+		if (const int32* StumpMatIdx = ModularStumpMaterialSections.Find(Limb))
+		{
+			for (int32 LOD = 0; LOD < NumLODs; ++LOD)
+			{
+				Body->ShowMaterialSection(*StumpMatIdx, *StumpMatIdx, bSevered, LOD);
+			}
+		}
+	}
+}
+
+void AMAZombieCharacter::AddWoundSphere(const FVector& WorldLocation, float RadiusCm)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	if (WoundSpheres.Num() < MaxWoundSpheres)
+	{
+		WoundSpheres.SetNum(MaxWoundSpheres);
+		for (FLinearColor& S : WoundSpheres)
+		{
+			S = FLinearColor(0.f, 0.f, 0.f, 0.f);
+		}
+	}
+	// Store in skeletal mesh component space so the material shader carves wounds right on the deforming surface.
+	const FVector LocalPos = Body->GetComponentTransform().InverseTransformPosition(WorldLocation);
+	WoundSpheres[NextWoundSlot] = FLinearColor(LocalPos.X, LocalPos.Y, LocalPos.Z, FMath::Max(1.f, RadiusCm));
+	NextWoundSlot = (NextWoundSlot + 1) % MaxWoundSpheres;
+	UpdateWoundMaterialParameters();
+}
+
+void AMAZombieCharacter::ClearWoundSpheres()
+{
+	NextWoundSlot = 0;
+	if (WoundSpheres.IsEmpty() && WoundMaterials.IsEmpty())
+	{
+		return;
+	}
+	for (FLinearColor& S : WoundSpheres)
+	{
+		S = FLinearColor(0.f, 0.f, 0.f, 0.f);
+	}
+	UpdateWoundMaterialParameters();
+}
+
+void AMAZombieCharacter::UpdateWoundMaterialParameters()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const int32 NumMats = Body->GetNumMaterials();
+	if (WoundMaterials.Num() != NumMats)
+	{
+		WoundMaterials.Reset();
+		WoundMaterials.Reserve(NumMats);
+		for (int32 I = 0; I < NumMats; ++I)
+		{
+			WoundMaterials.Add(Body->CreateDynamicMaterialInstance(I));
+		}
+	}
+	static const FName WoundNames[MaxWoundSpheres] = {
+		TEXT("Wound0"),
+		TEXT("Wound1"),
+		TEXT("Wound2"),
+		TEXT("Wound3"),
+	};
+	int32 ActiveCount = 0;
+	for (int32 I = 0; I < WoundSpheres.Num() && I < MaxWoundSpheres; ++I)
+	{
+		if (WoundSpheres[I].A > 0.f)
+		{
+			++ActiveCount;
+		}
+	}
+	for (UMaterialInstanceDynamic* Mid : WoundMaterials)
+	{
+		if (!Mid)
+		{
+			continue;
+		}
+		Mid->SetScalarParameterValue(TEXT("WoundCount"), static_cast<float>(ActiveCount));
+		for (int32 I = 0; I < MaxWoundSpheres; ++I)
+		{
+			const FLinearColor Val = WoundSpheres.IsValidIndex(I) ? WoundSpheres[I] : FLinearColor(0.f, 0.f, 0.f, 0.f);
+			Mid->SetVectorParameterValue(WoundNames[I], Val);
+		}
+	}
+}
+
 void AMAZombieCharacter::ApplyStumps(uint8 HiddenBits)
 {
 	USkeletalMeshComponent* Body = GetMesh();
@@ -723,6 +945,7 @@ void AMAZombieCharacter::ApplyStumps(uint8 HiddenBits)
 		bMale = VariantOf(Pool, VariantSeed).bMale;
 	}
 	const TMap<EMAZombieLimb, TSoftObjectPtr<UStaticMesh>>& Stumps = bMale ? StumpMeshesMale : StumpMeshesFemale;
+	const TMap<EMAZombieLimb, TObjectPtr<UStaticMesh>>& Preloaded = bMale ? LoadedStumpsMale : LoadedStumpsFemale;
 
 	for (int32 I = 0; I < KLimbCount; ++I)
 	{
@@ -731,9 +954,13 @@ void AMAZombieCharacter::ApplyStumps(uint8 HiddenBits)
 		UStaticMesh* Shape = nullptr;
 		if ((HiddenBits & FMAZombieSpawnSpec::LimbBit(Limb)) != 0 && Body->GetBoneIndex(Bone) != INDEX_NONE)
 		{
-			if (const TSoftObjectPtr<UStaticMesh>* Found = Stumps.Find(Limb))
+			if (const TObjectPtr<UStaticMesh>* Cached = Preloaded.Find(Limb))
 			{
-				Shape = Found->IsNull() ? nullptr : Found->LoadSynchronous();
+				Shape = Cached->Get();
+			}
+			else if (const TSoftObjectPtr<UStaticMesh>* Found = Stumps.Find(Limb))
+			{
+				Shape = Found->Get();
 			}
 		}
 
@@ -891,8 +1118,15 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 		}
 	}
 
+	// Modular skeletal material sections (zero mesh rebuilds, unlimited multi-limb combos, works mid-ragdoll).
+	const bool bUseModularSections = !ModularLimbMaterialSections.IsEmpty() || !ModularStumpMaterialSections.IsEmpty();
+	if (bUseModularSections)
+	{
+		ApplyModularLimbSections(SeveredLimbsMask);
+	}
+
 	// The body the mask asks for: the pool's cut mesh (the limb and its sleeve or trouser leg gone in one piece, the stump cap on).
-	if (UpdateCutMesh())
+	if (!bUseModularSections && UpdateCutMesh())
 	{
 		Asset = Body->GetSkeletalMeshAsset();
 		HiddenOnMesh = Asset;
@@ -901,7 +1135,7 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 	// The limbs no cut mesh has taken: their bones are hidden (the body stays in the physics asset, PBO_None: the ragdoll of a
 	// limbless corpse is still one piece) and, when set, a stump cap covers the end. A cut mesh keeps its limb's bone: it carries
 	// the stump's own vertices.
-	const uint8 HideBits = static_cast<uint8>(SeveredLimbsMask & ~ComputeBakedMask(Asset));
+	const uint8 HideBits = bUseModularSections ? 0 : static_cast<uint8>(SeveredLimbsMask & ~ComputeBakedMask(Asset));
 	for (int32 I = 0; I < KLimbCount; ++I)
 	{
 		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
@@ -1046,16 +1280,106 @@ void AMAZombieCharacter::GetUpFromKnockdown()
 	ApplySeveredLimbs(/*bQuiet=*/true); // a limb cut while it lay there: the cut mesh and the crawler posture the ragdoll postponed
 	TeleportTo(Rise, Facing, /*bIsATest=*/false, /*bNoCheck=*/false);
 
-	bGettingUp = true;
+	BeginWalkerRise(false);
 	LastGetUpTime = World->GetTimeSeconds();
 	if (Footsteps)
 	{
 		Footsteps->SetFootstepsEnabled(true);
 	}
-	RefreshMoveSpeed(); // 0 until it is up
-	World->GetTimerManager().SetTimer(GetUpTimer, this, &AMAZombieCharacter::FinishGetUp, FMath::Max(0.05f, GetUpSeconds), false);
+
 	ForceNetUpdate();
 	OnGotUp.Broadcast();
+}
+
+void AMAZombieCharacter::BeginWalkerRise(bool bSeated)
+{
+	bSeatedRise = bSeated;
+	bGettingUp = true;
+	RefreshMoveSpeed();
+	GetCharacterMovement()->StopMovementImmediately();
+	const float Duration = bSeated ? 4.1f : FMath::Max(.05f, GetUpSeconds);
+	GetWorldTimerManager().SetTimer(GetUpTimer, this, &AMAZombieCharacter::FinishGetUp, Duration, false);
+}
+
+void AMAZombieCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	USkeletalMeshComponent* Body = GetMesh();
+	if (bInPool || IsHidden() || !Body || IsDead())
+	{
+		return;
+	}
+
+	// Distance-tiered animation updates (throttled to ~4 Hz per zombie).
+	if (UWorld* World = GetWorld())
+	{
+		const double Now = World->GetTimeSeconds();
+		if (Now >= NextAnimTierCheckTime)
+		{
+			NextAnimTierCheckTime = Now + 0.25;
+			float NearestDist = BIG_NUMBER;
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				if (const APlayerController* PC = It->Get())
+				{
+					FVector ViewLoc;
+					FRotator ViewRot;
+					PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+					NearestDist = FMath::Min(NearestDist, static_cast<float>(FVector::Dist(GetActorLocation(), ViewLoc)));
+				}
+			}
+			if (NearestDist < BIG_NUMBER)
+			{
+				UpdateAnimTickTier(NearestDist);
+			}
+		}
+	}
+
+	if (GetNetMode() == NM_DedicatedServer || !Body->GetSkeletalMeshAsset()
+		|| IsKnockedDown() || Body->IsSimulatingPhysics() || Body->GetSkeletalMeshAsset()->GetFName() != TEXT("SK_SlowWalker"))
+	{
+		return;
+	}
+	if (WalkerClips.IsEmpty())
+	{
+		for (const TCHAR* Name : { TEXT("Idle"), TEXT("Roaming"), TEXT("Chasing"), TEXT("GettingUp"), TEXT("GettingUpSit") })
+		{
+			const FString Path = FString::Printf(TEXT("/Game/Authored/Characters/SlowWalker/AS_%s.AS_%s"), Name, Name);
+			WalkerClips.Add(LoadObject<UAnimSequence>(nullptr, *Path));
+		}
+		PreviousWalkerLocation = GetActorLocation();
+	}
+
+	// The lower-cost crowd tier moves by transform and has no CharacterMovement velocity.
+	const FVector Here = GetActorLocation();
+	const float Speed = GetCharacterMovement()->IsComponentTickEnabled() ? GetVelocity().Size2D()
+		: FVector::Dist2D(Here, PreviousWalkerLocation) / FMath::Max(DeltaSeconds, .001f);
+	PreviousWalkerLocation = Here;
+	WalkerSpeed = FMath::FInterpTo(WalkerSpeed, FMath::Min(240.f, Speed), DeltaSeconds, 8.f);
+	const int32 Next = bGettingUp ? (bSeatedRise ? 4 : 3)
+		: bChasing ? 2 : WalkerSpeed > (WalkerClip == 1 ? 5.f : 12.f) ? 1 : 0;
+	UAnimSequence* Clip = WalkerClips[Next];
+	if (!Clip || !Clip->GetSkeleton() || Clip->GetSkeleton() != Body->GetSkeletalMeshAsset()->GetSkeleton())
+	{
+		return;
+	}
+	if (WalkerClip != Next || !Body->GetSingleNodeInstance() || Body->GetSingleNodeInstance()->GetCurrentAsset() != Clip)
+	{
+		float Phase = FMath::Frac((VariantSeed + GetUniqueID() % 17) * .618034f);
+		if (WalkerClip >= 0 && WalkerClip < 3 && WalkerClips[WalkerClip] && Body->GetSingleNodeInstance())
+		{
+			Phase = Body->GetPosition() / WalkerClips[WalkerClip]->GetPlayLength();
+		}
+		Body->PlayAnimation(Clip, Next < 3);
+		Body->SetPosition(Next < 3 ? Phase * Clip->GetPlayLength() : 0.f, false);
+		WalkerClip = Next;
+		UE_LOG(LogMAZombie, Log, TEXT("Walker %s %s speed=%.1f at %s"), *GetName(), *Clip->GetName(), WalkerSpeed, *Here.ToCompactString());
+	}
+	const float Rate = Next == 1 ? FMath::Clamp(WalkerSpeed / 40.f, .55f, 1.65f)
+		: Next == 2 ? FMath::Clamp(WalkerSpeed / 90.f, .64f, 1.55f)
+		: Next == 0 ? .88f + .025f * (VariantSeed % 10)
+		: Next == 3 ? Clip->GetPlayLength() / FMath::Max(.05f, GetUpSeconds) : 1.f;
+	Body->SetPlayRate(Rate);
 }
 
 void AMAZombieCharacter::FinishGetUp()
@@ -1137,6 +1461,90 @@ void AMAZombieCharacter::ApplyArmor()
 	}
 	PendingHelmetPush = FVector::ZeroVector;
 	bHelmetHandledByDamage = false;
+	ApplyArmorPhysicalMaterials();
+}
+
+void AMAZombieCharacter::ApplyArmorPhysicalMaterials()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || !Body->IsPhysicsStateCreated())
+	{
+		return;
+	}
+
+	const bool bHelmeted = HasHelmetOn();
+	const bool bVested = (ArmorMask & static_cast<uint8>(EMAZombieArmorSlot::Vest)) != 0;
+
+	if ((bHelmeted || bVested) && !CachedArmorPhysMat && !bArmorPhysMatLoadTried)
+	{
+		bArmorPhysMatLoadTried = true;
+		if (!ArmorPhysicalMaterial.IsNull())
+		{
+			CachedArmorPhysMat = ArmorPhysicalMaterial.LoadSynchronous();
+		}
+		else
+		{
+			CachedArmorPhysMat = LoadObject<UPhysicalMaterial>(nullptr, TEXT("/Game/Authored/Physics/PM_Metal.PM_Metal"));
+		}
+	}
+
+	// Head body gets PM_Metal override while helmeted (falls back to PM_HeadBone when cleared).
+	if (FBodyInstance* HeadBody = Body->GetBodyInstance(FName(TEXT("head")), /*bGetWelded=*/false))
+	{
+		HeadBody->SetPhysMaterialOverride(bHelmeted ? CachedArmorPhysMat.Get() : nullptr);
+	}
+	// Chest body gets PM_Metal override while vested (falls back to PM_Flesh when cleared).
+	if (FBodyInstance* ChestBody = Body->GetBodyInstance(FName(TEXT("spine_04")), /*bGetWelded=*/false))
+	{
+		ChestBody->SetPhysMaterialOverride(bVested ? CachedArmorPhysMat.Get() : nullptr);
+	}
+}
+
+void AMAZombieCharacter::UpdateAnimTickTier(float NearestViewerDistanceCm)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body)
+	{
+		return;
+	}
+
+	if (NearestViewerDistanceCm <= CloseAnimTierDistanceCm)
+	{
+		// Close combat: always keep bones fresh and disable URO so hitboxes match visuals 1:1.
+		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Body->bEnableUpdateRateOptimizations = false;
+	}
+	else if (NearestViewerDistanceCm <= MediumAnimTierDistanceCm)
+	{
+		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		Body->bEnableUpdateRateOptimizations = false;
+	}
+	else
+	{
+		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		Body->bEnableUpdateRateOptimizations = true;
+	}
+}
+
+void AMAZombieCharacter::EnsureFreshBonesForTrace()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || !Body->GetSkeletalMeshAsset() || Body->IsSimulatingPhysics())
+	{
+		return;
+	}
+	if (LastBoneRefreshFrame == GFrameCounter)
+	{
+		return;
+	}
+	LastBoneRefreshFrame = GFrameCounter;
+	Body->RefreshBoneTransforms(nullptr);
+	Body->UpdateBounds();
+	if (Body->IsPhysicsStateCreated())
+	{
+		// Sync kinematic hitbox bodies to the freshly evaluated pose so the Chaos line trace hits accurately.
+		Body->UpdateKinematicBonesToAnim(Body->GetComponentSpaceTransforms(), ETeleportType::TeleportPhysics, /*bNeedsSkinning=*/false);
+	}
 }
 
 void AMAZombieCharacter::AttachHelmet()

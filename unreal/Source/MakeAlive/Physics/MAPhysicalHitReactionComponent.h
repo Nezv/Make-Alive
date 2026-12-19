@@ -1,14 +1,14 @@
 // P018 (PHYS-04): the flinch of a non-lethal bullet or melee hit.
 //
-// UMAPhysicalHitReactionComponent wraps UPhysicalAnimationComponent. A hit makes the bodies below a root bone
-// (spine_02 for the torso and head, the clavicle for a shoulder or arm hit) simulate for a moment: strong
-// physical-animation motors keep them following the animation while the hit's impulse shoves them off it, and the
-// physics blend weight then falls from its peak to 0.0 over BlendOutSeconds (0.28 s), handing the bones back to the
-// animation. Lethal hits go to UMARagdollComponent instead; this one steps aside as soon as a ragdoll begins.
+// Upgraded to UPhysicsControlComponent with overlapping per-chain reactions: each chain root (spine_02 for the torso
+// and head, clavicle/upperarm for a shoulder or arm hit) tracks its own blend-out age and control/modifier set. Rapid
+// or shotgun hits can punch an arm and torque the torso simultaneously without cancelling the previous chain or snapping.
+// For any bone belonging to multiple active chains (e.g. an arm inside the torso subtree), the highest active blend
+// weight wins, and a body only returns to kinematic when no active chain still owns it.
 //
 // Multiplayer: ReactToHit runs on the server, quantizes the hit (FMAQuantizedImpulse, shared with the ragdoll) and sends
 // one unreliable multicast; the server and every client play the same dequantized numbers. A dedicated server plays
-// nothing. A hit costs a few bodies' worth of Chaos for 0.28 s and nothing between hits (the tick is off when idle).
+// nothing. When idle, both this component and UPhysicsControlComponent have tick disabled.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,6 +17,7 @@
 #include "PhysicsEngine/PhysicalAnimationComponent.h"
 #include "MAPhysicalHitReactionComponent.generated.h"
 
+class UPhysicsControlComponent;
 class USkeletalMeshComponent;
 
 UCLASS(ClassGroup = (MakeAlive), meta = (BlueprintSpawnableComponent))
@@ -29,18 +30,22 @@ public:
 
 	/**
 	 * Server: a non-lethal hit on HitBone with a world-space impulse (kg*cm/s, direction and size). Plays on the server and,
-	 * through one unreliable multicast, on every client. Ignored while the body is ragdolling or hit again within
-	 * MinRetriggerSeconds.
+	 * through one unreliable multicast, on every client. Ignored while the body is ragdolling or that same chain was hit
+	 * again within MinRetriggerSeconds (different chains may trigger simultaneously).
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MA|Physics")
 	void ReactToHit(FName HitBone, FVector ImpulseVector);
 
-	/** Local: ends a flinch at once and gives the bones back to the animation. Safe when idle. */
+	/** Local: ends every active flinch at once and gives all bones back to the animation. Safe when idle. */
 	UFUNCTION(BlueprintCallable, Category = "MA|Physics")
 	void CancelReaction();
 
 	UFUNCTION(BlueprintPure, Category = "MA|Physics")
-	bool IsReacting() const { return bReacting; }
+	bool IsReacting() const { return !ActiveChains.IsEmpty(); }
+
+	/** Number of simultaneously active hit-reaction chains (e.g. torso + arm = 2). */
+	UFUNCTION(BlueprintPure, Category = "MA|Physics")
+	int32 GetActiveChainCount() const { return ActiveChains.Num(); }
 
 	/** The mesh to flinch: the ACharacter's mesh, else the owner's first skeletal mesh. Overridable. */
 	UFUNCTION(BlueprintCallable, Category = "MA|Physics")
@@ -68,11 +73,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|HitReaction", meta = (ClampMin = "0"))
 	float ImpulseScale = 0.35f;
 
-	/** The server drops a hit that comes sooner than this after the last one (s): bounds the multicast rate under automatic fire. */
+	/** The server drops a repeat hit on the same chain sooner than this (s); distinct chains may overlap freely. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|HitReaction", meta = (ClampMin = "0"))
 	float MinRetriggerSeconds = 0.06f;
 
-	/** The strong motor springs that pull the simulated bodies back to the animated pose (local-space orientation drives). */
+	/** Spring parameters mapped onto UPhysicsControlComponent's parent-space angular drives. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MA|HitReaction")
 	FPhysicalAnimationData MotorSpring;
 
@@ -81,27 +86,40 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
+	struct FActiveChain
+	{
+		FName RootBone = NAME_None;
+		FName SetName = NAME_None;
+		float Age = 0.f;
+		float Weight = 0.f;
+		TArray<FName> Bones;
+		TArray<FName> ControlNames;
+		TArray<FName> ModifierNames;
+	};
+
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHit(const FMAQuantizedImpulse& Hit);
 
 	void PlayHit(const FMAQuantizedImpulse& Hit);
-	void EndReaction();
+	void EnsureControlComponent(USkeletalMeshComponent* Mesh);
+	void ActivateChain(USkeletalMeshComponent* Mesh, FName Root);
+	void EndChain(FName Root);
+	void EndAllReactions();
+	void RecomputeBlends(USkeletalMeshComponent* Mesh);
+	void CollectSimulatedBonesBelow(const USkeletalMeshComponent* Mesh, FName Root, TArray<FName>& OutBones) const;
 	FName PickRootBone(const USkeletalMeshComponent* Mesh, FName BodyBone) const;
 	USkeletalMeshComponent* GetTargetMesh() const;
-	void ApplyBlend(float Alpha) const;
 
 	/** Made on first use (not on a dedicated server), driven by this component only. */
 	UPROPERTY(Transient)
-	TObjectPtr<UPhysicalAnimationComponent> PhysicalAnimation;
+	TObjectPtr<UPhysicsControlComponent> PhysicsControl;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USkeletalMeshComponent> TargetMesh;
 
-	bool bReacting = false;
+	TMap<FName, FActiveChain> ActiveChains;
+	TMap<FName, double> LastChainHitTime;
 	bool bSavedBlendPhysics = false;
-	/** The flinch is over but the motor component must tick once more to release its drives, then it is switched off. */
+	/** A flinch ended and PhysicsControl should tick once to release state before switching off. */
 	bool bReleasePending = false;
-	FName ActiveRoot = NAME_None;
-	float ReactionAge = 0.f;
-	double LastHitTime = -1000.0;
 };

@@ -12,6 +12,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "StreetAcousticsSubsystem.h"
 #include "Net/UnrealNetwork.h"
 #include "Perception/AISense_Hearing.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
@@ -343,7 +344,14 @@ void UMAExplosionHelper::Cue(const FVector& Origin, float Radius)
 {
 	if (USoundBase* Boom = BoomSound.LoadSynchronous())
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, Boom, Origin);
+		if (UStreetAcousticsSubsystem* Acoustics = GetWorld() ? GetWorld()->GetSubsystem<UStreetAcousticsSubsystem>() : nullptr)
+		{
+			Acoustics->PlaySpatialSound(Boom, Origin, 1.f, 1.f, 500.f, FMath::Clamp(Radius * 4.f, 4000.f, 18000.f));
+		}
+		else
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, Boom, Origin);
+		}
 	}
 	OnCue.Broadcast(Origin, Radius);
 }
