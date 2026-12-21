@@ -5,6 +5,7 @@
 #include "MALootSettings.generated.h"
 
 class UMaterialInterface;
+class USkeletalMesh;
 class UStaticMesh;
 
 /** P325: where one item lies in a prop, in the prop's own frame (cm; X across the front, Y out of the front, Z up
@@ -127,6 +128,10 @@ public:
 	/** Laid over every item that can be taken. A Glow scalar, if it has one, is raised on the item looked at. */
 	UPROPERTY(Config, EditAnywhere, Category = "Items")
 	TSoftObjectPtr<UMaterialInterface> HighlightMaterial;
+
+	/** P355: the pack on the ground (AMADroppedPack), shown at rest. */
+	UPROPERTY(Config, EditAnywhere, Category = "Dropped pack")
+	TSoftObjectPtr<USkeletalMesh> DroppedPackMesh;
 
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 

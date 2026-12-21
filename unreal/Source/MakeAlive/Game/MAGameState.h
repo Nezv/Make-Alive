@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameStateBase.h"
-#include "Items/MAInventoryComponent.h" // FMAInventoryItem, in FMADeathBackpack below
 #include "MAGameState.generated.h"
 
 class ASurvivorCharacter;
@@ -51,23 +50,6 @@ struct MAKEALIVE_API FMAFallenSurvivor
 	/** True when the plague subsystem (P107) took this body to rise: its gear went with it, so no backpack drops. */
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Permadeath")
 	bool bReanimated = false;
-};
-
-/** P110: a fallen survivor's pack on the ground (only when P107 did not take the body). The record is the loot
- *  truth; the cube marker spawned with it is only a visible place-holder until P112's pickup actor adopts it. */
-USTRUCT(BlueprintType)
-struct MAKEALIVE_API FMADeathBackpack
-{
-	GENERATED_BODY()
-
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Permadeath")
-	TObjectPtr<ASurvivorCharacter> Owner;
-
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Permadeath")
-	TArray<FMAInventoryItem> Items;
-
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Permadeath")
-	FVector Location = FVector::ZeroVector;
 };
 
 /** P110: a survivor was marked dead for good. Fired on the server when marked and on clients as the record
@@ -138,7 +120,6 @@ public:
 
 	const FMAFallenSurvivor* FindFallen(const ASurvivorCharacter* Survivor) const;
 	const TArray<FMAFallenSurvivor>& GetFallen() const { return Fallen; }
-	const TArray<FMADeathBackpack>& GetDeathBackpacks() const { return DeathBackpacks; }
 
 	bool IsCommunityWiped() const { return bCommunityWiped; }
 	int32 GetZombiesKilled() const { return ZombiesKilled; }
@@ -158,7 +139,6 @@ private:
 	/** The cause the pawn's own state gives away (fever, infection at 100, bleeding, a P107 rising): see NotifySurvivorDied. */
 	EMASurvivorDeathCause InferDeathCause(const ASurvivorCharacter* Survivor, FString& OutCauseText) const;
 	void CheckCommunityWipe();
-	void SpawnBackpackMarker(const FVector& Location);
 	/** Binds the plague subsystem's rising notice (which bodies it took), once it exists. */
 	void BindPlagueIfNeeded();
 	void HandleReanimationScheduled(ASurvivorCharacter* Survivor);
@@ -178,13 +158,6 @@ private:
 
 	UFUNCTION()
 	void OnRep_Fallen();
-
-	/** P110: the packs that dropped with the fallen (never for a body P107 took). */
-	UPROPERTY(ReplicatedUsing = OnRep_Backpacks)
-	TArray<FMADeathBackpack> DeathBackpacks;
-
-	UFUNCTION()
-	void OnRep_Backpacks();
 
 	/** P110: every registered survivor has fallen (SPECS 2.2: game lost). */
 	UPROPERTY(ReplicatedUsing = OnRep_Wiped)

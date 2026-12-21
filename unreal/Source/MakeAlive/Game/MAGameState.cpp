@@ -1,12 +1,10 @@
 #include "Game/MAGameState.h"
 
-#include "Components/StaticMeshComponent.h"
 #include "Survivor/Creation/Dice.h"
-#include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "HAL/PlatformFileManager.h"
 #include "Items/Loot.h"
+#include "Items/MADroppedPack.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Misc/Paths.h"
@@ -19,8 +17,6 @@ namespace
 {
 	/** P110: seconds between the server's permadeath scans (the P104 vitals step's pace). */
 	constexpr float ScanIntervalSeconds = 0.25f;
-	/** P110: the dropped pack's marker sits this far over the corpse's spot (cm). */
-	constexpr float BackpackMarkerHeightCm = 30.f;
 }
 
 AMAGameState::AMAGameState()
@@ -34,7 +30,6 @@ void AMAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AMAGameState, Community);
 	DOREPLIFETIME(AMAGameState, Fallen);
-	DOREPLIFETIME(AMAGameState, DeathBackpacks);
 	DOREPLIFETIME(AMAGameState, bCommunityWiped);
 	DOREPLIFETIME(AMAGameState, ZombiesKilled);
 	DOREPLIFETIME(AMAGameState, ContainersSearched);
@@ -185,20 +180,9 @@ void AMAGameState::NotifySurvivorDied(ASurvivorCharacter* Survivor, EMASurvivorD
 	Record.bReanimated = bReanimated;
 	Fallen.Add(Record);
 
-	if (!bReanimated)
+	if (const UMAInventoryComponent* Inventory = Survivor->GetInventory(); Inventory && !bReanimated)
 	{
-		FMADeathBackpack Pack;
-		Pack.Owner = Survivor;
-		Pack.Location = Record.Location + FVector(0.f, 0.f, BackpackMarkerHeightCm);
-		if (const UMAInventoryComponent* Inventory = Survivor->GetInventory())
-		{
-			Pack.Items = Inventory->GetItems();
-		}
-		DeathBackpacks.Add(Pack);
-		if (Pack.Items.Num() > 0)
-		{
-			SpawnBackpackMarker(Pack.Location);
-		}
+		AMADroppedPack::Drop(GetWorld(), Record.Location, Inventory->GetItems());
 	}
 
 	OnSurvivorFallen.Broadcast(Survivor, Cause);
@@ -339,30 +323,6 @@ bool AMAGameState::ClearActiveSaveSlot()
 	return PlatformFile.FileExists(*File) && PlatformFile.DeleteFile(*File);
 }
 
-void AMAGameState::SpawnBackpackMarker(const FVector& Location)
-{
-	UWorld* World = GetWorld();
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (!World || !Cube)
-	{
-		return;
-	}
-	// A plain crate where the pack fell: the visible place-holder until P112's pickup actor (which
-	// will read DeathBackpacks) gives the pack a real mesh and a take prompt. No collision: a marker
-	// must never block the corpse it marks.
-	AStaticMeshActor* Marker = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Location));
-	if (!Marker)
-	{
-		return;
-	}
-	Marker->SetActorScale3D(FVector(0.45f));
-	UStaticMeshComponent* MarkerMesh = Marker->GetStaticMeshComponent();
-	MarkerMesh->SetStaticMesh(Cube);
-	MarkerMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Marker->Tags.AddUnique(TEXT("MADeathBackpack"));
-	Marker->SetReplicates(true);
-}
-
 void AMAGameState::BindPlagueIfNeeded()
 {
 	if (!HasAuthority() || BoundPlague.IsValid())
@@ -403,11 +363,6 @@ void AMAGameState::OnRep_Fallen()
 		const FMAFallenSurvivor& Record = Fallen[SeenFallenOnRep++];
 		OnSurvivorFallen.Broadcast(Record.Survivor.Get(), Record.Cause);
 	}
-}
-
-void AMAGameState::OnRep_Backpacks()
-{
-	OnCommunityUpdated.Broadcast();
 }
 
 void AMAGameState::OnRep_Wiped()

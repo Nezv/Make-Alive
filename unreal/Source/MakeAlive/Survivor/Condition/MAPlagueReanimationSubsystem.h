@@ -18,10 +18,10 @@
 //      zombie index (base + a counter, in death order; no random stream anywhere in this file), carrying a
 //      snapshot of the dead survivor's whole inventory and their whole rolled profile. The turned zombie is NOT
 //      recycled while it carries gear: CanRecycleTurnedZombie says so, ReleaseTurnedZombie refuses, and if
-//      anything releases it anyway the gear is rescued into the dropped-gear list at the OnZombieReleased
+//      anything releases it anyway the gear is rescued into the a pack on the ground at the OnZombieReleased
 //      broadcast (which fires before the pool parks the actor), so gear can never be lost to the pool.
-//      When the turned zombie is put down (its OnDied), its gear moves to that same dropped list at its
-//      location: ClaimDroppedGear hands it to a survivor's inventory. OnTurnedRisen / OnTurnedDown carry the
+//      When the turned zombie is put down (its OnDied), its gear moves to such a pack at its
+//      location (AMADroppedPack, "Take pack"). OnTurnedRisen / OnTurnedDown carry the
 //      full FMAPlagueTurnedInfo (profile outfit/hair ids and inventory) for the appearance and loot hookups.
 //
 // Server-only and self-registering: survivors are picked up by a periodic scan (and by one-line
@@ -61,7 +61,7 @@ enum class EMAPlagueDeathCause : uint8
  * Everything the risen zombie inherits from the dead survivor, verbatim: the whole rolled profile (sex, skin,
  * hair, hair colour, beard, top/bottom/boots and their colours, the Mutable wardrobe look, dirt) and the whole
  * inventory at the moment of death. The zombie appearance hookup dresses the turned zombie from Profile when
- * OnTurnedRisen fires; the loot hookup reads Inventory / the dropped list.
+ * OnTurnedRisen fires; the loot hookup reads Inventory.
  */
 USTRUCT(BlueprintType)
 struct MAKEALIVE_API FMAPlagueTurnedInfo
@@ -71,7 +71,7 @@ struct MAKEALIVE_API FMAPlagueTurnedInfo
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Plague")
 	FRolledSurvivor Profile;
 
-	/** The dead survivor's whole inventory (stacks as they stood at death). Moved to the dropped list when the turned zombie goes down. */
+	/** The dead survivor's whole inventory (stacks as they stood at death). Moved to a pack on the ground when the turned zombie goes down. */
 	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Plague")
 	TArray<FMAInventoryItem> Inventory;
 
@@ -89,23 +89,6 @@ struct MAKEALIVE_API FMAPlagueTurnedInfo
 	int32 TurnedZombieIndex = INDEX_NONE;
 };
 
-/** Gear on the ground: a put-down turned zombie's inventory (or gear rescued from a pool release), claimable by index. */
-USTRUCT(BlueprintType)
-struct MAKEALIVE_API FMAPlagueDroppedGear
-{
-	GENERATED_BODY()
-
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Plague")
-	TArray<FMAInventoryItem> Items;
-
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Plague")
-	FVector Location = FVector::ZeroVector;
-
-	/** The turned zombie this gear came from (its deterministic pool index), for map markers and logs. */
-	UPROPERTY(BlueprintReadOnly, Category = "MakeAlive|Plague")
-	int32 TurnedZombieIndex = INDEX_NONE;
-};
-
 /** Server: the fever countdown moved (start, each whole second, cure and expiry). SecondsRemaining is 0 when it ends. The HUD badge polls GetPlagueFeverSecondsRemaining; this is for the toast/sound at the edges. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FMAPlagueFeverChanged, ASurvivorCharacter*, float /*SecondsRemaining*/);
 /** Server: the fever ended: true when cured (a vial, or a cure reaching the attributes), false when it ran out and the survivor died of it. */
@@ -114,7 +97,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FMAPlagueFeverEnded, ASurvivorCharacter*, b
 DECLARE_MULTICAST_DELEGATE_OneParam(FMAPlagueReanimationScheduled, ASurvivorCharacter*);
 /** Server: the turned zombie stands at the corpse, gear in hand. Dress it from Info.Profile here (outfit/hair ids). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FMAPlagueTurnedRisen, AMAZombieCharacter*, const FMAPlagueTurnedInfo& /*Info*/);
-/** Server: the turned zombie was put down (or its gear rescued from a pool release): Info.Inventory now lies in the dropped list at the zombie's location. */
+/** Server: the turned zombie was put down (or its gear rescued from a pool release): Info.Inventory now lies in a pack at the zombie's location. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FMAPlagueTurnedDown, AMAZombieCharacter*, const FMAPlagueTurnedInfo& /*InfoAtDeath*/);
 
 UCLASS()
@@ -232,19 +215,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Plague")
 	bool ReleaseTurnedZombie(AMAZombieCharacter* Zombie);
 
-	/** Gear lying on the ground right now (put-down turned zombies, rescued gear), oldest first. */
-	UFUNCTION(BlueprintPure, Category = "MakeAlive|Plague")
-	void GetDroppedGear(UPARAM(ref) TArray<FMAPlagueDroppedGear>& OutDrops) const { OutDrops = DroppedGear; }
-
-	/**
-	 * Authority: hands drop Index's stacks to Destination (the looter's inventory, through its own AddItem,
-	 * which itself requires the destination's authority) and removes the drop. The loot interaction's hookup
-	 * calls this when a survivor searches a put-down turned zombie. False when the index or destination is bad.
-	 */
-	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Plague")
-	bool ClaimDroppedGear(int32 DropIndex, class UMAInventoryComponent* Destination);
-
-	/** One line with every fever, pending rising, turned zombie and drop, for logs. */
+	/** One line with every fever, pending rising, turned zombie, for logs. */
 	UFUNCTION(BlueprintPure, Category = "MakeAlive|Plague")
 	FString DescribePlague() const;
 
@@ -350,7 +321,7 @@ private:
 	/** Authority: the 12 s are up: acquire + activate the turned zombie, or keep the gear safe (retry, or a ground drop when the actor is unusable). */
 	/** True when the pending entry is consumed (risen, or gear dropped at the corpse); false while waiting on the pool (retry in 1 s). */
 	bool RisePending(FPendingRising& Pending);
-	/** Authority: moves a turned record's gear into the dropped list at Location (put-down and pool rescue share this). */
+	/** Authority: moves a turned record's gear into a pack at Location (put-down and pool rescue share this). */
 	void DropTurnedGear(FTurnedRecord& Record, const FVector& Location);
 
 	void HandleInfectionLethal(TWeakObjectPtr<ASurvivorCharacter> Survivor);
@@ -369,7 +340,6 @@ private:
 	TArray<FSurvivorRecord> Records;
 	TArray<FPendingRising> PendingRising;
 	TArray<FTurnedRecord> Turned;
-	TArray<FMAPlagueDroppedGear> DroppedGear;
 
 	TWeakObjectPtr<class UMAZombiePoolSubsystem> BoundPool;
 	TWeakObjectPtr<UMAZombieRepresentationProcessor> Representation;

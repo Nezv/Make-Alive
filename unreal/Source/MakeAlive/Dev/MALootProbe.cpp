@@ -20,14 +20,22 @@
 #include "City/Interactables/MADoorActor.h"
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
+#include "Combat/MASurvivorGrappleComponent.h"
 #include "EngineUtils.h"
 #include "Interaction/MAInteractionComponent.h"
+#include "Game/MAGameState.h"
 #include "Items/Loot.h"
+#include "Items/MADroppedPack.h"
 #include "Items/MAInventoryComponent.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Vehicles/MADrivableVehicle.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLootProbe, Log, All);
+
+namespace
+{
+	const FName ProbeCan(TEXT("probe_can"));
+}
 
 bool UMALootProbeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -195,15 +203,24 @@ void UMALootProbeSubsystem::Close(ALootContainer* Container)
 	{
 		return;
 	}
+	const FBox Box = Container->GetReachBox();
+	const FVector Target(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z + Box.GetSize().Z * 0.62f);
+	CloseAt(Target, Target + Container->GetActorRightVector() * 120.f - Container->GetActorForwardVector() * 35.f + FVector(0, 0, 70.f));
+}
+
+void UMALootProbeSubsystem::CloseAt(const FVector& Target, const FVector& Cam)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC)
+	{
+		return;
+	}
 	if (!Camera)
 	{
 		Camera = GetWorld()->SpawnActor<ACameraActor>();
 		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
 		Camera->GetCameraComponent()->SetFieldOfView(60.f);
 	}
-	const FBox Box = Container->GetReachBox();
-	const FVector Target(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z + Box.GetSize().Z * 0.62f);
-	const FVector Cam = Target + Container->GetActorRightVector() * 120.f - Container->GetActorForwardVector() * 35.f + FVector(0, 0, 70.f);
 	Camera->SetActorLocationAndRotation(Cam, (Target - Cam).Rotation());
 	PC->SetViewTarget(Camera);
 	PC->bAutoManageActiveCameraTarget = false; // the survivor's possession and camera code keep it otherwise
@@ -277,6 +294,15 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	ASurvivorCharacter* Pawn = Survivor();
+	if (UMASurvivorGrappleComponent* Grip = Pawn ? Pawn->GetGrapple() : nullptr)
+	{
+		// the city's zombies are not what is checked here: E is a struggle tap while one of them holds on
+		if (Grip->IsGrappled())
+		{
+			Grip->AuthorityEndGrapple(EMAGrappleBreakReason::Ended, true);
+		}
+		Grip->GrantGrappleImmunity();
+	}
 	switch (Step)
 	{
 	case 0: // a survivor in a streamed city
@@ -529,7 +555,7 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 	case 24:
 		if (!Car)
 		{
-			Step = 28;
+			Step = 27;
 		}
 		else if (Waited > 2.0)
 		{
@@ -555,6 +581,67 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 			ExpectFocus(Car, TEXT("Exit"));
 			Press();
 			Expect(Car->GetDriver() == nullptr, TEXT("E at the wheel gets out"));
+			Next();
+		}
+		break;
+	case 27: // P355: a companion with something in their pack stands beside the survivor
+	{
+		Pawn->SetActorLocation(Start, false, nullptr, ETeleportType::TeleportPhysics);
+		const AMAGameState* State = World->GetGameState<AMAGameState>();
+		Fallen = State ? State->FindNextLiving(Pawn) : nullptr;
+		Expect(Fallen != nullptr, TEXT("there is a companion"));
+		if (!Fallen)
+		{
+			Step = 32;
+			break;
+		}
+		Fallen->GetInventory()->AddItem(ProbeCan, FText::FromString(TEXT("probe can")), 2);
+		const FVector Ahead = FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f).Vector();
+		Fallen->TeleportTo(Start - Ahead * 220.f, Pawn->GetActorRotation());
+		Next();
+		break;
+	}
+	case 28: // and dies
+		if (Waited > 1.5)
+		{
+			Fallen->DieFromVitals(TEXT("the pack probe"));
+			Next();
+		}
+		break;
+	case 29:
+		if (Waited > 4.0)
+		{
+			for (TActorIterator<AMADroppedPack> It(World); It; ++It)
+			{
+				GroundPack = *It;
+			}
+			Expect(GroundPack != nullptr, TEXT("a fallen survivor leaves a pack"));
+			if (!GroundPack)
+			{
+				Step = 32;
+				break;
+			}
+			const FVector Toward = (Start - GroundPack->GetActorLocation()).GetSafeNormal2D();
+			const FVector Feet = GroundPack->GetActorLocation() + Toward * 90.f;
+			Pawn->TeleportTo(Feet + FVector(0.f, 0.f, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.f), (-Toward).Rotation());
+			Next();
+		}
+		break;
+	case 30:
+		Look(GroundPack->GetActorLocation() + FVector(0.f, 0.f, 25.f));
+		if (Waited > 2.0)
+		{
+			ExpectFocus(GroundPack, TEXT("TakePack"));
+			Shot(TEXT("10_pack"));
+			Next();
+		}
+		break;
+	case 31:
+		Look(GroundPack->GetActorLocation() + FVector(0.f, 0.f, 25.f));
+		if (Waited > 1.0)
+		{
+			Press();
+			Expect(HasItem(ProbeCan) && !IsValid(GroundPack), TEXT("E takes the pack and it is gone"));
 			Next();
 		}
 		break;

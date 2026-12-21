@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "Items/MADroppedPack.h"
 #include "MassCommonFragments.h"
 #include "MassEntityBuilder.h"
 #include "MassEntityManager.h"
@@ -51,7 +52,6 @@ void UMAPlagueReanimationSubsystem::Deinitialize()
 	Records.Empty();
 	PendingRising.Empty();
 	Turned.Empty();
-	DroppedGear.Empty();
 	Super::Deinitialize();
 }
 
@@ -528,14 +528,7 @@ bool UMAPlagueReanimationSubsystem::RisePending(FPendingRising& Pending)
 		++NextTurnedZombieIndex;
 		UE_LOG(LogMAPlague, Error, TEXT("PLAGUE RISE %d: pool actor %s is not an AMAZombieCharacter; gear dropped at corpse instead"),
 			ZombieIndex, *Acquired->GetName());
-		if (Info.Inventory.Num() > 0)
-		{
-			FMAPlagueDroppedGear Drop;
-			Drop.Items = Info.Inventory;
-			Drop.Location = Info.CorpseLocation;
-			Drop.TurnedZombieIndex = ZombieIndex;
-			DroppedGear.Add(Drop);
-		}
+		AMADroppedPack::Drop(World, Info.CorpseLocation, Info.Inventory);
 		return true;
 	}
 
@@ -697,38 +690,11 @@ bool UMAPlagueReanimationSubsystem::ReleaseTurnedZombie(AMAZombieCharacter* Zomb
 	return true;
 }
 
-bool UMAPlagueReanimationSubsystem::ClaimDroppedGear(int32 DropIndex, UMAInventoryComponent* Destination)
-{
-	if (!IsServerWorld() || !Destination || !DroppedGear.IsValidIndex(DropIndex))
-	{
-		return false;
-	}
-	const TArray<FMAInventoryItem> Items = DroppedGear[DropIndex].Items;
-	DroppedGear.RemoveAt(DropIndex);
-	for (const FMAInventoryItem& Item : Items)
-	{
-		if (Item.Quantity > 0 && !Item.ItemId.IsNone())
-		{
-			Destination->AddItem(Item.ItemId, Item.DisplayName, Item.Quantity);
-		}
-	}
-	UE_LOG(LogMAPlague, Display, TEXT("PLAGUE GEAR %d stacks claimed by %s"), Items.Num(),
-		Destination->GetOwner() ? *Destination->GetOwner()->GetName() : TEXT("(ownerless)"));
-	return true;
-}
-
 void UMAPlagueReanimationSubsystem::DropTurnedGear(FTurnedRecord& Record, const FVector& Location)
 {
 	FMAPlagueTurnedInfo InfoAtDrop = Record.Info;
 	AMAZombieCharacter* Zombie = Record.Zombie.Get();
-	if (Record.Info.Inventory.Num() > 0)
-	{
-		FMAPlagueDroppedGear Drop;
-		Drop.Items = Record.Info.Inventory;
-		Drop.Location = Location;
-		Drop.TurnedZombieIndex = Record.Info.TurnedZombieIndex;
-		DroppedGear.Add(Drop);
-	}
+	AMADroppedPack::Drop(GetWorld(), Location, Record.Info.Inventory);
 	Record.Info.Inventory.Reset();
 	Record.bGearDropped = true;
 	UE_LOG(LogMAPlague, Display, TEXT("PLAGUE GEAR dropped at %s: %d stacks from turned zombie %d"),
@@ -757,8 +723,8 @@ FString UMAPlagueReanimationSubsystem::DescribePlague() const
 			++CarryingCount;
 		}
 	}
-	return FString::Printf(TEXT("fevered %d, pending risings %d, turned zombies %d (%d carrying gear), dropped gear %d"),
-		FeverCount, PendingRising.Num(), Turned.Num(), CarryingCount, DroppedGear.Num());
+	return FString::Printf(TEXT("fevered %d, pending risings %d, turned zombies %d (%d carrying gear)"),
+		FeverCount, PendingRising.Num(), Turned.Num(), CarryingCount);
 }
 
 // ---- hooks ------------------------------------------------------------------------------------------------------------
