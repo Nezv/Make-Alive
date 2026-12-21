@@ -11,8 +11,9 @@ class SBorder;
 class SBox;
 class SWidget;
 
-/** The launch menu: black, New Game in the middle; Esc closes the game. New Game is the three survivors and the die
- *  (S030, S104): R or the die rolls them, Enter or Start goes to the street, Esc goes back. */
+/** The launch menu: black, New Game in the middle; Esc closes the game. P330: New Game is the world picker (the
+ *  parchment map of the rolled city; R or its die rolls a new seed, Enter or Confirm keeps it), then the group picker
+ *  (the three survivors; R or the die rolls them, Enter or Start goes to the city, Esc back to the world picker). */
 UCLASS()
 class MAKEALIVE_API AMenuMode : public AGameModeBase
 {
@@ -35,6 +36,8 @@ public:
 	ADiceStage* GetStage() const { return Stage.Get(); }
 	const TArray<FRolledSurvivor>& GetGroup() const { return Group; }
 	void SetMenuVisible(bool bVisible);
+	/** P349: the Debug button on the title screen: the three rolled survivors on a bare sunlit island. */
+	void OpenDebug();
 
 private:
 	void Put(const TSharedRef<SWidget>& Screen);
@@ -42,9 +45,19 @@ private:
 	/** Generates PreviewLayout for CitySeed and rebuilds MapPreviewTexture; false if generation failed. */
 	bool RegeneratePreview();
 	void RefreshMapDice();
+	/** P330: the world picker's die (a new city seed) and its Confirm (the group picker with that city). */
+	void RerollMap();
+	void ConfirmMap();
+#if !UE_BUILD_SHIPPING
+	/** P330: -MANewGameFlow=<dir> walks New Game -> world -> reroll -> group -> reroll -> Start, a picture each step. */
+	void TickFlowProbe(float DeltaSeconds);
+	FString FlowDir;
+	int32 FlowStep = 0;
+	float FlowAge = 0.f;
+#endif
 
 	TSharedPtr<SWidget> Menu;
-	TSharedPtr<SBox> MapTitle, MapStats, MapImage;
+	TSharedPtr<SBox> MapTitle, MapStats, MapImage, MapDie;
 	UPROPERTY() TObjectPtr<UTexture2D> MapPreviewTexture;
 	FSlateBrush MapPreviewBrush;
 	FMACityLayout PreviewLayout;

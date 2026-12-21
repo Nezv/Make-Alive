@@ -17,6 +17,7 @@
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Survivor/Character/MASurvivorPlayerController.h"
 #include "Misc/App.h"
+#include "Containers/Ticker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Game/Options.h"
@@ -40,6 +41,7 @@
 #include "Widgets/Images/SImage.h"
 #include "Zombies/Body/MAZombieCharacter.h"
 #include "Zombies/Body/MAZombiePoolSubsystem.h"
+#include "Dev/MADebugMode.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMakeAlive, Log, All);
 
@@ -166,12 +168,16 @@ bool AMenuMode::RegeneratePreview()
 	Water.Init(PreviewLayout);
 	MapPreviewTexture = MACityMapPreview::BuildTexture(PreviewLayout, Water, 1024);
 	MapPreviewBrush = FSlateBrush();
-	MapPreviewBrush.ImageSize = FVector2D(1024, 1024);
+	MapPreviewBrush.ImageSize = FVector2D(680, 680);
 	MapPreviewBrush.DrawAs = ESlateBrushDrawType::Image;
+	MapPreviewBrush.ImageType = ESlateBrushImageType::FullColor;
 	if (MapPreviewTexture)
 	{
 		MapPreviewBrush.SetResourceObject(MapPreviewTexture);
 	}
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map preview: seed %d, %d buildings, texture %s (resource %s)"), CitySeed,
+		PreviewLayout.Buildings.Num(), MapPreviewTexture ? *MapPreviewTexture->GetName() : TEXT("none"),
+		MapPreviewTexture && MapPreviewTexture->GetResource() ? TEXT("ok") : TEXT("none"));
 	bHasPreview = true;
 	PreviewSeed = CitySeed;
 	return true;
@@ -191,8 +197,41 @@ void AMenuMode::RefreshMapDice()
 	}
 	if (MapImage)
 	{
-		MapImage->SetContent(SNew(SImage).Image(&MapPreviewBrush));
+		// A new SImage each time: an image whose brush changes in place is not repainted under Slate's invalidation.
+		MapImage->SetContent(MapPreviewTexture
+			? StaticCastSharedRef<SWidget>(SNew(SImage).Image(&MapPreviewBrush))
+			: StaticCastSharedRef<SWidget>(SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)[Words(TEXT("No map preview"), 18, FLinearColor::Gray)]));
 	}
+	if (MapDie)
+	{
+		MapDie->SetContent(Face(1 + static_cast<int32>(static_cast<uint32>(CitySeed) % 6)));
+	}
+}
+
+void AMenuMode::RerollMap()
+{
+	CitySeed = Dice::RollCitySeed();
+	RegeneratePreview();
+	RefreshMapDice();
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map screen reroll: city seed %d, preview %s"), CitySeed, bHasPreview ? TEXT("ok") : TEXT("failed"));
+}
+
+void AMenuMode::ConfirmMap()
+{
+	bMapChosen = true;
+	if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
+	{
+		Kept->CitySeed = CitySeed;
+		Kept->bHasPreviewLayout = bHasPreview;
+		Kept->PreviewLayoutSeed = CitySeed;
+		if (bHasPreview)
+		{
+			Kept->PreviewLayout = PreviewLayout;
+		}
+	}
+	bMapScreen = false;
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE map confirmed: city seed %d"), CitySeed);
+	ShowDice();
 }
 
 void AMenuMode::ShowMapDice()
@@ -208,20 +247,15 @@ void AMenuMode::ShowMapDice()
 	{
 		RegeneratePreview();
 	}
-	auto RollNew = [this]()
-	{
-		CitySeed = Dice::RollCitySeed();
-		RegeneratePreview();
-		RefreshMapDice();
-	};
 	Put(SNew(SBorder)
 		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 		.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 1.f))
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 28, 0, 0)[SAssignNew(MapTitle, SBox)]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 14)[SAssignNew(MapStats, SBox)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 22, 0, 0)[Words(TEXT("CHOOSE YOUR WORLD"), 14, FLinearColor(0.6f, 0.6f, 0.6f, 1.f), "Bold")]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6, 0, 0)[SAssignNew(MapTitle, SBox)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 12)[SAssignNew(MapStats, SBox)]
 			+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
 					SNew(SBorder)
@@ -232,27 +266,19 @@ void AMenuMode::ShowMapDice()
 						SNew(SBox).WidthOverride(680.f).HeightOverride(680.f)[SAssignNew(MapImage, SBox)]
 					]
 				]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 28)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 12, 0, 24)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Back"), [this]() { ShowTitle(); }, 18)]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Roll Map"), RollNew, 18)]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0)[Button(TEXT("Choose Survivors"), [this]()
-					{
-						bMapChosen = true;
-						if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
-						{
-							Kept->CitySeed = CitySeed;
-							Kept->bHasPreviewLayout = bHasPreview;
-							Kept->PreviewLayoutSeed = CitySeed;
-							if (bHasPreview)
-							{
-								Kept->PreviewLayout = PreviewLayout;
-							}
-						}
-						bMapScreen = false;
-						ShowDice();
-					}, 18)]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16, 0)[Button(TEXT("Back"), [this]() { ShowTitle(); }, 18)]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16, 0)
+						[
+							SNew(SButton)
+							.ContentPadding(FMargin(8))
+							.ToolTipText(FText::FromString(TEXT("Roll a new world (R)")))
+							.OnClicked_Lambda([this]() { RerollMap(); return FReply::Handled(); })
+							[SAssignNew(MapDie, SBox)]
+						]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16, 0)[Button(TEXT("Confirm"), [this]() { ConfirmMap(); }, 18)]
 				]
 		]);
 	RefreshMapDice();
@@ -274,12 +300,25 @@ void AMenuMode::ShowTitle()
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowMapDice(); }, 32)]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 24, 0, 0)
 				[Button(TEXT("Options"), [this]() { MAOptions::Open(GetWorld(), false); }, 20)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 12, 0, 0)
+				[Button(TEXT("Debug"), [this]() { OpenDebug(); }, 20)]
 		]);
+}
+
+void AMenuMode::OpenDebug()
+{
+	// P349: the rolled group's seed (7 if nothing rolled yet) on the bare debug island.
+	const int32 UseSeed = Seed > 0 ? Seed : 7;
+	const FString Map = FString::Printf(TEXT("/Game/Maps/Menu?game=%s?MASeed=%d"),
+		*AMADebugMode::StaticClass()->GetPathName(), UseSeed);
+	UE_LOG(LogMakeAlive, Display, TEXT("DEBUG opening %s"), *Map);
+	UGameplayStatics::OpenLevel(this, FName(*Map), true);
 }
 
 void AMenuMode::ShowDice()
 {
 	bDice = true;
+	bMapScreen = false;
 	if (!Stage)
 	{
 		Stage = GetWorld()->SpawnActor<ADiceStage>();
@@ -308,10 +347,9 @@ void AMenuMode::ShowDice()
 		.ToolTipText(FText::FromString(TEXT("Roll all three (R)")))
 		.OnClicked_Lambda([this]() { Roll(FMath::Rand()); return FReply::Handled(); })
 		[SAssignNew(Die, SBox)]);
-	At(0.5f, 1.f, FMargin(0, -72), SAssignNew(CityLine, SBox)); // P292: the city seed this roll makes (Roll fills it)
+	At(0.5f, 1.f, FMargin(170, -42), SAssignNew(CityLine, SBox)); // P292: the city seed (beside the die, clear of the cards)
 	At(0.88f, 1.f, FMargin(0, -30), Button(TEXT("Start"), [this]() { Start(); }));
-	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowTitle(); }));
-	At(0.12f, 1.f, FMargin(0, -100), Button(TEXT("Change Map"), [this]() { ShowMapDice(); }, 12));
+	At(0.12f, 1.f, FMargin(0, -30), Button(TEXT("Back"), [this]() { ShowMapDice(); })); // P330: back to the world picker
 	if (!Stage)
 	{
 		At(0.5f, 0.5f, FMargin(0), Words(TEXT("Her model is not in this build."), 18, FLinearColor::Gray));
@@ -448,6 +486,11 @@ void AMenuMode::Tick(float DeltaSeconds)
 		}
 		return;
 	}
+	if (FlowDir.IsEmpty() ? FParse::Value(FCommandLine::Get(), TEXT("MANewGameFlow="), FlowDir) : true)
+	{
+		TickFlowProbe(DeltaSeconds);
+		return;
+	}
 	// Exercise both real menu actions once per process, including travel and the group seed.
 	static bool bProbeStarted = false;
 	if (!bProbeStarted && FParse::Param(FCommandLine::Get(), TEXT("MAProbeNewGame")))
@@ -461,7 +504,11 @@ void AMenuMode::Tick(float DeltaSeconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->WasInputKeyJustPressed(EKeys::Escape))
 	{
-		if (bDice || bMapScreen)
+		if (bDice)
+		{
+			ShowMapDice(); // P330: the group picker goes back to the world picker
+		}
+		else if (bMapScreen)
 		{
 			ShowTitle();
 		}
@@ -469,6 +516,14 @@ void AMenuMode::Tick(float DeltaSeconds)
 		{
 			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 		}
+	}
+	else if (Player && bMapScreen && Player->WasInputKeyJustPressed(EKeys::R))
+	{
+		RerollMap();
+	}
+	else if (Player && bMapScreen && Player->WasInputKeyJustPressed(EKeys::Enter))
+	{
+		ConfirmMap();
 	}
 	else if (Player && bDice && Player->WasInputKeyJustPressed(EKeys::R))
 	{
@@ -479,6 +534,87 @@ void AMenuMode::Tick(float DeltaSeconds)
 		Start();
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+void AMenuMode::TickFlowProbe(float DeltaSeconds)
+{
+	// P330: the real buttons' actions in order, a picture of the screen (UI included) after each has settled.
+	FlowAge += DeltaSeconds;
+	auto Shot = [this](const TCHAR* Name)
+	{
+		FScreenshotRequest::RequestScreenshot(FlowDir / FString::Printf(TEXT("%s.png"), Name), true, false);
+		UE_LOG(LogMakeAlive, Display, TEXT("NEWGAME FLOW shot %s"), Name);
+	};
+	struct FStep { float Wait; const TCHAR* Shot; };
+	static const FStep Steps[] = {
+		{ 2.f, TEXT("1_menu") }, { 3.f, TEXT("2_world_picker") }, { 3.f, TEXT("3_world_reroll") },
+		{ 5.f, TEXT("4_group_picker") }, { 3.f, TEXT("5_group_reroll") } };
+	const int32 Shots = UE_ARRAY_COUNT(Steps);
+	// Even steps wait and take the picture; odd steps press the next button.
+	if (FlowStep / 2 >= Shots)
+	{
+		return;
+	}
+	if (FlowStep % 2 == 0)
+	{
+		if (FlowAge >= Steps[FlowStep / 2].Wait)
+		{
+			Shot(Steps[FlowStep / 2].Shot);
+			if (FlowStep == 2 || FlowStep == 4)
+			{
+				// what the screen's texture was made from, straight from the generator, for comparison
+				FMACityWater Water;
+				Water.Init(PreviewLayout);
+				MACityMapPreview::SavePng(PreviewLayout, Water, 512, FlowDir / FString::Printf(TEXT("%s_generator.png"), Steps[FlowStep / 2].Shot));
+			}
+			++FlowStep;
+			FlowAge = 0.f;
+		}
+		return;
+	}
+	if (FlowAge < 0.6f)
+	{
+		return; // the screenshot is taken on the next drawn frame
+	}
+	FlowAge = 0.f;
+	switch (FlowStep++)
+	{
+	case 1: ShowMapDice(); break;             // New Game
+	case 3: RerollMap(); break;               // the world picker's die
+	case 5: ConfirmMap(); break;              // Confirm
+	case 7: Roll(FMath::Rand()); break;       // the group picker's die
+	case 9:
+	{
+		// Start hands off to the level travel (and whatever loading screen covers it). Pictures follow the travel.
+		const FString Dir = FlowDir;
+		const double Began = FPlatformTime::Seconds();
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Dir, Began, Next = 0](float) mutable
+		{
+			static const double At[] = { 0.5, 3.0, 10.0, 25.0, 45.0, 90.0, 130.0, 150.0 };
+			const double Now = FPlatformTime::Seconds() - Began;
+			if (Next < static_cast<int32>(UE_ARRAY_COUNT(At)) && Now >= At[Next])
+			{
+				const FString Name = FString::Printf(TEXT("6_after_start_%03ds"), FMath::RoundToInt(At[Next]));
+				FScreenshotRequest::RequestScreenshot(Dir / (Name + TEXT(".png")), true, false);
+				UE_LOG(LogMakeAlive, Display, TEXT("NEWGAME FLOW shot %s (world %s)"), *Name,
+					GEngine && GEngine->GetWorldContexts().Num() && GEngine->GetWorldContexts()[0].World() ? *GEngine->GetWorldContexts()[0].World()->GetMapName() : TEXT("?"));
+				++Next;
+			}
+			if (Now > 155.0)
+			{
+				UE_LOG(LogMakeAlive, Display, TEXT("NEWGAME FLOW done"));
+				FPlatformMisc::RequestExit(false);
+				return false;
+			}
+			return true;
+		}));
+		Start();
+		break;
+	}
+	default: break;
+	}
+}
+#endif
 
 AStreetMode::AStreetMode()
 {
