@@ -338,6 +338,32 @@ A checklist, nothing else. Decisions, Nez's words and open questions go in `SPEC
 - [x] 1.3.34.1 - FLASH-10 settlements reject any footprint sharing a cell with a placed one (suburb parent included); FLASH-11 POI labels suffix II/III/IV... until unused; FLASH-09 bridge landings must be dry, unused, off farm fields and inside the margin (nearest such cell to the middle crossing otherwise), in both `tools/P242_City_WaveFour/world/world_roll.py` and `MAWorldRoll.cpp`; `check_world` now asserts pairwise-disjoint settlements, unique POI names and no POI on a farm cell; `--check` seeds 1-10 OK, `test_flash_city` 6 pass (expected failures removed), `parity_world` 20 of 20, compile succeeded (`work/gated/weekly/P296_oc_report.md`)
   - [ ] 1.3.34.1 (rest) - `parity_city` 20 of 20 blocked by P293's in-progress `tools/P242_City_WaveFour/buildings/spec.py`/`civic.py` sign blanks (Python reference changed, C++ MACityGen not yet ported; building/road counts match all 20 seeds); rerun once P293 lands
 
+## 1.4 Â· Rework: one mechanism per problem (`docs/ARCHITECTURE.md`)
+### [x] 1.4.1 Â· Rework baseline: finished work committed, architecture page, pattern check
+> id: P350 | needs: none | size: S | tags: #tooling #wave1
+### [x] 1.4.2 Â· One interaction system for E: containers, items, doors, cars
+> id: P351 | needs: P350 | size: M | tags: #ue5 #player #wave1
+### [ ] 1.4.3 Â· World kind: scope, rain and drivable cars in the city
+> id: P352 | needs: P350 | size: M | tags: #ue5 #world #wave1
+### [ ] 1.4.4 Â· Sound slots, and the downloaded sounds in the game
+> id: P353 | needs: P351 | size: M | tags: #ue5 #audio #wave1
+### [ ] 1.4.5 Â· Merge Astra's layout and render branches, then the worktrees go
+> id: P354 | needs: P350 | size: M | tags: #ue5 #world #wave1
+### [ ] 1.4.6 Â· Dropped packs, windows, fire escapes and talking on E
+> id: P355 | needs: P351 | size: L | tags: #ue5 #player #wave1
+### [ ] 1.4.7 Â· Forest kit from the downloaded pine forest
+> id: P356 | needs: P350 | size: L | tags: #ue5 #world #wave2
+### [ ] 1.4.8 Â· Backpack, jacket and vests worn and carried
+> id: P357 | needs: P350 | size: M | tags: #ue5 #clothing #wave2
+### [ ] 1.4.9 Â· Survivor character split into components
+> id: P358 | needs: P355 | size: M | tags: #ue5 #player #wave2
+### [ ] 1.4.10 Â· City generator and Dev as modules; the old street deleted
+> id: P359 | needs: P352 | size: L | tags: #ue5 #tooling #wave2
+### [ ] 1.4.11 Â· 60 FPS pass, measured on the packaged game
+> id: P360 | needs: P352 | size: L | tags: #ue5 #performance #wave2
+### [ ] 1.4.12 Â· Zombie brain native only, the StateTree path deleted
+> id: P361 | needs: P350 | size: S | tags: #ue5 #zombies #wave2
+
 # 2 Â· Track B: R&D Lab
 
 ## 2.1 Â· Research sandbox, kept apart from the game
