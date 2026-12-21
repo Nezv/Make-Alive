@@ -253,6 +253,7 @@ public:
 	float ExhaustedSwingSpeedScale = 0.6f;
 
 private:
+	friend class UMALootProbeSubsystem; // P325: presses E in the loot check
 	void ApplyAppearance();
 	void ApplyStandardFallback();
 	void DressHands();
@@ -358,6 +359,20 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void Server_SearchContainer(ALootContainer* Container);
+
+	/** P325: takes item Index lying in an opened Container into the pack. */
+	UFUNCTION(Server, Reliable)
+	void Server_TakeLootItem(ALootContainer* Container, int32 Index);
+
+	/** P325: a container this survivor scavenged opened (the Wits XP of the search). */
+	void HandleScavengeDone(ALootContainer* Container, AActor* Interactor);
+	/** P325: the local view (camera) the item looked at is found from. */
+	bool LootView(FVector& Eye, FVector& Dir) const;
+	/** P325: the item looked at gets the brighter highlight (local pawn, about 10 times a second). */
+	void TickLootFocus(float DeltaSeconds);
+	TWeakObjectPtr<ALootContainer> FocusedLoot;
+	float LootFocusWait = 0.f;
+	FDelegateHandle ScavengeDoneHandle;
 
 	/** W001: a client's melee cycle, decided here (the index is the client's own pawn's, clamped in EquipMeleeByIndex). */
 	UFUNCTION(Server, Reliable)

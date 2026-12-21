@@ -242,6 +242,12 @@ void ASurvivorCharacter::BeginPlay()
 		}
 	}
 
+	// P325: a timed scavenge ends later, in the container: its Wits XP comes back through here (server)
+	if (HasAuthority())
+	{
+		ScavengeDoneHandle = ALootContainer::OnAnyScavengeDone().AddUObject(this, &ASurvivorCharacter::HandleScavengeDone);
+	}
+
 	if (bHasProfile)
 	{
 		ApplyAppearance();
@@ -259,6 +265,11 @@ void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 		Events->OnGunEvent.RemoveDynamic(this, &ASurvivorCharacter::HandleGunEvent);
 	}
 	GunEvents.Reset();
+	ALootContainer::OnAnyScavengeDone().Remove(ScavengeDoneHandle); // P325 (see BeginPlay)
+	if (ALootContainer* Focused = FocusedLoot.Get())
+	{
+		Focused->SetFocusedItem(INDEX_NONE);
+	}
 	if (Grapple) // W007: unbind the grapple-ended stress hook (see BeginPlay); the voice hook dies with Stress itself
 	{
 		Grapple->OnGrappleEnded.RemoveDynamic(this, &ASurvivorCharacter::HandleGrappleEndedForStress);
@@ -1014,10 +1025,75 @@ void ASurvivorCharacter::Search()
 		Grapple->RequestStruggleTap();
 		return;
 	}
+	// P325: an item lying in an opened prop, looked at, is taken first; else a shut prop in front is scavenged
+	FVector Eye, Dir;
+	int32 Item = INDEX_NONE;
+	if (LootView(Eye, Dir))
+	{
+		if (ALootContainer* Holder = ALootContainer::ItemReached(GetWorld(), Eye, Dir, this, Item))
+		{
+			Server_TakeLootItem(Holder, Item);
+			return;
+		}
+	}
 	const FVector Looking = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();
 	if (ALootContainer* Found = ALootContainer::Reached(GetWorld(), GetActorLocation(), Looking, this))
 	{
 		Server_SearchContainer(Found);
+	}
+}
+
+bool ASurvivorCharacter::LootView(FVector& Eye, FVector& Dir) const
+{
+	const AController* Held = GetController();
+	if (!Held)
+	{
+		return false;
+	}
+	FRotator Rotation;
+	Held->GetPlayerViewPoint(Eye, Rotation);
+	Dir = Rotation.Vector();
+	return true;
+}
+
+void ASurvivorCharacter::TickLootFocus(float DeltaSeconds)
+{
+	LootFocusWait -= DeltaSeconds;
+	if (LootFocusWait > 0.f)
+	{
+		return;
+	}
+	LootFocusWait = 0.1f;
+	FVector Eye, Dir;
+	int32 Item = INDEX_NONE;
+	ALootContainer* Holder = LootView(Eye, Dir) ? ALootContainer::ItemReached(GetWorld(), Eye, Dir, this, Item) : nullptr;
+	if (ALootContainer* Was = FocusedLoot.Get(); Was && Was != Holder)
+	{
+		Was->SetFocusedItem(INDEX_NONE);
+	}
+	if (Holder)
+	{
+		Holder->SetFocusedItem(Item);
+	}
+	FocusedLoot = Holder;
+}
+
+void ASurvivorCharacter::Server_TakeLootItem_Implementation(ALootContainer* Container, int32 Index)
+{
+	FMALootItemSlot Taken;
+	if (!Container || !Inventory || !Container->IsWithinReach(this) || !Container->TakeItem(Index, Taken))
+	{
+		return;
+	}
+	Inventory->AddItem(Taken.ItemId, Taken.DisplayName, Taken.Quantity);
+}
+
+void ASurvivorCharacter::HandleScavengeDone(ALootContainer* Container, AActor* Interactor)
+{
+	// W004 (P108): Wits XP for the completed search
+	if (Interactor == this && Skills)
+	{
+		Skills->AwardSearchCompleted(false);
 	}
 }
 
@@ -1184,17 +1260,20 @@ void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* C
 		return;
 	}
 
+	// P325: a prop whose items lie in it is scavenged for a while, then opened; its items are taken one by one
+	// (Server_TakeLootItem) and its Wits XP comes when it opens (HandleScavengeDone)
+	if (Container->bShowItems)
+	{
+		Container->TryBeginScavenge(this);
+		return;
+	}
+
 	if (!Container->TrySearch(this))
 	{
 		return;
 	}
 
-	const uint32 LocHash = GetTypeHash(FIntVector(
-		FMath::RoundToInt(ContainerLoc.X),
-		FMath::RoundToInt(ContainerLoc.Y),
-		FMath::RoundToInt(ContainerLoc.Z)));
-	const int32 Seed = static_cast<int32>(HashCombine(LocHash, Container->GetUniqueID()));
-	FRandomStream Stream(Seed);
+	FRandomStream Stream = Container->LootStream();
 
 	if (Inventory)
 	{
@@ -1891,6 +1970,7 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	{
 		TickClimb(DeltaSeconds);
 		PlaceCamera(DeltaSeconds);
+		TickLootFocus(DeltaSeconds); // P325
 		SyncNightGunsAppearance();
 	}
 
