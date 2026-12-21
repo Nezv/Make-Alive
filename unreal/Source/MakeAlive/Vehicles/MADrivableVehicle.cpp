@@ -526,24 +526,26 @@ AMADrivableVehicle* AMADrivableVehicle::FindSeatOf(const ASurvivorCharacter* Sur
 	return Cast<AMADrivableVehicle>(Survivor->GetAttachParentActor());
 }
 
-AMADrivableVehicle* AMADrivableVehicle::FindEnterable(const ASurvivorCharacter* Survivor)
+void AMADrivableVehicle::GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const
 {
-	if (!Survivor || !Survivor->GetWorld())
+	const ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(&User);
+	const bool bInside = FindSeatOf(Survivor) == this;
+	if (!bInside && !CanEnter(Survivor))
 	{
-		return nullptr;
+		return;
 	}
-	AMADrivableVehicle* Best = nullptr;
-	float BestDist = EnterRangeCm;
-	for (TActorIterator<AMADrivableVehicle> It(Survivor->GetWorld()); It; ++It)
-	{
-		const float D = FVector::Dist2D(Survivor->GetActorLocation(), It->GetDriverDoorLocation());
-		if (D <= BestDist && It->CanEnter(Survivor))
-		{
-			Best = *It;
-			BestDist = D;
-		}
-	}
-	return Best;
+	FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+	Option.Verb = bInside ? FName(TEXT("Exit")) : FName(TEXT("Enter"));
+	Option.Prompt = bInside ? NSLOCTEXT("MAInteract", "ExitCar", "Get out") : NSLOCTEXT("MAInteract", "EnterCar", "Drive");
+	Option.Bounds = bInside ? GetMesh()->Bounds.GetBox() : FBox::BuildAABB(GetDriverDoorLocation(), FVector(45.f, 45.f, 60.f));
+	Option.ReachCm = EnterRangeCm;
+	Option.bNeedsSight = false; // the hull is the thing itself
+}
+
+bool AMADrivableVehicle::ExecuteInteraction(APawn& User, FName Verb, int32 Index)
+{
+	ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(&User);
+	return Survivor && (GetDriver() == Survivor ? Exit() : Enter(Survivor));
 }
 
 APlayerController* AMADrivableVehicle::GetDriverPlayer() const

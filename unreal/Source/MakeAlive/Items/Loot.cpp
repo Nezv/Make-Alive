@@ -15,11 +15,16 @@
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/IConsoleManager.h"
+#include "Interaction/MAInteractionComponent.h"
+#include "Items/MAInventoryComponent.h"
 #include "Net/UnrealNetwork.h"
 
 namespace
 {
-	constexpr float Reach = 130.f; // cm, flat, from the searcher's middle to the container's box
+	constexpr float SearchReachCm = 130.f; // flat, from the survivor's middle to the container's box
+	constexpr float TakeReachCm = 190.f;   // to an item lying in it
+	const FName VerbSearch(TEXT("Search"));
+	const FName VerbTake(TEXT("Take"));
 
 	FAutoConsoleCommandWithWorld SearchAll(TEXT("MA.SearchAll"), TEXT("Searches every container, to see looted rooms."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -36,6 +41,12 @@ namespace
 	FAutoConsoleCommandWithWorld Check(TEXT("MA.LootCheck"), TEXT("Is every container reached from in front of it?"),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 		{
+			const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+			const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			if (!Pawn)
+			{
+				return;
+			}
 			int32 Count = 0, Good = 0;
 			for (TActorIterator<ALootContainer> It(World); It; ++It)
 			{
@@ -43,9 +54,10 @@ namespace
 				const FVector Front = It->GetActorRightVector(); // a prop's front at yaw 0
 				FVector From = It->GetActorLocation() + Front * 90.f;
 				From.Z = Box.Min.Z + 90.f;
-				const ALootContainer* Found = ALootContainer::Reached(World, From, -Front, nullptr);
+				FMAInteractionOption Option;
+				const AActor* Found = UMAInteractionComponent::FindBest(*Pawn, { From, From + FVector(0.f, 0.f, 60.f), -Front }, Option);
 				++Count;
-				Good += Found ? 1 : 0;
+				Good += Found == *It ? 1 : 0;
 				UE_LOG(LogTemp, Display, TEXT("SHOT LOOT %s reaches %s"), *It->GetActorNameOrLabel(),
 					Found ? *Found->GetActorNameOrLabel() : TEXT("nothing"));
 			}
@@ -129,81 +141,12 @@ FRandomStream ALootContainer::LootStream() const
 {
 	const FVector At = GetActorLocation();
 	const uint32 LocHash = GetTypeHash(FIntVector(FMath::RoundToInt(At.X), FMath::RoundToInt(At.Y), FMath::RoundToInt(At.Z)));
-	return FRandomStream(static_cast<int32>(HashCombine(LocHash, GetUniqueID())));
+	return FRandomStream(static_cast<int32>(HashCombine(LocHash, GetTypeHash(LootTableId.ToString()))));
 }
 
 void ALootContainer::Search()
 {
 	TrySearch(nullptr);
-}
-
-ALootContainer* ALootContainer::Reached(const UWorld* World, const FVector& From, const FVector& Forward,
-	const AActor* Self)
-{
-	if (!World)
-	{
-		return nullptr;
-	}
-	// Only what is around: a sphere wide enough for any container within reach, one floor up or down.
-	TArray<FOverlapResult> Overlaps;
-	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllStaticObjects);
-	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-	World->OverlapMultiByObjectType(Overlaps, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(Reach + 180.f),
-		FCollisionQueryParams(SCENE_QUERY_STAT(Loot), false, Self));
-	TSet<ALootContainer*> Around; // once each, however many of its shapes were touched
-	for (const FOverlapResult& Overlap : Overlaps)
-	{
-		if (ALootContainer* Container = Cast<ALootContainer>(Overlap.GetActor()))
-		{
-			Around.Add(Container);
-		}
-	}
-	ALootContainer* Best = nullptr;
-	float BestAway = Reach;
-	const FVector2D Ahead = FVector2D(Forward).GetSafeNormal();
-	for (ALootContainer* It : Around)
-	{
-		if (It->IsLooted())
-		{
-			continue;
-		}
-		const FBox Box = It->GetReachBox();
-		if (Box.Max.Z < From.Z - 120.f || Box.Min.Z > From.Z + 120.f)
-		{
-			continue; // another floor
-		}
-		const float Away = FVector2D(Box.GetClosestPointTo(From) - From).Size();
-		const FVector2D Towards = FVector2D(Box.GetCenter() - From).GetSafeNormal();
-		if (Away >= BestAway || FVector2D::DotProduct(Towards, Ahead) < 0.4f)
-		{
-			continue;
-		}
-		if (!It->bReachableThroughShell)
-		{
-			FHitResult Hit;
-			FCollisionQueryParams Params(SCENE_QUERY_STAT(Loot), false, Self);
-			bool bWalled = false;
-			while (!bWalled && World->LineTraceSingleByChannel(Hit, From, Box.GetCenter(), ECC_Visibility, Params))
-			{
-				// furniture in between (the chair at a desk) does not hide a container; a wall does
-				const AActor* Between = Hit.GetActor();
-				bWalled = !Between || !Between->ActorHasTag(TEXT("MARooms"));
-				if (!bWalled)
-				{
-					Params.AddIgnoredActor(Between);
-				}
-			}
-			if (bWalled)
-			{
-				continue;
-			}
-		}
-		// P241: a through-shell spot (a vehicle spot inside its hull, reached at arm's length) skips that trace:
-		// the hull would always wall it off, and Reach above already bounds how far away it may be.
-		Best = It;
-		BestAway = Away;
-	}
-	return Best;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -454,6 +397,7 @@ void ALootContainer::FillItems()
 	const UMALootTableData* Table = ResolveLootTable();
 	if (!Table)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("LOOT no loot table %s, nor a Default, for %s"), *LootTableId.ToString(), *GetName());
 		return;
 	}
 	FRandomStream Stream = LootStream();
@@ -513,7 +457,7 @@ FBox ALootContainer::ItemBox(int32 Index) const
 	const UStaticMeshComponent* Comp = ItemComps.IsValidIndex(Index) ? ItemComps[Index].Get() : nullptr;
 	if (!Comp)
 	{
-		return FBox(ForceInit);
+		return Items.IsValidIndex(Index) ? FBox::BuildAABB(GetActorTransform().TransformPosition(Items[Index].Spot.Location), FVector(FallbackItemCm)) : FBox(ForceInit);
 	}
 	FBox Box = Comp->Bounds.GetBox();
 	TArray<USceneComponent*> Parts;
@@ -638,71 +582,73 @@ void ALootContainer::SetFocusedItem(int32 Index)
 	}
 }
 
-ALootContainer* ALootContainer::ItemReached(const UWorld* World, const FVector& Eye, const FVector& Dir, const AActor* Self,
-	int32& OutIndex, float ReachCm)
+// ---------------------------------------------------------------------------------------------------------------------
+// P351: E
+
+void ALootContainer::GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const
 {
-	OutIndex = INDEX_NONE;
-	if (!World || !Self)
+	if (!bLooted)
 	{
-		return nullptr;
-	}
-	const FVector From = Self->GetActorLocation();
-	TArray<FOverlapResult> Overlaps;
-	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllStaticObjects);
-	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-	World->OverlapMultiByObjectType(Overlaps, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(ReachCm + 150.f),
-		FCollisionQueryParams(SCENE_QUERY_STAT(LootItem), false, Self));
-	TSet<ALootContainer*> Around;
-	for (const FOverlapResult& Overlap : Overlaps)
-	{
-		if (ALootContainer* Container = Cast<ALootContainer>(Overlap.GetActor()); Container && Container->ItemsLeft() > 0)
+		// the looted model is known to the server only: there, what cannot be opened offers nothing
+		if (IsScavenging() || (HasAuthority() && !LootedMesh && !bAllowSearchWithoutLootedMesh))
 		{
-			Around.Add(Container);
+			return;
 		}
+		FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+		Option.Verb = VerbSearch;
+		Option.Prompt = NSLOCTEXT("MAInteract", "Search", "Search");
+		Option.Bounds = GetReachBox();
+		Option.ReachCm = SearchReachCm;
+		Option.bNeedsSight = !bReachableThroughShell;
+		return;
 	}
-	const FVector Ahead = Dir.GetSafeNormal();
-	const FVector End = Eye + Ahead * 1500.f;
-	ALootContainer* Best = nullptr;
-	float BestScore = TNumericLimits<float>::Max();
-	for (ALootContainer* It : Around)
+	for (int32 I = 0; I < Items.Num(); ++I)
 	{
-		for (int32 I = 0; I < It->Items.Num(); ++I)
+		if (Items[I].bTaken)
 		{
-			const FBox Box = It->ItemBox(I);
-			if (It->Items[I].bTaken || !Box.IsValid)
-			{
-				continue;
-			}
-			// in arm's reach: flat from the survivor's middle, from the floor up to above the head
-			const FVector Near = Box.GetClosestPointTo(From);
-			if (FVector2D(Near - From).Size() > ReachCm || Near.Z < From.Z - 140.f || Near.Z > From.Z + 140.f)
-			{
-				continue;
-			}
-			const FVector To = Box.GetCenter() - Eye;
-			const float Away = To.Size();
-			// pointed at: the nearest; else the one closest to the line of sight, within 10 degrees
-			float Score;
-			if (FMath::LineBoxIntersection(Box.ExpandBy(3.f), Eye, End, End - Eye))
-			{
-				Score = Away;
-			}
-			else
-			{
-				const float Degrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(To / FMath::Max(Away, 1.f), Ahead), -1.f, 1.f)));
-				if (Degrees > 10.f)
-				{
-					continue;
-				}
-				Score = 10000.f + Degrees;
-			}
-			if (Score < BestScore)
-			{
-				BestScore = Score;
-				Best = It;
-				OutIndex = I;
-			}
+			continue;
 		}
+		FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+		Option.Verb = VerbTake;
+		Option.Index = I;
+		Option.Prompt = Items[I].Quantity > 1
+			? FText::Format(NSLOCTEXT("MAInteract", "TakeSome", "Take {0} x{1}"), Items[I].DisplayName, Items[I].Quantity)
+			: FText::Format(NSLOCTEXT("MAInteract", "Take", "Take {0}"), Items[I].DisplayName);
+		Option.Bounds = ItemBox(I);
+		Option.ReachCm = TakeReachCm;
+		Option.bAimed = true;
 	}
-	return Best;
+}
+
+bool ALootContainer::ExecuteInteraction(APawn& User, FName Verb, int32 Index)
+{
+	if (Verb == VerbSearch)
+	{
+		return bShowItems ? TryBeginScavenge(&User) : SearchIntoPack(&User);
+	}
+	UMAInventoryComponent* Pack = User.FindComponentByClass<UMAInventoryComponent>();
+	FMALootItemSlot Taken;
+	if (Verb != VerbTake || !Pack || !TakeItem(Index, Taken))
+	{
+		return false;
+	}
+	Pack->AddItem(Taken.ItemId, Taken.DisplayName, Taken.Quantity);
+	return true;
+}
+
+bool ALootContainer::SearchIntoPack(AActor* Who)
+{
+	UMAInventoryComponent* Pack = Who ? Who->FindComponentByClass<UMAInventoryComponent>() : nullptr;
+	if (!Pack || !TrySearch(Who))
+	{
+		return false;
+	}
+	FillItems();
+	for (FMALootItemSlot& Slot : Items)
+	{
+		Pack->AddItem(Slot.ItemId, Slot.DisplayName, Slot.Quantity);
+		Slot.bTaken = true;
+	}
+	OnAnyScavengeDone().Broadcast(this, Who); // the searcher's Wits XP
+	return true;
 }

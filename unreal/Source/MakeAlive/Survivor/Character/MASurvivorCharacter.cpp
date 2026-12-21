@@ -35,6 +35,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Interaction/MAInteractionComponent.h"
 #include "Items/Loot.h"
 #include "Game/MAGameState.h"
 #include "Items/MAInventoryComponent.h"
@@ -68,7 +69,6 @@ namespace
 	struct FView { float Back, Right, Up, Fov; };
 	constexpr FView Walking = { 245.f, 45.f, -8.f, 80.f }, Aiming = { 122.f, 41.f, 8.f, 70.f };
 	constexpr float EyesFov = 105.f;
-	constexpr float MaxLootDistance2DCm = 250.f;
 	// W001: the melee weapons V cycles through: the DA_Weapon_<id> assets under /Game/Authored/Data/Weapons.
 	constexpr const TCHAR* MeleeWeaponIds[] = { TEXT("knife"), TEXT("machete"), TEXT("tire_iron"), TEXT("crowbar"), TEXT("katana"), TEXT("shovel"), TEXT("bat"), TEXT("fire_axe") };
 	constexpr int32 MeleeWeaponCount = static_cast<int32>(sizeof(MeleeWeaponIds) / sizeof(MeleeWeaponIds[0]));
@@ -164,6 +164,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 
 	Attributes = CreateDefaultSubobject<UMASurvivorAttributeSet>(TEXT("Attributes"));
 	Inventory = CreateDefaultSubobject<UMAInventoryComponent>(TEXT("Inventory"));
+	Interaction = CreateDefaultSubobject<UMAInteractionComponent>(TEXT("Interaction"));
 	Ragdoll = CreateDefaultSubobject<UMARagdollComponent>(TEXT("Ragdoll"));
 	Melee = CreateDefaultSubobject<UMAMeleeCombatComponent>(TEXT("Melee"));
 	Grapple = CreateDefaultSubobject<UMASurvivorGrappleComponent>(TEXT("Grapple"));
@@ -266,10 +267,6 @@ void ASurvivorCharacter::EndPlay(const EEndPlayReason::Type Reason)
 	}
 	GunEvents.Reset();
 	ALootContainer::OnAnyScavengeDone().Remove(ScavengeDoneHandle); // P325 (see BeginPlay)
-	if (ALootContainer* Focused = FocusedLoot.Get())
-	{
-		Focused->SetFocusedItem(INDEX_NONE);
-	}
 	if (Grapple) // W007: unbind the grapple-ended stress hook (see BeginPlay); the voice hook dies with Stress itself
 	{
 		Grapple->OnGrappleEnded.RemoveDynamic(this, &ASurvivorCharacter::HandleGrappleEndedForStress);
@@ -721,7 +718,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		SprintAction = Action(EInputActionValueType::Boolean);
 		CrouchAction = Action(EInputActionValueType::Boolean);
 		MenuAction = Action(EInputActionValueType::Boolean);
-		SearchAction = Action(EInputActionValueType::Boolean);
+		UseAction = Action(EInputActionValueType::Boolean);
 		LightAttackAction = Action(EInputActionValueType::Boolean);
 		ShoveAction = Action(EInputActionValueType::Boolean);
 		EquipMeleeAction = Action(EInputActionValueType::Boolean);
@@ -748,7 +745,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(CrouchAction, EKeys::LeftControl);
 		Mapping->MapKey(CrouchAction, EKeys::C);
 		Mapping->MapKey(MenuAction, EKeys::Escape);
-		Mapping->MapKey(SearchAction, EKeys::E);
+		Mapping->MapKey(UseAction, EKeys::E);
 		// W001: melee. Left mouse is the guns' trigger too: the handler only swings with a melee weapon in hand,
 		// so a gun keeps it otherwise; Q swings without firing. Middle mouse and Alt shove, V cycles the weapons.
 		Mapping->MapKey(LightAttackAction, EKeys::LeftMouseButton);
@@ -768,7 +765,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Input->BindAction(CrouchAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartCrouch);
 	Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopCrouch);
 	Input->BindAction(MenuAction, ETriggerEvent::Started, this, &ASurvivorCharacter::OpenOptions);
-	Input->BindAction(SearchAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Search);
+	Input->BindAction(UseAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Use);
 	Input->BindAction(LightAttackAction, ETriggerEvent::Started, this, &ASurvivorCharacter::LightAttack);
 	Input->BindAction(ShoveAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Shove);
 	Input->BindAction(EquipMeleeAction, ETriggerEvent::Started, this, &ASurvivorCharacter::CycleMeleeWeapon);
@@ -1013,79 +1010,24 @@ void ASurvivorCharacter::JumpOrStruggle()
 	Jump();
 }
 
-void ASurvivorCharacter::Search()
+void ASurvivorCharacter::Use()
 {
 	if (!IsLocallyControlled())
 	{
 		return;
 	}
-	// W003 (P060): E is a struggle tap while grappled (no loot search then); free, it searches as before.
+	// W003 (P060): E is a struggle tap while grappled
 	if (Grapple && Grapple->IsGrappled())
 	{
 		Grapple->RequestStruggleTap();
 		return;
 	}
-	// P325: an item lying in an opened prop, looked at, is taken first; else a shut prop in front is scavenged
-	FVector Eye, Dir;
-	int32 Item = INDEX_NONE;
-	if (LootView(Eye, Dir))
-	{
-		if (ALootContainer* Holder = ALootContainer::ItemReached(GetWorld(), Eye, Dir, this, Item))
-		{
-			Server_TakeLootItem(Holder, Item);
-			return;
-		}
-	}
-	const FVector Looking = FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector();
-	if (ALootContainer* Found = ALootContainer::Reached(GetWorld(), GetActorLocation(), Looking, this))
-	{
-		Server_SearchContainer(Found);
-	}
-}
-
-bool ASurvivorCharacter::LootView(FVector& Eye, FVector& Dir) const
-{
-	const AController* Held = GetController();
-	if (!Held)
-	{
-		return false;
-	}
-	FRotator Rotation;
-	Held->GetPlayerViewPoint(Eye, Rotation);
-	Dir = Rotation.Vector();
-	return true;
-}
-
-void ASurvivorCharacter::TickLootFocus(float DeltaSeconds)
-{
-	LootFocusWait -= DeltaSeconds;
-	if (LootFocusWait > 0.f)
+	const AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(GetController());
+	if (PC && (PC->Picking() || PC->IsDialogueOpen() || PC->IsDeathCinematicActive()))
 	{
 		return;
 	}
-	LootFocusWait = 0.1f;
-	FVector Eye, Dir;
-	int32 Item = INDEX_NONE;
-	ALootContainer* Holder = LootView(Eye, Dir) ? ALootContainer::ItemReached(GetWorld(), Eye, Dir, this, Item) : nullptr;
-	if (ALootContainer* Was = FocusedLoot.Get(); Was && Was != Holder)
-	{
-		Was->SetFocusedItem(INDEX_NONE);
-	}
-	if (Holder)
-	{
-		Holder->SetFocusedItem(Item);
-	}
-	FocusedLoot = Holder;
-}
-
-void ASurvivorCharacter::Server_TakeLootItem_Implementation(ALootContainer* Container, int32 Index)
-{
-	FMALootItemSlot Taken;
-	if (!Container || !Inventory || !Container->IsWithinReach(this) || !Container->TakeItem(Index, Taken))
-	{
-		return;
-	}
-	Inventory->AddItem(Taken.ItemId, Taken.DisplayName, Taken.Quantity);
+	Interaction->InteractFocused();
 }
 
 void ASurvivorCharacter::HandleScavengeDone(ALootContainer* Container, AActor* Interactor)
@@ -1238,68 +1180,6 @@ void ASurvivorCharacter::TickHeldWeapon()
 		Guns->SetHolstered(false); // bare hands again: the gun comes back out
 	}
 	bGunWasHolstered = Guns->IsHolstered();
-}
-
-void ASurvivorCharacter::Server_SearchContainer_Implementation(ALootContainer* Container)
-{
-	if (!Container || Container->IsLooted())
-	{
-		return;
-	}
-
-	const FVector MyLoc = GetActorLocation();
-	const FVector ContainerLoc = Container->GetActorLocation();
-	bool bWithinReach = FVector::Dist2D(MyLoc, ContainerLoc) <= MaxLootDistance2DCm;
-	if (!bWithinReach && Container->GetStaticMeshComponent())
-	{
-		const FBox Box = Container->GetStaticMeshComponent()->Bounds.GetBox();
-		bWithinReach = FVector2D(Box.GetClosestPointTo(MyLoc) - MyLoc).Size() <= MaxLootDistance2DCm;
-	}
-	if (!bWithinReach || FMath::Abs(MyLoc.Z - ContainerLoc.Z) > MaxLootDistance2DCm)
-	{
-		return;
-	}
-
-	// P325: a prop whose items lie in it is scavenged for a while, then opened; its items are taken one by one
-	// (Server_TakeLootItem) and its Wits XP comes when it opens (HandleScavengeDone)
-	if (Container->bShowItems)
-	{
-		Container->TryBeginScavenge(this);
-		return;
-	}
-
-	if (!Container->TrySearch(this))
-	{
-		return;
-	}
-
-	FRandomStream Stream = Container->LootStream();
-
-	if (Inventory)
-	{
-		if (const UMALootTableData* Table = Container->ResolveLootTable())
-		{
-			TArray<FMALootStack> Stacks;
-			Table->RollLoot(Stream, Stacks);
-			for (const FMALootStack& Stack : Stacks)
-			{
-				Inventory->AddItem(Stack.ItemId, Stack.DisplayName, Stack.Quantity);
-			}
-		}
-		else
-		{
-			UE_LOG(LogMASurvivor, Warning, TEXT("LOOT no UMALootTableData found for %s (LootTableId=%s); giving fallback Bandage"),
-				*Container->GetName(), *Container->LootTableId.ToString());
-			Inventory->AddItem(FName(TEXT("Bandage")), FText::FromString(TEXT("Bandage")), 1);
-		}
-	}
-
-	// W004 (P108): Wits XP for the completed search (this search is instant: there is no timed/fast search yet,
-	// so the search-speed and crash-risk multipliers have no duration to scale here).
-	if (Skills)
-	{
-		Skills->AwardSearchCompleted(false);
-	}
 }
 
 void ASurvivorCharacter::HandleGunEvent(const FNightGunEvent& Event)
@@ -1970,7 +1850,6 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	{
 		TickClimb(DeltaSeconds);
 		PlaceCamera(DeltaSeconds);
-		TickLootFocus(DeltaSeconds); // P325
 		SyncNightGunsAppearance();
 	}
 

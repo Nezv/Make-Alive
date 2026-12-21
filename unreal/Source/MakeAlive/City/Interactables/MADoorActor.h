@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Interaction/MAInteractable.h"
 #include "NavAreas/NavArea.h"
 #include "MADoorActor.generated.h"
 
@@ -41,23 +42,6 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnMADoorBroken, AMADoorActor*);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnMADoorStagger, AMADoorActor*, AActor* /*Staggered*/, AActor* /*Barger*/);
 
 /**
- * Rides on a survivor so that a client's E key can reach the door: a client may only call a server function on an
- * actor it owns, and a door is owned by nobody. The door's server adds one to each survivor that comes near
- * (replicated, so the owning client has it too), and AMADoorActor's own tick uses it. Nothing else lives here.
- */
-UCLASS()
-class MAKEALIVE_API UMADoorUserComponent : public UActorComponent
-{
-	GENERATED_BODY()
-public:
-	UMADoorUserComponent();
-
-	/** Ask the server to use Door: it re-checks reach and decides quiet open/close or barge from the survivor's speed. */
-	UFUNCTION(Server, Reliable)
-	void Server_UseDoor(AMADoorActor* Door);
-};
-
-/**
  * P024: an interactive, multiplayer-replicated hinged door that stands in an empty doorway.
  *
  * Geometry (actor space, centimetres): the hinge is the actor's origin; the closed leaf runs along +X from it,
@@ -77,7 +61,7 @@ public:
  * machine interpolates the leaf itself, so the swing is smooth and costs no network traffic while it runs.
  */
 UCLASS()
-class MAKEALIVE_API AMADoorActor : public AActor
+class MAKEALIVE_API AMADoorActor : public AActor, public IMAInteractable
 {
 	GENERATED_BODY()
 
@@ -133,6 +117,10 @@ public:
 
 	FOnMADoorBroken OnDoorBroken;
 	FOnMADoorStagger OnDoorStagger;
+
+	// P351: E, for every survivor: open or close (at a sprint, barge)
+	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
+	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override { return Interact(&User); }
 
 	// ---- Server API ----
 	/** Server only. The door used by User: quiet open/close, or a barge if User is sprinting into it closed.

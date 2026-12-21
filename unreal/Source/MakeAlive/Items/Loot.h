@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/StaticMeshActor.h"
+#include "Interaction/MAInteractable.h"
 #include "Items/MALootSettings.h"
 #include "Loot.generated.h"
 
@@ -38,10 +39,10 @@ struct MAKEALIVE_API FMALootItemSlot
  *  P325, scavenging: a survivor's E starts a timed scavenge (ScavengeSeconds, a small countdown over the prop, a
  *  noise hook every NoiseIntervalSeconds); walking away stops it. Done, the prop opens and its items lie in it,
  *  each its own model, highlighted (bShowItems): PlacedLoot at its spots, then the loot table's roll at ItemSpots.
- *  E on an item takes it into the pack and it is gone from the prop. TrySearch stays the instant search whose
- *  caller takes the loot itself (vehicle spots, the NPC leader, MA.SearchAll). */
+ *  E on an item takes it into the pack and it is gone from the prop. SearchIntoPack is the instant search
+ *  (vehicle spots, the NPC leader): everything goes to the pack at once. */
 UCLASS()
-class MAKEALIVE_API ALootContainer : public AStaticMeshActor
+class MAKEALIVE_API ALootContainer : public AStaticMeshActor, public IMAInteractable
 {
 	GENERATED_BODY()
 
@@ -65,7 +66,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Loot")
 	bool bAllowSearchWithoutLootedMesh = false;
 
-	/** P241: Reached does not stop at a shell between the searcher and this container (the hull and glass of the
+	/** P241: the search does not stop at a shell between the searcher and this container (the hull and glass of the
 	 *  vehicle a spot sits in, inside arm's length). Off for placed furniture. */
 	UPROPERTY(EditAnywhere, Category = "Loot")
 	bool bReachableThroughShell = false;
@@ -127,23 +128,24 @@ public:
 	int32 ItemsLeft() const;
 	/** P325: takes item Index out (server). False if there is none or it was taken. */
 	bool TakeItem(int32 Index, FMALootItemSlot& Out);
-	/** P325: the item model's world box. */
+	/** P325: the item's world box: its model's, or a small one at its spot where nothing is drawn. */
 	FBox ItemBox(int32 Index) const;
-	/** P325: the item that the view from Eye along Dir (the camera, first or third person) points at, among the items
-	 *  in arm's reach of Self (ReachCm, flat, from its middle) in any open container around. */
-	static ALootContainer* ItemReached(const UWorld* World, const FVector& Eye, const FVector& Dir, const AActor* Self,
-		int32& OutIndex, float ReachCm = 190.f);
 	/** P325: brightens one item's highlight (this machine only); INDEX_NONE for none. */
 	void SetFocusedItem(int32 Index);
-	/** P325: is Who near enough to scavenge it or take from it (the server's check). */
+	/** P325: is Who still near enough for the scavenge to go on. */
 	bool IsWithinReach(const AActor* Who) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	// P351: E, for every survivor: search or scavenge it shut, take its items open
+	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
+	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override;
+	virtual void SetInteractionFocus(FName Verb, int32 Index) override { SetFocusedItem(Index); }
+
 	/** Resolves LootTable, then LootTableId via MAData, then "Default". Null if no authored tables exist yet. */
 	const UMALootTableData* ResolveLootTable() const;
 
-	/** The box Reached measures to: this mesh's bounds, unless a subclass carries its own reach box. */
+	/** The box a search is measured to: this mesh's bounds, unless a subclass carries its own reach box. */
 	virtual FBox GetReachBox() const;
 
 	FOnLootSearched OnLootSearched;
@@ -152,11 +154,10 @@ public:
 	/** Searches it for Interactor. True if that was done now: false on a client, or if there was nothing to search. */
 	bool TrySearch(AActor* Interactor);
 	void Search();
-	/** The unsearched container reached from From looking along Forward: the nearest within arm's length, in front,
-	 *  with no wall between. Null if there is none. */
-	static ALootContainer* Reached(const UWorld* World, const FVector& From, const FVector& Forward, const AActor* Self);
+	/** Server: TrySearch, and all that is in it goes to Who's pack. False if it could not be searched, or Who has no pack. */
+	bool SearchIntoPack(AActor* Who);
 
-	/** The roll's stream: the same container rolls the same loot. */
+	/** The roll's stream: the same container in the same place rolls the same loot, in every run. */
 	FRandomStream LootStream() const;
 
 protected:

@@ -11,13 +11,10 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
-#include "GameFramework/PlayerController.h"
-#include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Kismet/GameplayStatics.h"
 #include "StreetAcousticsSubsystem.h"
-#include "Items/Loot.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "NavAreas/NavArea_Default.h"
 #include "NavModifierComponent.h"
@@ -55,22 +52,6 @@ UMANavArea_DoorClosed::UMANavArea_DoorClosed()
 	DefaultCost = 40.f;
 	FixedAreaEnteringCost = 3000.f;
 	DrawColor = FColor(190, 90, 30);
-}
-
-UMADoorUserComponent::UMADoorUserComponent()
-{
-	PrimaryComponentTick.bCanEverTick = false;
-}
-
-void UMADoorUserComponent::Server_UseDoor_Implementation(AMADoorActor* Door)
-{
-	if (APawn* Pawn = Cast<APawn>(GetOwner()))
-	{
-		if (Door)
-		{
-			Door->Interact(Pawn);
-		}
-	}
 }
 
 AMADoorActor::AMADoorActor()
@@ -398,6 +379,21 @@ void AMADoorActor::SetDoorState(EMADoorState NewState)
 	ForceNetUpdate();
 }
 
+void AMADoorActor::GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const
+{
+	if (IsBroken())
+	{
+		return;
+	}
+	FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+	Option.Verb = IsClosed() ? FName(TEXT("Open")) : FName(TEXT("Close"));
+	Option.Prompt = IsClosed() ? NSLOCTEXT("MAInteract", "OpenDoor", "Open door") : NSLOCTEXT("MAInteract", "CloseDoor", "Close door");
+	// the doorway, however far the leaf has swung
+	Option.Bounds = FBox(FVector(0.f, -DoorThickness * 0.5f, 0.f), FVector(DoorWidth, DoorThickness * 0.5f, DoorHeight)).TransformBy(GetActorTransform());
+	Option.ReachCm = ReachCm;
+	Option.bNeedsSight = false; // it stands in its own frame
+}
+
 // ---- Server decisions ----
 
 bool AMADoorActor::Interact(AActor* User)
@@ -538,13 +534,6 @@ void AMADoorActor::OnTriggerBegin(UPrimitiveComponent*, AActor* Other, UPrimitiv
 		return;
 	}
 	Nearby.AddUnique(Pawn);
-	if (HasAuthority() && Cast<ASurvivorCharacter>(Pawn) && !Pawn->FindComponentByClass<UMADoorUserComponent>())
-	{
-		// so that the survivor's own client can send its E (the door has no owner to send it through)
-		UMADoorUserComponent* User = NewObject<UMADoorUserComponent>(Pawn, TEXT("MADoorUser"));
-		User->SetIsReplicated(true);
-		User->RegisterComponent();
-	}
 	SetActorTickEnabled(true);
 }
 
@@ -620,36 +609,6 @@ void AMADoorActor::Tick(float DeltaSeconds)
 				}
 			}
 			BashDoor(ZombieBashDamage * Bashers, Who);
-		}
-	}
-
-	// E from the survivor this machine plays: the nearest door in front takes it (a container in front keeps the E for itself).
-	if (!IsNetMode(NM_DedicatedServer) && !Nearby.IsEmpty() && !IsBroken())
-	{
-		for (const TWeakObjectPtr<APawn>& Weak : Nearby)
-		{
-			APawn* Pawn = Weak.Get();
-			APlayerController* PC = Pawn && Pawn->IsLocallyControlled() ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
-			if (!PC || !Cast<ASurvivorCharacter>(Pawn) || !PC->WasInputKeyJustPressed(EKeys::E))
-			{
-				continue;
-			}
-			const FVector Looking = FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).Vector();
-			const FVector Doorway = GetActorTransform().TransformPosition(FVector(DoorWidth * 0.5f, 0.f, 0.f));
-			const FVector ToDoor = (Doorway - Pawn->GetActorLocation()).GetSafeNormal2D();
-			if (FVector::DotProduct(Looking, ToDoor) < 0.3f || !ReachedBy(Pawn, ReachCm) || ALootContainer::Reached(World, Pawn->GetActorLocation(), Looking, Pawn))
-			{
-				continue;
-			}
-			if (HasAuthority())
-			{
-				Interact(Pawn);
-			}
-			else if (UMADoorUserComponent* User = Pawn->FindComponentByClass<UMADoorUserComponent>())
-			{
-				User->Server_UseDoor(this);
-			}
-			break;
 		}
 	}
 

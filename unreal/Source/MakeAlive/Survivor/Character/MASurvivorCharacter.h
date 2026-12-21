@@ -17,6 +17,7 @@ class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
 class UMAFootstepComponent;
+class UMAInteractionComponent;
 class UMAInventoryComponent;
 class UMAMeleeCombatComponent;
 class UMARagdollComponent;
@@ -80,6 +81,7 @@ public:
 	/** W006 (P216): the base persona id ("f1" .. "m10"), NAME_None when nobody rolled one for this survivor. */
 	FName GetPersonaId() const { return Profile.Persona.BasePersonaId; }
 	UMAInventoryComponent* GetInventory() const { return Inventory; }
+	UMAInteractionComponent* GetInteraction() const { return Interaction; }
 	UMASurvivorAttributeSet* GetAttributes() const { return Attributes; }
 	UMAMeleeCombatComponent* GetMelee() const { return Melee; }
 	UMASurvivorGrappleComponent* GetGrapple() const { return Grapple; }
@@ -272,8 +274,9 @@ private:
 	void StartCrouch();
 	void StopCrouch();
 	void OpenOptions();
-	void Search();
-	// W003 (P060): Space taps the struggle while grappled, and jumps otherwise (Search's E does the same tap).
+	/** E: what UMAInteractionComponent has in focus, or a struggle tap while grappled. */
+	void Use();
+	// W003 (P060): Space taps the struggle while grappled, and jumps otherwise (Use's E does the same tap).
 	void JumpOrStruggle();
 	// W001: melee input. Light only swings with a weapon in hand (so the guns keep the left mouse otherwise),
 	// the shove needs none, and V cycles the melee weapons (bare hands again after the last).
@@ -357,21 +360,8 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_SetDeepSwimming(bool bInDeepSwimming);
 
-	UFUNCTION(Server, Reliable)
-	void Server_SearchContainer(ALootContainer* Container);
-
-	/** P325: takes item Index lying in an opened Container into the pack. */
-	UFUNCTION(Server, Reliable)
-	void Server_TakeLootItem(ALootContainer* Container, int32 Index);
-
 	/** P325: a container this survivor scavenged opened (the Wits XP of the search). */
 	void HandleScavengeDone(ALootContainer* Container, AActor* Interactor);
-	/** P325: the local view (camera) the item looked at is found from. */
-	bool LootView(FVector& Eye, FVector& Dir) const;
-	/** P325: the item looked at gets the brighter highlight (local pawn, about 10 times a second). */
-	void TickLootFocus(float DeltaSeconds);
-	TWeakObjectPtr<ALootContainer> FocusedLoot;
-	float LootFocusWait = 0.f;
 	FDelegateHandle ScavengeDoneHandle;
 
 	/** W001: a client's melee cycle, decided here (the index is the client's own pawn's, clamped in EquipMeleeByIndex). */
@@ -398,6 +388,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Inventory", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMAInventoryComponent> Inventory;
+
+	/** P351: finds and uses doors, containers, items, vehicles: everything that is an IMAInteractable. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Interaction", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMAInteractionComponent> Interaction;
 
 	/** W001: melee combat (P099): the light attack combo and the crowd shove, server validated. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MakeAlive|Melee", meta = (AllowPrivateAccess = "true"))
@@ -496,7 +490,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> SprintAction;
 	UPROPERTY() TObjectPtr<UInputAction> CrouchAction;
 	UPROPERTY() TObjectPtr<UInputAction> MenuAction;
-	UPROPERTY() TObjectPtr<UInputAction> SearchAction;
+	UPROPERTY() TObjectPtr<UInputAction> UseAction;
 	UPROPERTY() TObjectPtr<UInputAction> LightAttackAction;
 	UPROPERTY() TObjectPtr<UInputAction> ShoveAction;
 	UPROPERTY() TObjectPtr<UInputAction> EquipMeleeAction;

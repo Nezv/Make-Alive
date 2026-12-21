@@ -14,7 +14,7 @@ enum class EMASurvivorSkill : uint8; // W004: the improvement toast's skill (ful
 
 /**
  * The survival HUD of one local player (S126): health and stamina bottom left with the pack above them, and
- * "[E] Search" bottom centre when there is something to search in front. It only reads what is replicated, so it is the
+ * "[E] ..." bottom centre when there is something to use (P351). It only reads what is replicated, so it is the
  * same on the server and on a client. AMASurvivorPlayerController owns it; destroying it takes it off the screen.
  * A run without a player (the checks and the pictures) gets none.
  */
@@ -56,7 +56,6 @@ private:
 	FDelegateHandle WatchedHandle;
 	TWeakObjectPtr<UMASurvivorSkillsComponent> WatchedSkills; // W004
 	FDelegateHandle WatchedSkillHandle; // W004
-	float UntilLook = 0.f;
 	bool bNoPlayer = false;
 	/** P110: the wipe summary text, built on the first wiped frame and dropped with the widget. */
 	FString WipeSummaryText;

@@ -849,10 +849,6 @@ void UMANPCGroupSubsystem::ArriveAtPoi(FGroup& Group, ASurvivorCharacter* Leader
 
 bool UMANPCGroupSubsystem::TryLeaderSearch(ASurvivorCharacter* Leader, ALootContainer* Container) const
 {
-	// The player's search path (ASurvivorCharacter::Search -> Server_SearchContainer, which gates on local
-	// control and is a private RPC, so an AI leader cannot call it): TrySearch does the searched state, the
-	// looted-mesh swap and the OnLootSearched broadcast (vehicle spots emit their search noise from there);
-	// the loot roll below mirrors the pawn's own (same seed from the container's place).
 	if (!Leader || !Container || Container->IsLooted())
 	{
 		return false;
@@ -866,37 +862,9 @@ bool UMANPCGroupSubsystem::TryLeaderSearch(ASurvivorCharacter* Leader, ALootCont
 	{
 		return false;
 	}
-	if (!Container->TrySearch(Leader))
+	if (!Container->SearchIntoPack(Leader)) // the swap, the noise, the loot and the Wits XP
 	{
 		return false;
-	}
-	const uint32 LocHash = GetTypeHash(FIntVector(
-		FMath::RoundToInt(ContainerLoc.X),
-		FMath::RoundToInt(ContainerLoc.Y),
-		FMath::RoundToInt(ContainerLoc.Z)));
-	const int32 Seed = static_cast<int32>(HashCombine(LocHash, Container->GetUniqueID()));
-	FRandomStream Stream(Seed);
-	if (UMAInventoryComponent* Inventory = Leader->GetInventory())
-	{
-		if (const UMALootTableData* Table = Container->ResolveLootTable())
-		{
-			TArray<FMALootStack> Stacks;
-			Table->RollLoot(Stream, Stacks);
-			for (const FMALootStack& Stack : Stacks)
-			{
-				Inventory->AddItem(Stack.ItemId, Stack.DisplayName, Stack.Quantity);
-			}
-		}
-		else
-		{
-			UE_LOG(LogMANPCGroups, Warning, TEXT("NPC GROUPS leader %s searched %s with no loot table (LootTableId=%s); fallback Bandage"),
-				*Leader->GetName(), *Container->GetName(), *Container->LootTableId.ToString());
-			Inventory->AddItem(FName(TEXT("Bandage")), FText::FromString(TEXT("Bandage")), 1);
-		}
-	}
-	if (UMASurvivorSkillsComponent* Skills = Leader->GetSkills())
-	{
-		Skills->AwardSearchCompleted(false);
 	}
 	UE_LOG(LogMANPCGroups, Display, TEXT("NPC leader %s searched %s"), *Leader->GetName(), *Container->GetName());
 	return true;

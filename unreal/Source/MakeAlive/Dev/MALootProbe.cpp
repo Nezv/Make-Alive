@@ -17,11 +17,15 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 
+#include "City/Interactables/MADoorActor.h"
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
+#include "EngineUtils.h"
+#include "Interaction/MAInteractionComponent.h"
 #include "Items/Loot.h"
 #include "Items/MAInventoryComponent.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
+#include "Vehicles/MADrivableVehicle.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLootProbe, Log, All);
 
@@ -157,8 +161,31 @@ void UMALootProbeSubsystem::Press()
 	if (ASurvivorCharacter* Pawn = Survivor())
 	{
 		UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE E"));
-		Pawn->Search(); // the E key's own handler
+		Pawn->Use(); // the E key's own handler
 	}
+}
+
+void UMALootProbeSubsystem::Expect(bool bOk, const TCHAR* What)
+{
+	Failures += bOk ? 0 : 1;
+	UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE %s: %s"), bOk ? TEXT("ok") : TEXT("FAILED"), What);
+}
+
+void UMALootProbeSubsystem::ExpectFocus(const AActor* Target, FName Verb)
+{
+	const ASurvivorCharacter* Pawn = Survivor();
+	const UMAInteractionComponent* Hand = Pawn ? Pawn->GetInteraction() : nullptr;
+	const AActor* Focused = Hand ? Hand->GetFocusedActor() : nullptr;
+	const FMAInteractionOption Option = Focused ? Hand->GetFocusedOption() : FMAInteractionOption();
+	Expect(Focused == Target && Option.Verb == Verb, *FString::Printf(TEXT("focus wanted %s %s, is %s %s '%s'"), *Verb.ToString(),
+		*GetNameSafe(Target), *Option.Verb.ToString(), *GetNameSafe(Focused), *Option.Prompt.ToString()));
+}
+
+bool UMALootProbeSubsystem::HasItem(FName ItemId) const
+{
+	const ASurvivorCharacter* Pawn = Survivor();
+	return Pawn && Pawn->GetInventory() && Pawn->GetInventory()->GetItems().ContainsByPredicate(
+		[ItemId](const FMAInventoryItem& Item) { return Item.ItemId == ItemId; });
 }
 
 void UMALootProbeSubsystem::Close(ALootContainer* Container)
@@ -258,7 +285,7 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		const UMACityGameplaySubsystem* Gameplay = UMACityGameplaySubsystem::Get(World);
 		if (Loader && Gameplay && Loader->IsDone() && Pawn && !Gameplay->IsStreaming() && Waited > 8.0)
 		{
-			const FVector Base = Pawn->GetActorLocation();
+			const FVector Base = Start = Pawn->GetActorLocation();
 			const FVector Ahead = FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f).Vector();
 			const FVector Side = FVector::CrossProduct(FVector::UpVector, Ahead);
 			const FVector DrawersAt = Base + Ahead * 260.f;
@@ -292,7 +319,9 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 4.0)
 		{
 			Shot(TEXT("1_closed"));
+			ExpectFocus(Drawers, TEXT("Search"));
 			Press();
+			Expect(Drawers->IsScavenging(), TEXT("E starts the scavenge of the drawers"));
 			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE drawers scavenging %d (by %s)"), Drawers->IsScavenging(),
 				Drawers->GetScavenger() ? *Drawers->GetScavenger()->GetName() : TEXT("nobody"));
 			Next();
@@ -335,7 +364,9 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		Look(ItemCentre(Drawers, TEXT("p19")));
 		if (Waited > 1.0)
 		{
+			ExpectFocus(Drawers, TEXT("Take"));
 			Press(); // looking at the pistol: takes it
+			Expect(HasItem(TEXT("p19")), TEXT("E on the pistol puts it in the pack"));
 			Next();
 		}
 		break;
@@ -377,6 +408,7 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 1.0)
 		{
 			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE shelf after walking off: scavenging %d, looted %d"), Shelf->IsScavenging(), Shelf->IsLooted());
+			Expect(!Shelf->IsScavenging() && !Shelf->IsLooted(), TEXT("walking off stops the scavenge"));
 			StandAt(Shelf, 125.f, Shelf->GetReachBox().GetCenter());
 			Next();
 		}
@@ -424,6 +456,7 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 1.0)
 		{
 			Press(); // the rifle
+			Expect(HasItem(TEXT("ak47")), TEXT("E on the rifle puts it in the pack"));
 			Close(Shelf);
 			Next();
 		}
@@ -432,6 +465,96 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 2.0)
 		{
 			Shot(TEXT("7_took_ak47_close"));
+			Back();
+			Next();
+		}
+		break;
+	case 20: // P351: the nearest door, from the side the survivor can stand on
+	{
+		double Nearest = TNumericLimits<double>::Max();
+		for (TActorIterator<AMADoorActor> It(World); It; ++It)
+		{
+			const double Away = FVector::Dist(It->GetActorLocation(), Start);
+			if (It->IsClosed() && Away < Nearest)
+			{
+				Nearest = Away;
+				Door = *It;
+			}
+		}
+		Expect(Door != nullptr, TEXT("there is a closed door"));
+		if (Door)
+		{
+			const FTransform T = Door->GetActorTransform();
+			Pawn->SetActorLocation(T.TransformPosition(FVector(Door->DoorWidth * 0.5f, -110.f, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.f)),
+				false, nullptr, ETeleportType::TeleportPhysics);
+			Pawn->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+			Next();
+		}
+		else
+		{
+			Step = 23;
+		}
+		break;
+	}
+	case 21:
+		Look(Door->GetActorTransform().TransformPosition(FVector(Door->DoorWidth * 0.5f, 0.f, 120.f)));
+		if (Waited > 1.5)
+		{
+			ExpectFocus(Door, TEXT("Open"));
+			Shot(TEXT("8_door"));
+			Press();
+			Expect(!Door->IsClosed(), TEXT("E opens the door"));
+			Next();
+		}
+		break;
+	case 22:
+		if (Waited > 1.5)
+		{
+			ExpectFocus(Door, TEXT("Close"));
+			Press();
+			Expect(Door->IsClosed(), TEXT("E again closes it"));
+			Next();
+		}
+		break;
+	case 23: // a car on the open ground where the survivor began
+	{
+		Pawn->SetActorLocation(Start, false, nullptr, ETeleportType::TeleportPhysics);
+		const FRotator Yaw(0.f, Pawn->GetActorRotation().Yaw, 0.f);
+		Car = AMADrivableVehicle::SpawnDrivable(World, TEXT("sedan"), FTransform(Yaw, Start - Yaw.Vector() * 700.f
+			- FVector(0.f, 0.f, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 20.f)));
+		Expect(Car != nullptr, TEXT("a car can be put down"));
+		Next();
+		break;
+	}
+	case 24:
+		if (!Car)
+		{
+			Step = 28;
+		}
+		else if (Waited > 2.0)
+		{
+			const FVector At = Car->GetDriverDoorLocation() - Car->GetActorRightVector() * 35.f - FVector(0.f, 0.f, 90.f);
+			Pawn->TeleportTo(FVector(At.X, At.Y, At.Z + Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 12.f), Pawn->GetActorRotation());
+			Next();
+		}
+		break;
+	case 25:
+		Look(Car->GetActorLocation() + FVector(0.f, 0.f, 90.f));
+		if (Waited > 1.5)
+		{
+			ExpectFocus(Car, TEXT("Enter"));
+			Shot(TEXT("9_car"));
+			Press();
+			Expect(Car->GetDriver() == Pawn, TEXT("E at the driver's door gets in"));
+			Next();
+		}
+		break;
+	case 26:
+		if (Waited > 1.5)
+		{
+			ExpectFocus(Car, TEXT("Exit"));
+			Press();
+			Expect(Car->GetDriver() == nullptr, TEXT("E at the wheel gets out"));
 			Next();
 		}
 		break;
@@ -439,7 +562,7 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		if (Waited > 1.5)
 		{
 			Report();
-			Finish(TEXT("done"));
+			Finish(Failures == 0 ? TEXT("done") : TEXT("FAILED expectations above"));
 		}
 		break;
 	}

@@ -29,6 +29,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WheeledVehiclePawn.h"
+#include "Interaction/MAInteractable.h"
 #include "MADrivableVehicle.generated.h"
 
 class APlayerController;
@@ -100,7 +101,7 @@ public:
 };
 
 UCLASS()
-class MAKEALIVE_API AMADrivableVehicle : public AWheeledVehiclePawn
+class MAKEALIVE_API AMADrivableVehicle : public AWheeledVehiclePawn, public IMAInteractable
 {
 	GENERATED_BODY()
 
@@ -128,8 +129,9 @@ public:
 	ASurvivorCharacter* GetDriver() const { return Driver.Get(); }
 	/** Survivor sits in a drivable car (the car, or null). */
 	static AMADrivableVehicle* FindSeatOf(const ASurvivorCharacter* Survivor);
-	/** The nearest car whose driver's door is within EnterRangeCm of Survivor, null when none. */
-	static AMADrivableVehicle* FindEnterable(const ASurvivorCharacter* Survivor);
+	// P351: E, for every survivor: in at the driver's door, out from the wheel
+	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
+	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override;
 
 	static constexpr float EnterRangeCm = 190.f;
 

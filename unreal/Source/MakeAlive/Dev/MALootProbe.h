@@ -1,7 +1,8 @@
 // P325: the props loot check in the game. Exists only with -MALootProbe on the command line, beside -MAVerify=<folder>
 // (which takes the menu to a city and names the folder): a drawer cabinet and an archive shelving are put in front of
-// the survivor, and the survivor's own E (ASurvivorCharacter::Search) scavenges them (the countdown, the noise hook),
-// takes their items (the guns and ammo) and walks off one scavenge to stop it. Pictures and a LOOTPROBE log; quits.
+// the survivor, and the survivor's own E (ASurvivorCharacter::Use) scavenges them (the countdown, the noise hook),
+// takes their items (the guns and ammo) and walks off one scavenge to stop it. Then the same E on the nearest door and
+// at a car (P351). Pictures and a LOOTPROBE log with an ok or FAILED line for each expectation; quits.
 // tools/P325_PropsLoot_WaveOne/loot_probe.py runs it.
 #pragma once
 
@@ -31,6 +32,10 @@ private:
 	void StandAt(ALootContainer* Container, float Away, const FVector& Target);
 	void Look(const FVector& Target);
 	void Press();
+	/** Logs whether E would now do Verb with Target. */
+	void ExpectFocus(const AActor* Target, FName Verb);
+	void Expect(bool bOk, const TCHAR* What);
+	bool HasItem(FName ItemId) const;
 	/** The pictures' own camera, 1 m in front of and above Container, looking at it; Back returns to the survivor's. */
 	void Close(ALootContainer* Container);
 	void Back();
@@ -44,7 +49,11 @@ private:
 
 	UPROPERTY() TObjectPtr<ALootContainer> Drawers;
 	UPROPERTY() TObjectPtr<ALootContainer> Shelf;
+	UPROPERTY() TObjectPtr<class AMADoorActor> Door;
+	UPROPERTY() TObjectPtr<class AMADrivableVehicle> Car;
 	UPROPERTY() TObjectPtr<class ACameraActor> Camera;
+	FVector Start = FVector::ZeroVector;
+	int32 Failures = 0;
 	FString OutDir;
 	double Since = 0.0;
 	int32 Step = 0;

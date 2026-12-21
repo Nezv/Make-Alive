@@ -15,6 +15,7 @@
 #include "Survivor/Condition/MAPlagueReanimationSubsystem.h" // W006: the fever badge polls its seconds here
 #include "Survivor/Condition/MASurvivorSkillsComponent.h" // W004: the improvement toast binds OnSkillImproved
 #include "Survivor/Condition/MASurvivorStressComponent.h" // W007 (P217): the stress bar and heartbeat vignette poll it
+#include "Interaction/MAInteractionComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Styling/CoreStyle.h"
@@ -35,8 +36,6 @@ namespace MASurvivorHudParts
 	constexpr float LabelWidth = 68.f;
 	constexpr float BarWidth = 180.f;
 	constexpr float BarHeight = 12.f;
-	/** Seconds between two looks for something to search: a look is an overlap and traces, not for every frame. */
-	constexpr float LookEvery = 0.15f;
 	/** W001: how wide the Exhausted vignette's edge strips are. The centre stays clear (the crosshair). */
 	constexpr float VignetteStrip = 70.f;
 	/** W004: how long the skill-improved toast stays up. */
@@ -108,10 +107,13 @@ public:
 				SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.7f)).Padding(16, 7)
 				.Visibility(this, &SMASurvivorHud::PromptVisibility)
 				[
-					SurvivorCards::Words(TEXT("[E] Search"), 15, FLinearColor::White, "Bold")
+					SNew(STextBlock)
+					.Text_Lambda([this]() { return Prompt; })
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+					.ColorAndOpacity(FLinearColor::White)
 				]
 			]
-			// W004: the skill-improved toast, above the search prompt, shown for ToastSeconds.
+			// W004: the skill-improved toast, above the E prompt, shown for ToastSeconds.
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 212)
 			[
 				SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.7f)).Padding(16, 7)
@@ -182,7 +184,8 @@ public:
 
 	/** Null hides the whole HUD, and so does the survivor being destroyed. */
 	void SetSurvivor(const ASurvivorCharacter* Who) { Survivor = Who; }
-	void SetSearchable(bool bThere) { bSearchable = bThere; }
+	/** P351: what E would do now; empty: nothing. */
+	void SetPrompt(const FText& What) { Prompt = What; }
 	/** W006: plague fever seconds left for the shown survivor (0 = no fever), polled by the owner each frame. */
 	void SetFeverSeconds(float Seconds) { FeverSeconds = Seconds; }
 
@@ -244,7 +247,7 @@ private:
 		}
 		return (Survivor.IsValid() || bLostShown) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
 	}
-	EVisibility PromptVisibility() const { return bSearchable ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
+	EVisibility PromptVisibility() const { return Prompt.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; }
 	EVisibility ToastVisibility() const { return ToastLeft > 0.f && !Toast.IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
 	/** P110: the lost banner, under the wipe (which covers it). */
 	EVisibility LostVisibility() const { return bLostShown && !bWipeShown ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }
@@ -555,7 +558,7 @@ private:
 
 	TWeakObjectPtr<const ASurvivorCharacter> Survivor;
 	TSharedPtr<SWrapBox> PackStrip;
-	bool bSearchable = false;
+	FText Prompt;
 	float FeverSeconds = 0.f; // W006: owner-polled plague fever seconds (0 = no fever)
 	FString Toast; // W004
 	float ToastLeft = 0.f; // W004
@@ -635,9 +638,8 @@ void FMASurvivorHud::Show(APawn* Pawn)
 	}
 	Shown = Who;
 	Widget->SetSurvivor(Who);
-	Widget->SetSearchable(false);
+	Widget->SetPrompt(FText::GetEmpty());
 	Widget->HideToast(); // W004: the old survivor's toast does not follow the switch
-	UntilLook = 0.f;
 	WatchInventory(Who ? Who->GetInventory() : nullptr);
 	WatchSkills(Who ? Who->GetSkills() : nullptr); // W004: the improvement toast binds here
 }
@@ -682,22 +684,10 @@ void FMASurvivorHud::Update(const AMASurvivorPlayerController& Owner, float Delt
 	const bool bLost = Owner.IsDeathCinematicActive() && !bShowWipe;
 	Widget->SetLost(bLost, bLost ? LostLineFor(Owner, GS) : FString());
 
-	UntilLook -= DeltaSeconds;
-	if (UntilLook > 0.f)
-	{
-		return;
-	}
-	UntilLook = MASurvivorHudParts::LookEvery;
-
-	// As ASurvivorCharacter::Search looks, so the prompt is there when E would find something.
-	const ASurvivorCharacter* Who = Shown.Get();
-	bool bThere = false;
-	if (Who && !Owner.Picking())
-	{
-		const FVector Looking = FRotator(0.f, Owner.GetControlRotation().Yaw, 0.f).Vector();
-		bThere = ALootContainer::Reached(Who->GetWorld(), Who->GetActorLocation(), Looking, Who) != nullptr;
-	}
-	Widget->SetSearchable(bThere);
+	// P351: the interaction component looks; this only says it
+	const UMAInteractionComponent* Hand = Shown.IsValid() ? Shown->GetInteraction() : nullptr;
+	const bool bCanUse = Hand && Hand->GetFocusedActor() && !Owner.Picking() && !Owner.IsDialogueOpen();
+	Widget->SetPrompt(bCanUse ? FText::Format(NSLOCTEXT("MAInteract", "Prompt", "[E] {0}"), Hand->GetFocusedOption().Prompt) : FText::GetEmpty());
 }
 
 void FMASurvivorHud::WatchInventory(UMAInventoryComponent* Pack)

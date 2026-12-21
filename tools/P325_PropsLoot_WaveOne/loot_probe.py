@@ -5,8 +5,9 @@
 
 New Game through the dice screen (MAVerify), then in the city a drawer cabinet and an archive shelving are put in front
 of the survivor; the survivor's own E scavenges them (countdown, noise hook), takes the pistol and the rifle, and walks
-off one scavenge to stop it. Pictures 1_closed .. 7_took_ak47_close into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
-Exit 0 when all nine pictures are there and the probe ended 'done'.
+off one scavenge to stop it; then opens and shuts a door, and gets into and out of a car (P351: all of it is the one E of
+UMAInteractionComponent). Pictures 1_closed .. 9_car into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
+Exit 0 when all pictures are there, no expectation FAILED and the probe ended 'done'.
 """
 import argparse
 import os
@@ -17,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ["1_closed", "2_scavenging", "3_open", "3b_open_close", "4_took_p19_close", "5_shelf_scavenging",
-         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close"]
+         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car"]
 
 
 def main():
@@ -52,7 +53,7 @@ def main():
             break
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     for line in text.splitlines():
-        if "LOOTPROBE" in line or "LOOT " in line or "VERIFY control" in line:
+        if "LOOTPROBE" in line or "LOOT " in line or "INTERACT " in line or "VERIFY control" in line:
             print("  " + line[30:260])
     bad = [ln for ln in text.splitlines() if "Fatal error" in ln or "Ensure condition failed" in ln]
     shots = [run / f"{n}.png" for n in SHOTS if (run / f"{n}.png").exists()]

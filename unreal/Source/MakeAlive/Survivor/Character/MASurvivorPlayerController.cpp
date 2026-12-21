@@ -125,21 +125,6 @@ void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
 				TryOpenDialogue(Candidate);
 			}
 		}
-		// P273: E at a drivable car's driver door gets in; E at the wheel gets out beside the door.
-		if (WasInputKeyJustPressed(EKeys::E))
-		{
-			if (ASurvivorCharacter* Held = Cast<ASurvivorCharacter>(GetPawn()))
-			{
-				if (AMADrivableVehicle* Seat = AMADrivableVehicle::FindSeatOf(Held))
-				{
-					Server_UseVehicle(Seat, false);
-				}
-				else if (AMADrivableVehicle* Car = AMADrivableVehicle::FindEnterable(Held))
-				{
-					Server_UseVehicle(Car, true);
-				}
-			}
-		}
 	}
 
 	if (!Menu.IsValid() && !Dialogue.IsValid() && !bDeathCinematic && WasInputKeyJustPressed(EKeys::Tab))
@@ -953,23 +938,5 @@ void AMASurvivorPlayerController::ReturnToMainMenuAfterWipe()
 	if (UWorld* World = GetWorld())
 	{
 		UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/Menu"));
-	}
-}
-
-void AMASurvivorPlayerController::Server_UseVehicle_Implementation(AMADrivableVehicle* Vehicle, bool bEnter)
-{
-	// P273: the car checks the door distance, the seat and the survivor itself (Enter/Exit run on the authority)
-	ASurvivorCharacter* Held = Cast<ASurvivorCharacter>(GetPawn());
-	if (!Vehicle || !Held)
-	{
-		return;
-	}
-	if (bEnter)
-	{
-		Vehicle->Enter(Held);
-	}
-	else if (Vehicle->GetDriver() == Held)
-	{
-		Vehicle->Exit();
 	}
 }
