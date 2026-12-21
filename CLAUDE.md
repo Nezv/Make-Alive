@@ -1,7 +1,7 @@
 # Thread Workflow
 
 0. Check which account has more usage in Ember.
-1. Verify: `claude auth status`, Main = bruno.stuhler.x@gmail.com, Sub = bruno.stuhler.y@gmail.com (I think they are currently switched)
+1. Verify: `claude auth status`, Main = the address ending in `.x`, Sub = the one ending in `.y` (I think they are currently switched)
 2. Start: `Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC)|^TRACEPARENT$' | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null) }`
 3. Plan: 
 4. Delegate: `cmd /c "claude -p --permission-mode auto --model sonnet --effort high --autocompact 300k < docs\prompts\<brief>.md > work\gated\<item>\<name>_out.txt 2>&1"`
