@@ -48,3 +48,8 @@ Today many files break this table. Do not add to it; when you touch such a file,
 |---|---|
 | The game starts, pictures, frame rate, one shot kills | `python tools\verify.py` |
 | E: search, take, doors, cars | `python tools\P325_PropsLoot_WaveOne\loot_probe.py` |
+
+## The repo is public
+
+Decided by Nez on 12-21. Only files that may be handed out go in git: our own, CC0, or generated for us.
+Assets that may be used in a game but not shared as files (the Fab Standard License, for one) stay on this PC: the source under a git-ignored path in `assets/`, the imported `.uasset` in `/Game/<Folder>` (never `/Game/Authored`), and a script in `tools/` that remakes them. Every pack gets a note of its source and licence.
