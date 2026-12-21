@@ -9,7 +9,11 @@
     "dirt": "rocky_trail",
     "forest": "forest_leaves_02",
     "shore": "ganges_river_pebbles",
-    "rock": "dark_rock_02"
+    "rock": "dark_rock_02",
+    "gravel": "gravel_road",
+    "forest_floor": "forest_floor",
+    "asphalt_worn": "worn_asphalt",
+    "asphalt_damaged": "AsphaltDamage001"
   },
   "pages": {
     "meadow": "https://polyhaven.com/a/forrest_ground_01",
@@ -17,7 +21,11 @@
     "dirt": "https://polyhaven.com/a/rocky_trail",
     "forest": "https://polyhaven.com/a/forest_leaves_02",
     "shore": "https://polyhaven.com/a/ganges_river_pebbles",
-    "rock": "https://polyhaven.com/a/dark_rock_02"
+    "rock": "https://polyhaven.com/a/dark_rock_02",
+    "gravel": "https://polyhaven.com/a/gravel_road",
+    "forest_floor": "https://polyhaven.com/a/forest_floor",
+    "asphalt_worn": "https://polyhaven.com/a/worn_asphalt",
+    "asphalt_damaged": "https://polyhaven.com/a/AsphaltDamage001"
   },
   "md5": {
     "meadow_colour.jpg": "18fa30c294be21805159ca6e73a5e5fa",
@@ -37,6 +45,74 @@
     "shore_rough.jpg": "2920b38c1584569b90b676e480e7f222",
     "rock_colour.jpg": "492ae574844fa49cba63aee89ef226d1",
     "rock_normal.jpg": "f3602096dcaa42da594b307072501e86",
-    "rock_rough.jpg": "b21b552d0b78eb3824ac159b51ddba14"
+    "rock_rough.jpg": "b21b552d0b78eb3824ac159b51ddba14",
+    "forest_floor_colour.jpg": "7398916bbb9f856d393a2590f545b245",
+    "forest_floor_normal.jpg": "c0885c25154e783f74c232992f2a6c3f",
+    "forest_floor_rough.jpg": "8f6f42ecf1b87d11ec30662bb320040e",
+    "gravel_colour.jpg": "3a46007f69b0cf5df3b327e507ad256e",
+    "gravel_normal.jpg": "3bcdc889fd55f10a32a5fff3cad3c36d",
+    "gravel_rough.jpg": "f3411d86f75b9392f9819f40058467ad",
+    "asphalt_worn_colour.jpg": "1cc4d52e4ea71d32894321dae436d996",
+    "asphalt_worn_normal.jpg": "864577cbecd870874ade9e37a4283c82",
+    "asphalt_worn_rough.jpg": "0ac219158d2f80c675b89391af82dc01",
+    "asphalt_damaged_colour.jpg": "eef0ac892cdbcfaa474b5af92aef42f2",
+    "asphalt_damaged_normal.jpg": "585d94f327ce42985c8eac530a04f42a",
+    "asphalt_damaged_rough.jpg": "0823084181cec56a676d3a8ce2372481"
+  },
+  "wave_two": {
+    "license": "CC0",
+    "from": "user Downloads (Poly Haven 4k .blend zips, Poly Haven AsphaltDamage001 2K PNG)",
+    "resolution": "2k",
+    "format": "jpg (colour sRGB, normal DirectX, rough grey)",
+    "converted_by": "tools/P333_Ground_WaveTwo/convert.py",
+    "gravel": {
+      "zip": "gravel_road_4k.blend.zip",
+      "source": "gravel_road",
+      "note": "packed pale gravel road: farm tracks, dirt roads, road shoulders",
+      "maps": {
+        "colour": "textures/gravel_road_diff_4k.jpg",
+        "normal": "textures/gravel_road_nor_gl_4k.exr",
+        "rough": "textures/gravel_road_rough_4k.exr"
+      }
+    },
+    "forest_floor": {
+      "zip": "forest_floor_4k.blend.zip",
+      "source": "forest_floor",
+      "note": "leaf litter and soil under the trees (M_CityLand layer 7, blended where VC.g = wood)",
+      "maps": {
+        "colour": "textures/forest_floor_diff_4k.jpg",
+        "normal": "textures/forest_floor_nor_gl_4k.exr",
+        "rough": "textures/forest_floor_rough_4k.exr"
+      }
+    },
+    "asphalt_worn": {
+      "zip": "worn_asphalt_4k.blend.zip",
+      "source": "worn_asphalt",
+      "note": "weathered fine-aggregate asphalt: old road edges and lot aprons",
+      "maps": {
+        "colour": "textures/worn_asphalt_diff_4k.jpg",
+        "normal": "textures/worn_asphalt_nor_gl_4k.exr",
+        "rough": "textures/worn_asphalt_rough_4k.exr"
+      }
+    },
+    "asphalt_damaged": {
+      "zip": "AsphaltDamage001_2K-PNG.zip",
+      "source": "AsphaltDamage001",
+      "note": "cracked, patched grey asphalt: broken patches on road edges and lots",
+      "maps": {
+        "colour": "AsphaltDamage001_2K-PNG_Color.png",
+        "normal": "AsphaltDamage001_2K-PNG_NormalDX.png",
+        "rough": "AsphaltDamage001_2K-PNG_Roughness.png"
+      },
+      "crop": [
+        60,
+        116,
+        1940,
+        1975
+      ],
+      "unused": {
+        "AsphaltDamage001_2K-PNG_Opacity.png": "cut-out outline of the preview plate, not a ground mask"
+      }
+    }
   }
 }

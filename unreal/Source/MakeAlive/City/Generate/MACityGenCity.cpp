@@ -72,19 +72,23 @@ namespace MACityGenDetail
 			L.Add(TEXT("oak_broad"));
 			L.Add(TEXT("birch_slender"));
 			L.Add(TEXT("pine_sapling"));
+			// P335: Poly Haven pine card trees
+			L.Add(TEXT("pine_01_a"));
+			L.Add(TEXT("pine_01_b"));
+			L.Add(TEXT("pine_01_c"));
 		}
 		return L;
 	}
 
 	const TArray<double>& TreeWeightFringe()
 	{
-		static TArray<double> W = {1.0, 1.0, 1.0, 3.0, 3.0, 2.0};
+		static TArray<double> W = {1.0, 1.0, 1.0, 3.0, 3.0, 2.0, 1.5, 1.5, 1.5};
 		return W;
 	}
 
 	const TArray<double>& TreeWeightInner()
 	{
-		static TArray<double> W = {3.0, 3.0, 3.0, 0.6, 0.6, 1.0};
+		static TArray<double> W = {3.0, 3.0, 3.0, 0.6, 0.6, 1.0, 2.0, 2.0, 2.0};
 		return W;
 	}
 

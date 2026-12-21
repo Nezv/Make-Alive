@@ -766,7 +766,7 @@ namespace MACityGenDetail
 				}
 			}
 			const TArray<double>& W = bFringe ? TreeWeightFringe() : TreeWeightInner();
-			const int32 SpIdx = RngF.ChoicesWeighted(6, W, 1)[0];
+			const int32 SpIdx = RngF.ChoicesWeighted(W.Num(), W, 1)[0];
 			FTree T;
 			T.Species = SpeciesList()[SpIdx];
 			T.At = FVector(R2(X), ForestY, R2(Z));

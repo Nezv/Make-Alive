@@ -30,8 +30,11 @@ public:
 	/** What grows at P (city metres) and how high its foot stands (metres). */
 	EMACityCover At(const FVector2D& P, double& OutHeightM) const;
 
-	/** The ground textures at corner I, K of the water's grid: R lawn, G forest floor, B shore, A bare dirt; what is
-	 *  left over is meadow. Rock is the material's own, from the slope. */
+	/** The ground textures at corner I, K of the water's grid, packed in one colour (P320, P333): R lawn, G wood
+	 *  (the forest-floor layer), B shore, A the bare-ground axis: 0 grass, 0-0.70 earth (dirt) coverage as before,
+	 *  0.70-0.74 fade to gravel, 0.74-0.84 gravel, 0.84-0.88 fade to worn asphalt, 0.88-0.94 worn asphalt,
+	 *  0.94-0.955 fade to damaged asphalt, 0.955-1 damaged asphalt. What is left over is meadow; rock is the
+	 *  material's own, from the slope. M_CityLand's shader (tools/unreal/city_land.py) unpacks the alpha. */
 	FColor Blend(int32 I, int32 K) const;
 
 private:

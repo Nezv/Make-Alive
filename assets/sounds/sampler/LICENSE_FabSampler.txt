@@ -1,0 +1,105 @@
+Free Game Sound Effects Sampler
+===============================
+
+  300 free sound effects for games: 2 takes of each of 150 sounds picked from
+  25 of our full sound effect packs on Fab.
+
+SOUNDS AND THE FULL PACK EACH ONE COMES FROM
+  GUNS  (full pack: Gun Sound Effects)
+    pistol_shot, smg_auto, sniper_shot, shotgun_shell_drop, bullet_flyby,
+    impact_flesh
+  EXPLOSIONS  (full pack: Explosion Sound Effects)
+    small_explosion, airstrike, distant_echo_blast, sand_blast, dirt_rain,
+    shockwave
+  DESTRUCTION  (full pack: Destruction Sound Effects)
+    glass_bottle_break, wood_crate_smash, concrete_slab_crack, tile_crack,
+    light_fixture_crash, tower_fall
+  SWORDS  (full pack: Sword Sound Effects)
+    sword_draw, axe_hit_flesh, spear_hit, shield_equip, whoosh_blade,
+    finisher_impact
+  PUNCHES  (full pack: Punch and Fight Sound Effects)
+    jab, kick_heavy, parry_deflect, body_fall_ring, ring_rope_bounce,
+    charged_punch_impact
+  COMBAT  (full pack: Combat Sound Effects)
+    explosion_small, hit_spark, muzzle_flash, slash_horizontal, speed_lines,
+    explosion_medium
+  GORE  (full pack: Gore Sound Effects)
+    flesh_hit_light, stab_deep, bone_crunch, flesh_rip, slime_gore,
+    meat_tenderize
+  MONSTERS  (full pack: Monster Sound Effects)
+    zombie_idle, orc_roar, ogre_attack, spider_hurt, skeleton_death,
+    wraith_idle
+  HORROR  (full pack: Horror Sound Effects)
+    jumpscare_hit, monster_growl, door_slam, power_out, body_drag,
+    apparition
+  DUNGEON  (full pack: Dungeon Sound Effects)
+    spike_trap, chain_drag, sarcophagus_lid, bat_flutter, crypt_breath,
+    rune_door_unlock
+  DOORS  (full pack: Door Sound Effects)
+    wood_door_open, key_insert, chest_open, light_switch, pick_up_item,
+    wood_door_close
+  FOOTSTEPS  (full pack: Footstep Sound Effects Vol. 2)
+    concrete_walk, glass_run, metal_stairs_sneak, hay_jump, bushes_land,
+    boots_squeak
+  SCI-FI  (full pack: Sci-Fi Sound Effects)
+    blaster_light, power_down, hologram_off, hatch_lock, ship_landing,
+    glitch
+  ELECTRICITY  (full pack: Electricity Sound Effects)
+    arc_zap_small, short_circuit, neon_tube_flicker, tesla_coil_burst,
+    stun_gun, arc_zap_medium
+  ALARMS  (full pack: Alarm and Siren Sound Effects)
+    police_siren_phaser, firetruck_air_horn, submarine_dive_klaxon,
+    school_bell, game_countdown_beeps, police_pullover_chirp
+  AIRCRAFT  (full pack: Aircraft Sound Effects)
+    prop_light_shutdown, jet_fighter_afterburner_ignite, rc_plane_flyby,
+    canopy_open, prop_fighter_sputter_backfire, jet_touchdown_chirp
+  CINEMATIC  (full pack: Cinematic Sound Effects)
+    impact_heavy, boom_distant, cinematic_power_down, whoosh_airy,
+    ticking_clock, sparkle_reveal
+  WATER  (full pack: Water Sound Effects)
+    splash_small_object, wading_fast, fill_bottle, underwater_impact,
+    sink_drain_gurgle, water_spell_cast
+  WEATHER  (full pack: Weather Sound Effects)
+    thunder_close, lightning_strike, rain_splash, wind_gust, hail_burst,
+    blizzard_gust
+  CRAFTING  (full pack: Crafting Sound Effects)
+    anvil_hammer_strike, hand_plane, place_metal_panel, potion_brew_bubble,
+    spinning_wheel, materials_drop_bench
+  PICKUPS  (full pack: Pickup Sound Effects)
+    coin, bolt, pickups_chest_open, popup_combo, gem, shield
+  FANTASY UI  (full pack: Fantasy UI Sound Effects)
+    button_click, confirm, inventory_open, quest_accepted, button_hover,
+    cancel
+  8-BIT  (full pack: 8-Bit Sound Effects)
+    jump, laser, enemy_jump, missile, unpause, heal
+  CARDS  (full pack: Card Game Sound Effects)
+    card_shuffle_riffle, card_deal, card_flip, chips_stack, dice_roll,
+    hand_win
+  CHRISTMAS  (full pack: Christmas Sound Effects)
+    sleigh_bells_jingle, gift_unwrap, cork_pop, snowball_hit,
+    ornament_break, handbell
+
+FILE NAMES
+  <sound>_NN.wav, for example pistol_shot_01.wav. Each sound has 2 takes
+  that are separate recordings, not pitched copies of each other.
+
+FORMAT
+  WAV, 16-bit, 44.1 kHz, mono, in /wav. The same files as OGG in /ogg.
+  The folders follow the groups above. manifest.json lists every file.
+
+UNREAL ENGINE
+  The Unreal version is a separate download on this page (UE 5.8): 300 Sound
+  Waves, 300 Sound Cues and 150 random MetaSounds, one per sound, that
+  play its takes with a small random pitch change.
+
+UNITY AND GODOT
+  /integration: RandomSfx.cs and Godot_random_sfx.gd play the takes of a
+  sound from a shuffled bag, so the same take never plays twice in a row.
+
+MORE SOUNDS
+  Every sound here comes from one of the full packs named above, where
+  each sound has more takes and there are many more sounds of the same
+  kind. Search for the pack name on Fab.
+
+LICENSE
+  Fab Standard License: use it in commercial and personal projects.

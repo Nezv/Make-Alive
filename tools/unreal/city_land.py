@@ -1,11 +1,14 @@
 """Unreal editor: the seeded city's photo ground and its grass clumps (P320) into /Game/CityKit. city_kit.py runs it
 after its own ground().
 
-    /Game/CityKit/Ground/T_Ground_{Colour,Normal,Rough}   six surfaces each, from assets/textures/ground (fetch.py)
+    /Game/CityKit/Ground/T_Ground_{Colour,Normal,Rough}   one surface each, from assets/textures/ground (fetch.py;
+                                                           P333 adds four from tools/P333_Ground_WaveTwo/convert.py)
     /Game/CityKit/Materials/M_CityLand                    the ground: the surfaces blended by the mesh's vertex colours
                                                           (FMACityGroundMap) and by slope, rock triplanar on
                                                           the steep, a wet band at the water. MI_CityGrass (the land),
                                                           MI_CityLawn, MI_CityPasture and MI_CityDirt are its instances
+                                                          (MI_CityDirt, what the runtime's dirt roads and farm tracks
+                                                          ask for, draws the gravel layer since P333)
     /Game/CityKit/Materials/M_CityBlade, MI_CityBlade_*   the clumps: two-sided, in the wind, parted by whoever walks
     /Game/CityKit/Grass/<kit>[_lod1]/<kit>[_lod1]         turf patches (assets/foliage/turf, turf.py) and two tufts
                                                           of assets/foliage/groundcover (P141)
@@ -30,19 +33,30 @@ MP = unreal.MaterialProperty
 # the layers, in the shader's order: how many metres one picture covers, and its tint (linear). The tints take each
 # photo's own mean (fetch.py's sets) to a daylight albedo: green grass, a pale stony trail, mossy forest floor, pale dry
 # river pebbles, grey layered rock (library/references/ref_terrain_{1,2}.png). Nothing overrides them at run time.
+# P333 appends four layers after the first six, so indices 0-5 (and Only 0-5) mean what they always did:
+#   6 gravel           farm tracks, dirt roads (MI_CityDirt = Only 6) and their shoulders
+#   7 forest_floor     where the wood is (vertex colour green); layer 3 stays for Only = 3
+#   8 asphalt_worn     old road edges and lot aprons (the bare axis' 0.88-0.94 plateau)
+#   9 asphalt_damaged  broken patches inside the asphalt (the bare axis' 0.955-1 plateau)
 LAYERS = (
-    ("meadow", 2.4, (0.47, 0.80, 0.50)),   # forrest_ground_01 -> ~(0.135, 0.20, 0.06)
-    ("lawn", 2.2, (0.37, 0.79, 0.48)),     # leafy_grass       -> ~(0.115, 0.185, 0.05)
-    ("dirt", 2.6, (1.10, 1.30, 1.50)),     # rocky_trail       -> ~(0.33, 0.29, 0.22)
-    ("forest", 3.0, (0.38, 0.62, 0.88)),   # forest_leaves_02  -> ~(0.11, 0.11, 0.05)
-    ("shore", 3.2, (1.25, 1.40, 1.55)),    # ganges_river_pebbles, a little larger than life: cobbles
-    ("rock", 6.0, (2.60, 3.10, 3.70)),     # dark_rock_02 (very dark) -> ~(0.11, 0.105, 0.095); triplanar
+    ("meadow", 2.4, (0.47, 0.80, 0.50)),          # forrest_ground_01 -> ~(0.135, 0.20, 0.06)
+    ("lawn", 2.2, (0.37, 0.79, 0.48)),            # leafy_grass       -> ~(0.115, 0.185, 0.05)
+    ("dirt", 2.6, (1.10, 1.30, 1.50)),            # rocky_trail       -> ~(0.33, 0.29, 0.22)
+    ("forest", 3.0, (0.38, 0.62, 0.88)),          # forest_leaves_02  -> ~(0.11, 0.11, 0.05)
+    ("shore", 3.2, (1.25, 1.40, 1.55)),           # ganges_river_pebbles, a little larger than life: cobbles
+    ("rock", 6.0, (2.60, 3.10, 3.70)),            # dark_rock_02 (very dark) -> ~(0.11, 0.105, 0.095); triplanar
+    ("gravel", 2.8, (1.35, 2.44, 4.05)),          # gravel_road       -> ~(0.26, 0.24, 0.205)  (P333)
+    ("forest_floor", 3.0, (0.31, 0.48, 0.60)),    # forest_floor      -> ~(0.115, 0.108, 0.062) (P333)
+    ("asphalt_worn", 4.0, (1.41, 2.05, 2.78)),    # worn_asphalt      -> ~(0.088, 0.084, 0.078) (P333)
+    ("asphalt_damaged", 4.5, (0.53, 0.53, 0.50)), # AsphaltDamage001  -> ~(0.125, 0.120, 0.112) (P333)
 )
-# the slabs that are one surface only: instance -> layer
-SLABS = {"Grass": -1, "Lawn": 1, "Pasture": 0, "Dirt": 2}
+# the slabs that are one surface only: instance -> layer. P333: MI_CityDirt is what MACityRuntime.cpp dresses the
+# dirt roads and farm tracks with, and it now draws the gravel road (6); the old dirt photo (2) is still the land's
+# worn verges and stony patches.
+SLABS = {"Grass": -1, "Lawn": 1, "Pasture": 0, "Dirt": 6}
 
-# Inputs: Position (world), Normal (vertex), Depth, VC (vertex colour: lawn, forest, shore), Bare (its alpha: dirt),
-# Only (-1: blend; else that layer alone), Tile0..5 (metres), Tint0..5, and the three texture arrays.
+# Inputs: Position (world), Normal (vertex), Depth, VC (vertex colour: R lawn, G wood, B shore, A the bare-ground axis),
+# Only (-1: blend; else that layer alone), Tile0..9 (metres), Tint0..9, and the three texture arrays.
 # Outputs: the colour, OutNormal (world), OutRough, OutSpec.
 LAND_CODE = """struct FLand
 {
@@ -66,7 +80,7 @@ float3 Nv = normalize(Normal);
 OutNormal = Nv;
 OutRough = 0.9;
 OutSpec = 0.22;
-float W[6] = { 0, 0, 0, 0, 0, 0 };
+float W[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 float Wet = 0.0;
 if (Only < -0.5)
 {
@@ -75,15 +89,29 @@ if (Only < -0.5)
 	float Lawn = smoothstep(0.3, 0.7, VC.r + Ragged);
 	float Wood = smoothstep(0.3, 0.7, VC.g + Ragged);
 	float Shore = smoothstep(0.3, 0.7, VC.b + Ragged * 0.6);
-	float Dirt = smoothstep(0.3, 0.7, Bare + Ragged);
-	// hillsides show scree, then the cliff's rock
-	Dirt = max(Dirt, smoothstep(0.90, 0.80, Nv.z + Ragged * 0.05));
+	// P333: the alpha byte is a bare-ground axis: 0 grass, 0-0.70 earth (the old worn verges and stony patches),
+	// 0.70-0.74 fade to gravel, 0.74-0.84 gravel, 0.84-0.88 fade to worn asphalt, 0.88-0.94 worn asphalt,
+	// 0.94-0.955 fade to damaged asphalt, 0.955-1 damaged asphalt. FMACityGroundMap::Blend packs the kinds into
+	// it with a lerp chain; a fade from one kind to grass wears through the next (asphalt, gravel, earth).
+	float Bn = (G.N(P / 130.0 + 9.0) - 0.5) * 0.022 + (G.N(P / 31.0 + 23.0) - 0.5) * 0.012;
+	float V = saturate(Bare) + Bn;
+	float Gravel = smoothstep(0.70, 0.74, V) * (1.0 - smoothstep(0.84, 0.88, V));
+	float Worn = smoothstep(0.84, 0.88, V) * (1.0 - smoothstep(0.94, 0.955, V));
+	float Broken = smoothstep(0.94, 0.955, V);
+	float Dirt = smoothstep(0.3, 0.7, Bare + Ragged) * (1.0 - smoothstep(0.70, 0.74, V));
+	// steep hillsides show earth where no bare-ground layer was laid
+	Dirt = max(Dirt, smoothstep(0.90, 0.80, Nv.z + Ragged * 0.05) * (1.0 - saturate(Gravel + Worn + Broken)));
 	float Rock = smoothstep(0.84, 0.72, Nv.z + Ragged * 0.06);
 	float Left = 1.0;
 	W[5] = Rock * Left;	Left -= W[5];
 	W[4] = Shore * Left;	Left -= W[4];
-	W[2] = Dirt * Left;	Left -= W[2];
-	W[3] = Wood * Left;	Left -= W[3];
+	// the bare ground lies over the meadow grass and under the wood
+	W[2] = Dirt * Left;		Left -= W[2];
+	W[6] = Gravel * Left;	Left -= W[6];
+	W[8] = Worn * Left;		Left -= W[8];
+	W[9] = Broken * Left;	Left -= W[9];
+	// P333: under the trees the forest floor (7); layer 3 keeps its place for Only = 3
+	W[7] = Wood * Left;	Left -= W[7];
 	W[1] = Lawn * Left;	Left -= W[1];
 	W[0] = Left;
 	// the waterline: VC.b is highest at the water's edge (FMACityGroundMap), the sea's or a river's up in the hills
@@ -91,10 +119,10 @@ if (Only < -0.5)
 }
 else
 {
-	W[int(Only + 0.5)] = 1.0;
+	W[clamp(int(Only + 0.5), 0, 9)] = 1.0;
 }
-float Tile[6] = { Tile0, Tile1, Tile2, Tile3, Tile4, Tile5 };
-float3 Tint[6] = { Tint0, Tint1, Tint2, Tint3, Tint4, Tint5 };
+float Tile[10] = { Tile0, Tile1, Tile2, Tile3, Tile4, Tile5, Tile6, Tile7, Tile8, Tile9 };
+float3 Tint[10] = { Tint0, Tint1, Tint2, Tint3, Tint4, Tint5, Tint6, Tint7, Tint8, Tint9 };
 float Far = smoothstep(1200.0, 6000.0, Depth);
 // rock is projected from all three sides (triplanar), so a cliff is never a smear
 float3 Tri = pow(abs(Nv), 4.0);
@@ -103,7 +131,7 @@ float3 C = float3(0, 0, 0);
 float3 Lean = float3(0, 0, 0);
 float Rough = 0.0;
 [unroll]
-for (int i = 0; i < 6; i++)
+for (int i = 0; i < 10; i++)
 {
 	[branch]
 	if (W[i] > 0.004)

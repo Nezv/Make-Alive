@@ -1,0 +1,154 @@
+{
+ "AttackSwipe": {
+  "frames": 31,
+  "seconds": 1.0,
+  "loop": false,
+  "source_action": "Punch_Cross",
+  "source_seconds": 1.0,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   57.83,
+   "lowerarm_r"
+  ],
+  "aim_error_deg": 0.033,
+  "leg_ik_deg": 24.55,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ },
+ "AttackJab": {
+  "frames": 27,
+  "seconds": 0.8667,
+  "loop": false,
+  "source_action": "Punch_Jab",
+  "source_seconds": 0.8667,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   78.96,
+   "lowerarm_l"
+  ],
+  "aim_error_deg": 0.031,
+  "leg_ik_deg": 22.4,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ },
+ "AttackLunge": {
+  "frames": 16,
+  "seconds": 0.5,
+  "loop": false,
+  "source_action": "Spell_Simple_Shoot",
+  "source_seconds": 0.5,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   24.3,
+   "pinky_01_l"
+  ],
+  "aim_error_deg": 0.03,
+  "leg_ik_deg": 18.84,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ },
+ "HitFront": {
+  "frames": 11,
+  "seconds": 0.3333,
+  "loop": false,
+  "source_action": "Hit_Chest",
+  "source_seconds": 0.3333,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   16.66,
+   "pinky_01_l"
+  ],
+  "aim_error_deg": 0.033,
+  "leg_ik_deg": 22.94,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ },
+ "HitHead": {
+  "frames": 14,
+  "seconds": 0.4333,
+  "loop": false,
+  "source_action": "Hit_Head",
+  "source_seconds": 0.4333,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   11.81,
+   "pinky_01_l"
+  ],
+  "aim_error_deg": 0.032,
+  "leg_ik_deg": 22.94,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ },
+ "Death": {
+  "frames": 73,
+  "seconds": 2.4,
+  "loop": false,
+  "source_action": "Death01",
+  "source_seconds": 2.4,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   133.94,
+   "foot_l"
+  ],
+  "aim_error_deg": 0.033,
+  "leg_ik_deg": 19.13,
+  "floor_lift_max_cm": 15.08,
+  "source": "UAL1_Standard.glb"
+ },
+ "GetUp": {
+  "frames": 32,
+  "seconds": 1.0333,
+  "loop": false,
+  "source_action": "Sitting_Exit",
+  "source_seconds": 1.0333,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   17.35,
+   "hand_l"
+  ],
+  "aim_error_deg": 0.031,
+  "leg_ik_deg": 22.94,
+  "floor_lift_max_cm": 0.06,
+  "source": "UAL1_Standard.glb"
+ },
+ "Notice": {
+  "frames": 89,
+  "seconds": 2.9333,
+  "loop": true,
+  "source_action": "Idle_Talking_Loop",
+  "source_seconds": 2.9333,
+  "src_fps": 30.0,
+  "bones": 53,
+  "mapped": 53,
+  "pelvis_scale": 0.9537,
+  "max_turn_deg_per_frame": [
+   11.42,
+   "middle_03_l"
+  ],
+  "aim_error_deg": 0.032,
+  "leg_ik_deg": 22.19,
+  "floor_lift_max_cm": 0.05,
+  "source": "UAL1_Standard.glb"
+ }
+}

@@ -245,6 +245,9 @@ namespace
 		if (Species == TEXT("oak_broad")) return 10.0;
 		if (Species == TEXT("birch_slender")) return 9.0;
 		if (Species == TEXT("pine_sapling")) return 5.0;
+		if (Species == TEXT("pine_01_a")) return 19.8;
+		if (Species == TEXT("pine_01_b")) return 15.25;
+		if (Species == TEXT("pine_01_c")) return 17.81;
 		return 10.0;
 	}
 

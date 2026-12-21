@@ -85,6 +85,12 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 	{
 		return;
 	}
+	// P332/P327: the loading screen holds the pawn at time dilation 0 until the world is ready. Walking
+	// (a stair, a fire escape) before then does nothing, so the probe starts only once the pawn is free.
+	if (Pawn->CustomTimeDilation <= 0.f)
+	{
+		return;
+	}
 	if (!bControlSeen)
 	{
 		bControlSeen = true;

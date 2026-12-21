@@ -1,0 +1,1218 @@
+{
+ "item": "P336",
+ "title": "Gear Wave One",
+ "generated": "2026-12-20",
+ "root": "assets/garments/wave5",
+ "rig": {
+  "F": {
+   "source": "models/dice/her_rig.blend",
+   "armature": "root",
+   "bones": 341,
+   "groups": 285,
+   "verts": 32334,
+   "tris": 60816
+  },
+  "M": {
+   "source": "models/dice_male/his_rig.blend",
+   "armature": "root",
+   "bones": 341,
+   "groups": 285,
+   "verts": 32334,
+   "tris": 60816
+  }
+ },
+ "shared_textures": {
+  "_shared/vest_atlas": {
+   "T_vest_BC": {
+    "path": "_shared/vest_atlas/T_vest_BC.jpg",
+    "bytes": 330064,
+    "sha256": "ecdbc05147735ad6af9f56a6188123dfda1a880ecc39451ef8afa9095bb86cc9"
+   },
+   "T_vest_N": {
+    "path": "_shared/vest_atlas/T_vest_N.jpg",
+    "bytes": 120134,
+    "sha256": "f5ad57155aa7ea9e0549ea9fc79e82be518086f8c4600f49aaf88a910d69c45f"
+   },
+   "T_vest_ORM": {
+    "path": "_shared/vest_atlas/T_vest_ORM.jpg",
+    "bytes": 251241,
+    "sha256": "5e5e87d153ef688672da3246f7f9837ba8924d06d4c54afff000d7b883ed34e0"
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "jacket",
+   "title": "Military field jacket",
+   "kind": "jacket",
+   "path": "jacket/",
+   "textures": {
+    "N": "jacket/T_jacket_N.jpg",
+    "BC": "jacket/T_jacket_BC.jpg",
+    "ORM": "jacket/T_jacket_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "jacket/jacket_F_master.blend",
+     "files": [
+      "jacket/SKM_Jacket_F_LOD0.glb",
+      "jacket/SKM_Jacket_F_LOD0.fbx",
+      "jacket/SKM_Jacket_F_LOD1.glb",
+      "jacket/SKM_Jacket_F_LOD1.fbx",
+      "jacket/SKM_Jacket_F_LOD2.glb",
+      "jacket/SKM_Jacket_F_LOD2.fbx",
+      "jacket/SKM_Jacket_F_LOD3.glb",
+      "jacket/SKM_Jacket_F_LOD3.fbx"
+     ],
+     "lods": [
+      17986,
+      8993,
+      4496,
+      2248
+     ],
+     "glb_tris": [
+      17986,
+      8993,
+      4496,
+      2248
+     ],
+     "fit_json": "work/gated/P336/fit/jacket_F.json",
+     "scale": 1.0,
+     "ease": null,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_out_l",
+       "clavicle_out_r",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "hand_l",
+       "hand_r",
+       "head",
+       "index_metacarpal_l",
+       "index_metacarpal_r",
+       "index_metacarpal_slide_r",
+       "lowerarm_bck_l",
+       "lowerarm_bck_r",
+       "lowerarm_fwd_l",
+       "lowerarm_fwd_r",
+       "lowerarm_in_l",
+       "lowerarm_in_r",
+       "lowerarm_out_l",
+       "lowerarm_out_r",
+       "lowerarm_twist_01_l",
+       "lowerarm_twist_01_r",
+       "lowerarm_twist_02_l",
+       "lowerarm_twist_02_r",
+       "middle_metacarpal_l",
+       "middle_metacarpal_r",
+       "middle_metacarpal_slide_l",
+       "middle_metacarpal_slide_r",
+       "neck_01",
+       "neck_02",
+       "pelvis",
+       "pinky_metacarpal_l",
+       "pinky_metacarpal_r",
+       "pinky_metacarpal_slide_r",
+       "ring_metacarpal_l",
+       "ring_metacarpal_r",
+       "ring_metacarpal_slide_l",
+       "ring_metacarpal_slide_r",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_lwr_l",
+       "thigh_bck_lwr_r",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_in_l",
+       "thigh_in_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "thigh_twistCor_01_l",
+       "thigh_twistCor_01_r",
+       "thigh_twistCor_02_l",
+       "thigh_twistCor_02_r",
+       "thumb_01_l",
+       "thumb_01_r",
+       "thumb_01_side_out_l",
+       "thumb_01_side_out_r",
+       "thumb_02_mcp_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_bicep_l",
+       "upperarm_bicep_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r",
+       "upperarm_tricep_l",
+       "upperarm_tricep_r",
+       "upperarm_twistCor_01_l",
+       "upperarm_twistCor_01_r",
+       "upperarm_twistCor_02_l",
+       "upperarm_twistCor_02_r",
+       "wrist_inner_l",
+       "wrist_inner_r",
+       "wrist_outer_l",
+       "wrist_outer_r"
+      ],
+      "bone_count": 87
+     }
+    },
+    "M": {
+     "master": "jacket/jacket_M_master.blend",
+     "files": [
+      "jacket/SKM_Jacket_M_LOD0.glb",
+      "jacket/SKM_Jacket_M_LOD0.fbx",
+      "jacket/SKM_Jacket_M_LOD1.glb",
+      "jacket/SKM_Jacket_M_LOD1.fbx",
+      "jacket/SKM_Jacket_M_LOD2.glb",
+      "jacket/SKM_Jacket_M_LOD2.fbx",
+      "jacket/SKM_Jacket_M_LOD3.glb",
+      "jacket/SKM_Jacket_M_LOD3.fbx"
+     ],
+     "lods": [
+      17986,
+      8993,
+      4496,
+      2248
+     ],
+     "glb_tris": [
+      17986,
+      8993,
+      4496,
+      2248
+     ],
+     "fit_json": "work/gated/P336/fit/jacket_M.json",
+     "scale": 1.04,
+     "ease": null,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_out_l",
+       "clavicle_out_r",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "hand_l",
+       "hand_r",
+       "head",
+       "index_metacarpal_r",
+       "lowerarm_bck_l",
+       "lowerarm_bck_r",
+       "lowerarm_fwd_l",
+       "lowerarm_fwd_r",
+       "lowerarm_in_l",
+       "lowerarm_in_r",
+       "lowerarm_out_l",
+       "lowerarm_out_r",
+       "lowerarm_twist_01_l",
+       "lowerarm_twist_01_r",
+       "lowerarm_twist_02_l",
+       "lowerarm_twist_02_r",
+       "middle_metacarpal_r",
+       "neck_01",
+       "neck_02",
+       "pelvis",
+       "pinky_metacarpal_l",
+       "pinky_metacarpal_r",
+       "pinky_metacarpal_slide_r",
+       "ring_metacarpal_l",
+       "ring_metacarpal_r",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_lwr_l",
+       "thigh_bck_lwr_r",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_in_l",
+       "thigh_in_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "thigh_twistCor_01_l",
+       "thigh_twistCor_01_r",
+       "thigh_twistCor_02_l",
+       "thigh_twistCor_02_r",
+       "thumb_01_l",
+       "thumb_01_r",
+       "thumb_01_side_out_l",
+       "thumb_01_side_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_bicep_l",
+       "upperarm_bicep_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r",
+       "upperarm_tricep_l",
+       "upperarm_tricep_r",
+       "upperarm_twistCor_01_l",
+       "upperarm_twistCor_01_r",
+       "upperarm_twistCor_02_l",
+       "upperarm_twistCor_02_r",
+       "wrist_inner_l",
+       "wrist_inner_r",
+       "wrist_outer_l",
+       "wrist_outer_r"
+      ],
+      "bone_count": 79
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_0_0",
+   "title": "Harness vest with pouch",
+   "kind": "vest",
+   "path": "vest_0_0/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_0_0/vest_0_0_F_master.blend",
+     "files": [
+      "vest_0_0/SKM_Vest_0_0_F_LOD0.glb",
+      "vest_0_0/SKM_Vest_0_0_F_LOD0.fbx",
+      "vest_0_0/SKM_Vest_0_0_F_LOD1.glb",
+      "vest_0_0/SKM_Vest_0_0_F_LOD1.fbx",
+      "vest_0_0/SKM_Vest_0_0_F_LOD2.glb",
+      "vest_0_0/SKM_Vest_0_0_F_LOD2.fbx",
+      "vest_0_0/SKM_Vest_0_0_F_LOD3.glb",
+      "vest_0_0/SKM_Vest_0_0_F_LOD3.fbx"
+     ],
+     "lods": [
+      2458,
+      1229,
+      614,
+      307
+     ],
+     "glb_tris": [
+      2458,
+      1229,
+      614,
+      307
+     ],
+     "fit_json": "work/gated/P336/fit/vest_0_0_F.json",
+     "scale": 1.3781,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 27
+     }
+    },
+    "M": {
+     "master": "vest_0_0/vest_0_0_M_master.blend",
+     "files": [
+      "vest_0_0/SKM_Vest_0_0_M_LOD0.glb",
+      "vest_0_0/SKM_Vest_0_0_M_LOD0.fbx",
+      "vest_0_0/SKM_Vest_0_0_M_LOD1.glb",
+      "vest_0_0/SKM_Vest_0_0_M_LOD1.fbx",
+      "vest_0_0/SKM_Vest_0_0_M_LOD2.glb",
+      "vest_0_0/SKM_Vest_0_0_M_LOD2.fbx",
+      "vest_0_0/SKM_Vest_0_0_M_LOD3.glb",
+      "vest_0_0/SKM_Vest_0_0_M_LOD3.fbx"
+     ],
+     "lods": [
+      2458,
+      1229,
+      614,
+      307
+     ],
+     "glb_tris": [
+      2458,
+      1229,
+      614,
+      307
+     ],
+     "fit_json": "work/gated/P336/fit/vest_0_0_M.json",
+     "scale": 1.6576,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_lwr_l",
+       "thigh_bck_lwr_r",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_0_1",
+   "title": "MOLLE tactical vest",
+   "kind": "vest",
+   "path": "vest_0_1/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_0_1/vest_0_1_F_master.blend",
+     "files": [
+      "vest_0_1/SKM_Vest_0_1_F_LOD0.glb",
+      "vest_0_1/SKM_Vest_0_1_F_LOD0.fbx",
+      "vest_0_1/SKM_Vest_0_1_F_LOD1.glb",
+      "vest_0_1/SKM_Vest_0_1_F_LOD1.fbx",
+      "vest_0_1/SKM_Vest_0_1_F_LOD2.glb",
+      "vest_0_1/SKM_Vest_0_1_F_LOD2.fbx",
+      "vest_0_1/SKM_Vest_0_1_F_LOD3.glb",
+      "vest_0_1/SKM_Vest_0_1_F_LOD3.fbx"
+     ],
+     "lods": [
+      3592,
+      1796,
+      898,
+      449
+     ],
+     "glb_tris": [
+      3592,
+      1796,
+      898,
+      449
+     ],
+     "fit_json": "work/gated/P336/fit/vest_0_1_F.json",
+     "scale": 1.4382,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 27
+     }
+    },
+    "M": {
+     "master": "vest_0_1/vest_0_1_M_master.blend",
+     "files": [
+      "vest_0_1/SKM_Vest_0_1_M_LOD0.glb",
+      "vest_0_1/SKM_Vest_0_1_M_LOD0.fbx",
+      "vest_0_1/SKM_Vest_0_1_M_LOD1.glb",
+      "vest_0_1/SKM_Vest_0_1_M_LOD1.fbx",
+      "vest_0_1/SKM_Vest_0_1_M_LOD2.glb",
+      "vest_0_1/SKM_Vest_0_1_M_LOD2.fbx",
+      "vest_0_1/SKM_Vest_0_1_M_LOD3.glb",
+      "vest_0_1/SKM_Vest_0_1_M_LOD3.fbx"
+     ],
+     "lods": [
+      3592,
+      1796,
+      898,
+      449
+     ],
+     "glb_tris": [
+      3592,
+      1796,
+      898,
+      449
+     ],
+     "fit_json": "work/gated/P336/fit/vest_0_1_M.json",
+     "scale": 1.6891,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 27
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_1_0",
+   "title": "Tactical vest with pouches",
+   "kind": "vest",
+   "path": "vest_1_0/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_1_0/vest_1_0_F_master.blend",
+     "files": [
+      "vest_1_0/SKM_Vest_1_0_F_LOD0.glb",
+      "vest_1_0/SKM_Vest_1_0_F_LOD0.fbx",
+      "vest_1_0/SKM_Vest_1_0_F_LOD1.glb",
+      "vest_1_0/SKM_Vest_1_0_F_LOD1.fbx",
+      "vest_1_0/SKM_Vest_1_0_F_LOD2.glb",
+      "vest_1_0/SKM_Vest_1_0_F_LOD2.fbx",
+      "vest_1_0/SKM_Vest_1_0_F_LOD3.glb",
+      "vest_1_0/SKM_Vest_1_0_F_LOD3.fbx"
+     ],
+     "lods": [
+      5067,
+      2532,
+      1266,
+      633
+     ],
+     "glb_tris": [
+      5067,
+      2532,
+      1266,
+      633
+     ],
+     "fit_json": "work/gated/P336/fit/vest_1_0_F.json",
+     "scale": 1.2113,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 26
+     }
+    },
+    "M": {
+     "master": "vest_1_0/vest_1_0_M_master.blend",
+     "files": [
+      "vest_1_0/SKM_Vest_1_0_M_LOD0.glb",
+      "vest_1_0/SKM_Vest_1_0_M_LOD0.fbx",
+      "vest_1_0/SKM_Vest_1_0_M_LOD1.glb",
+      "vest_1_0/SKM_Vest_1_0_M_LOD1.fbx",
+      "vest_1_0/SKM_Vest_1_0_M_LOD2.glb",
+      "vest_1_0/SKM_Vest_1_0_M_LOD2.fbx",
+      "vest_1_0/SKM_Vest_1_0_M_LOD3.glb",
+      "vest_1_0/SKM_Vest_1_0_M_LOD3.fbx"
+     ],
+     "lods": [
+      5067,
+      2533,
+      1266,
+      633
+     ],
+     "glb_tris": [
+      5067,
+      2533,
+      1266,
+      633
+     ],
+     "fit_json": "work/gated/P336/fit/vest_1_0_M.json",
+     "scale": 1.4921,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_lwr_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_1_1",
+   "title": "Plain plate carrier",
+   "kind": "vest",
+   "path": "vest_1_1/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_1_1/vest_1_1_F_master.blend",
+     "files": [
+      "vest_1_1/SKM_Vest_1_1_F_LOD0.glb",
+      "vest_1_1/SKM_Vest_1_1_F_LOD0.fbx",
+      "vest_1_1/SKM_Vest_1_1_F_LOD1.glb",
+      "vest_1_1/SKM_Vest_1_1_F_LOD1.fbx",
+      "vest_1_1/SKM_Vest_1_1_F_LOD2.glb",
+      "vest_1_1/SKM_Vest_1_1_F_LOD2.fbx",
+      "vest_1_1/SKM_Vest_1_1_F_LOD3.glb",
+      "vest_1_1/SKM_Vest_1_1_F_LOD3.fbx"
+     ],
+     "lods": [
+      1945,
+      972,
+      486,
+      243
+     ],
+     "glb_tris": [
+      1945,
+      972,
+      486,
+      243
+     ],
+     "fit_json": "work/gated/P336/fit/vest_1_1_F.json",
+     "scale": 1.3336,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 27
+     }
+    },
+    "M": {
+     "master": "vest_1_1/vest_1_1_M_master.blend",
+     "files": [
+      "vest_1_1/SKM_Vest_1_1_M_LOD0.glb",
+      "vest_1_1/SKM_Vest_1_1_M_LOD0.fbx",
+      "vest_1_1/SKM_Vest_1_1_M_LOD1.glb",
+      "vest_1_1/SKM_Vest_1_1_M_LOD1.fbx",
+      "vest_1_1/SKM_Vest_1_1_M_LOD2.glb",
+      "vest_1_1/SKM_Vest_1_1_M_LOD2.fbx",
+      "vest_1_1/SKM_Vest_1_1_M_LOD3.glb",
+      "vest_1_1/SKM_Vest_1_1_M_LOD3.fbx"
+     ],
+     "lods": [
+      1945,
+      972,
+      486,
+      243
+     ],
+     "glb_tris": [
+      1945,
+      972,
+      486,
+      243
+     ],
+     "fit_json": "work/gated/P336/fit/vest_1_1_M.json",
+     "scale": 1.6041,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 26
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_2_0",
+   "title": "POLICE vest",
+   "kind": "vest",
+   "path": "vest_2_0/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_2_0/vest_2_0_F_master.blend",
+     "files": [
+      "vest_2_0/SKM_Vest_2_0_F_LOD0.glb",
+      "vest_2_0/SKM_Vest_2_0_F_LOD0.fbx",
+      "vest_2_0/SKM_Vest_2_0_F_LOD1.glb",
+      "vest_2_0/SKM_Vest_2_0_F_LOD1.fbx",
+      "vest_2_0/SKM_Vest_2_0_F_LOD2.glb",
+      "vest_2_0/SKM_Vest_2_0_F_LOD2.fbx",
+      "vest_2_0/SKM_Vest_2_0_F_LOD3.glb",
+      "vest_2_0/SKM_Vest_2_0_F_LOD3.fbx"
+     ],
+     "lods": [
+      2043,
+      1021,
+      510,
+      255
+     ],
+     "glb_tris": [
+      2043,
+      1020,
+      509,
+      254
+     ],
+     "fit_json": "work/gated/P336/fit/vest_2_0_F.json",
+     "scale": 1.4016,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 23
+     }
+    },
+    "M": {
+     "master": "vest_2_0/vest_2_0_M_master.blend",
+     "files": [
+      "vest_2_0/SKM_Vest_2_0_M_LOD0.glb",
+      "vest_2_0/SKM_Vest_2_0_M_LOD0.fbx",
+      "vest_2_0/SKM_Vest_2_0_M_LOD1.glb",
+      "vest_2_0/SKM_Vest_2_0_M_LOD1.fbx",
+      "vest_2_0/SKM_Vest_2_0_M_LOD2.glb",
+      "vest_2_0/SKM_Vest_2_0_M_LOD2.fbx",
+      "vest_2_0/SKM_Vest_2_0_M_LOD3.glb",
+      "vest_2_0/SKM_Vest_2_0_M_LOD3.fbx"
+     ],
+     "lods": [
+      2043,
+      1021,
+      510,
+      255
+     ],
+     "glb_tris": [
+      2043,
+      1020,
+      509,
+      254
+     ],
+     "fit_json": "work/gated/P336/fit/vest_2_0_M.json",
+     "scale": 1.6859,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 24
+     }
+    }
+   }
+  },
+  {
+   "id": "vest_2_1",
+   "title": "Vest with side pouches",
+   "kind": "vest",
+   "path": "vest_2_1/",
+   "textures": {
+    "N": "_shared/vest_atlas/T_vest_N.jpg",
+    "BC": "_shared/vest_atlas/T_vest_BC.jpg",
+    "ORM": "_shared/vest_atlas/T_vest_ORM.jpg"
+   },
+   "bind": {
+    "type": "skinned",
+    "skeleton": "survivor rig (root)",
+    "note": "weights transferred from the survivor skin, bound to its armature"
+   },
+   "sexes": {
+    "F": {
+     "master": "vest_2_1/vest_2_1_F_master.blend",
+     "files": [
+      "vest_2_1/SKM_Vest_2_1_F_LOD0.glb",
+      "vest_2_1/SKM_Vest_2_1_F_LOD0.fbx",
+      "vest_2_1/SKM_Vest_2_1_F_LOD1.glb",
+      "vest_2_1/SKM_Vest_2_1_F_LOD1.fbx",
+      "vest_2_1/SKM_Vest_2_1_F_LOD2.glb",
+      "vest_2_1/SKM_Vest_2_1_F_LOD2.fbx",
+      "vest_2_1/SKM_Vest_2_1_F_LOD3.glb",
+      "vest_2_1/SKM_Vest_2_1_F_LOD3.fbx"
+     ],
+     "lods": [
+      2402,
+      1201,
+      600,
+      300
+     ],
+     "glb_tris": [
+      2402,
+      1201,
+      600,
+      300
+     ],
+     "fit_json": "work/gated/P336/fit/vest_2_1_F.json",
+     "scale": 1.3788,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 26
+     }
+    },
+    "M": {
+     "master": "vest_2_1/vest_2_1_M_master.blend",
+     "files": [
+      "vest_2_1/SKM_Vest_2_1_M_LOD0.glb",
+      "vest_2_1/SKM_Vest_2_1_M_LOD0.fbx",
+      "vest_2_1/SKM_Vest_2_1_M_LOD1.glb",
+      "vest_2_1/SKM_Vest_2_1_M_LOD1.fbx",
+      "vest_2_1/SKM_Vest_2_1_M_LOD2.glb",
+      "vest_2_1/SKM_Vest_2_1_M_LOD2.fbx",
+      "vest_2_1/SKM_Vest_2_1_M_LOD3.glb",
+      "vest_2_1/SKM_Vest_2_1_M_LOD3.fbx"
+     ],
+     "lods": [
+      2402,
+      1201,
+      600,
+      300
+     ],
+     "glb_tris": [
+      2402,
+      1201,
+      600,
+      300
+     ],
+     "fit_json": "work/gated/P336/fit/vest_2_1_M.json",
+     "scale": 1.6584,
+     "ease": 1.1,
+     "weights": {
+      "used_bones": [
+       "clavicle_l",
+       "clavicle_pec_l",
+       "clavicle_pec_r",
+       "clavicle_r",
+       "clavicle_scap_l",
+       "clavicle_scap_r",
+       "pelvis",
+       "spine_01",
+       "spine_02",
+       "spine_03",
+       "spine_04",
+       "spine_04_latissimus_l",
+       "spine_04_latissimus_r",
+       "thigh_bck_l",
+       "thigh_bck_lwr_r",
+       "thigh_bck_r",
+       "thigh_fwd_l",
+       "thigh_fwd_lwr_l",
+       "thigh_fwd_lwr_r",
+       "thigh_fwd_r",
+       "thigh_out_l",
+       "thigh_out_r",
+       "upperarm_bck_l",
+       "upperarm_bck_r",
+       "upperarm_fwd_l",
+       "upperarm_fwd_r",
+       "upperarm_in_l",
+       "upperarm_in_r",
+       "upperarm_out_l",
+       "upperarm_out_r"
+      ],
+      "bone_count": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "backpack",
+   "title": "Trekking backpack",
+   "kind": "backpack",
+   "path": "backpack/",
+   "textures": {
+    "N": "backpack/T_backpack_N.jpg",
+    "BC": "backpack/T_backpack_BC.jpg",
+    "ORM": "backpack/T_backpack_ORM.jpg"
+   },
+   "bind": {
+    "type": "rigid-bone",
+    "bone": "spine_03",
+    "skeleton": "survivor rig (root)",
+    "note": "all vertex weights 1.0 on spine_03; follows the survivor spine"
+   },
+   "sexes": {
+    "F": {
+     "master": "backpack/backpack_F_master.blend",
+     "files": [
+      "backpack/SKM_Backpack_F_LOD0.glb",
+      "backpack/SKM_Backpack_F_LOD0.fbx",
+      "backpack/SKM_Backpack_F_LOD1.glb",
+      "backpack/SKM_Backpack_F_LOD1.fbx",
+      "backpack/SKM_Backpack_F_LOD2.glb",
+      "backpack/SKM_Backpack_F_LOD2.fbx",
+      "backpack/SKM_Backpack_F_LOD3.glb",
+      "backpack/SKM_Backpack_F_LOD3.fbx"
+     ],
+     "lods": [
+      11977,
+      5988,
+      2994,
+      1497
+     ],
+     "glb_tris": [
+      11977,
+      5988,
+      2994,
+      1497
+     ],
+     "fit_json": "work/gated/P336/fit/backpack_F.json",
+     "bone": "spine_03",
+     "offset": [
+      0.0,
+      0.0944,
+      0.853
+     ],
+     "weights": {
+      "used_bones": [
+       "spine_03"
+      ],
+      "bone_count": 1
+     }
+    },
+    "M": {
+     "master": "backpack/backpack_M_master.blend",
+     "files": [
+      "backpack/SKM_Backpack_M_LOD0.glb",
+      "backpack/SKM_Backpack_M_LOD0.fbx",
+      "backpack/SKM_Backpack_M_LOD1.glb",
+      "backpack/SKM_Backpack_M_LOD1.fbx",
+      "backpack/SKM_Backpack_M_LOD2.glb",
+      "backpack/SKM_Backpack_M_LOD2.fbx",
+      "backpack/SKM_Backpack_M_LOD3.glb",
+      "backpack/SKM_Backpack_M_LOD3.fbx"
+     ],
+     "lods": [
+      11977,
+      5988,
+      2994,
+      1497
+     ],
+     "glb_tris": [
+      11977,
+      5988,
+      2994,
+      1497
+     ],
+     "fit_json": "work/gated/P336/fit/backpack_M.json",
+     "bone": "spine_03",
+     "offset": [
+      0.0,
+      0.127,
+      0.8742
+     ],
+     "weights": {
+      "used_bones": [
+       "spine_03"
+      ],
+      "bone_count": 1
+     }
+    }
+   }
+  }
+ ],
+ "pending": []
+}

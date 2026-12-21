@@ -1,0 +1,31 @@
+{
+ "atlas": "T_Pine_Cards",
+ "size": [
+  2048,
+  2048
+ ],
+ "sprays": [
+  {
+   "id": "bough",
+   "row": 0,
+   "rows": 2,
+   "base_u": 0.0161,
+   "tip_u": 1.0,
+   "v0": 0.0,
+   "v1": 0.5,
+   "length_m": 1.22,
+   "width_m": 0.62
+  },
+  {
+   "id": "frond",
+   "row": 1,
+   "rows": 2,
+   "base_u": 0.0161,
+   "tip_u": 1.0,
+   "v0": 0.5,
+   "v1": 1.0,
+   "length_m": 1.22,
+   "width_m": 0.62
+  }
+ ]
+}

@@ -1,0 +1,1209 @@
+{
+ "pack": "Free Game Sound Effects Sampler",
+ "source_zip": "freegamesoundeffectssampler_files.zip",
+ "licence": "Fab Standard License",
+ "generated_by": "tools/P334_Sound_WaveOne/extract.py",
+ "format": {
+  "container": "WAV (RIFF)",
+  "sample_rate": 44100,
+  "bits": 16,
+  "channels": 1
+ },
+ "note": "Two takes per sound (_01, _02) are separate recordings, not pitched copies. Existing sounds (assets/sounds/weapons, assets/sounds/steps_wav) are 48 kHz; these are 44.1 kHz.",
+ "counts": {
+  "sounds": 65,
+  "files": 130,
+  "categories": 17,
+  "per_category": {
+   "Gore": 12,
+   "Monsters": 10,
+   "Horror": 12,
+   "Doors": 10,
+   "Destruction": 12,
+   "Footsteps": 8,
+   "Weather": 10,
+   "Explosions": 8,
+   "Combat": 4,
+   "Punches": 8,
+   "Swords": 6,
+   "Electricity": 6,
+   "Water": 6,
+   "Cinematic": 6,
+   "Alarms": 4,
+   "Dungeon": 4,
+   "Crafting": 4
+  }
+ },
+ "files": [
+  {
+   "name": "flesh_hit_light_01",
+   "path": "assets/sounds/sampler/Gore/flesh_hit_light_01.wav",
+   "category": "Gore",
+   "description": "Light hit into flesh: soft wet smack, a bullet or blunt hit on a body.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.609
+  },
+  {
+   "name": "flesh_hit_light_02",
+   "path": "assets/sounds/sampler/Gore/flesh_hit_light_02.wav",
+   "category": "Gore",
+   "description": "Light hit into flesh: soft wet smack, a bullet or blunt hit on a body.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.304
+  },
+  {
+   "name": "stab_deep_01",
+   "path": "assets/sounds/sampler/Gore/stab_deep_01.wav",
+   "category": "Gore",
+   "description": "Blade driven deep into flesh: wet puncture, squelch and pull-out.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.084
+  },
+  {
+   "name": "stab_deep_02",
+   "path": "assets/sounds/sampler/Gore/stab_deep_02.wav",
+   "category": "Gore",
+   "description": "Blade driven deep into flesh: wet puncture, squelch and pull-out.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.573
+  },
+  {
+   "name": "bone_crunch_01",
+   "path": "assets/sounds/sampler/Gore/bone_crunch_01.wav",
+   "category": "Gore",
+   "description": "Bone snapping under a hit: sharp crack with a dry grind.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.453
+  },
+  {
+   "name": "bone_crunch_02",
+   "path": "assets/sounds/sampler/Gore/bone_crunch_02.wav",
+   "category": "Gore",
+   "description": "Bone snapping under a hit: sharp crack with a dry grind.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.996
+  },
+  {
+   "name": "flesh_rip_01",
+   "path": "assets/sounds/sampler/Gore/flesh_rip_01.wav",
+   "category": "Gore",
+   "description": "Flesh tearing off bone: fibrous rip for a limb coming away.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.53
+  },
+  {
+   "name": "flesh_rip_02",
+   "path": "assets/sounds/sampler/Gore/flesh_rip_02.wav",
+   "category": "Gore",
+   "description": "Flesh tearing off bone: fibrous rip for a limb coming away.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.729
+  },
+  {
+   "name": "meat_tenderize_01",
+   "path": "assets/sounds/sampler/Gore/meat_tenderize_01.wav",
+   "category": "Gore",
+   "description": "Repeated heavy wet blows into a body: dense, pulpy meat impacts.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.109
+  },
+  {
+   "name": "meat_tenderize_02",
+   "path": "assets/sounds/sampler/Gore/meat_tenderize_02.wav",
+   "category": "Gore",
+   "description": "Repeated heavy wet blows into a body: dense, pulpy meat impacts.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.164
+  },
+  {
+   "name": "slime_gore_01",
+   "path": "assets/sounds/sampler/Gore/slime_gore_01.wav",
+   "category": "Gore",
+   "description": "Wet burst of rotten tissue: soft splatter with a liquid tail.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.485
+  },
+  {
+   "name": "slime_gore_02",
+   "path": "assets/sounds/sampler/Gore/slime_gore_02.wav",
+   "category": "Gore",
+   "description": "Wet burst of rotten tissue: soft splatter with a liquid tail.",
+   "source": "Gore Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.738
+  },
+  {
+   "name": "zombie_idle_01",
+   "path": "assets/sounds/sampler/Monsters/zombie_idle_01.wav",
+   "category": "Monsters",
+   "description": "Zombie idle vocal: low guttural moan and breath, no words.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.801
+  },
+  {
+   "name": "zombie_idle_02",
+   "path": "assets/sounds/sampler/Monsters/zombie_idle_02.wav",
+   "category": "Monsters",
+   "description": "Zombie idle vocal: low guttural moan and breath, no words.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.855
+  },
+  {
+   "name": "orc_roar_01",
+   "path": "assets/sounds/sampler/Monsters/orc_roar_01.wav",
+   "category": "Monsters",
+   "description": "Deep throaty roar: a brute zombie or the horde answering.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.732
+  },
+  {
+   "name": "orc_roar_02",
+   "path": "assets/sounds/sampler/Monsters/orc_roar_02.wav",
+   "category": "Monsters",
+   "description": "Deep throaty roar: a brute zombie or the horde answering.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.917
+  },
+  {
+   "name": "ogre_attack_01",
+   "path": "assets/sounds/sampler/Monsters/ogre_attack_01.wav",
+   "category": "Monsters",
+   "description": "Heavy creature attack grunt: a big body swinging a blow.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.915
+  },
+  {
+   "name": "ogre_attack_02",
+   "path": "assets/sounds/sampler/Monsters/ogre_attack_02.wav",
+   "category": "Monsters",
+   "description": "Heavy creature attack grunt: a big body swinging a blow.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.217
+  },
+  {
+   "name": "spider_hurt_01",
+   "path": "assets/sounds/sampler/Monsters/spider_hurt_01.wav",
+   "category": "Monsters",
+   "description": "High chittering screech on being hurt: crawler or swarm hit.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.516
+  },
+  {
+   "name": "spider_hurt_02",
+   "path": "assets/sounds/sampler/Monsters/spider_hurt_02.wav",
+   "category": "Monsters",
+   "description": "High chittering screech on being hurt: crawler or swarm hit.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.393
+  },
+  {
+   "name": "wraith_idle_01",
+   "path": "assets/sounds/sampler/Monsters/wraith_idle_01.wav",
+   "category": "Monsters",
+   "description": "Breathy, wavering spectral vocal: an unnatural presence in an empty building.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.548
+  },
+  {
+   "name": "wraith_idle_02",
+   "path": "assets/sounds/sampler/Monsters/wraith_idle_02.wav",
+   "category": "Monsters",
+   "description": "Breathy, wavering spectral vocal: an unnatural presence in an empty building.",
+   "source": "Monster Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.325
+  },
+  {
+   "name": "jumpscare_hit_01",
+   "path": "assets/sounds/sampler/Horror/jumpscare_hit_01.wav",
+   "category": "Horror",
+   "description": "Sudden scare sting with a hit: sharp transient and a ringing tail.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.344
+  },
+  {
+   "name": "jumpscare_hit_02",
+   "path": "assets/sounds/sampler/Horror/jumpscare_hit_02.wav",
+   "category": "Horror",
+   "description": "Sudden scare sting with a hit: sharp transient and a ringing tail.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.037
+  },
+  {
+   "name": "monster_growl_01",
+   "path": "assets/sounds/sampler/Horror/monster_growl_01.wav",
+   "category": "Horror",
+   "description": "Low menacing growl from a large creature, close and wet.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.754
+  },
+  {
+   "name": "monster_growl_02",
+   "path": "assets/sounds/sampler/Horror/monster_growl_02.wav",
+   "category": "Horror",
+   "description": "Low menacing growl from a large creature, close and wet.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.821
+  },
+  {
+   "name": "door_slam_01",
+   "path": "assets/sounds/sampler/Horror/door_slam_01.wav",
+   "category": "Horror",
+   "description": "Heavy door slammed shut: wood boom and the frame rattling.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.175
+  },
+  {
+   "name": "door_slam_02",
+   "path": "assets/sounds/sampler/Horror/door_slam_02.wav",
+   "category": "Horror",
+   "description": "Heavy door slammed shut: wood boom and the frame rattling.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.961
+  },
+  {
+   "name": "power_out_01",
+   "path": "assets/sounds/sampler/Horror/power_out_01.wav",
+   "category": "Horror",
+   "description": "Power cutting out: hum drops, relay clunk, dying whine.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.443
+  },
+  {
+   "name": "power_out_02",
+   "path": "assets/sounds/sampler/Horror/power_out_02.wav",
+   "category": "Horror",
+   "description": "Power cutting out: hum drops, relay clunk, dying whine.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.705
+  },
+  {
+   "name": "body_drag_01",
+   "path": "assets/sounds/sampler/Horror/body_drag_01.wav",
+   "category": "Horror",
+   "description": "A body dragged over a floor: cloth and weight scraping along.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.11
+  },
+  {
+   "name": "body_drag_02",
+   "path": "assets/sounds/sampler/Horror/body_drag_02.wav",
+   "category": "Horror",
+   "description": "A body dragged over a floor: cloth and weight scraping along.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.308
+  },
+  {
+   "name": "apparition_01",
+   "path": "assets/sounds/sampler/Horror/apparition_01.wav",
+   "category": "Horror",
+   "description": "Eerie swelling presence: airy dissonant rise for a supernatural moment.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.436
+  },
+  {
+   "name": "apparition_02",
+   "path": "assets/sounds/sampler/Horror/apparition_02.wav",
+   "category": "Horror",
+   "description": "Eerie swelling presence: airy dissonant rise for a supernatural moment.",
+   "source": "Horror Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.195
+  },
+  {
+   "name": "wood_door_open_01",
+   "path": "assets/sounds/sampler/Doors/wood_door_open_01.wav",
+   "category": "Doors",
+   "description": "Old wooden door pulled open: latch click, hinge creak, wood groan.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.93
+  },
+  {
+   "name": "wood_door_open_02",
+   "path": "assets/sounds/sampler/Doors/wood_door_open_02.wav",
+   "category": "Doors",
+   "description": "Old wooden door pulled open: latch click, hinge creak, wood groan.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.713
+  },
+  {
+   "name": "wood_door_close_01",
+   "path": "assets/sounds/sampler/Doors/wood_door_close_01.wav",
+   "category": "Doors",
+   "description": "Wooden door pushed shut: hinge creak and the frame thud.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.749
+  },
+  {
+   "name": "wood_door_close_02",
+   "path": "assets/sounds/sampler/Doors/wood_door_close_02.wav",
+   "category": "Doors",
+   "description": "Wooden door pushed shut: hinge creak and the frame thud.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.977
+  },
+  {
+   "name": "key_insert_01",
+   "path": "assets/sounds/sampler/Doors/key_insert_01.wav",
+   "category": "Doors",
+   "description": "Key pushed into a lock and turned: metal scrape and pin click.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.711
+  },
+  {
+   "name": "key_insert_02",
+   "path": "assets/sounds/sampler/Doors/key_insert_02.wav",
+   "category": "Doors",
+   "description": "Key pushed into a lock and turned: metal scrape and pin click.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.35
+  },
+  {
+   "name": "light_switch_01",
+   "path": "assets/sounds/sampler/Doors/light_switch_01.wav",
+   "category": "Doors",
+   "description": "Wall light switch flicked: small plastic click.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.277
+  },
+  {
+   "name": "light_switch_02",
+   "path": "assets/sounds/sampler/Doors/light_switch_02.wav",
+   "category": "Doors",
+   "description": "Wall light switch flicked: small plastic click.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.197
+  },
+  {
+   "name": "chest_open_01",
+   "path": "assets/sounds/sampler/Doors/chest_open_01.wav",
+   "category": "Doors",
+   "description": "Wooden lid opened: creak and latch release; works for lockers and cupboards.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.39
+  },
+  {
+   "name": "chest_open_02",
+   "path": "assets/sounds/sampler/Doors/chest_open_02.wav",
+   "category": "Doors",
+   "description": "Wooden lid opened: creak and latch release; works for lockers and cupboards.",
+   "source": "Door Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.883
+  },
+  {
+   "name": "glass_bottle_break_01",
+   "path": "assets/sounds/sampler/Destruction/glass_bottle_break_01.wav",
+   "category": "Destruction",
+   "description": "Glass bottle smashed: bright shatter with falling fragments.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.342
+  },
+  {
+   "name": "glass_bottle_break_02",
+   "path": "assets/sounds/sampler/Destruction/glass_bottle_break_02.wav",
+   "category": "Destruction",
+   "description": "Glass bottle smashed: bright shatter with falling fragments.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.05
+  },
+  {
+   "name": "wood_crate_smash_01",
+   "path": "assets/sounds/sampler/Destruction/wood_crate_smash_01.wav",
+   "category": "Destruction",
+   "description": "Wooden crate broken apart: splintering boards and debris.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.48
+  },
+  {
+   "name": "wood_crate_smash_02",
+   "path": "assets/sounds/sampler/Destruction/wood_crate_smash_02.wav",
+   "category": "Destruction",
+   "description": "Wooden crate broken apart: splintering boards and debris.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.198
+  },
+  {
+   "name": "concrete_slab_crack_01",
+   "path": "assets/sounds/sampler/Destruction/concrete_slab_crack_01.wav",
+   "category": "Destruction",
+   "description": "Concrete slab cracking and breaking: heavy gritty fracture.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.172
+  },
+  {
+   "name": "concrete_slab_crack_02",
+   "path": "assets/sounds/sampler/Destruction/concrete_slab_crack_02.wav",
+   "category": "Destruction",
+   "description": "Concrete slab cracking and breaking: heavy gritty fracture.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.32
+  },
+  {
+   "name": "tile_crack_01",
+   "path": "assets/sounds/sampler/Destruction/tile_crack_01.wav",
+   "category": "Destruction",
+   "description": "Ceramic tile cracking: short sharp snap with a gritty crumble.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.679
+  },
+  {
+   "name": "tile_crack_02",
+   "path": "assets/sounds/sampler/Destruction/tile_crack_02.wav",
+   "category": "Destruction",
+   "description": "Ceramic tile cracking: short sharp snap with a gritty crumble.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.405
+  },
+  {
+   "name": "light_fixture_crash_01",
+   "path": "assets/sounds/sampler/Destruction/light_fixture_crash_01.wav",
+   "category": "Destruction",
+   "description": "Light fixture torn down and crashing: metal and glass impact.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.646
+  },
+  {
+   "name": "light_fixture_crash_02",
+   "path": "assets/sounds/sampler/Destruction/light_fixture_crash_02.wav",
+   "category": "Destruction",
+   "description": "Light fixture torn down and crashing: metal and glass impact.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.615
+  },
+  {
+   "name": "tower_fall_01",
+   "path": "assets/sounds/sampler/Destruction/tower_fall_01.wav",
+   "category": "Destruction",
+   "description": "Large structure collapsing: long rumble of falling masonry and debris.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.75
+  },
+  {
+   "name": "tower_fall_02",
+   "path": "assets/sounds/sampler/Destruction/tower_fall_02.wav",
+   "category": "Destruction",
+   "description": "Large structure collapsing: long rumble of falling masonry and debris.",
+   "source": "Destruction Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 5.453
+  },
+  {
+   "name": "glass_run_01",
+   "path": "assets/sounds/sampler/Footsteps/glass_run_01.wav",
+   "category": "Footsteps",
+   "description": "Running over broken glass: quick crunching steps.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.299
+  },
+  {
+   "name": "glass_run_02",
+   "path": "assets/sounds/sampler/Footsteps/glass_run_02.wav",
+   "category": "Footsteps",
+   "description": "Running over broken glass: quick crunching steps.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.534
+  },
+  {
+   "name": "metal_stairs_sneak_01",
+   "path": "assets/sounds/sampler/Footsteps/metal_stairs_sneak_01.wav",
+   "category": "Footsteps",
+   "description": "Sneaking on metal stairs: slow careful clangs and creaks.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.886
+  },
+  {
+   "name": "metal_stairs_sneak_02",
+   "path": "assets/sounds/sampler/Footsteps/metal_stairs_sneak_02.wav",
+   "category": "Footsteps",
+   "description": "Sneaking on metal stairs: slow careful clangs and creaks.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.777
+  },
+  {
+   "name": "bushes_land_01",
+   "path": "assets/sounds/sampler/Footsteps/bushes_land_01.wav",
+   "category": "Footsteps",
+   "description": "Landing in bushes or scrub: rustle and a soft thump.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.435
+  },
+  {
+   "name": "bushes_land_02",
+   "path": "assets/sounds/sampler/Footsteps/bushes_land_02.wav",
+   "category": "Footsteps",
+   "description": "Landing in bushes or scrub: rustle and a soft thump.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.44
+  },
+  {
+   "name": "boots_squeak_01",
+   "path": "assets/sounds/sampler/Footsteps/boots_squeak_01.wav",
+   "category": "Footsteps",
+   "description": "Boots squeaking on a smooth indoor floor: rubber scuff.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.272
+  },
+  {
+   "name": "boots_squeak_02",
+   "path": "assets/sounds/sampler/Footsteps/boots_squeak_02.wav",
+   "category": "Footsteps",
+   "description": "Boots squeaking on a smooth indoor floor: rubber scuff.",
+   "source": "Footstep Sound Effects Vol. 2",
+   "licence": "Fab Standard License",
+   "duration_s": 0.474
+  },
+  {
+   "name": "thunder_close_01",
+   "path": "assets/sounds/sampler/Weather/thunder_close_01.wav",
+   "category": "Weather",
+   "description": "Close thunder: sharp crack rolling into a long low rumble.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 6.781
+  },
+  {
+   "name": "thunder_close_02",
+   "path": "assets/sounds/sampler/Weather/thunder_close_02.wav",
+   "category": "Weather",
+   "description": "Close thunder: sharp crack rolling into a long low rumble.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 5.188
+  },
+  {
+   "name": "lightning_strike_01",
+   "path": "assets/sounds/sampler/Weather/lightning_strike_01.wav",
+   "category": "Weather",
+   "description": "Lightning strike: electric crack with an immediate blast.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.279
+  },
+  {
+   "name": "lightning_strike_02",
+   "path": "assets/sounds/sampler/Weather/lightning_strike_02.wav",
+   "category": "Weather",
+   "description": "Lightning strike: electric crack with an immediate blast.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.866
+  },
+  {
+   "name": "rain_splash_01",
+   "path": "assets/sounds/sampler/Weather/rain_splash_01.wav",
+   "category": "Weather",
+   "description": "Single rain splash: short water tick on a wet surface.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.205
+  },
+  {
+   "name": "rain_splash_02",
+   "path": "assets/sounds/sampler/Weather/rain_splash_02.wav",
+   "category": "Weather",
+   "description": "Single rain splash: short water tick on a wet surface.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.115
+  },
+  {
+   "name": "wind_gust_01",
+   "path": "assets/sounds/sampler/Weather/wind_gust_01.wav",
+   "category": "Weather",
+   "description": "Wind gust: airy swell through a street or between buildings.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.585
+  },
+  {
+   "name": "wind_gust_02",
+   "path": "assets/sounds/sampler/Weather/wind_gust_02.wav",
+   "category": "Weather",
+   "description": "Wind gust: airy swell through a street or between buildings.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.825
+  },
+  {
+   "name": "hail_burst_01",
+   "path": "assets/sounds/sampler/Weather/hail_burst_01.wav",
+   "category": "Weather",
+   "description": "Hail hitting a surface: dense rattling ice impacts.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.715
+  },
+  {
+   "name": "hail_burst_02",
+   "path": "assets/sounds/sampler/Weather/hail_burst_02.wav",
+   "category": "Weather",
+   "description": "Hail hitting a surface: dense rattling ice impacts.",
+   "source": "Weather Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.686
+  },
+  {
+   "name": "small_explosion_01",
+   "path": "assets/sounds/sampler/Explosions/small_explosion_01.wav",
+   "category": "Explosions",
+   "description": "Small explosion: sharp blast with debris, a grenade or a fuel can.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.614
+  },
+  {
+   "name": "small_explosion_02",
+   "path": "assets/sounds/sampler/Explosions/small_explosion_02.wav",
+   "category": "Explosions",
+   "description": "Small explosion: sharp blast with debris, a grenade or a fuel can.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.937
+  },
+  {
+   "name": "distant_echo_blast_01",
+   "path": "assets/sounds/sampler/Explosions/distant_echo_blast_01.wav",
+   "category": "Explosions",
+   "description": "Distant blast echoing between buildings: deep boom and long tail.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.0
+  },
+  {
+   "name": "distant_echo_blast_02",
+   "path": "assets/sounds/sampler/Explosions/distant_echo_blast_02.wav",
+   "category": "Explosions",
+   "description": "Distant blast echoing between buildings: deep boom and long tail.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 7.735
+  },
+  {
+   "name": "shockwave_01",
+   "path": "assets/sounds/sampler/Explosions/shockwave_01.wav",
+   "category": "Explosions",
+   "description": "Explosion shockwave: low pressure sweep after the blast.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.39
+  },
+  {
+   "name": "shockwave_02",
+   "path": "assets/sounds/sampler/Explosions/shockwave_02.wav",
+   "category": "Explosions",
+   "description": "Explosion shockwave: low pressure sweep after the blast.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.0
+  },
+  {
+   "name": "dirt_rain_01",
+   "path": "assets/sounds/sampler/Explosions/dirt_rain_01.wav",
+   "category": "Explosions",
+   "description": "Debris and dirt raining down after a blast: scattered small impacts.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.786
+  },
+  {
+   "name": "dirt_rain_02",
+   "path": "assets/sounds/sampler/Explosions/dirt_rain_02.wav",
+   "category": "Explosions",
+   "description": "Debris and dirt raining down after a blast: scattered small impacts.",
+   "source": "Explosion Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.74
+  },
+  {
+   "name": "hit_spark_01",
+   "path": "assets/sounds/sampler/Combat/hit_spark_01.wav",
+   "category": "Combat",
+   "description": "Metal-on-metal spark hit: bright clink with a short ring.",
+   "source": "Combat Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.406
+  },
+  {
+   "name": "hit_spark_02",
+   "path": "assets/sounds/sampler/Combat/hit_spark_02.wav",
+   "category": "Combat",
+   "description": "Metal-on-metal spark hit: bright clink with a short ring.",
+   "source": "Combat Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.385
+  },
+  {
+   "name": "slash_horizontal_01",
+   "path": "assets/sounds/sampler/Combat/slash_horizontal_01.wav",
+   "category": "Combat",
+   "description": "Horizontal blade slash through air: fast whoosh with an edge.",
+   "source": "Combat Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.501
+  },
+  {
+   "name": "slash_horizontal_02",
+   "path": "assets/sounds/sampler/Combat/slash_horizontal_02.wav",
+   "category": "Combat",
+   "description": "Horizontal blade slash through air: fast whoosh with an edge.",
+   "source": "Combat Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.546
+  },
+  {
+   "name": "jab_01",
+   "path": "assets/sounds/sampler/Punches/jab_01.wav",
+   "category": "Punches",
+   "description": "Quick jab landing on a body: short tight impact.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.21
+  },
+  {
+   "name": "jab_02",
+   "path": "assets/sounds/sampler/Punches/jab_02.wav",
+   "category": "Punches",
+   "description": "Quick jab landing on a body: short tight impact.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.528
+  },
+  {
+   "name": "kick_heavy_01",
+   "path": "assets/sounds/sampler/Punches/kick_heavy_01.wav",
+   "category": "Punches",
+   "description": "Heavy kick: body-weight impact with a thud.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.071
+  },
+  {
+   "name": "kick_heavy_02",
+   "path": "assets/sounds/sampler/Punches/kick_heavy_02.wav",
+   "category": "Punches",
+   "description": "Heavy kick: body-weight impact with a thud.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.992
+  },
+  {
+   "name": "charged_punch_impact_01",
+   "path": "assets/sounds/sampler/Punches/charged_punch_impact_01.wav",
+   "category": "Punches",
+   "description": "Charged heavy punch: big wind-up impact with a low thump.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.868
+  },
+  {
+   "name": "charged_punch_impact_02",
+   "path": "assets/sounds/sampler/Punches/charged_punch_impact_02.wav",
+   "category": "Punches",
+   "description": "Charged heavy punch: big wind-up impact with a low thump.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.709
+  },
+  {
+   "name": "body_fall_ring_01",
+   "path": "assets/sounds/sampler/Punches/body_fall_ring_01.wav",
+   "category": "Punches",
+   "description": "A body falling to the ground: heavy thud and settle.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.994
+  },
+  {
+   "name": "body_fall_ring_02",
+   "path": "assets/sounds/sampler/Punches/body_fall_ring_02.wav",
+   "category": "Punches",
+   "description": "A body falling to the ground: heavy thud and settle.",
+   "source": "Punch and Fight Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.444
+  },
+  {
+   "name": "axe_hit_flesh_01",
+   "path": "assets/sounds/sampler/Swords/axe_hit_flesh_01.wav",
+   "category": "Swords",
+   "description": "Axe biting into flesh: heavy chop with a wet follow-through.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.739
+  },
+  {
+   "name": "axe_hit_flesh_02",
+   "path": "assets/sounds/sampler/Swords/axe_hit_flesh_02.wav",
+   "category": "Swords",
+   "description": "Axe biting into flesh: heavy chop with a wet follow-through.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.414
+  },
+  {
+   "name": "finisher_impact_01",
+   "path": "assets/sounds/sampler/Swords/finisher_impact_01.wav",
+   "category": "Swords",
+   "description": "Finishing heavy impact: crushing hit with a resonant tail.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.882
+  },
+  {
+   "name": "finisher_impact_02",
+   "path": "assets/sounds/sampler/Swords/finisher_impact_02.wav",
+   "category": "Swords",
+   "description": "Finishing heavy impact: crushing hit with a resonant tail.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.642
+  },
+  {
+   "name": "whoosh_blade_01",
+   "path": "assets/sounds/sampler/Swords/whoosh_blade_01.wav",
+   "category": "Swords",
+   "description": "Blade swung through air: fast airy whoosh for a machete or axe swing.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.122
+  },
+  {
+   "name": "whoosh_blade_02",
+   "path": "assets/sounds/sampler/Swords/whoosh_blade_02.wav",
+   "category": "Swords",
+   "description": "Blade swung through air: fast airy whoosh for a machete or axe swing.",
+   "source": "Sword Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.778
+  },
+  {
+   "name": "short_circuit_01",
+   "path": "assets/sounds/sampler/Electricity/short_circuit_01.wav",
+   "category": "Electricity",
+   "description": "Short circuit: electrical crackle and a burst of sparks.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.595
+  },
+  {
+   "name": "short_circuit_02",
+   "path": "assets/sounds/sampler/Electricity/short_circuit_02.wav",
+   "category": "Electricity",
+   "description": "Short circuit: electrical crackle and a burst of sparks.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.737
+  },
+  {
+   "name": "neon_tube_flicker_01",
+   "path": "assets/sounds/sampler/Electricity/neon_tube_flicker_01.wav",
+   "category": "Electricity",
+   "description": "Neon or fluorescent tube flickering: buzzing ticks and hum.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.755
+  },
+  {
+   "name": "neon_tube_flicker_02",
+   "path": "assets/sounds/sampler/Electricity/neon_tube_flicker_02.wav",
+   "category": "Electricity",
+   "description": "Neon or fluorescent tube flickering: buzzing ticks and hum.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.34
+  },
+  {
+   "name": "arc_zap_small_01",
+   "path": "assets/sounds/sampler/Electricity/arc_zap_small_01.wav",
+   "category": "Electricity",
+   "description": "Small electric arc: short sharp zap.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.472
+  },
+  {
+   "name": "arc_zap_small_02",
+   "path": "assets/sounds/sampler/Electricity/arc_zap_small_02.wav",
+   "category": "Electricity",
+   "description": "Small electric arc: short sharp zap.",
+   "source": "Electricity Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.346
+  },
+  {
+   "name": "wading_fast_01",
+   "path": "assets/sounds/sampler/Water/wading_fast_01.wav",
+   "category": "Water",
+   "description": "Wading quickly through shallow water: splashing steps.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.174
+  },
+  {
+   "name": "wading_fast_02",
+   "path": "assets/sounds/sampler/Water/wading_fast_02.wav",
+   "category": "Water",
+   "description": "Wading quickly through shallow water: splashing steps.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.198
+  },
+  {
+   "name": "splash_small_object_01",
+   "path": "assets/sounds/sampler/Water/splash_small_object_01.wav",
+   "category": "Water",
+   "description": "Small object dropped into water: compact splash.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.853
+  },
+  {
+   "name": "splash_small_object_02",
+   "path": "assets/sounds/sampler/Water/splash_small_object_02.wav",
+   "category": "Water",
+   "description": "Small object dropped into water: compact splash.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.547
+  },
+  {
+   "name": "sink_drain_gurgle_01",
+   "path": "assets/sounds/sampler/Water/sink_drain_gurgle_01.wav",
+   "category": "Water",
+   "description": "Water draining and gurgling down a pipe.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.121
+  },
+  {
+   "name": "sink_drain_gurgle_02",
+   "path": "assets/sounds/sampler/Water/sink_drain_gurgle_02.wav",
+   "category": "Water",
+   "description": "Water draining and gurgling down a pipe.",
+   "source": "Water Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.605
+  },
+  {
+   "name": "impact_heavy_01",
+   "path": "assets/sounds/sampler/Cinematic/impact_heavy_01.wav",
+   "category": "Cinematic",
+   "description": "Heavy cinematic impact: big low hit with a boom tail.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.103
+  },
+  {
+   "name": "impact_heavy_02",
+   "path": "assets/sounds/sampler/Cinematic/impact_heavy_02.wav",
+   "category": "Cinematic",
+   "description": "Heavy cinematic impact: big low hit with a boom tail.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.333
+  },
+  {
+   "name": "boom_distant_01",
+   "path": "assets/sounds/sampler/Cinematic/boom_distant_01.wav",
+   "category": "Cinematic",
+   "description": "Distant boom: low wide rumble far away.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.231
+  },
+  {
+   "name": "boom_distant_02",
+   "path": "assets/sounds/sampler/Cinematic/boom_distant_02.wav",
+   "category": "Cinematic",
+   "description": "Distant boom: low wide rumble far away.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.47
+  },
+  {
+   "name": "ticking_clock_01",
+   "path": "assets/sounds/sampler/Cinematic/ticking_clock_01.wav",
+   "category": "Cinematic",
+   "description": "Clock ticking in a quiet room: steady mechanical ticks.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.704
+  },
+  {
+   "name": "ticking_clock_02",
+   "path": "assets/sounds/sampler/Cinematic/ticking_clock_02.wav",
+   "category": "Cinematic",
+   "description": "Clock ticking in a quiet room: steady mechanical ticks.",
+   "source": "Cinematic Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 5.784
+  },
+  {
+   "name": "police_siren_phaser_01",
+   "path": "assets/sounds/sampler/Alarms/police_siren_phaser_01.wav",
+   "category": "Alarms",
+   "description": "Police siren wail: distant, echoing through streets.",
+   "source": "Alarm and Siren Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.812
+  },
+  {
+   "name": "police_siren_phaser_02",
+   "path": "assets/sounds/sampler/Alarms/police_siren_phaser_02.wav",
+   "category": "Alarms",
+   "description": "Police siren wail: distant, echoing through streets.",
+   "source": "Alarm and Siren Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.372
+  },
+  {
+   "name": "firetruck_air_horn_01",
+   "path": "assets/sounds/sampler/Alarms/firetruck_air_horn_01.wav",
+   "category": "Alarms",
+   "description": "Fire truck air horn: loud low horn blast.",
+   "source": "Alarm and Siren Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.524
+  },
+  {
+   "name": "firetruck_air_horn_02",
+   "path": "assets/sounds/sampler/Alarms/firetruck_air_horn_02.wav",
+   "category": "Alarms",
+   "description": "Fire truck air horn: loud low horn blast.",
+   "source": "Alarm and Siren Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 4.143
+  },
+  {
+   "name": "chain_drag_01",
+   "path": "assets/sounds/sampler/Dungeon/chain_drag_01.wav",
+   "category": "Dungeon",
+   "description": "Chain dragged over stone or concrete: links scraping and clinking.",
+   "source": "Dungeon Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.864
+  },
+  {
+   "name": "chain_drag_02",
+   "path": "assets/sounds/sampler/Dungeon/chain_drag_02.wav",
+   "category": "Dungeon",
+   "description": "Chain dragged over stone or concrete: links scraping and clinking.",
+   "source": "Dungeon Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.624
+  },
+  {
+   "name": "crypt_breath_01",
+   "path": "assets/sounds/sampler/Dungeon/crypt_breath_01.wav",
+   "category": "Dungeon",
+   "description": "Slow hollow breathing: a close presence in a dark space.",
+   "source": "Dungeon Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 2.772
+  },
+  {
+   "name": "crypt_breath_02",
+   "path": "assets/sounds/sampler/Dungeon/crypt_breath_02.wav",
+   "category": "Dungeon",
+   "description": "Slow hollow breathing: a close presence in a dark space.",
+   "source": "Dungeon Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 3.872
+  },
+  {
+   "name": "anvil_hammer_strike_01",
+   "path": "assets/sounds/sampler/Crafting/anvil_hammer_strike_01.wav",
+   "category": "Crafting",
+   "description": "Hammer striking metal: bright clang with a ring.",
+   "source": "Crafting Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.329
+  },
+  {
+   "name": "anvil_hammer_strike_02",
+   "path": "assets/sounds/sampler/Crafting/anvil_hammer_strike_02.wav",
+   "category": "Crafting",
+   "description": "Hammer striking metal: bright clang with a ring.",
+   "source": "Crafting Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.85
+  },
+  {
+   "name": "place_metal_panel_01",
+   "path": "assets/sounds/sampler/Crafting/place_metal_panel_01.wav",
+   "category": "Crafting",
+   "description": "Metal panel set down: heavy clank and rattle, for boarding up.",
+   "source": "Crafting Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 1.135
+  },
+  {
+   "name": "place_metal_panel_02",
+   "path": "assets/sounds/sampler/Crafting/place_metal_panel_02.wav",
+   "category": "Crafting",
+   "description": "Metal panel set down: heavy clank and rattle, for boarding up.",
+   "source": "Crafting Sound Effects",
+   "licence": "Fab Standard License",
+   "duration_s": 0.954
+  }
+ ]
+}

@@ -248,5 +248,134 @@
     },
     "foliage": "cards",
     "atlas": "T_Spruce_Cards"
+  },
+  {
+    "id": "pine_01_a",
+    "lods": {
+      "lod0": {
+        "file": "pine_01_a.glb",
+        "triangles": 5312,
+        "vertices": 5146
+      },
+      "lod1": {
+        "file": "pine_01_a_lod1.glb",
+        "triangles": 1125,
+        "vertices": 1187
+      },
+      "lod2": {
+        "file": "pine_01_a_lod2.glb",
+        "triangles": 142,
+        "vertices": 196
+      }
+    },
+    "bounds": {
+      "width_m": 7.95,
+      "depth_m": 7.52,
+      "height_m": 19.8,
+      "min_z_m": -0.08
+    },
+    "collision_capsule": {
+      "radius_m": 0.3,
+      "height_m": 5.8
+    },
+    "slots": [
+      "trunk",
+      "needles"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    },
+    "foliage": "cards",
+    "atlas": "T_Pine_Cards",
+    "source": "Poly Haven pine_tree_01 (CC0)"
+  },
+  {
+    "id": "pine_01_b",
+    "lods": {
+      "lod0": {
+        "file": "pine_01_b.glb",
+        "triangles": 4568,
+        "vertices": 4398
+      },
+      "lod1": {
+        "file": "pine_01_b_lod1.glb",
+        "triangles": 853,
+        "vertices": 879
+      },
+      "lod2": {
+        "file": "pine_01_b_lod2.glb",
+        "triangles": 141,
+        "vertices": 192
+      }
+    },
+    "bounds": {
+      "width_m": 7.5,
+      "depth_m": 7.6,
+      "height_m": 15.25,
+      "min_z_m": -0.08
+    },
+    "collision_capsule": {
+      "radius_m": 0.28,
+      "height_m": 4.7
+    },
+    "slots": [
+      "trunk",
+      "needles"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    },
+    "foliage": "cards",
+    "atlas": "T_Pine_Cards",
+    "source": "Poly Haven pine_tree_01 (CC0)"
+  },
+  {
+    "id": "pine_01_c",
+    "lods": {
+      "lod0": {
+        "file": "pine_01_c.glb",
+        "triangles": 4664,
+        "vertices": 4498
+      },
+      "lod1": {
+        "file": "pine_01_c_lod1.glb",
+        "triangles": 861,
+        "vertices": 891
+      },
+      "lod2": {
+        "file": "pine_01_c_lod2.glb",
+        "triangles": 142,
+        "vertices": 197
+      }
+    },
+    "bounds": {
+      "width_m": 7.55,
+      "depth_m": 7.79,
+      "height_m": 17.81,
+      "min_z_m": -0.09
+    },
+    "collision_capsule": {
+      "radius_m": 0.3,
+      "height_m": 4.5
+    },
+    "slots": [
+      "trunk",
+      "needles"
+    ],
+    "wind_channels": {
+      "R": "trunk_sway (height^1.75, 0 at roots)",
+      "G": "branch_flex (radial limb/bough bend)",
+      "B": "foliage_flutter (outer cluster micro-motion)",
+      "A": "cluster_phase (per-bough async phase 0..1)"
+    },
+    "foliage": "cards",
+    "atlas": "T_Pine_Cards",
+    "source": "Poly Haven pine_tree_01 (CC0)"
   }
 ]

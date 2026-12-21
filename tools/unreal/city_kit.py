@@ -25,10 +25,14 @@ def publish(mesh, path):
 def trees():
     maker = runpy.run_path(str(TOOLS / "P141_Foliage_WaveOne/trees/place_outskirts.py"))
     species = json.loads((maker["MODELS"] / "trees.json").read_bytes())
-    materials = cards = None
+    materials = cards = pines = None
     for s in species:
         path = f"{maker['DIR']}/{s['id']}/{s['id']}"
         if assets.does_asset_exist(path):
+            continue
+        if s.get("atlas") == "T_Pine_Cards":  # P335: Poly Haven pines, their own atlas and materials
+            pines = pines or runpy.run_path(str(TOOLS / "P141_Foliage_WaveFour/import_pine_cards.py"))
+            pines["BASE"]["import_card_tree"](s)
             continue
         if s.get("foliage") == "cards":  # P325: the conifers' card foliage has its own materials and importer
             cards = cards or runpy.run_path(str(TOOLS / "P141_Foliage_WaveThree/import_cards.py"))
