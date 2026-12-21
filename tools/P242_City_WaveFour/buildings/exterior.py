@@ -818,7 +818,7 @@ def shell(b: Building, G):
 
 # ----------------------------------------------------------------------------------------------- facade
 
-def _band(b, G, z0, z1, profile, mat="trim", margin=0.04, cuts_extra=None, keep=None, g="trim"):
+def _band(b, G, z0, z1, profile, mat="wall_alt", margin=0.04, cuts_extra=None, keep=None, g="trim"):
     """A horizontal band (profile given with z relative to z0) round the building, cut at the holes."""
     P = [(o, z0 + z) for o, z in profile]
     lo, hi = min(p[1] for p in P), max(p[1] for p in P)
@@ -835,9 +835,10 @@ def _depth_ok(b, d):
 
 
 PROFILES = {
-    "string": [(0, 0), (0.04, 0), (0.07, 0.03), (0.07, 0.15), (0.05, 0.19), (0, 0.19)],
-    "string_light": [(0, 0), (0.05, 0), (0.05, 0.12), (0, 0.12)],
-    "shop": [(0, 0), (0.08, 0), (0.08, 0.06), (0.16, 0.1), (0.2, 0.14), (0.2, 0.26), (0, 0.26)],
+    # P340: deeper stone banding so it catches shadow from the street
+    "string": [(0, 0), (0.05, 0), (0.10, 0.03), (0.10, 0.16), (0.075, 0.21), (0, 0.21)],
+    "string_light": [(0, 0), (0.07, 0), (0.07, 0.14), (0, 0.14)],
+    "shop": [(0, 0), (0.09, 0), (0.09, 0.06), (0.18, 0.1), (0.24, 0.15), (0.24, 0.27), (0, 0.27)],
     "simple": [(0, 0), (0.07, 0), (0.14, 0.08), (0.14, 0.26), (0, 0.26)],
     "slab": [(0, 0), (0.22, 0), (0.22, 0.38), (0, 0.38)],
     "stepped": [(0, 0), (0.06, 0), (0.06, 0.13), (0.12, 0.13), (0.12, 0.26), (0.19, 0.26), (0.19, 0.4), (0, 0.4)],
@@ -850,9 +851,11 @@ PROFILES = {
 
 def plinth(b, G):
     top = b.plinth_top
-    d = 0.06 if b.sector in ("old_town", "centre", "industrial") else 0.035
+    d = 0.09 if b.sector in ("old_town", "centre", "industrial") else 0.05
     P = [(0, 0), (d, 0), (d, top - PAVEMENT_Z - d), (0, top - PAVEMENT_Z)]
-    _band(b, G, PAVEMENT_Z - 0.04, top, P, mat="wall_alt" if b.sector != "modern" else "trim", margin=0.0)
+    _band(b, G, PAVEMENT_Z - 0.04, top, P, mat="ground", margin=0.0)
+    # P340: a pale stone water-table course capping the dark plinth (also stops the wall relief rows)
+    _band(b, G, top, top + 0.11, [(0, 0), (d + 0.03, 0), (d + 0.03, 0.07), (0, 0.11)], mat="wall_alt", margin=0.0)
 
 
 def string_courses(b, G):
@@ -891,8 +894,8 @@ def cornice(b, G):
     top = b.wall_top - 0.1
     z0 = top - h
     if kind == "heavy":
-        # frieze under it
-        _band(b, G, z0 - 0.7, z0, [(0, 0), (0.035, 0), (0.035, 0.7), (0, 0.7)], margin=0.0)
+        # dark frieze under the pale cornice
+        _band(b, G, z0 - 0.7, z0, [(0, 0), (0.035, 0), (0.035, 0.7), (0, 0.7)], margin=0.0, mat="trim")
     _band(b, G, z0, top, prof)
     # brackets under the soffit
     if kind in ("heavy", "dentil"):
@@ -915,22 +918,22 @@ def cornice(b, G):
                     continue
                 if kind == "heavy":
                     # an S-ish console: a deep block and a smaller one under it
-                    g.ebox(fr, u - w / 2, u + w / 2, 0, dd, zt - hh * 0.55, zt, "trim", skip=("back", "top"))
-                    g.ebox(fr, u - w / 2 + 0.01, u + w / 2 - 0.01, 0, dd * 0.45, zt - hh, zt - hh * 0.55, "trim",
+                    g.ebox(fr, u - w / 2, u + w / 2, 0, dd, zt - hh * 0.55, zt, "wall_alt", skip=("back", "top"))
+                    g.ebox(fr, u - w / 2 + 0.01, u + w / 2 - 0.01, 0, dd * 0.45, zt - hh, zt - hh * 0.55, "wall_alt",
                            skip=("back", "top"))
                 else:
-                    g.ebox(fr, u - w / 2, u + w / 2, 0, dd, zt - hh, zt, "trim", skip=("back", "top"))
+                    g.ebox(fr, u - w / 2, u + w / 2, 0, dd, zt - hh, zt, "wall_alt", skip=("back", "top"))
 
 
 def coping(b, G):
     if b.rk == "hip":
         return
     wt = b.wt
-    c = 0.05
-    P = [(-wt, 0), (-wt - c, 0), (-wt - c, 0.08), (c + 0.02, 0.08), (c + 0.02, 0), (0, 0)]
+    c = 0.07
+    P = [(-wt, 0), (-wt - c, 0), (-wt - c, 0.12), (c + 0.03, 0.12), (c + 0.03, 0), (0, 0)]
     if b.curtain:
         P = [(-wt, 0), (-wt - c, 0), (-wt - c, 0.1), (0.3, 0.1), (0.3, -0.06), (0.25, -0.06), (0.25, 0), (0, 0)]
-    G["trim"].sweep(b.ol, [(o, b.wall_top + z) for o, z in P], "trim" if not b.curtain else "frame")
+    G["trim"].sweep(b.ol, [(o, b.wall_top + z) for o, z in P], "wall_alt")
 
 
 def quoins(b, G):
@@ -942,7 +945,7 @@ def quoins(b, G):
     for lo, hi in b.bands:
         if hi > b.roof_z - 1.0:
             top = min(top, lo - 0.02)
-    hb, gap, d = 0.3, 0.045, 0.04
+    hb, gap, d = 0.3, 0.045, 0.055
     k = 0
     cuts_cache = {}
     while z + hb <= top:
@@ -957,7 +960,7 @@ def quoins(b, G):
                 L_in = b.frames[e_in].L
                 keep = {e_out: [(-INF, wa)], e_in: [(L_in - wb, INF)]} if e_in != e_out else None
                 cuts = b.hole_cuts(z0, z1, 0.03)
-                g.sweep(b.ol, [(0, z0), (d, z0 + 0.01), (d, z1 - 0.01), (0, z1)], "trim", keep=keep, cuts=cuts)
+                g.sweep(b.ol, [(0, z0), (d, z0 + 0.01), (d, z1 - 0.01), (0, z1)], "wall_alt", keep=keep, cuts=cuts)
         z += hb + gap
         k += 1
     b.quoin_w = 0.62
@@ -974,7 +977,7 @@ def pilasters(b, G):
             top = min(top, lo)
     if top - z0 < 1.5:
         return
-    d, wp = 0.09, 0.5
+    d, wp = 0.11, 0.5
     b.pilaster_cuts = {i: [] for i in range(b.n)}
     # corner piers, wrapped
     for v in range(b.n):
@@ -982,9 +985,9 @@ def pilasters(b, G):
             continue
         e_in, e_out = (v - 1) % b.n, v
         keep = {e_out: [(-INF, wp + 0.1)], e_in: [(b.frames[e_in].L - wp - 0.1, INF)]}
-        prof = [(0, z0), (d + 0.04, z0), (d + 0.04, z0 + 0.3), (d, z0 + 0.34), (d, top - 0.3), (d + 0.05, top - 0.26),
-                (d + 0.05, top), (0, top)]
-        g.sweep(b.ol, prof, "trim", keep=keep, cuts=b.hole_cuts(z0, top, 0.02))
+        prof = [(0, z0), (d + 0.05, z0), (d + 0.05, z0 + 0.3), (d, z0 + 0.34), (d, top - 0.3), (d + 0.06, top - 0.26),
+                (d + 0.06, top), (0, top)]
+        g.sweep(b.ol, prof, "wall_alt", keep=keep, cuts=b.hole_cuts(z0, top, 0.02))
         b.pilaster_cuts[e_out].append((-INF, wp + 0.15))
         b.pilaster_cuts[e_in].append((b.frames[e_in].L - wp - 0.15, INF))
     # between the window columns
@@ -1003,11 +1006,11 @@ def pilasters(b, G):
             for s0, s1 in _subtract([(z0, top)], zcuts):
                 if s1 - s0 < 0.4:
                     continue
-                g.ebox(fr, u - w / 2, u + w / 2, 0, d, s0, s1, "trim", skip=("back",))
+                g.ebox(fr, u - w / 2, u + w / 2, 0, d, s0, s1, "wall_alt", skip=("back",))
                 if abs(s0 - z0) < 1e-6:
-                    g.ebox(fr, u - w / 2 - 0.04, u + w / 2 + 0.04, d, d + 0.04, s0, s0 + 0.3, "trim", skip=("back",))
+                    g.ebox(fr, u - w / 2 - 0.04, u + w / 2 + 0.04, d, d + 0.045, s0, s0 + 0.3, "wall_alt", skip=("back",))
                 if abs(s1 - top) < 1e-6:
-                    g.ebox(fr, u - w / 2 - 0.05, u + w / 2 + 0.05, d, d + 0.05, s1 - 0.26, s1, "trim",
+                    g.ebox(fr, u - w / 2 - 0.05, u + w / 2 + 0.05, d, d + 0.05, s1 - 0.26, s1, "wall_alt",
                            skip=("back",))
             b.pilaster_cuts[e].append((u - w / 2 - 0.05, u + w / 2 + 0.05))
 
@@ -1036,13 +1039,13 @@ def relief(b, G):
     zstart = b.plinth_top + 0.06
     for kind, edges in kinds.items():
         if kind == "brick":
-            pitch, joint, d = 0.3, 0.035, 0.012
+            pitch, joint, d = 0.3, 0.045, 0.022
         elif kind == "stone":
-            pitch, joint, d = 0.52, 0.045, 0.02
+            pitch, joint, d = 0.52, 0.055, 0.034
         elif kind == "siding":
-            pitch, joint, d = 0.2, 0.0, 0.022
-        elif kind == "render" and b.sector in ("old_town", "centre") and b.rng.random() < 0.6:
-            pitch, joint, d = 0.42, 0.06, 0.03   # a rusticated ground floor on a rendered wall
+            pitch, joint, d = 0.2, 0.0, 0.032
+        elif kind == "render" and b.sector in ("old_town", "centre") and b.rng.random() < 0.99:
+            pitch, joint, d = 0.42, 0.07, 0.05   # a pale rusticated ground floor on a rendered wall (always)
         else:
             pitch = None
         if kind == "corrugated":
@@ -1087,22 +1090,29 @@ def relief(b, G):
                 P = [(0, z0), (d, z0), (0, z0 + pitch)]   # lap boards: a wedge per board
             else:
                 P = [(0, z0), (d, z0 + 0.004), (d, z1 - 0.004), (0, z1)]
-            g.sweep(b.ol, P, "wall" if kind == b.style.get("wall") else "wall_alt", keep=keep, cuts=cuts)
+            # P340: the blocks are the LIGHT accent against the recessed joints of the wall (courses read from far)
+            keep_a = {e: ivs for e, ivs in keep.items() if b.wall_mat(e, (z0 + z1) / 2) == "wall"}
+            keep_b = {e: ivs for e, ivs in keep.items() if e not in keep_a}
+            if keep_a:
+                g.sweep(b.ol, P, "wall_alt", keep=keep_a, cuts=cuts)
+            if keep_b:
+                g.sweep(b.ol, P, "wall", keep=keep_b, cuts=cuts)
 
 
 def _ribs(b, G, edges):
     g = G["trim"]
     for e in edges:
         fr = b.frames[e]
+        rmat = "wall_alt" if b.wall_mat(e, b.plinth_top + 1.0) == "wall" else "wall"
         u = 0.25
         while u < fr.L - 0.25:
             zc = sorted((o["z0"] - 0.03, o["z1"] + 0.03) for o in b.ops[e] if o["u0"] - 0.05 < u < o["u1"] + 0.05)
             for s0, s1 in _subtract([(b.plinth_top + 0.05, b.wall_top - 0.12)], zc):
                 if any(_overlap(s0, s1, lo, hi) for lo, hi in b.bands):
                     for t0, t1 in _subtract([(s0, s1)], [(lo, hi) for lo, hi in b.bands]):
-                        g.ebox(fr, u - 0.04, u + 0.04, 0, 0.035, t0, t1, "wall", skip=("back",))
+                        g.ebox(fr, u - 0.04, u + 0.04, 0, 0.035, t0, t1, rmat, skip=("back",))
                 else:
-                    g.ebox(fr, u - 0.04, u + 0.04, 0, 0.035, s0, s1, "wall", skip=("back",))
+                    g.ebox(fr, u - 0.04, u + 0.04, 0, 0.035, s0, s1, rmat, skip=("back",))
             u += 0.3
 
 
@@ -1138,9 +1148,10 @@ def curtain(b, G):
     f0 = b.base_floors
     D = 0.22
     # the base cornice and a band at every floor line above it
-    _band(b, G, b.fb(f0) - 0.32, b.fb(f0) + 0.12, [(0, 0), (0.3, 0), (0.3, 0.44), (0, 0.44)], mat="trim", margin=0.0)
+    _band(b, G, b.fb(f0) - 0.32, b.fb(f0) + 0.12, [(0, 0), (0.3, 0), (0.3, 0.44), (0, 0.44)], mat="wall_alt", margin=0.0)
     for f in range(f0 + 1, b.floors):
-        _band(b, G, b.fb(f) - 0.45, b.fb(f) + 0.1, [(0, 0), (D, 0), (D, 0.55), (0, 0.55)], mat="frame",
+        # P340: pale concrete/stone floor spandrels between the dark glass and steel mullions
+        _band(b, G, b.fb(f) - 0.45, b.fb(f) + 0.1, [(0, 0), (D, 0), (D, 0.55), (0, 0.55)], mat="wall_alt",
               margin=0.0, g="metal")
     _band(b, G, b.roof_z - 0.45, b.wall_top, [(0, 0), (D + 0.03, 0), (D + 0.03, b.wall_top - b.roof_z + 0.45),
                                                    (0, b.wall_top - b.roof_z + 0.45)], mat="frame", margin=0.0,
@@ -1237,7 +1248,7 @@ def _box_shell(G, rect, z0, z1, wt, door_side, door_w, mat="wall", lid=True, par
         # close the slab edge between the lid and the wall
     if coping:
         P = [(-wt, 0), (-wt - 0.04, 0), (-wt - 0.04, 0.06), (0.05, 0.06), (0.05, 0), (0, 0)]
-        G["trim"].sweep(ol, [(o, top + z) for o, z in P], "trim")
+        G["trim"].sweep(ol, [(o, top + z) for o, z in P], "wall_alt")
     return ol
 
 
@@ -1254,11 +1265,14 @@ def roof(b: Building, G):
     # the deck, with the stair box or penthouse cut out of it. Cut triangle by triangle: a hole handed to the
     # triangulation with the outline is lost when it nearly touches the outline (the deck then covered the
     # stairs, S014)
+    # P340: the deck sits 4 mm proud of the top interior slab, whose "floor" face used to show through at the same
+    # height (the roofs read as pale grey floor instead of dark slate).
+    z_deck = b.roof_z + 0.004
     hole = pent or box
     if hole:
-        _fill_minus_rect(G["roof"], b.inner, hole, b.roof_z, "roof")
+        _fill_minus_rect(G["roof"], b.inner, hole, z_deck, "roof")
     else:
-        G["roof"].fill([b.inner], b.roof_z, "roof")
+        G["roof"].fill([b.inner], z_deck, "roof")
     if pent:
         _penthouse(b, G, pent, core)
     elif box:
@@ -1366,7 +1380,7 @@ def _stair_box(b, G, box, core):
     # a small canopy over the door
     fr = Outline(_rect_pts(box)).frames[side]
     u0 = (fr.L - 1.4) / 2
-    G["trim"].ebox(fr, u0, u0 + 1.4, 0, 0.6, b.roof_z + 2.3, b.roof_z + 2.4, "trim", skip=("back",))
+    G["trim"].ebox(fr, u0, u0 + 1.4, 0, 0.6, b.roof_z + 2.3, b.roof_z + 2.4, "wall_alt", skip=("back",))
     if "lift_room" in b.style.get("roof_clutter", []) or b.size >= 4:
         w = min(2.4, box[2] - box[0] - 0.4)
         d = min(2.4, box[3] - box[1] - 0.4)
@@ -1374,7 +1388,7 @@ def _stair_box(b, G, box, core):
         y0 = box[3] - 0.2 - d
         G["roof"].wbox(x0, x0 + w, y0, y0 + d, b.roof_z + h, b.roof_z + h + 1.5, "wall", skip=("-z",))
         G["trim"].wbox(x0 - 0.05, x0 + w + 0.05, y0 - 0.05, y0 + d + 0.05, b.roof_z + h + 1.5,
-                       b.roof_z + h + 1.58, "trim")
+                       b.roof_z + h + 1.58, "wall_alt")
         # louvre on the lift room
         G["metal"].wbox(x0 + w * 0.3, x0 + w * 0.7, y0 - 0.03, y0, b.roof_z + h + 0.5, b.roof_z + h + 1.1, "metal",
                         skip=("+y",))
@@ -1427,14 +1441,14 @@ def _penthouse(b, G, rect, core):
             for u in us[1:-1]:
                 G["metal"].ebox(fr, u - 0.04, u + 0.04, -0.02, 0.1, hz0, hz1, "frame", skip=("top", "bottom"))
     # a deep roof slab over it, and the lift room
-    G["trim"].sweep(ol, [(0, z1 - 0.1), (0.55, z1 - 0.1), (0.55, z1 + 0.15), (0, z1 + 0.15)], "trim")
+    G["trim"].sweep(ol, [(0, z1 - 0.1), (0.55, z1 - 0.1), (0.55, z1 + 0.15), (0, z1 + 0.15)], "wall_alt")
     b.roof_taken.append((rect[0] - 1.0, rect[1] - 1.0, rect[2] + 1.0, rect[3] + 1.0))
     # clutter on top of the penthouse
     cx, cy = (core[0] + core[2]) / 2, (core[1] + core[3]) / 2
     w, d = min(3.0, core[2] - core[0]), min(3.0, core[3] - core[1])
     G["roof"].wbox(cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2, z1, z1 + 1.6, "wall_alt", skip=("-z",))
     G["trim"].wbox(cx - w / 2 - 0.05, cx + w / 2 + 0.05, cy - d / 2 - 0.05, cy + d / 2 + 0.05, z1 + 1.6, z1 + 1.68,
-                   "trim")
+                   "wall_alt")
     for k in range(2):
         x = rect[0] + 0.8 + k * 1.6
         y = rect[3] - 1.4
@@ -1688,14 +1702,14 @@ def _hip_roof(b, G):
         for k in range(4):
             a, c = corners[k], corners[(k + 1) % 4]
             g.face_out([(a[0], a[1], z_s), (c[0], c[1], z_s), (c[0], c[1], z_e), (a[0], a[1], z_e)],
-                       (c[1] - a[1], a[0] - c[0], 0), "trim")
+                       (c[1] - a[1], a[0] - c[0], 0), "wall_alt")
         g.face_out([(x0, y0, z_s), (x1, y0, z_s), (x1, y1, z_s), (x0, y1, z_s)], (0, 0, -1), "trim")
-        # ridge and hip caps
+        # pale stone ridge and hip caps against the slate
         if _len(_sub(rb, ra)) > 0.05:
-            gm.beam(ra, rb, 0.14, 0.1, "roof")
+            gm.beam(ra, rb, 0.16, 0.12, "wall_alt")
         for cx_, cy_ in ((x0, y0), (x0, y1), (x1, y0), (x1, y1)):
             top = ra if math.dist((cx_, cy_), ra[:2]) <= math.dist((cx_, cy_), rb[:2]) else rb
-            gm.beam((cx_, cy_, z_e), top, 0.1, 0.07, "roof")
+            gm.beam((cx_, cy_, z_e), top, 0.12, 0.09, "wall_alt")
         # tile courses: shallow steps parallel to the eaves
         _tile_courses(g, (x0, y0, x1, y1), z_e, tp, ra, rb)
         # gutters where the eave is on the outside
@@ -1932,7 +1946,7 @@ def balconies(b, G):
                     zb = max(z + 0.05, o["z0"] - 0.05)
                     if not b.free(e, a, c, zb, zb + 1.0, margin=0.0) and b.occupied[e]:
                         continue
-                    gt.ebox(fr, a, c, 0, 0.3, zb - 0.1, zb, "trim", skip=("back",))
+                    gt.ebox(fr, a, c, 0, 0.3, zb - 0.1, zb, "wall_alt", skip=("back",))
                     _railing(g, fr.p(a + 0.03, 0.26, 0)[:2], fr.p(c - 0.03, 0.26, 0)[:2], zb, h=0.95)
                     b.occupied[e].append((a, c, zb - 0.1, zb + 1.0))
                     continue
@@ -1943,7 +1957,7 @@ def balconies(b, G):
                 a, c = max(a, 0.35), min(c, fr.L - 0.35)
                 if any(_overlap(a, c, q[0], q[1]) and _overlap(z - 0.3, z + 1.1, q[2], q[3]) for q in b.occupied[e]):
                     continue
-                gt.ebox(fr, a, c, 0, D, z - 0.2, z - 0.02, "trim", skip=("back",))
+                gt.ebox(fr, a, c, 0, D, z - 0.2, z - 0.02, "wall_alt", skip=("back",))
                 solid = b.sector in ("modern", "centre") and (b.seed % 2 == 0)
                 pts = [fr.p(a + 0.03, 0.05, 0)[:2], fr.p(a + 0.03, D - 0.04, 0)[:2], fr.p(c - 0.03, D - 0.04, 0)[:2],
                        fr.p(c - 0.03, 0.05, 0)[:2]]
@@ -1968,12 +1982,12 @@ def _loggia_frame(b, G, e, cols):
     # fins (the outer ones run down to the ground as columns)
     for k, u in enumerate(bounds):
         bot = PAVEMENT_Z if k in (0, len(bounds) - 1) else z_lo
-        gt.ebox(fr, u - fin / 2, u + fin / 2, 0, D, bot, z_hi, "trim", skip=("back",))
+        gt.ebox(fr, u - fin / 2, u + fin / 2, 0, D, bot, z_hi, "wall_alt", skip=("back",))
     # slabs at every floor and the top
     for f in range(1, b.floors + 1):
         z = b.fb(f)
         for u0, u1 in zip(bounds, bounds[1:]):
-            gt.ebox(fr, u0 + fin / 2, u1 - fin / 2, 0, D, z - 0.2, z + (0.0 if f < b.floors else 0.25), "trim",
+            gt.ebox(fr, u0 + fin / 2, u1 - fin / 2, 0, D, z - 0.2, z + (0.0 if f < b.floors else 0.25), "wall_alt",
                     skip=("back",))
             if f < b.floors:
                 _railing(g, fr.p(u0 + fin / 2, D - 0.06, 0)[:2], fr.p(u1 - fin / 2, D - 0.06, 0)[:2], z, h=1.0,
@@ -2223,13 +2237,13 @@ def _steps(b, G):
                 g.extrude(fr, [(0, PAVEMENT_Z), (run, PAVEMENT_Z), (0, 0.0)], a, c, "ground", closed=True)
                 continue
             # two risers of 0.15; the top tread is a landing
-            g.ebox(fr, a, c, 0.0, 0.62, PAVEMENT_Z, -0.15, "trim", skip=("back", "bottom"))
-            g.ebox(fr, a, c, 0.0, 0.32, -0.15, 0.0, "trim", skip=("back", "bottom"))
+            g.ebox(fr, a, c, 0.0, 0.62, PAVEMENT_Z, -0.15, "wall_alt", skip=("back", "bottom"))
+            g.ebox(fr, a, c, 0.0, 0.32, -0.15, 0.0, "wall_alt", skip=("back", "bottom"))
             b.occupied[e].append((a, c, PAVEMENT_Z, 0.0))
             if b.style.get("ground") == "stoop" and b.clear[e] > 1.4:
                 # cheek walls and handrails
                 for u in (a - 0.12, c):
-                    g.ebox(fr, u, u + 0.12, 0.0, 0.62, PAVEMENT_Z, 0.15, "trim", skip=("back", "bottom"))
+                    g.ebox(fr, u, u + 0.12, 0.0, 0.62, PAVEMENT_Z, 0.15, "wall_alt", skip=("back", "bottom"))
                     gp = G["metal"]
                     gp.beam(fr.p(u + 0.06, 0.6, 0.15 + 0.85), fr.p(u + 0.06, 0.05, 0.3 + 0.85), 0.04, 0.04, "metal")
                     gp.ebox(fr, u + 0.04, u + 0.08, 0.56, 0.6, 0.15, 1.0, "metal")

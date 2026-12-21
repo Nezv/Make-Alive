@@ -2,7 +2,7 @@
 // treeline round the city's edge (the misty forested horizon). Self-contained: the runtime city spawner calls
 // MACityCorridorProps::Spawn once, after its own forest, and everything made is tracked for Clear().
 //
-//   Trees   /Game/CityKit/Trees/<spruce_tall|pine_tall|fir_dense|pine_sapling>: 12-26 m, random yaw, slight lean,
+//   Trees   /Game/CityKit/Trees/<spruce_tall|pine_tall|fir_dense|pine_sapling|pine_01_a|pine_01_b|pine_01_c>: 12-26 m, random yaw, slight lean,
 //           scale jitter, on roadsides (behind the sidewalks), in free wave-3 lots, on park and farm edges, in open
 //           ground, and in a dense belt along the ground's edge. Never on a road or its sidewalk, in a lot, in water.
 //           Three HISM classes per species: near a road (trunk collision), mid (none) and far (none, no shadow,

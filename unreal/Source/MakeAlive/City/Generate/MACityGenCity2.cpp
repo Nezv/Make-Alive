@@ -818,8 +818,8 @@ namespace MACityGenDetail
 		}
 		for (const FAccent& A : Accents)
 		{
-			static const TCHAR* SpeciesOpt[4] = {TEXT("oak_broad"), TEXT("birch_slender"), TEXT("pine_sapling"), TEXT("oak_broad")};
-			const int32 SpIdx = RngF.ChoiceIndex(4);
+			static const TCHAR* SpeciesOpt[5] = {TEXT("oak_broad"), TEXT("birch_slender"), TEXT("pine_sapling"), TEXT("pine_01_a"), TEXT("pine_01_c")};
+			const int32 SpIdx = RngF.ChoiceIndex(5);
 			FTree T;
 			T.Species = SpeciesOpt[SpIdx];
 			T.At = FVector(R2(A.P.X), PavementY, R2(A.P.Y));

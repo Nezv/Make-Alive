@@ -82,13 +82,13 @@ namespace MACityGenDetail
 
 	const TArray<double>& TreeWeightFringe()
 	{
-		static TArray<double> W = {1.0, 1.0, 1.0, 3.0, 3.0, 2.0, 1.5, 1.5, 1.5};
+		static TArray<double> W = {1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 3.6, 3.6, 3.6};
 		return W;
 	}
 
 	const TArray<double>& TreeWeightInner()
 	{
-		static TArray<double> W = {3.0, 3.0, 3.0, 0.6, 0.6, 1.0, 2.0, 2.0, 2.0};
+		static TArray<double> W = {3.0, 3.0, 3.0, 0.35, 0.35, 0.7, 3.4, 3.4, 3.4};
 		return W;
 	}
 

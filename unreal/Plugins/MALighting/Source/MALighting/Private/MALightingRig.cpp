@@ -1245,13 +1245,18 @@ void AMALightingRig::Apply(const FMASky& S)
 	const FVector ToSun = TowardSky(S.SunElevation, S.SunAzimuth);
 	Sun->SetWorldRotation((-ToSun).Rotation());
 	const float Closed = 1.f - 0.65f * RainAmount; // under a rain cloud the sun is a glow, not a light
-	// Daytime is a misty overcast (night untouched): 1 at noon, 0 at night. The sky is the main light, the sun a faint wide disc.
-	const float Overcast = FMath::Clamp(OvercastAmount, 0.f, 1.f) * FMath::Square(1.f - FMath::Clamp(S.Lamps, 0.f, 1.f));
+	// P338: the daytime look (night untouched): 1 at noon, 0 at night. Weight of every daylight override below.
+	const float Day = FMath::Clamp(OvercastAmount, 0.f, 1.f) * FMath::Square(1.f - FMath::Clamp(S.Lamps, 0.f, 1.f));
 	const float Dim = 1.f - (1.f - DarkSkyLeak) * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
-	Sun->SetIntensity(S.SunLux * FMath::Lerp(1.f, OvercastSunShare, Overcast) * Closed * Dim);
-	Sun->SetLightColor(FMath::Lerp(S.SunColor, FLinearColor(0.93f, 0.96f, 1.f), Overcast)); // cool-neutral, not warm noon
-	Sun->SetLightSourceAngle(FMath::Lerp(0.54f, FMath::Clamp(OvercastSunAngle, 0.54f, 5.f), Overcast)); // soft penumbra
-	Sun->SetShadowAmount(FMath::Lerp(1.f, FMath::Clamp(OvercastShadowAmount, 0.f, 1.f), Overcast));    // low-contrast shadows
+
+	// Key light: a stronger, warm, small-disc sun with full-strength crisp shadows and a longer casting reach.
+	const FLinearColor DaySunColor(OvercastSunTintR, OvercastSunTintG, OvercastSunTintB);
+	Sun->SetIntensity(S.SunLux * FMath::Lerp(1.f, OvercastSunShare, Day) * Closed * Dim);
+	Sun->SetLightColor(FMath::Lerp(S.SunColor, DaySunColor, Day));
+	Sun->SetLightSourceAngle(FMath::Lerp(0.54f, FMath::Clamp(OvercastSunAngle, 0.54f, 5.f), Day));
+	Sun->SetShadowAmount(FMath::Lerp(1.f, FMath::Clamp(OvercastShadowAmount, 0.f, 1.f), Day));
+	Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.f, FMath::Max(OvercastSunVolumetric, 0.f), Day));
+	Sun->SetDynamicShadowDistanceMovableLight(FMath::Lerp(12000.f, FMath::Max(OvercastShadowDistance, 2000.f), Day));
 	Sun->SetVisibility(S.SunLux > 0.005f);
 	const float FlashBoost = LightningFlash * LightningDistanceFactor;
 	Moon->SetWorldRotation((-TowardSky(38.f, 135.f)).Rotation());
@@ -1259,31 +1264,40 @@ void AMALightingRig::Apply(const FMASky& S)
 	Moon->SetLightColor(FMath::Lerp(FLinearColor(FColor(150, 175, 230)), FLinearColor(0.76f, 0.86f, 1.f), FMath::Clamp(FlashBoost, 0.f, 1.f)));
 	Moon->SetVisibility(S.MoonLux > 0.001f || FlashBoost > 0.01f);
 
+	// Fill: cooler, lower sky light so shadows read blue-teal against the warm sun, with a warm ground bounce and deeper contact AO.
 	SkyLight->OcclusionMaxDistance = SkyLightOcclusionMaxDistance;
 	SkyLight->Contrast = SkyLightOcclusionContrast;
-	SkyLight->MinOcclusion = FMath::Lerp(SkyLightMinOcclusion, FMath::Max(SkyLightMinOcclusion, 0.28f), Overcast); // soft grounded AO (contact depth under cars, curbs, trees), no black cutouts
-	SkyLight->SetIntensity(S.SkyIntensity * FMath::Lerp(1.f, OvercastSkyBoost, Overcast) * (1.f - 0.3f * RainAmount) * Dim + FlashBoost * 1.6f * Dim);
-	SkyLight->SetLowerHemisphereColor(FMath::Lerp(S.LowerHemisphere, FLinearColor(0.30f, 0.32f, 0.34f), Overcast)); // wet grey ground bounce
+	SkyLight->MinOcclusion = FMath::Lerp(SkyLightMinOcclusion, FMath::Max(SkyLightMinOcclusion, 0.24f), Day);
+	SkyLight->SetIntensity(S.SkyIntensity * FMath::Lerp(1.f, OvercastSkyBoost, Day) * (1.f - 0.3f * RainAmount) * Dim + FlashBoost * 1.6f * Dim);
+	SkyLight->SetLowerHemisphereColor(FMath::Lerp(S.LowerHemisphere, FLinearColor(0.17f, 0.135f, 0.10f), Day));
 
-	// Keep VolumetricFogDistance within 3500-6000 cm budget.
+	// Layered haze with depth: cool blue distance fog that hugs the ground (height falloff), a warm directional glow toward the sun,
+	// and stronger volumetric scattering on the same 16 px / 64 slice grid (no new passes).
 	Fog->SetVolumetricFogDistance(FMath::Clamp(VolumetricFogDistance, 3500.f, 6000.f));
-	Fog->SetFogDensity((S.FogDensity + OvercastFogDensity * Overcast) * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors) // no blue haze inside a room,
+	Fog->SetFogDensity((S.FogDensity + OvercastFogDensity * Day) * (1.f + 2.5f * RainAmount) * (1.f - 0.85f * Indoors) // no blue haze inside a room,
 		+ DarkDust * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors                        // but dust in a dark one, for the rays
 		+ FlashBoost * 0.012f * (1.f - 0.85f * Indoors));                               // brief fog spike on lightning
-	// Overcast mist: luminous cool white (~#d8e0e6 and up), starting ~32 m out so 0-30 m stays crisp and the far trees fade into glowing white.
-	const FLinearColor MistColor(0.80f, 0.84f, 0.87f);
-	Fog->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(S.FogColor, MistColor, Overcast), FLinearColor(0.18f, 0.24f, 0.40f), FMath::Clamp(FlashBoost * 0.7f, 0.f, 1.f)));
-	Fog->SetStartDistance(OvercastFogStart * Overcast);
+	Fog->SetFogHeightFalloff(FMath::Lerp(0.05f, FMath::Clamp(OvercastFogFalloff, 0.01f, 2.f), Day));
+	const FLinearColor DayFogColor(OvercastFogColorR, OvercastFogColorG, OvercastFogColorB);
+	Fog->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(S.FogColor, DayFogColor, Day), FLinearColor(0.18f, 0.24f, 0.40f), FMath::Clamp(FlashBoost * 0.7f, 0.f, 1.f)));
+	Fog->SetDirectionalInscatteringColor(FLinearColor(1.0f, 0.62f, 0.34f) * (FMath::Max(OvercastFogSunGlow, 0.f) * Day));
+	Fog->SetDirectionalInscatteringExponent(FMath::Lerp(4.f, FMath::Max(OvercastFogSunExponent, 1.f), Day));
+	Fog->SetDirectionalInscatteringStartDistance(FMath::Lerp(10000.f, FMath::Max(OvercastFogSunStart, 0.f), Day));
+	Fog->SetStartDistance(OvercastFogStart * Day);
 	Fog->SetFogMaxOpacity(1.f);
-	Fog->SetVolumetricFogScatteringDistribution(FMath::Lerp(0.2f, 0.65f, FMath::Clamp(FlashBoost, 0.f, 1.f)));
+	Fog->SetVolumetricFogScatteringDistribution(FMath::Lerp(FMath::Lerp(0.2f, FMath::Clamp(OvercastVolumetricDistribution, -0.9f, 0.9f), Day), 0.65f, FMath::Clamp(FlashBoost, 0.f, 1.f)));
+	Fog->SetVolumetricFogExtinctionScale(FMath::Lerp(1.f, FMath::Max(OvercastVolumetricExtinction, 0.1f), Day));
+	Fog->SetVolumetricFogAlbedo(FColor(FMath::RoundToInt(FMath::Lerp(255.f, 235.f, Day)), FMath::RoundToInt(FMath::Lerp(255.f, 240.f, Day)),
+		FMath::RoundToInt(FMath::Lerp(255.f, 250.f, Day)), 255));
 
-	// Milky overcast sky: Mie-heavy, soft-phase scattering whitens the dome, the luminance factor lifts it to a glowing pale #e6ecf0-#f6f8fa.
-	Atmosphere->SetRayleighScatteringScale(FMath::Lerp(0.0331f, 0.012f, Overcast));
-	Atmosphere->SetMieScatteringScale(FMath::Lerp(0.003996f, 0.05f, Overcast));
-	Atmosphere->SetMieAnisotropy(FMath::Lerp(0.8f, 0.5f, Overcast));
-	Atmosphere->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(2.8f, 2.9f, 3.0f), Overcast));
+	// Sky: deeper Rayleigh blue zenith, thin forward-scattering Mie horizon haze, stronger aerial perspective for depth, warm-white sky tint.
+	Atmosphere->SetRayleighScatteringScale(FMath::Lerp(0.0331f, FMath::Max(OvercastRayleigh, 0.f), Day));
+	Atmosphere->SetMieScatteringScale(FMath::Lerp(0.003996f, FMath::Max(OvercastMie, 0.f), Day));
+	Atmosphere->SetMieAnisotropy(FMath::Lerp(0.8f, FMath::Clamp(OvercastMieAnisotropy, 0.f, 0.999f), Day));
+	Atmosphere->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(1.06f, 1.01f, 0.96f), Day));
+	Atmosphere->SetAerialPespectiveViewDistanceScale(FMath::Lerp(1.f, FMath::Max(OvercastAerialScale, 0.f), Day));
 
-	// Swap volumetric clouds off at night (daytime / High preset only).
+	// Broken cloud cover with blue gaps instead of a flat overcast deck (daytime / High preset only; same cloud pass).
 	if (Clouds)
 	{
 		if (!CloudMid && Clouds->GetMaterial())
@@ -1291,14 +1305,14 @@ void AMALightingRig::Apply(const FMASky& S)
 			CloudMid = UMaterialInstanceDynamic::Create(Clouds->GetMaterial(), this);
 			Clouds->SetMaterial(CloudMid);
 		}
-		if (CloudMid && Overcast > 0.01f)
+		if (CloudMid)
 		{
-			// A full, pale cloud deck, low and thick (parameter names of the engine's m_SimpleVolumetricCloud; unknown ones are ignored).
-			CloudMid->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(0.5f, 1.f, Overcast));
-			CloudMid->SetVectorParameterValue(TEXT("Cloud_AlbedoColor"), FLinearColor(0.96f, 0.97f, 0.98f));
+			// Parameter names of the engine's m_SimpleVolumetricCloud; unknown ones are ignored.
+			CloudMid->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(0.5f, FMath::Clamp(OvercastCloudCoverage, 0.f, 1.f), Day));
+			CloudMid->SetVectorParameterValue(TEXT("Cloud_AlbedoColor"), FMath::Lerp(FLinearColor(0.96f, 0.97f, 0.98f), FLinearColor(1.f, 0.97f, 0.93f), Day));
 		}
-		Clouds->SetLayerBottomAltitude(FMath::Lerp(2.f, 1.2f, Overcast));
-		Clouds->SetLayerHeight(FMath::Lerp(5.f, 3.f, Overcast));
+		Clouds->SetLayerBottomAltitude(FMath::Lerp(2.f, 2.1f, Day));
+		Clouds->SetLayerHeight(FMath::Lerp(5.f, 4.4f, Day));
 		const bool bShowVolumetricClouds = bVolumetricCloudsAtNight || Now.Lamps < 0.5f;
 		Clouds->SetVisibility(bShowVolumetricClouds);
 	}
@@ -1318,7 +1332,7 @@ void AMALightingRig::Apply(const FMASky& S)
 	P.AutoExposureSpeedUp = 2.5f;
 	P.AutoExposureSpeedDown = 1.2f;
 	P.bOverride_AutoExposureBias = true;
-	P.AutoExposureBias = FMath::Lerp(OutdoorBrightness, IndoorBrightness, Indoors);
+	P.AutoExposureBias = FMath::Lerp(OutdoorBrightness, IndoorBrightness, Indoors) + OvercastExposureBias * Day;
 	// Local exposure: lift dark interiors while compressing bright lamp highlights.
 	P.bOverride_LocalExposureMethod = true;
 	P.LocalExposureMethod = ELocalExposureMethod::Bilateral;
@@ -1344,15 +1358,24 @@ void AMALightingRig::Apply(const FMASky& S)
 	P.AmbientCubemapTint = FLinearColor(1.f, 0.84f, 0.66f); // rooms: the colour of a lamp's bounce, not a blue box
 	P.AmbientCubemap = AmbientCube;
 	P.bOverride_BloomIntensity = true;
-	P.BloomIntensity = FMath::Lerp(0.5f, 0.38f, Overcast);   // gentle glow on the bright sky's edges
+	P.BloomIntensity = FMath::Lerp(0.5f, 0.42f, Day);       // gentle glow on the bright sky's edges, less wash
 	P.bOverride_BloomThreshold = true;
-	P.BloomThreshold = FMath::Lerp(0.5f, 1.f, Overcast);
-	// Gritty cinematic overcast grade: desaturated, shadows lifted (never crushed) and tinted cool slate.
-	const float Sat = FMath::Lerp(1.f, OvercastSaturation, Overcast);
+	P.BloomThreshold = FMath::Lerp(0.5f, 0.85f, Day);
+	// P338 cinematic day grade (night stays neutral): richer colour, more contrast, cool teal shadows and warm highlights.
+	const float Sat = FMath::Lerp(1.f, OvercastSaturation, Day);
 	P.bOverride_ColorSaturation = true;
 	P.ColorSaturation = FVector4(Sat, Sat, Sat, 1.0);
+	const float Contrast = FMath::Lerp(1.f, OvercastContrast, Day);
+	P.bOverride_ColorContrast = true;
+	P.ColorContrast = FVector4(Contrast, Contrast, Contrast, 1.0);
+	P.bOverride_ColorGainShadows = true;
+	P.ColorGainShadows = FVector4(FMath::Lerp(1.f, OvercastShadowTintR, Day), FMath::Lerp(1.f, OvercastShadowTintG, Day),
+		FMath::Lerp(1.f, OvercastShadowTintB, Day), 1.0);
+	P.bOverride_ColorGainHighlights = true;
+	P.ColorGainHighlights = FVector4(FMath::Lerp(1.f, OvercastHighlightTintR, Day), FMath::Lerp(1.f, OvercastHighlightTintG, Day),
+		FMath::Lerp(1.f, OvercastHighlightTintB, Day), 1.0);
 	P.bOverride_ColorOffsetShadows = true;
-	P.ColorOffsetShadows = FVector4(OvercastShadowLift * 0.85f * Overcast, OvercastShadowLift * Overcast, OvercastShadowLift * 1.2f * Overcast, 0.0);
+	P.ColorOffsetShadows = FVector4(OvercastShadowLift * 0.85f * Day, OvercastShadowLift * Day, OvercastShadowLift * 1.2f * Day, 0.0);
 	P.bOverride_VignetteIntensity = true;
 	P.VignetteIntensity = 0.3f;
 	P.bOverride_LumenSceneLightingQuality = true;

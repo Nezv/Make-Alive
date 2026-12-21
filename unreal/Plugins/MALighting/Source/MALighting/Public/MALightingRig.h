@@ -182,20 +182,55 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightOcclusionMaxDistance = 600.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightOcclusionContrast = 0.35f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Sky") float SkyLightMinOcclusion = 0.22f;
-	/** The daytime look: a misty Pacific Northwest overcast. 1 is fully overcast by day, 0 the old clear noon (night is never touched). Console / ini: `OvercastAmount`. */
+	/** P338: the daytime look: a crisp cinematic sunlit day (warm key sun, cool blue sky fill, layered blue haze with warm sun glow,
+	 *  teal-orange filmic grade). 1 is the full look by day, 0 the old plain clear noon; night is never touched (Day weight = 0 at night).
+	 *  Console / ini: `OvercastAmount`. Every Overcast* float is loaded from [MALighting.Chosen]. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastAmount = 1.f;
-	/** The sun's share of its clear-day lux under the cloud deck, and the sky light's multiplier (the sky is the main light). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunShare = 0.7f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSkyBoost = 1.65f;
-	/** The sun's apparent size (degrees, 5 is the engine's limit) and its shadow strength: a big, faint disc gives soft low-contrast shadows. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunAngle = 3.4f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowAmount = 0.85f;
-	/** Mist: fog density added on top of the time's own, and where it starts (cm). 0.03 from 32 m out is ~42% opaque at 50 m, ~88% at 150 m, ~98% at 300 m. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogDensity = 0.03f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogStart = 3200.f;
-	/** Grade: colour saturation and the lift of the darkest tones (so shadows never crush). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSaturation = 0.81f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowLift = 0.0015f;
+	/** The key sun's multiplier on its clear-day lux (strong directional key), and its warm tint (linear RGB). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunShare = 1.12f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunTintR = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunTintG = 0.89f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunTintB = 0.76f;
+	/** The sky light's multiplier (cool blue fill in shadow, kept well below the key for contrast). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSkyBoost = 0.78f;
+	/** The sun's apparent size (degrees, 5 is the engine's limit) and its shadow strength: a small disc with full shadow strength gives crisp readable shadows. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunAngle = 0.9f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowAmount = 1.0f;
+	/** The sun's movable shadow distance (cm; the game's DistanceScale 0.5 halves it: 180 m editor, 90 m game). Day only. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowDistance = 18000.f;
+	/** Layered haze: density added on top of the time's own, where it starts (cm), and its height falloff (larger = more ground-hugging,
+	 *  so upper floors and the sky stay clear while the street has depth haze). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogDensity = 0.014f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogStart = 1600.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogFalloff = 0.16f;
+	/** Haze colour with distance (linear RGB, cool blue) and the warm directional sun glow in the haze (strength, cone exponent, start cm). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogColorR = 0.16f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogColorG = 0.24f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogColorB = 0.38f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogSunGlow = 0.55f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogSunExponent = 6.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogSunStart = 800.f;
+	/** Volumetric fog (same 16 px / 64 slice grid, no extra passes): extinction scale, scattering distribution and the sun's scattering intensity. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastVolumetricExtinction = 1.35f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastVolumetricDistribution = 0.55f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunVolumetric = 1.8f;
+	/** Sky atmosphere: Rayleigh (deeper blue zenith), Mie (thin horizon haze), Mie anisotropy (sun halo), aerial perspective distance scale (depth) and cloud cover. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastRayleigh = 0.045f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastMie = 0.008f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastMieAnisotropy = 0.78f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastAerialScale = 1.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastCloudCoverage = 0.42f;
+	/** Grade: saturation, contrast, shadow/highlight split-tone gains (cool shadows, warm highlights), shadow lift and day exposure bias (stops). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSaturation = 1.12f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastContrast = 1.09f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowLift = 0.0006f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowTintR = 0.90f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowTintG = 0.97f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowTintB = 1.10f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastHighlightTintR = 1.07f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastHighlightTintG = 1.01f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastHighlightTintB = 0.93f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastExposureBias = -0.08f;
 
 	/** The night-ambience routine's lamps (console: MA.Fixture, MA.FixtureClear). A black colour means a lamp at InsideKelvin. Kinds: ceiling (a bulb under the ceiling),
 	 *  wall (a sconce washing a wall), spot. Flicker: none, failing (mostly on, dips), candle, buzz. */

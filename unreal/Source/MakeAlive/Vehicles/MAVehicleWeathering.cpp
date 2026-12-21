@@ -14,7 +14,9 @@
 namespace
 {
 	// tools/P202_Vehicles_WaveOne/vehicles_unreal/vehicle_materials.py: M_VehiclePaint parameters Colour (vector),
-	// Dirt, Mud, Rust, Fade, Burn (scalars); the instances MI_VehiclePaint_<colour>, MI_VehicleGlass_Dirty / _Broken.
+	// Dirt, Mud, Rust, Fade, Burn (scalars); M_VehicleGlass Tint (vector), Dirt, Cracks, Soot; M_VehicleGlassFar Tint,
+	// Rough; M_VehicleInterior Dirt, Burn. The instances MI_VehiclePaint_<colour>, MI_VehicleGlass_Dirty / _Broken /
+	// _Burned, MI_VehicleGlassFar, MI_VehicleInterior.
 	const TCHAR* InstancesDir = TEXT("/Game/Authored/Environment/Vehicles/Instances");
 
 	/** Poses of a weathered vehicle. */
@@ -65,45 +67,203 @@ namespace
 		return LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
 	}
 
-	/** The apocalypse's colours: dusty slate and teal, blue-greys, charcoal and black, olive, faded brown, grey, dirty white. sRGB bytes.
-	 *  Pass 2: the cool slate/teal/blue-grey/olive/charcoal entries are a touch deeper and more saturated so they stay rich,
-	 *  not washed to grey, under the brighter overcast sky. */
+	// ------------------------------------------------------------------ paint
+	// Family bits of the civilian palette: one table, a weight per family, so a sedan, a pickup, a 4x4 and a van each
+	// draw from their own colour mix (a van is usually white or grey, a pickup work-coloured, a sedan a wider spread).
+
+	constexpr uint8 FamSedan = 1;
+	constexpr uint8 FamPickup = 2;
+	constexpr uint8 FamSuv = 4;
+	constexpr uint8 FamVan = 8;
+
+	uint8 FamilyBit(const FString& Family)
+	{
+		if (Family == TEXT("sedan")) return FamSedan;
+		if (Family == TEXT("pickup")) return FamPickup;
+		if (Family == TEXT("suv4x4")) return FamSuv;
+		if (Family == TEXT("van")) return FamVan;
+		return 0;
+	}
+
+	/** sRGB bytes. Drier, brighter factory paints than the old grey-teal set so cars hold their own against bright
+	 *  overcast streets; dusty brights and dark earth tones still sit beside each other. Weight 0 = not for that family. */
 	struct FPaintChoice
 	{
 		uint8 R, G, B;
-		float Weight;
+		float Weights[4]; // sedan, pickup, suv4x4, van
 	};
 	const FPaintChoice Palette[] = {
-		{58, 92, 100, 15.f},   // dusty slate teal
-		{74, 92, 116, 13.f},   // blue-grey
-		{104, 122, 132, 6.f},  // pale dusty blue-grey
-		{40, 44, 50, 13.f},    // charcoal
-		{22, 22, 24, 9.f},     // black
-		{86, 94, 54, 10.f},    // dull olive
-		{112, 78, 52, 9.f},    // faded brown
-		{122, 124, 124, 14.f}, // grey
-		{200, 198, 188, 8.f},  // dirty off-white
-		{96, 52, 48, 4.f},     // sun-faded maroon
+		{ 52,  96, 102, {11.f,  4.f,  6.f,  4.f}}, // slate teal
+		{ 64,  90, 118, {10.f,  6.f,  7.f,  6.f}}, // steel blue
+		{120, 148, 166, { 5.f,  3.f,  2.f,  5.f}}, // pale sky blue
+		{ 34,  48,  76, { 7.f,  2.f,  8.f,  3.f}}, // dark navy
+		{ 42,  46,  52, {12.f, 10.f, 12.f,  8.f}}, // charcoal
+		{ 20,  21,  24, { 8.f,  4.f,  8.f,  2.f}}, // black
+		{ 86,  94,  54, { 8.f,  9.f, 12.f,  3.f}}, // dull olive
+		{ 46,  74,  56, { 5.f,  5.f,  9.f,  2.f}}, // forest green
+		{106, 122, 102, { 4.f,  3.f,  3.f,  3.f}}, // sage green
+		{112,  78,  52, { 6.f, 11.f,  8.f,  6.f}}, // faded brown
+		{156, 134, 100, { 4.f,  9.f,  6.f,  7.f}}, // sand / tan
+		{104, 108, 112, {12.f, 12.f,  8.f, 10.f}}, // medium grey
+		{150, 154, 158, {10.f,  6.f,  6.f,  7.f}}, // dusty silver
+		{208, 206, 196, { 7.f, 14.f,  5.f, 18.f}}, // dirty white
+		{204, 190, 158, { 3.f,  3.f,  2.f,  6.f}}, // cream
+		{136,  52,  46, { 6.f,  7.f,  5.f,  4.f}}, // faded brick red
+		{ 92,  42,  46, { 4.f,  2.f,  4.f,  2.f}}, // maroon
+		{150,  84,  44, { 2.f,  4.f,  3.f,  3.f}}, // burnt orange
+		{166, 138,  64, { 2.f,  1.f,  1.f,  3.f}}, // faded ochre
+		{ 66, 128, 128, { 2.f,  1.f,  1.f,  2.f}}, // faded turquoise
+		{ 78,  58,  42, { 2.f,  4.f,  4.f,  2.f}}, // dark brown
 	};
 
-	FLinearColor PickPaint(float Die)
+	FLinearColor PickPaint(uint8 Bit, float Die)
 	{
 		float Total = 0.f;
 		for (const FPaintChoice& C : Palette)
 		{
-			Total += C.Weight;
+			for (int32 F = 0; F < 4; ++F)
+			{
+				if (Bit & (1 << F))
+				{
+					Total += C.Weights[F];
+				}
+			}
 		}
 		float At = Die * Total;
 		for (const FPaintChoice& C : Palette)
 		{
-			if (At < C.Weight)
+			for (int32 F = 0; F < 4; ++F)
 			{
-				return FLinearColor::FromSRGBColor(FColor(C.R, C.G, C.B));
+				if (Bit & (1 << F))
+				{
+					const float W = C.Weights[F];
+					if (At < W)
+					{
+						return FLinearColor::FromSRGBColor(FColor(C.R, C.G, C.B));
+					}
+					At -= W;
+				}
 			}
-			At -= C.Weight;
 		}
-		return FLinearColor::FromSRGBColor(FColor(122, 124, 124));
+		return FLinearColor::FromSRGBColor(FColor(104, 108, 112));
 	}
+
+	/** The factory colours of the liveried vehicles (same sRGB bytes as MI_VehiclePaint_<colour>); a little fade and
+	 *  repaint variation is layered on these too, so one taxi is not the next taxi's twin. */
+	bool FixedFactoryPaint(const FString& Family, FLinearColor& Out)
+	{
+		struct FFactory
+		{
+			const TCHAR* Family;
+			uint8 R, G, B;
+		};
+		const FFactory Factories[] = {
+			{TEXT("taxi"), 214, 166, 38},
+			{TEXT("police"), 16, 17, 20},
+			{TEXT("ambulance"), 214, 210, 196},
+			{TEXT("firetruck"), 150, 30, 26},
+			{TEXT("bus"), 222, 210, 170},
+			{TEXT("military_truck"), 78, 82, 48},
+		};
+		for (const FFactory& F : Factories)
+		{
+			if (Family == F.Family)
+			{
+				Out = FLinearColor::FromSRGBColor(FColor(F.R, F.G, F.B));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Per-car paint variation around the chosen colour: some sun-faded or deeper repaint, slight warm/cool shift. */
+	FLinearColor JitterPaint(const FLinearColor& Base, float SatDie, float ValDie, float WarmDie)
+	{
+		const float Lum = 0.30f * Base.R + 0.59f * Base.G + 0.11f * Base.B;
+		const float Sat = 0.86f + 0.30f * SatDie;
+		const float Val = 0.88f + 0.26f * ValDie;
+		const float Warm = (WarmDie - 0.5f) * 0.14f;
+		FLinearColor Out;
+		Out.R = FMath::Clamp(FMath::Lerp(Lum, Base.R, Sat) * Val * (1.0f + Warm), 0.f, 1.f);
+		Out.G = FMath::Clamp(FMath::Lerp(Lum, Base.G, Sat) * Val, 0.f, 1.f);
+		Out.B = FMath::Clamp(FMath::Lerp(Lum, Base.B, Sat) * Val * (1.0f - Warm), 0.f, 1.f);
+		Out.A = 1.f;
+		return Out;
+	}
+
+	// ------------------------------------------------------------------ weathering archetypes
+
+	enum class EWeather : uint8
+	{
+		Kept,       // shed-kept, only recently abandoned: still glossy, chrome still glints
+		Dusty,      // a thick coat of road dust on every flat and run
+		SunBaked,   // chalked roof and bonnet, flaking paint
+		MudPlugged, // off-road / farm truck: caked low and splashed high
+		RustBucket, // eaten through at arches and sills
+		Grimed,     // road grime and oil, low and dirty all over
+		Count
+	};
+
+	struct FWeatherRange
+	{
+		float DirtMin, DirtMax;
+		float MudMin, MudMax;
+		float RustMin, RustMax;
+		float FadeMin, FadeMax;
+	};
+	const FWeatherRange WeatherRanges[static_cast<int32>(EWeather::Count)] = {
+		/* Kept */       {0.22f, 0.38f, 0.16f, 0.30f, 0.16f, 0.30f, 0.10f, 0.26f},
+		/* Dusty */      {0.72f, 0.96f, 0.28f, 0.44f, 0.30f, 0.46f, 0.32f, 0.52f},
+		/* SunBaked */   {0.44f, 0.64f, 0.24f, 0.40f, 0.42f, 0.62f, 0.72f, 1.00f},
+		/* MudPlugged */ {0.48f, 0.68f, 0.86f, 1.18f, 0.42f, 0.62f, 0.28f, 0.48f},
+		/* RustBucket */ {0.48f, 0.68f, 0.42f, 0.64f, 0.95f, 1.25f, 0.56f, 0.84f},
+		/* Grimed */     {0.86f, 1.10f, 0.66f, 0.94f, 0.52f, 0.78f, 0.32f, 0.54f},
+	};
+
+	/** Share of each archetype per vehicle class (rows sum to 100): 0 sedan, 1 work (pickup, van, 4x4), 2 heavy and liveried. */
+	const float WeatherWeights[3][static_cast<int32>(EWeather::Count)] = {
+		{16.f, 22.f, 22.f, 10.f, 12.f, 18.f},
+		{ 9.f, 20.f, 16.f, 22.f, 18.f, 15.f},
+		{ 8.f, 24.f, 20.f, 14.f, 16.f, 18.f},
+	};
+
+	int32 VehicleClass(const FString& Family)
+	{
+		if (Family == TEXT("sedan") || Family == TEXT("taxi") || Family == TEXT("police")) return 0;
+		if (Family == TEXT("pickup") || Family == TEXT("van") || Family == TEXT("suv4x4")) return 1;
+		return 2;
+	}
+
+	EWeather PickWeather(int32 Class, float Die)
+	{
+		const float* Weights = WeatherWeights[FMath::Clamp(Class, 0, 2)];
+		float At = Die * 100.f;
+		for (int32 I = 0; I < static_cast<int32>(EWeather::Count); ++I)
+		{
+			if (At < Weights[I])
+			{
+				return static_cast<EWeather>(I);
+			}
+			At -= Weights[I];
+		}
+		return EWeather::Dusty;
+	}
+
+	// ------------------------------------------------------------------ glass
+
+	/** Linear tints of old laminated glass and smoke. */
+	struct FGlassTint
+	{
+		float R, G, B;
+	};
+	const FGlassTint GlassTints[] = {
+		{0.012f, 0.030f, 0.022f}, // green
+		{0.016f, 0.026f, 0.036f}, // blue-grey
+		{0.022f, 0.024f, 0.026f}, // smoke
+		{0.034f, 0.026f, 0.016f}, // bronze
+		{0.012f, 0.032f, 0.030f}, // teal
+		{0.010f, 0.011f, 0.012f}, // charcoal
+	};
 
 	FVector LocalOnVehicle(bool bLengthIsY, double Across, double Along, double Z)
 	{
@@ -136,7 +296,8 @@ namespace MAVehicleWeathering
 		FString Family, State;
 		SplitModel(Model, Family, State);
 
-		// every draw up front, so one decision never moves another's
+		// every draw up front, so one decision never moves another's; the first nine are the original order, so a
+		// seed's pose stays where it was and the P342 draws are only appended
 		FRandomStream Rng((int32)FCrc::StrCrc32(*Key) ^ 0x51ED27);
 		const float PoseDie = Rng.FRand();
 		const float RollKindDie = Rng.FRand();
@@ -147,6 +308,18 @@ namespace MAVehicleWeathering
 		const float MudDie = Rng.FRand();
 		const float RustDie = Rng.FRand();
 		const float FadeDie = Rng.FRand();
+		// P342
+		const float ArchetypeDie = Rng.FRand();
+		const float SaturateDie = Rng.FRand();
+		const float ValueDie = Rng.FRand();
+		const float WarmDie = Rng.FRand();
+		const float TintDie = Rng.FRand();
+		const float BrightDie = Rng.FRand();
+		const float GlassDirtDie = Rng.FRand();
+		const float CrackDie = Rng.FRand();
+		const float CrackedGlassDie = Rng.FRand();
+		const float SootDie = Rng.FRand();
+		const float InteriorDie = Rng.FRand();
 
 		EPose Pose = EPose::AsPlaced;
 		if (IsLight(Family))
@@ -210,14 +383,109 @@ namespace MAVehicleWeathering
 				nullptr, ETeleportType::TeleportPhysics);
 		}
 
-		// paint and glass, after any mesh swap (a new mesh brings its own materials back)
+		// ------------------------------------------------------------------ look, after any mesh swap (a new mesh
+		// brings its own materials back). Only parameters the existing masters already declare are set on MIDs, so the
+		// shader, the draw count and the GPU cost are unchanged.
+
 		const bool bBurned = State == TEXT("burned");
+		const bool bWrecked = State == TEXT("crashed") || Pose == EPose::Rolled;
+		// some intact light cars were vandalised or cracked a window before the end: a cracked windscreen only
+		const bool bCrackedIntact = !bBurned && !bWrecked && IsLight(Family) && CrackedGlassDie < 0.10f;
+
+		// paint: palette + jitter, archetype + family and wreck bias
+		const int32 Class = VehicleClass(Family);
+		const EWeather Weather = PickWeather(Class, ArchetypeDie);
+		const FWeatherRange& Range = WeatherRanges[static_cast<int32>(Weather)];
+		FLinearColor PaintColour(0.f, 0.f, 0.f, 1.f);
+		bool bSetPaintColour = false;
+		if (IsCivilian(Family))
+		{
+			PaintColour = PickPaint(FamilyBit(Family), ColourDie);
+			bSetPaintColour = true;
+		}
+		else if (FixedFactoryPaint(Family, PaintColour))
+		{
+			bSetPaintColour = true;
+		}
+		if (bSetPaintColour)
+		{
+			PaintColour = JitterPaint(PaintColour, SaturateDie, ValueDie, WarmDie);
+		}
+
+		float DirtBias = 0.f;
+		float MudBias = 0.f;
+		float RustBias = 0.f;
+		if (Family == TEXT("pickup")) { MudBias = 0.08f; RustBias = 0.06f; }
+		else if (Family == TEXT("suv4x4")) { MudBias = 0.10f; RustBias = 0.04f; }
+		else if (Family == TEXT("van")) { DirtBias = 0.06f; MudBias = 0.04f; }
+		else if (Family == TEXT("taxi")) { MudBias = 0.02f; }
+		else if (Class == 2) { DirtBias = 0.08f; MudBias = 0.06f; RustBias = 0.04f; }
+		const float WreckMud = bWrecked ? 0.08f : 0.f;
+		const float WreckDirt = bWrecked ? 0.05f : 0.f;
+		const float WreckRust = bWrecked ? 0.05f : 0.f;
+		const float Dirt = FMath::Clamp(FMath::Lerp(Range.DirtMin, Range.DirtMax, DirtDie) + DirtBias + WreckDirt, 0.f, 1.25f);
+		const float Mud = FMath::Clamp(FMath::Lerp(Range.MudMin, Range.MudMax, MudDie) + MudBias + WreckMud, 0.f, 1.25f);
+		const float Rust = FMath::Clamp(FMath::Lerp(Range.RustMin, Range.RustMax, RustDie) + RustBias + WreckRust, 0.f, 1.35f);
+		const float Fade = FMath::Clamp(FMath::Lerp(Range.FadeMin, Range.FadeMax, FadeDie), 0.f, 1.0f);
+
+		// glass: tint, dust film (some windows nearly clean, some opaque), cracks on broken panes, soot when burned
+		const FGlassTint& TintChoice = GlassTints[FMath::Clamp(static_cast<int32>(TintDie * 6.f), 0, 5)];
+		const float TintGain = 0.80f + 0.55f * BrightDie;
+		const FLinearColor GlassTint(TintChoice.R * TintGain, TintChoice.G * TintGain, TintChoice.B * TintGain, 1.f);
+		// the glass master's film needs Dirt well under 0.5 before a pane turns clear, so the range runs almost to zero
+		float GlassWeather = 0.f;
+		if (Weather == EWeather::Dusty || Weather == EWeather::SunBaked) { GlassWeather = 0.15f; }
+		else if (Weather == EWeather::Kept) { GlassWeather = -0.12f; }
+		else if (Weather == EWeather::Grimed) { GlassWeather = 0.06f; }
+
+		float GlassDirt = 0.5f;
+		float GlassCracks = 0.f;
+		float GlassSoot = 0.f;
+		if (bBurned)
+		{
+			GlassDirt = 0.62f + 0.36f * GlassDirtDie;
+			GlassCracks = 0.45f + 0.45f * CrackDie;
+			GlassSoot = 0.62f + 0.30f * SootDie;
+		}
+		else if (bWrecked)
+		{
+			GlassDirt = FMath::Clamp(0.30f + 0.55f * GlassDirtDie + 0.5f * GlassWeather, 0.15f, 1.0f);
+			GlassCracks = 0.62f + 0.38f * CrackDie;
+		}
+		else if (bCrackedIntact)
+		{
+			GlassDirt = FMath::Clamp(0.18f + 0.52f * GlassDirtDie + 0.5f * GlassWeather, 0.10f, 0.95f);
+			GlassCracks = 0.42f + 0.34f * CrackDie;
+		}
+		else
+		{
+			GlassDirt = FMath::Clamp(0.06f + 0.84f * GlassDirtDie + GlassWeather, 0.02f, 1.0f);
+		}
+
+		// far glass (LOD1): the same tint, matted and dust-brown as the film thickens; soot-dark for a burned car
+		FLinearColor FarTint;
+		float FarRough = 0.09f;
+		if (bBurned)
+		{
+			FarTint = FLinearColor(0.016f, 0.014f, 0.012f, 1.f);
+			FarRough = 0.62f + 0.22f * GlassDirtDie;
+		}
+		else
+		{
+			const float DustK = FMath::Clamp((GlassDirt - 0.30f) / 0.70f, 0.f, 1.f);
+			FarTint = FLinearColor(FMath::Lerp(GlassTint.R * 2.0f, 0.205f, DustK), FMath::Lerp(GlassTint.G * 2.0f, 0.172f, DustK),
+				FMath::Lerp(GlassTint.B * 2.0f, 0.130f, DustK), 1.f);
+			FarRough = 0.08f + 0.30f * GlassDirt;
+		}
+
+		const float InteriorDirt = FMath::Clamp(0.25f + 0.62f * InteriorDie + (bWrecked ? 0.10f : 0.f), 0.1f, 1.2f);
+
 		const UStaticMesh* Mesh = Comp->GetStaticMesh();
 		const TArray<FStaticMaterial>& Slots = Mesh->GetStaticMaterials();
-		UMaterialInterface* GlassNew = nullptr;
+		UMaterialInterface* GlassParent = nullptr;
 		if (!bBurned)
 		{
-			GlassNew = LoadInstance(Pose == EPose::Rolled || State == TEXT("crashed") ? TEXT("MI_VehicleGlass_Broken") : TEXT("MI_VehicleGlass_Dirty"));
+			GlassParent = LoadInstance((bWrecked || bCrackedIntact) ? TEXT("MI_VehicleGlass_Broken") : TEXT("MI_VehicleGlass_Dirty"));
 		}
 		TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Painted; // paint and trim share one instance: one MID for both
 		const int32 Count = FMath::Min(Comp->GetNumMaterials(), Slots.Num());
@@ -226,13 +494,45 @@ namespace MAVehicleWeathering
 			const FString Slot = Slots[Index].MaterialSlotName.ToString().ToLower();
 			if (Slot.StartsWith(TEXT("glass_far")))
 			{
+				UMaterialInterface* Current = Comp->GetMaterial(Index);
+				if (Current)
+				{
+					if (UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Current, Vehicle))
+					{
+						Mid->SetVectorParameterValue(TEXT("Tint"), FarTint);
+						Mid->SetScalarParameterValue(TEXT("Rough"), FarRough);
+						Comp->SetMaterial(Index, Mid);
+					}
+				}
 				continue;
 			}
 			if (Slot.StartsWith(TEXT("glass")))
 			{
-				if (GlassNew)
+				UMaterialInterface* Parent = bBurned ? Comp->GetMaterial(Index) : (GlassParent ? GlassParent : Comp->GetMaterial(Index));
+				if (Parent)
 				{
-					Comp->SetMaterial(Index, GlassNew);
+					if (UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Parent, Vehicle))
+					{
+						Mid->SetVectorParameterValue(TEXT("Tint"), GlassTint);
+						Mid->SetScalarParameterValue(TEXT("Dirt"), GlassDirt);
+						Mid->SetScalarParameterValue(TEXT("Cracks"), GlassCracks);
+						Mid->SetScalarParameterValue(TEXT("Soot"), GlassSoot);
+						Comp->SetMaterial(Index, Mid);
+					}
+				}
+				continue;
+			}
+			if (Slot.StartsWith(TEXT("interior")))
+			{
+				// a burned cabin keeps its charred instance; the rest get their own dust
+				UMaterialInterface* Current = bBurned ? nullptr : Comp->GetMaterial(Index);
+				if (Current)
+				{
+					if (UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Current, Vehicle))
+					{
+						Mid->SetScalarParameterValue(TEXT("Dirt"), InteriorDirt);
+						Comp->SetMaterial(Index, Mid);
+					}
 				}
 				continue;
 			}
@@ -250,19 +550,14 @@ namespace MAVehicleWeathering
 				{
 					continue;
 				}
-				if (IsCivilian(Family))
+				if (bSetPaintColour)
 				{
-					Mid->SetVectorParameterValue(TEXT("Colour"), PickPaint(ColourDie));
-					Mid->SetScalarParameterValue(TEXT("Fade"), 0.30f + 0.20f * FadeDie);
+					Mid->SetVectorParameterValue(TEXT("Colour"), PaintColour);
 				}
-				else
-				{
-					Mid->SetScalarParameterValue(TEXT("Fade"), 0.30f + 0.15f * FadeDie);
-				}
-				// abandoned: dust on every flat, road mud low on the body, rust at the arches; matte, never a clean coat
-				Mid->SetScalarParameterValue(TEXT("Dirt"), 0.45f + 0.30f * DirtDie);
-				Mid->SetScalarParameterValue(TEXT("Mud"), 0.50f + 0.35f * MudDie);
-				Mid->SetScalarParameterValue(TEXT("Rust"), 0.45f + 0.35f * RustDie);
+				Mid->SetScalarParameterValue(TEXT("Fade"), Fade);
+				Mid->SetScalarParameterValue(TEXT("Dirt"), Dirt);
+				Mid->SetScalarParameterValue(TEXT("Mud"), Mud);
+				Mid->SetScalarParameterValue(TEXT("Rust"), Rust);
 				Painted.Add(Current, Mid);
 			}
 			Comp->SetMaterial(Index, Mid);

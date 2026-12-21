@@ -139,13 +139,14 @@ GROUNDS = {
     "Asphalt":  ((0.062, 0.061, 0.058), (0.076, 0.074, 0.070), (0.095, 0.092, 0.086), (0.050, 0.048, 0.045), 1100, 4, 0.22, 0.62, 0, 0.74),
     "Dirt":     ((0.115, 0.078, 0.045), (0.165, 0.118, 0.070), (0.075, 0.052, 0.030), EARTH, 600, 8, 0.40, 0.70, 0, 0.95),
     # P326: poured concrete panels with recessed joints, per-slab tone, seam grime and hairline cracks
-    "Pavement": ((0.172, 0.170, 0.162), (0.208, 0.205, 0.195), (0.145, 0.143, 0.137), (0.130, 0.128, 0.122), 700, 5, 0.26, 0.46, 150, 0.84),
-    "Plaza":    ((0.168, 0.165, 0.156), (0.202, 0.198, 0.188), (0.142, 0.139, 0.132), (0.130, 0.128, 0.122), 800, 5, 0.26, 0.48, 100, 0.80),
-    "Lot":      ((0.130, 0.125, 0.110), (0.185, 0.176, 0.155), (0.100, 0.105, 0.070), (0.100, 0.095, 0.085), 420, 6, 0.75, 0.55, 0, 0.93),
+    # P339: dirtier seams, more broken panels and damp patches so pavements stop reading as one flat grey
+    "Pavement": ((0.172, 0.170, 0.162), (0.208, 0.205, 0.195), (0.145, 0.143, 0.137), (0.130, 0.128, 0.122), 700, 5, 0.32, 0.46, 150, 0.82),
+    "Plaza":    ((0.168, 0.165, 0.156), (0.202, 0.198, 0.188), (0.142, 0.139, 0.132), (0.130, 0.128, 0.122), 800, 5, 0.32, 0.48, 100, 0.78),
+    "Lot":      ((0.130, 0.125, 0.110), (0.185, 0.176, 0.155), (0.100, 0.105, 0.070), (0.100, 0.095, 0.085), 420, 6, 0.80, 0.55, 0, 0.93),
     "Crop":     ((0.085, 0.052, 0.030), (0.125, 0.080, 0.048), (0.100, 0.075, 0.045), EARTH, 1500, 12, 0.45, 0.70, 0, 0.95),
     "CropRow":  ((0.100, 0.130, 0.030), (0.240, 0.190, 0.060), (0.120, 0.090, 0.040), (0.09, 0.09, 0.03), 900, 10, 0.70, 0.68, 0, 0.95),
     "Pasture":  ((0.065, 0.110, 0.028), (0.120, 0.135, 0.042), (0.110, 0.085, 0.045), EARTH, 1800, 12, 0.40, 0.70, 0, 0.95),
-    "Concrete": ((0.176, 0.173, 0.165), (0.214, 0.210, 0.199), (0.148, 0.145, 0.138), (0.132, 0.130, 0.124), 700, 5, 0.28, 0.45, 200, 0.82),
+    "Concrete": ((0.176, 0.173, 0.165), (0.214, 0.210, 0.199), (0.148, 0.145, 0.138), (0.132, 0.130, 0.124), 700, 5, 0.34, 0.45, 200, 0.80),
     "Bed":      ((0.028, 0.030, 0.022), (0.050, 0.048, 0.032), (0.020, 0.022, 0.018), EARTH, 900, 20, 0.30, 0.60, 0, 0.90),
 }
 
@@ -154,11 +155,11 @@ GROUNDS = {
 # tracks across a road slab's width (its local Y). Surfaces not listed take GROUND_DEFAULT.
 GROUND_DEFAULT = {"NormalStrength": 0.5, "RoughVar": 0.10, "CrackAmount": 0.0, "OilAmount": 0.0, "WearAmount": 0.0}
 GROUND_EXTRAS = {
-    "Asphalt":  {"NormalStrength": 1.0, "RoughVar": 0.55, "CrackAmount": 0.35, "OilAmount": 0.55, "WearAmount": 0.70},
-    "Pavement": {"NormalStrength": 1.0, "RoughVar": 0.30, "CrackAmount": 0.45, "OilAmount": 0.12, "WearAmount": 0.0},
-    "Plaza":    {"NormalStrength": 1.0, "RoughVar": 0.30, "CrackAmount": 0.30, "OilAmount": 0.06, "WearAmount": 0.0},
-    "Lot":      {"NormalStrength": 0.6, "RoughVar": 0.20, "CrackAmount": 0.0, "OilAmount": 0.10, "WearAmount": 0.0},
-    "Concrete": {"NormalStrength": 1.0, "RoughVar": 0.35, "CrackAmount": 0.60, "OilAmount": 0.18, "WearAmount": 0.0},
+    "Asphalt":  {"NormalStrength": 1.25, "RoughVar": 0.65, "CrackAmount": 0.50, "OilAmount": 0.60, "WearAmount": 0.70},
+    "Pavement": {"NormalStrength": 1.25, "RoughVar": 0.45, "CrackAmount": 0.62, "OilAmount": 0.24, "WearAmount": 0.0},
+    "Plaza":    {"NormalStrength": 1.25, "RoughVar": 0.45, "CrackAmount": 0.48, "OilAmount": 0.18, "WearAmount": 0.0},
+    "Lot":      {"NormalStrength": 0.85, "RoughVar": 0.32, "CrackAmount": 0.18, "OilAmount": 0.18, "WearAmount": 0.0},
+    "Concrete": {"NormalStrength": 1.25, "RoughVar": 0.50, "CrackAmount": 0.78, "OilAmount": 0.30, "WearAmount": 0.0},
 }
 
 # Shared by both ground materials: a hash, value noise, and value noise with its analytic gradient (x value, yz d/dP).
@@ -209,6 +210,13 @@ float Grain = lerp(0.5, Gg.x, FineSeen);
 float3 C = lerp(ColorA, ColorB, smoothstep(0.35, 0.65, Patch));
 C = lerp(C, ColorC, smoothstep(BareAt, BareAt + 0.1, G.N(P / (PatchCm * 1.7) + 113.0)));
 C *= 1.0 + (Mid - 0.5) * 0.5 * GrainAmount + (Grain - 0.5) * GrainAmount;
+// P339: broad weathering: sun-bleached dry areas, damp darker blotches and tint drift, so big slabs never read flat
+float Weather = G.N(P / (PatchCm * 2.3) + 57.0) * 0.6 + G.N(P / (PatchCm * 0.8) + 91.0) * 0.4;
+C *= lerp(0.80, 1.20, Weather);
+C *= lerp(float3(0.94, 0.97, 1.04), float3(1.06, 1.03, 0.95), Weather);
+// damp patches: darker, a little glossier
+float Damp = smoothstep(0.58, 0.86, G.N(P / (PatchCm * 1.4) + 433.0)) * (0.35 + 0.65 * saturate(OilAmount + RoughVar));
+C *= 1.0 - 0.20 * Damp;
 // aggregate: the odd pale or dark stone in the binder, seen only close up
 float2 Cell = floor(P / 1.1);
 float StoneSeen = saturate(1.1 / Px - 1.0);
@@ -218,8 +226,9 @@ float2 Slope = Gg.yz * (0.22 / GrainCm) * FineSeen
 	+ Gf.yz * (0.09 / (GrainCm * 0.45)) * saturate(GrainCm * 0.45 / Px - 1.0)
 	+ Gm.yz * (0.9 / (GrainCm * 9.0)) * MidSeen;
 // roughness: matte dry aggregate, and smoother worn patches
-float R = Roughness + ((Grain - 0.5) * 0.25 + (Mid - 0.5) * 0.2) * RoughVar;
-R -= smoothstep(0.5, 0.85, G.N(P / (PatchCm * 0.55) + 211.0)) * 0.22 * RoughVar;
+float R = Roughness + ((Grain - 0.5) * 0.30 + (Mid - 0.5) * 0.26) * RoughVar;
+R -= smoothstep(0.5, 0.85, G.N(P / (PatchCm * 0.55) + 211.0)) * 0.26 * RoughVar;
+R -= Damp * 0.22;
 // oil and damp: dark, glossier patches; on a road they gather down the middle of each lane
 float Oil = smoothstep(0.64, 0.82, G.N(P / (PatchCm * 0.4) + 300.0)) * (0.6 + 0.4 * G.N(P / 37.0 + 9.0));
 if (WearAmount > 0.0)
@@ -244,10 +253,15 @@ if (JointCm > 0.0)
 	float Seen = saturate(JointCm / (Px * 4.0) - 1.0);
 	float Seam = saturate((1.2 + Px * 0.5 - Edge) / Px) * Seen;
 	float2 Slab = floor(P / JointCm);
-	C *= 1.0 - 0.45 * Seam;
-	C *= 1.0 + (G.H(Slab) - 0.5) * 0.16 * Seen;
+	C *= 1.0 - 0.50 * Seam;
+	C *= 1.0 + (G.H(Slab) - 0.5) * 0.26 * Seen;
 	// grime gathers along every seam
-	C *= 1.0 - 0.10 * Seen * saturate(1.0 - Edge / 9.0) * (0.5 + G.N(P / 23.0 + 3.0));
+	C *= 1.0 - 0.16 * Seen * saturate(1.0 - Edge / 11.0) * (0.5 + G.N(P / 23.0 + 3.0));
+	// P339: moss and damp dirt creep out along the joints in patches
+	float Moss = smoothstep(0.42, 0.72, G.N(P / 34.0 + 187.0) * 0.55 + G.N(P / 8.0 + 211.0) * 0.45)
+		* Seen * saturate(1.0 - Edge / 16.0);
+	C = lerp(C, C * float3(0.70, 0.86, 0.58) * 0.80, Moss * 0.60);
+	R += 0.14 * Moss;
 	// the recessed groove, 0.6 cm deep with 1.5 cm walls, and each slab settled at its own slight tilt
 	float W = 1.5 + Px;
 	float T = saturate(Edge / W);
@@ -265,14 +279,15 @@ if (CrackAmount > 0.0)
 	float Where = smoothstep(0.55, 0.75, G.N(P / 900.0 + 77.0)) * CrackAmount;
 	float Width = 0.25 + 0.35 * G.N(P / 60.0 + 5.0);
 	float Crack = (1.0 - smoothstep(Width, Width + Px * 1.5, Dist)) * Where * saturate(40.0 / Px - 1.0);
-	C *= 1.0 - 0.55 * Crack;
-	R += 0.08 * Crack;
-	Slope += sign(Cr.x - 0.5) * (Cr.yz / Gl) * Crack * 0.35;
+	C *= 1.0 - 0.62 * Crack;
+	R += 0.10 * Crack;
+	Slope += sign(Cr.x - 0.5) * (Cr.yz / Gl) * Crack * 0.50;
 }
 // a hillside shows its earth where it is too steep to stay covered
 C = lerp(C, SideColor * (0.8 + 0.4 * Mid), 0.85 * smoothstep(0.92, 0.80, Normal.z));
 OutNormal = normalize(Normal - float3(Slope * NormalStrength, 0.0));
-OutRough = clamp(R, 0.3, 1.0);
+// P339: stronger matte/glossy roughness contrast
+OutRough = clamp(0.5 + (R - 0.5) * 1.14, 0.26, 1.0);
 return C;"""
 
 # P326: road paint. Worn through to the asphalt in flakes, dimmer and dirtier where wheels run; no alpha.

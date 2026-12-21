@@ -72,12 +72,13 @@ namespace MACityParts
 		// M_CityGround's parameters (tools\unreal\city_kit.py GROUNDS and GROUND_EXTRAS, kept in step), linear. Roads: a
 		// dark weathered urban asphalt with aggregate, oil and damp patches and polished wheel tracks (ref_city_terrain.jpg);
 		// slabs: poured concrete panels with recessed joints, per-slab tone, seam grime and hairline cracks.
+		// P339: stronger weathering, damp patches, cracks and roughness contrast on the paved surfaces.
 		const FGroundLook GroundLooks[] = {
-			{ TEXT("Asphalt"),  { 0.062f, 0.061f, 0.058f, 1.f }, { 0.076f, 0.074f, 0.070f, 1.f }, { 0.095f, 0.092f, 0.086f, 1.f }, { 0.050f, 0.048f, 0.045f, 1.f }, 1100.f, 4.f, 0.22f, 0.62f,   0.f, 0.74f, 1.0f, 0.55f, 0.35f, 0.55f, 0.70f },
-			{ TEXT("Pavement"), { 0.172f, 0.170f, 0.162f, 1.f }, { 0.208f, 0.205f, 0.195f, 1.f }, { 0.145f, 0.143f, 0.137f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  700.f, 5.f, 0.26f, 0.46f, 150.f, 0.84f, 1.0f, 0.30f, 0.45f, 0.12f, 0.00f },
-			{ TEXT("Plaza"),    { 0.168f, 0.165f, 0.156f, 1.f }, { 0.202f, 0.198f, 0.188f, 1.f }, { 0.142f, 0.139f, 0.132f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  800.f, 5.f, 0.26f, 0.48f, 100.f, 0.80f, 1.0f, 0.30f, 0.30f, 0.06f, 0.00f },
-			{ TEXT("Lot"),      { 0.130f, 0.125f, 0.110f, 1.f }, { 0.185f, 0.176f, 0.155f, 1.f }, { 0.100f, 0.105f, 0.070f, 1.f }, { 0.100f, 0.095f, 0.085f, 1.f },  420.f, 6.f, 0.75f, 0.55f,   0.f, 0.93f, 0.6f, 0.20f, 0.00f, 0.10f, 0.00f },
-			{ TEXT("Concrete"), { 0.176f, 0.173f, 0.165f, 1.f }, { 0.214f, 0.210f, 0.199f, 1.f }, { 0.148f, 0.145f, 0.138f, 1.f }, { 0.132f, 0.130f, 0.124f, 1.f },  700.f, 5.f, 0.28f, 0.45f, 200.f, 0.82f, 1.0f, 0.35f, 0.60f, 0.18f, 0.00f },
+			{ TEXT("Asphalt"),  { 0.062f, 0.061f, 0.058f, 1.f }, { 0.076f, 0.074f, 0.070f, 1.f }, { 0.095f, 0.092f, 0.086f, 1.f }, { 0.050f, 0.048f, 0.045f, 1.f }, 1100.f, 4.f, 0.22f, 0.62f,   0.f, 0.74f, 1.25f, 0.65f, 0.50f, 0.60f, 0.70f },
+			{ TEXT("Pavement"), { 0.172f, 0.170f, 0.162f, 1.f }, { 0.208f, 0.205f, 0.195f, 1.f }, { 0.145f, 0.143f, 0.137f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  700.f, 5.f, 0.32f, 0.46f, 150.f, 0.82f, 1.25f, 0.45f, 0.62f, 0.24f, 0.00f },
+			{ TEXT("Plaza"),    { 0.168f, 0.165f, 0.156f, 1.f }, { 0.202f, 0.198f, 0.188f, 1.f }, { 0.142f, 0.139f, 0.132f, 1.f }, { 0.130f, 0.128f, 0.122f, 1.f },  800.f, 5.f, 0.32f, 0.48f, 100.f, 0.78f, 1.25f, 0.45f, 0.48f, 0.18f, 0.00f },
+			{ TEXT("Lot"),      { 0.130f, 0.125f, 0.110f, 1.f }, { 0.185f, 0.176f, 0.155f, 1.f }, { 0.100f, 0.105f, 0.070f, 1.f }, { 0.100f, 0.095f, 0.085f, 1.f },  420.f, 6.f, 0.80f, 0.55f,   0.f, 0.93f, 0.85f, 0.32f, 0.18f, 0.18f, 0.00f },
+			{ TEXT("Concrete"), { 0.176f, 0.173f, 0.165f, 1.f }, { 0.214f, 0.210f, 0.199f, 1.f }, { 0.148f, 0.145f, 0.138f, 1.f }, { 0.132f, 0.130f, 0.124f, 1.f },  700.f, 5.f, 0.34f, 0.45f, 200.f, 0.80f, 1.25f, 0.50f, 0.78f, 0.30f, 0.00f },
 		};
 	}
 
@@ -153,8 +154,15 @@ namespace MACityParts
 	{
 		if (Comp && FCString::Strcmp(Surface, TEXT("Asphalt")) == 0)
 		{
-			if (UMaterialInterface* Road = LoadObject<UMaterialInterface>(nullptr,
-				TEXT("/Game/Authored/Environment/Road332/M_Road.M_Road"), nullptr, LOAD_Quiet | LOAD_NoWarn))
+			// P339: the photo asphalt (worn + damaged/cracked patches from the ground arrays); M_Road stays the fallback
+			UMaterialInterface* Road = LoadObject<UMaterialInterface>(nullptr,
+				TEXT("/Game/CityKit/Materials/M_CityRoad.M_CityRoad"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+			if (!Road)
+			{
+				Road = LoadObject<UMaterialInterface>(nullptr,
+					TEXT("/Game/Authored/Environment/Road332/M_Road.M_Road"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+			}
+			if (Road)
 			{
 				Comp->SetMaterial(0, Road);
 				UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME asphalt: %s"), *Road->GetPathName());

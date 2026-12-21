@@ -35,8 +35,14 @@ namespace
 
 	enum ScEPiece : int32
 	{
-		ScLeafDark, ScLeafRust, ScLeafDry, ScLeafOlive, ScTwig, ScPaper, ScLitterBlue, ScLitterRed, ScPieceCount
+		ScLeafDark, ScLeafRust, ScLeafDry, ScLeafOlive, ScTwig, ScPaper, ScLitterBlue, ScLitterRed,
+		ScPaperSheet, ScCardboard, ScPuddle, ScPieceCount
 	};
+
+	/** Bag and box solid clutter caps (P341), and its cull distances (cm). */
+	const int32 ScSolidCap = 12000;
+	const int32 ScSolidCullStartCm = 4200;
+	const int32 ScSolidCullEndCm = 5400;
 
 	struct ScFLook
 	{
@@ -53,15 +59,19 @@ namespace
 		{ TEXT("Paper"),       true,  { 0.280f, 0.270f, 0.240f, 1.f } },
 		{ TEXT("LitterBlue"),  true,  { 0.050f, 0.070f, 0.105f, 1.f } },
 		{ TEXT("LitterRed"),   true,  { 0.115f, 0.030f, 0.024f, 1.f } },
+		{ TEXT("PaperSheet"),  true,  { 0.235f, 0.225f, 0.200f, 1.f } }, // sodden newspapers / flyers
+		{ TEXT("Cardboard"),   true,  { 0.170f, 0.105f, 0.052f, 1.f } }, // flattened carton scraps
+		{ TEXT("Puddle"),      true,  { 0.010f, 0.012f, 0.015f, 1.f } }, // shallow wet patches, low roughness
 	};
+	const float ScRoughness[ScPieceCount] = { 0.92f, 0.92f, 0.92f, 0.92f, 0.92f, 0.92f, 0.92f, 0.92f, 0.88f, 0.90f, 0.06f };
 
 	// Pieces per square metre of lane and of pavement before the patchiness takes its share (about half stays).
-	const float ScRoadDensity[ScPieceCount] = { 0.85f, 0.65f, 0.90f, 0.40f, 0.22f, 0.07f, 0.015f, 0.012f };
-	const float ScSideDensity[ScPieceCount] = { 1.40f, 1.05f, 1.45f, 0.75f, 0.35f, 0.15f, 0.04f, 0.03f };
+	const float ScRoadDensity[ScPieceCount] = { 1.15f, 0.90f, 1.25f, 0.55f, 0.30f, 0.11f, 0.020f, 0.016f, 0.030f, 0.018f, 0.030f };
+	const float ScSideDensity[ScPieceCount] = { 1.85f, 1.40f, 1.95f, 1.00f, 0.48f, 0.22f, 0.055f, 0.040f, 0.060f, 0.040f, 0.045f };
 	/** How far the patchiness decides where a piece lies (1: only in the drifts; 0: anywhere). */
-	const float ScPatchStrength[ScPieceCount] = { 1.f, 1.f, 1.f, 1.f, 0.9f, 0.8f, 0.7f, 0.7f };
+	const float ScPatchStrength[ScPieceCount] = { 1.f, 1.f, 1.f, 1.f, 0.9f, 0.8f, 0.7f, 0.7f, 0.85f, 0.80f, 0.95f };
 	/** The share that gathers in the gutters along the kerbs. */
-	const float ScEdgeShare[ScPieceCount] = { 0.40f, 0.40f, 0.40f, 0.40f, 0.30f, 0.35f, 0.35f, 0.35f };
+	const float ScEdgeShare[ScPieceCount] = { 0.40f, 0.40f, 0.40f, 0.40f, 0.30f, 0.35f, 0.35f, 0.35f, 0.50f, 0.50f, 0.85f };
 
 	bool ScIsDenseUrban(const FMACityBuilding& B)
 	{
@@ -129,6 +139,24 @@ namespace
 			const float A = FMath::Lerp(0.04f, 0.10f, Dice.FRand()), B = FMath::Lerp(0.03f, 0.08f, Dice.FRand());
 			return FTransform(FRotator(ScTilt(Dice, 2.f, 6.f), Yaw, ScTilt(Dice, 2.f, 6.f)),
 				FVector(X, Y, Z + 0.3 + Dice.FRand() * 0.2), FVector(A, B, 0.01f));
+		}
+		case ScPaperSheet: // a sodden newspaper or flyer sheet lying flat
+		{
+			const float A = FMath::Lerp(0.22f, 0.55f, Dice.FRand()), B = FMath::Lerp(0.18f, 0.38f, Dice.FRand());
+			return FTransform(FRotator(ScTilt(Dice, 1.f, 4.f), Yaw, ScTilt(Dice, 1.f, 4.f)),
+				FVector(X, Y, Z + 0.45 + Dice.FRand() * 0.25), FVector(A, B, 0.012f));
+		}
+		case ScCardboard: // flattened carton scrap
+		{
+			const float A = FMath::Lerp(0.28f, 0.68f, Dice.FRand()), B = FMath::Lerp(0.20f, 0.44f, Dice.FRand());
+			return FTransform(FRotator(ScTilt(Dice, 0.5f, 3.f), Yaw, ScTilt(Dice, 0.5f, 3.f)),
+				FVector(X, Y, Z + 0.5 + Dice.FRand() * 0.3), FVector(A, B, 0.016f));
+		}
+		case ScPuddle: // shallow glossy wet patch, kept nearly level just above the surface
+		{
+			const float A = FMath::Lerp(0.60f, 1.90f, Dice.FRand()), B = A * FMath::Lerp(0.45f, 0.80f, Dice.FRand());
+			return FTransform(FRotator(ScTilt(Dice, 0.f, 0.8f), Yaw, ScTilt(Dice, 0.f, 0.8f)),
+				FVector(X, Y, Z + 0.7), FVector(A, B, 0.004f));
 		}
 		default: // a thin flat fallen leaf, 4-11 cm, resting at 2-8 degrees
 		{
@@ -339,11 +367,12 @@ void MACityStreetClutter::Spawn(UWorld* World, const FMACityLayout& Layout, cons
 			Mid->SetVectorParameterValue(TEXT("ColorB"), C * 1.3f);
 			Mid->SetVectorParameterValue(TEXT("ColorC"), C * 0.75f);
 			Mid->SetVectorParameterValue(TEXT("SideColor"), C);
-			Mid->SetScalarParameterValue(TEXT("PatchCm"), 60.f);
+			const bool bPuddle = K == ScPuddle;
+			Mid->SetScalarParameterValue(TEXT("PatchCm"), bPuddle ? 180.f : 60.f);
 			Mid->SetScalarParameterValue(TEXT("GrainCm"), 2.f);
-			Mid->SetScalarParameterValue(TEXT("GrainAmount"), 0.18f);
+			Mid->SetScalarParameterValue(TEXT("GrainAmount"), bPuddle ? 0.04f : 0.18f);
 			Mid->SetScalarParameterValue(TEXT("JointCm"), 0.f);
-			Mid->SetScalarParameterValue(TEXT("Roughness"), 0.92f);
+			Mid->SetScalarParameterValue(TEXT("Roughness"), ScRoughness[K]);
 			Comp->SetMaterial(0, Mid);
 			Comp->AddInstances(Debris[K], false, true, false);
 			Pieces += Debris[K].Num();
@@ -571,7 +600,7 @@ void MACityStreetClutter::Spawn(UWorld* World, const FMACityLayout& Layout, cons
 				{
 					const FVector2D P = R.A + U * S + V * (Side * (R.RoadWidthM * 0.5 + 0.1 + Dice.FRand() * 0.7));
 					const bool bDenseP = InDenseZone(P);
-					const float Keep = FMath::Clamp((0.25f + ScDrift(P)) * (bDenseP ? 0.30f : 1.2f) * Thick, 0.f, 1.f);
+					const float Keep = FMath::Clamp((0.25f + ScDrift(P)) * (bDenseP ? 0.42f : 1.25f) * Thick, 0.f, 1.f);
 					if (Dice.FRand() < Keep && Free(P, I, false) && !NearDoor(P, 1.5))
 					{
 						GrowTuft(P, Layout.PavementY, bDenseP ? 0.35f : 0.65f, bDenseP ? 0.65f : 1.30f);
@@ -583,7 +612,7 @@ void MACityStreetClutter::Spawn(UWorld* World, const FMACityLayout& Layout, cons
 			{
 				const FVector2D P = R.A + U * S + V * (Side * (R.RoadWidthM * 0.5 - 0.1 - Dice.FRand() * 0.25));
 				const bool bDenseP = InDenseZone(P);
-				const float Keep = FMath::Clamp((0.2f + ScDrift(P + FVector2D(21.0, 5.0))) * (bDenseP ? 0.28f : 0.8f) * Thick, 0.f, 1.f);
+				const float Keep = FMath::Clamp((0.2f + ScDrift(P + FVector2D(21.0, 5.0))) * (bDenseP ? 0.38f : 0.85f) * Thick, 0.f, 1.f);
 				if (Dice.FRand() < Keep && Free(P, I, false))
 				{
 					GrowTuft(P, R.Kind == TEXT("asphalt") ? Layout.RoadY : -0.008, bDenseP ? 0.30f : 0.45f, bDenseP ? 0.55f : 1.0f);
@@ -702,6 +731,205 @@ void MACityStreetClutter::Spawn(UWorld* World, const FMACityLayout& Layout, cons
 	{
 		UE_LOG(LogTemp, Warning, TEXT("CITYCLUTTER no tall_verge_grass: run tools\\city.ps1 -Only kit"));
 	}
-	UE_LOG(LogTemp, Display, TEXT("CITYCLUTTER debris=%d (scale %.2f) bushes=%d verge_grass=%d %.1f ms"), Pieces, Scale, Bushes3, Tufts,
+
+	// ---- P341: solid street clutter: trash bag heaps and abandoned cartons along kerbs and wall feet ----
+	UStaticMesh* Sphere = LoadBasicShape(TEXT("Sphere"));
+	UStaticMesh* BoxClosed = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/cardboard_box_closed/cardboard_box_closed.cardboard_box_closed"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	UStaticMesh* BoxOpen = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/cardboard_box_open/cardboard_box_open/cardboard_box_open"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	if (!BoxClosed) { BoxClosed = BoxOpen; }
+	if (!BoxOpen) { BoxOpen = BoxClosed; }
+	UMaterialInterface* BasicMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_Quiet | LOAD_NoWarn);
+	TArray<FTransform> Bags[3];
+	TArray<FTransform> BoxClosedAt, BoxOpenAt;
+	const FLinearColor BagColours[3] = {
+		FLinearColor(0.012f, 0.012f, 0.013f), // black bin bag
+		FLinearColor(0.015f, 0.026f, 0.014f), // dark green
+		FLinearColor(0.012f, 0.019f, 0.034f)  // navy
+	};
+	auto BagCluster = [&](const FVector2D& P, double Z, int32 Count, double Spread)
+	{
+		if (!Sphere || !BasicMat)
+		{
+			return;
+		}
+		for (int32 I = 0; I < Count; ++I)
+		{
+			if (Bags[0].Num() + Bags[1].Num() + Bags[2].Num() >= ScSolidCap)
+			{
+				return;
+			}
+			const double A = Dice.FRand() * UE_TWO_PI;
+			const double D = I == 0 ? 0.0 : Spread * (0.25 + 0.75 * Dice.FRand());
+			const FVector2D Q = P + FVector2D(FMath::Cos(A), FMath::Sin(A)) * D;
+			if (!InGround(Q) || !Free(Q, -1, false))
+			{
+				continue;
+			}
+			const int32 C = Dice.RandRange(0, 2);
+			const float Sx = FMath::Lerp(0.40f, 0.62f, Dice.FRand());
+			const float Sy = Sx * FMath::Lerp(0.82f, 1.05f, Dice.FRand());
+			const float Sz = FMath::Lerp(0.34f, 0.52f, Dice.FRand());
+			Bags[C].Emplace(FRotator(FMath::Lerp(-9.f, 9.f, Dice.FRand()), Dice.FRand() * 360.f, FMath::Lerp(-9.f, 9.f, Dice.FRand())),
+				FVector(Q.X * 100.0, Q.Y * 100.0, Z * 100.0 + Sz * 46.0), FVector(Sx, Sy, Sz));
+		}
+	};
+	auto BoxCluster = [&](const FVector2D& P, double Z, int32 Count)
+	{
+		if (!BoxClosed || !BoxOpen)
+		{
+			return;
+		}
+		for (int32 I = 0; I < Count; ++I)
+		{
+			if (BoxClosedAt.Num() + BoxOpenAt.Num() >= ScSolidCap)
+			{
+				return;
+			}
+			const double A = Dice.FRand() * UE_TWO_PI;
+			const double D = I == 0 ? 0.0 : 0.35 + 0.45 * Dice.FRand();
+			const FVector2D Q = P + FVector2D(FMath::Cos(A), FMath::Sin(A)) * D;
+			if (!InGround(Q) || !Free(Q, -1, false) || InAnyBuilding(Q))
+			{
+				continue;
+			}
+			const bool bOpen = Dice.FRand() < 0.32f;
+			UStaticMesh* M = bOpen ? BoxOpen : BoxClosed;
+			const float S = FMath::Lerp(0.80f, 1.25f, Dice.FRand());
+			const FBoxSphereBounds Bd = M->GetBounds();
+			const double Lift = -(Bd.Origin.Z - Bd.BoxExtent.Z) * S;
+			(bOpen ? BoxOpenAt : BoxClosedAt).Emplace(FRotator(0.0, Dice.FRand() * 360.0, 0.0),
+				FVector(Q.X * 100.0, Q.Y * 100.0, Z * 100.0 + Lift), FVector(S));
+		}
+	};
+	if (Sphere || BoxClosed || BoxOpen)
+	{
+		// clusters along the pavement's building side of paved streets
+		for (int32 I = 0; I < Roads.Num(); ++I)
+		{
+			const FMACityRoad& R = Roads[I];
+			const double Len = FVector2D::Distance(R.A, R.B);
+			if (R.Kind != TEXT("asphalt") || R.Tier > 4 || R.CurbWidthM <= 0.0 || Len < 12.0)
+			{
+				continue;
+			}
+			const FVector2D U = (R.B - R.A) / Len;
+			const FVector2D V(-U.Y, U.X);
+			const bool bDenseRoad = InDenseZone((R.A + R.B) * 0.5);
+			for (int32 Side = -1; Side <= 1; Side += 2)
+			{
+				for (double S = 14.0 + Dice.FRand() * 18.0; S < Len - 10.0; S += 24.0 + Dice.FRand() * 26.0)
+				{
+					const float Keep = FMath::Clamp((bDenseRoad ? 0.60f : 0.40f) * Thick, 0.f, 1.f);
+					if (Dice.FRand() > Keep)
+					{
+						continue;
+					}
+					const FVector2D P = R.A + U * S + V * (Side * (R.RoadWidthM * 0.5 + R.CurbWidthM * 0.72 + Dice.FRand() * 0.22));
+					if (!InGround(P) || !Free(P, I, true) || NearDoor(P, 3.0) || NearShop(P, 1.5) || InAnyBuilding(P))
+					{
+						continue;
+					}
+					if (Dice.FRand() < 0.68f)
+					{
+						BagCluster(P, Layout.PavementY, Dice.RandRange(2, 5), 0.55);
+					}
+					else
+					{
+						BoxCluster(P, Layout.PavementY, Dice.RandRange(1, 3));
+					}
+				}
+			}
+		}
+		// heaps against the buildings' walls, on lots and open ground alike
+		for (const FMACityBuilding& B : Layout.Buildings)
+		{
+			const int32 N = B.Footprint.Num();
+			if (N < 3)
+			{
+				continue;
+			}
+			const bool bDenseB = ScIsDenseUrban(B);
+			for (int32 E = 0; E < N; ++E)
+			{
+				const FVector2D A = B.Footprint[E], D = B.Footprint[(E + 1) % N];
+				const double Len = FVector2D::Distance(A, D);
+				if (Len < 4.0)
+				{
+					continue;
+				}
+				const FVector2D U = (D - A) / Len;
+				FVector2D Out2(-U.Y, U.X);
+				if (ScInside(B.Footprint, (A + D) * 0.5 + Out2 * 0.35))
+				{
+					Out2 = -Out2;
+				}
+				for (double S = 2.0 + Dice.FRand() * 5.0; S < Len - 2.0; S += 14.0 + Dice.FRand() * 18.0)
+				{
+					const float Keep = FMath::Clamp((bDenseB ? 0.55f : 0.34f) * Thick, 0.f, 1.f);
+					if (Dice.FRand() > Keep)
+					{
+						continue;
+					}
+					const FVector2D P = A + U * S + Out2 * (0.45 + Dice.FRand() * 0.55);
+					if (!InGround(P) || NearDoor(P, 3.2) || NearShop(P, 2.2) || InAnyBuilding(P) || !Free(P, -1, true))
+					{
+						continue;
+					}
+					double Z = 0.0;
+					if (ScInside(B.Lot, P))
+					{
+						Z = Layout.PavementY;
+					}
+					else if (!Foot(P, Z))
+					{
+						continue;
+					}
+					if (Dice.FRand() < 0.55f)
+					{
+						BagCluster(P, Z, Dice.RandRange(2, 4), 0.45);
+					}
+					else
+					{
+						BoxCluster(P, Z, Dice.RandRange(1, 2));
+					}
+				}
+			}
+		}
+	}
+	int32 SolidPieces = 0;
+	for (int32 C = 0; C < 3 && Sphere && BasicMat; ++C)
+	{
+		if (Bags[C].Num() == 0)
+		{
+			continue;
+		}
+		if (UHierarchicalInstancedStaticMeshComponent* Comp = ScMake(Actor, FString::Printf(TEXT("Waste_Bags%d"), C), Sphere, ScSolidCullStartCm, ScSolidCullEndCm, false))
+		{
+			if (UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(BasicMat, Comp))
+			{
+				Mid->SetVectorParameterValue(TEXT("Color"), BagColours[C]);
+				Comp->SetMaterial(0, Mid);
+			}
+			Comp->AddInstances(Bags[C], false, true, false);
+			SolidPieces += Bags[C].Num();
+		}
+	}
+	if (BoxClosed && BoxClosedAt.Num() > 0)
+	{
+		if (UHierarchicalInstancedStaticMeshComponent* Comp = ScMake(Actor, TEXT("Waste_BoxesClosed"), BoxClosed, ScSolidCullStartCm, ScSolidCullEndCm, false))
+		{
+			Comp->AddInstances(BoxClosedAt, false, true, false);
+			SolidPieces += BoxClosedAt.Num();
+		}
+	}
+	if (BoxOpen && BoxOpenAt.Num() > 0)
+	{
+		if (UHierarchicalInstancedStaticMeshComponent* Comp = ScMake(Actor, TEXT("Waste_BoxesOpen"), BoxOpen, ScSolidCullStartCm, ScSolidCullEndCm, false))
+		{
+			Comp->AddInstances(BoxOpenAt, false, true, false);
+			SolidPieces += BoxOpenAt.Num();
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("CITYCLUTTER debris=%d (scale %.2f) bushes=%d verge_grass=%d solid=%d %.1f ms"), Pieces, Scale, Bushes3, Tufts, SolidPieces,
 		(FPlatformTime::Seconds() - T0) * 1000.0);
 }

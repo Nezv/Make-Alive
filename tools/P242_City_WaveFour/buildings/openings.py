@@ -18,6 +18,16 @@ SLAB = 0.30          # the floor slab's zone under the next floor level: no hole
 CORNER = 0.60        # no hole closer than this to a corner
 EDGE_TRIM = 0.10     # trim (shutters, surrounds) stays this far from a corner
 GAP = 0.05           # clear wall between the trim of two openings
+# P340: facade slot language after the runtime's slot -> role mapping (MACityStreetFurniture.cpp, SfRoleOf):
+#   wall_alt -> the LIGHT accent (painted joinery, pale stone trim, sills, lintels, cornices)
+#   trim     -> the DARK matte accent (friezes, fascias, shadow bands, thresholds)
+#   ground   -> neutral weathered stone / concrete (plinths, steps)
+#   metal    -> black steel (railings, bars, curtain-wall mullions, louvres)
+#   roof     -> dark slate / roofing (decks, hoods, tile)
+LIGHT = "wall_alt"
+DARK = "trim"
+STONE = "ground"
+STEEL = "metal"
 CORE_CLEAR = 1.00    # a stair core closer than this behind the inner wall face blanks the wall there
 CORE_PAD = 0.20      # and this much wider than the core on each side
 
@@ -799,7 +809,7 @@ class Mesh:
     def __init__(self):
         self.solids = []
 
-    def prism(self, loop, vec, mat="frame", group="frame"):
+    def prism(self, loop, vec, mat=LIGHT, group="frame"):
         """A planar polygon swept by vec, faces turned outwards."""
         n = len(loop)
         verts = [tuple(p) for p in loop] + [(p[0] + vec[0], p[1] + vec[1], p[2] + vec[2]) for p in loop]
@@ -811,15 +821,15 @@ class Mesh:
             faces = [f[::-1] for f in faces]
         self.solids.append((verts, faces, mat, group))
 
-    def box(self, x0, x1, y0, y1, z0, z1, mat="frame", group="frame"):
+    def box(self, x0, x1, y0, y1, z0, z1, mat=LIGHT, group="frame"):
         if x1 - x0 < 1e-4 or y1 - y0 < 1e-4 or z1 - z0 < 1e-4:
             return
         self.prism([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, y1 - y0, 0), mat, group)
 
-    def xz(self, poly, y0, y1, mat="frame", group="frame"):
+    def xz(self, poly, y0, y1, mat=LIGHT, group="frame"):
         self.prism([(x, y0, z) for x, z in poly], (0, y1 - y0, 0), mat, group)
 
-    def yz(self, poly, x0, x1, mat="frame", group="frame"):
+    def yz(self, poly, x0, x1, mat=LIGHT, group="frame"):
         self.prism([(x0, y, z) for y, z in poly], (x1 - x0, 0, 0), mat, group)
 
     def mark(self):
@@ -864,15 +874,15 @@ def frame_depth(wall_t):
 
 # ---- shared pieces
 
-def _sill(m, w, yf, ov=0.08, proj=0.07, corbels=False):
-    m.yz([(-proj, -0.06), (0.0, -0.06), (0.0, 0.05), (-proj, 0.03)], -ov, w + ov, "trim")
-    m.box(0, w, 0, yf + 0.02, 0, 0.05, "trim")
+def _sill(m, w, yf, ov=0.08, proj=0.10, corbels=False):
+    m.yz([(-proj, -0.068), (0.0, -0.068), (0.0, 0.055), (-proj, 0.025)], -ov, w + ov, LIGHT)
+    m.box(0, w, 0, yf + 0.02, 0, 0.055, LIGHT)
     if corbels:
         for x in (0.02, w - 0.10):
-            m.yz([(-0.015, -0.13), (0.0, -0.13), (0.0, -0.06), (-0.05, -0.06)], x, x + 0.08, "trim")
+            m.yz([(-0.015, -0.13), (0.0, -0.13), (0.0, -0.068), (-0.06, -0.068)], x, x + 0.08, LIGHT)
 
 
-def _frame(m, w, h, yf, fw=0.08, fd=0.08, z0=0.05, mat="frame", x0=0.0, bottom=True):
+def _frame(m, w, h, yf, fw=0.08, fd=0.08, z0=0.05, mat=LIGHT, x0=0.0, bottom=True):
     """A rectangular frame from x0 to w, z0 to h. Returns the inner rectangle."""
     m.box(x0, x0 + fw, yf, yf + fd, z0, h, mat)
     m.box(w - fw, w, yf, yf + fd, z0, h, mat)
@@ -886,7 +896,7 @@ def _pane(m, x0, x1, z0, z1, y):
     m.box(x0, x1, y, y + 0.008, z0, z1, "glass", "glass")
 
 
-def _sash(m, x0, x1, z0, z1, y, prof=0.058, d=0.04, nv=0, nh=0, mat="frame", bar=0.032):
+def _sash(m, x0, x1, z0, z1, y, prof=0.058, d=0.04, nv=0, nh=0, mat=LIGHT, bar=0.032):
     """A glazed sash: stiles, rails, nv upright and nh level glazing bars, and its glass."""
     m.box(x0, x0 + prof, y, y + d, z0, z1, mat)
     m.box(x1 - prof, x1, y, y + d, z0, z1, mat)
@@ -903,7 +913,9 @@ def _sash(m, x0, x1, z0, z1, y, prof=0.058, d=0.04, nv=0, nh=0, mat="frame", bar
 
 
 def _keystone(m, cx, z0, z1, bottom, top, proj):
-    m.xz([(cx - bottom / 2, z0), (cx + bottom / 2, z0), (cx + top / 2, z1), (cx - top / 2, z1)], -proj, 0.0, "trim")
+    m.xz([(cx - bottom / 2, z0), (cx + bottom / 2, z0), (cx + top / 2, z1), (cx - top / 2, z1)], -proj, 0.0, LIGHT)
+    m.xz([(cx - top / 2 - 0.02, z1), (cx + top / 2 + 0.02, z1), (cx + top / 2 + 0.02, z1 + 0.03),
+          (cx - top / 2 - 0.02, z1 + 0.03)], -proj - 0.025, 0.0, LIGHT)
 
 
 def _arc(cx, zc, r, t):
@@ -929,15 +941,15 @@ def _arched_head(m, w, h, rise, wall_t, yf, ring, key, fw=0.06, segments=7):
         t0, t1 = -sweep + i * span + gap, -sweep + (i + 1) * span - gap
         is_key = i == segments // 2
         depth = ring + (key if is_key else 0.0)
-        proj = 0.06 if is_key else 0.035
+        proj = 0.085 if is_key else 0.06
         m.xz([_arc(a, zc, radius, t0), _arc(a, zc, radius + depth, t0),
-              _arc(a, zc, radius + depth, t1), _arc(a, zc, radius, t1)], -proj, 0.0, "trim")
+              _arc(a, zc, radius + depth, t1), _arc(a, zc, radius, t1)], -proj, 0.0, LIGHT)
     # the frame follows the curve
     n = 12
     for i in range(n):
         t0, t1 = -sweep + 2 * sweep * i / n, -sweep + 2 * sweep * (i + 1) / n
         m.xz([_arc(a, zc, radius - fw, t0), _arc(a, zc, radius, t0),
-              _arc(a, zc, radius, t1), _arc(a, zc, radius - fw, t1)], yf, yf + 0.08, "frame")
+              _arc(a, zc, radius, t1), _arc(a, zc, radius - fw, t1)], yf, yf + 0.08, LIGHT)
     inner = radius - fw
     sweep_in = math.asin(min(1.0, (a - fw) / inner))
     curve = [_arc(a, zc, inner, sweep_in - 2 * sweep_in * i / 14) for i in range(15)]
@@ -955,14 +967,15 @@ def _w_sash(m, w, h, wall_t, v, panes):
     _sash(m, ix0, ix1, mid - 0.025, iz1, yf + 0.005, nv=panes - 1)
     _sash(m, ix0, ix1, iz0 + lift, mid + 0.025 + lift, yf + 0.047, nv=panes - 1)
     if panes == 1:
-        m.box(-0.10, w + 0.10, -0.045, 0.0, h, h + 0.17, "trim")
+        m.box(-0.10, w + 0.10, -0.075, 0.0, h, h + 0.15, LIGHT)                 # stone lintel
+        m.box(-0.115, w + 0.115, -0.11, 0.0, h + 0.15, h + 0.20, LIGHT)          # projecting drip cap
         for x in (-0.12, w + 0.02):
-            m.box(x, x + 0.10, -0.06, -0.045, h, h + 0.19, "trim")
+            m.box(x, x + 0.10, -0.085, -0.075, h, h + 0.19, LIGHT)               # consoles
     else:
-        m.box(-0.12, w + 0.12, -0.035, 0.0, h, h + 0.19, "trim")
-        m.yz([(-0.12, h + 0.25), (0.0, h + 0.19), (0.0, h + 0.28), (-0.12, h + 0.28)], -0.165, w + 0.165, "trim")
-        m.yz([(-0.07, h + 0.19), (0.0, h + 0.19), (0.0, h + 0.25), (-0.12, h + 0.25)], -0.14, w + 0.14, "trim")
-        _keystone(m, w / 2, h, h + 0.19, 0.11, 0.17, 0.07)
+        m.box(-0.12, w + 0.12, -0.06, 0.0, h, h + 0.19, LIGHT)
+        m.yz([(-0.16, h + 0.25), (0.0, h + 0.19), (0.0, h + 0.28), (-0.16, h + 0.28)], -0.165, w + 0.165, LIGHT)
+        m.yz([(-0.10, h + 0.19), (0.0, h + 0.19), (0.0, h + 0.25), (-0.16, h + 0.25)], -0.145, w + 0.145, LIGHT)
+        _keystone(m, w / 2, h, h + 0.19, 0.12, 0.18, 0.10)
 
 
 def _w_casement(m, w, h, wall_t, v):
@@ -980,7 +993,8 @@ def _w_casement(m, w, h, wall_t, v):
     m.box(cx + 0.04, cx + 0.055, yf - 0.005, yf + 0.012, iz0 + 0.45, iz0 + 0.57, "metal")
     if v == 1:
         m.turn_z(mark, ix1, yf + 0.012, math.radians(24))   # one leaf ajar, swung out
-    m.box(-0.08, w + 0.08, -0.03, 0.0, h, h + 0.10, "trim")
+    m.box(-0.085, w + 0.085, -0.05, 0.0, h, h + 0.065, LIGHT)                # stone lintel + drip
+    m.box(-0.09, w + 0.09, -0.085, 0.0, h + 0.065, h + 0.11, LIGHT)
 
 
 def _w_arched(m, w, h, wall_t, v):
@@ -1004,9 +1018,9 @@ def _w_arched(m, w, h, wall_t, v):
         px, pz = 0.013 * math.cos(t), -0.013 * math.sin(t)
         ex, ez = a + r * math.sin(t), spring + r * math.cos(t)
         m.xz([(a - px, spring - pz), (a + px, spring + pz), (ex + px, ez + pz), (ex - px, ez - pz)],
-             yf + 0.018, yf + 0.058, "frame")
+             yf + 0.018, yf + 0.058, LIGHT)
     for x0 in (-0.15, w - 0.01):                             # impost blocks
-        m.box(x0, x0 + 0.16, -0.05, 0.0, spring - 0.09, spring, "trim")
+        m.box(x0, x0 + 0.16, -0.075, 0.0, spring - 0.10, spring, LIGHT)
 
 
 def _w_segmental(m, w, h, wall_t, v):
@@ -1030,27 +1044,28 @@ def _w_segmental(m, w, h, wall_t, v):
 
 def _w_pivot(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
-    # a thin box surround standing proud of the wall
-    m.box(-0.065, 0.0, -0.09, 0.0, -0.065, h + 0.065, "metal")
-    m.box(w, w + 0.065, -0.09, 0.0, -0.065, h + 0.065, "metal")
-    m.box(0.0, w, -0.09, 0.0, h, h + 0.065, "metal")
-    m.box(0.0, w, -0.09, 0.0, -0.065, 0.0, "metal")
-    m.box(0, w, 0, yf, 0, 0.025, "trim")
-    ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.05, z0=0.025)
+    # a pale stone / painted surround standing proud of the wall, steel frame inside
+    m.box(-0.065, 0.0, -0.115, 0.0, -0.065, h + 0.065, LIGHT)
+    m.box(w, w + 0.065, -0.115, 0.0, -0.065, h + 0.065, LIGHT)
+    m.box(-0.01, w + 0.01, -0.135, 0.0, h + 0.045, h + 0.065, LIGHT)
+    m.box(0.0, w, -0.10, 0.0, h, h + 0.045, LIGHT)
+    m.box(0.0, w, -0.115, 0.0, -0.065, 0.0, LIGHT)
+    m.box(0, w, 0, yf, 0, 0.025, LIGHT)
+    ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.05, z0=0.025, mat=STEEL)
     split = ix0 + (ix1 - ix0) * 0.30
-    m.box(split - 0.025, split + 0.025, yf, yf + 0.08, iz0, iz1)
-    _sash(m, ix0, split - 0.025, iz0, iz1, yf + 0.025, prof=0.03, nh=1)
+    m.box(split - 0.025, split + 0.025, yf, yf + 0.08, iz0, iz1, STEEL)
+    _sash(m, ix0, split - 0.025, iz0, iz1, yf + 0.025, prof=0.03, nh=1, mat=STEEL)
     mark = m.mark()
-    _sash(m, split + 0.03, ix1 - 0.005, iz0 + 0.005, iz1 - 0.005, yf + 0.02, prof=0.05, d=0.045)
+    _sash(m, split + 0.03, ix1 - 0.005, iz0 + 0.005, iz1 - 0.005, yf + 0.02, prof=0.05, d=0.045, mat=STEEL)
     angle = math.radians((10, 17, 0)[v])
     m.turn_x(mark, yf + 0.042, (iz0 + iz1) / 2, angle)
 
 
 def _w_ribbon(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
-    m.yz([(-0.08, -0.055), (0.0, -0.055), (0.0, 0.03), (-0.08, 0.012)], -0.035, w + 0.035, "metal")
-    m.box(0, w, 0, yf + 0.02, 0, 0.03, "metal")
-    ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.045, z0=0.03)
+    m.yz([(-0.10, -0.078), (0.0, -0.078), (0.0, 0.03), (-0.10, 0.012)], -0.035, w + 0.035, LIGHT)   # pale stone sill
+    m.box(0, w, 0, yf + 0.02, 0, 0.03, LIGHT)
+    ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.045, z0=0.03, mat=STEEL)
     n = max(2, int((ix1 - ix0) / 0.8 + 0.5))
     step = (ix1 - ix0) / n
     for i in range(n):
@@ -1059,11 +1074,12 @@ def _w_ribbon(m, w, h, wall_t, v):
             m.box(x0 - 0.022, x0 + 0.022, yf - 0.03, yf + 0.08, iz0, iz1, "metal")
         a, b = x0 + (0.022 if i else 0), x1 - (0.022 if i < n - 1 else 0)
         if i % 3 == 1:
-            _sash(m, a, b, iz0, iz1, yf + 0.012, prof=0.045)      # the opening lights
+            _sash(m, a, b, iz0, iz1, yf + 0.012, prof=0.045, mat=STEEL)      # the opening lights
         else:
             _pane(m, a, b, iz0, iz1, yf + 0.035)
-            m.box(a, b, yf + 0.015, yf + 0.055, iz1 - 0.30, iz1 - 0.275, "frame")
-    m.box(-0.035, w + 0.035, -0.07, 0.0, h, h + 0.075, "metal")
+            m.box(a, b, yf + 0.015, yf + 0.055, iz1 - 0.30, iz1 - 0.275, STEEL)
+    m.box(-0.035, w + 0.035, -0.09, -0.055, h, h + 0.075, LIGHT)             # stone head + drip
+    m.box(-0.04, w + 0.04, -0.11, 0.0, h, h + 0.035, LIGHT)
 
 
 def _w_curtain(m, w, h, wall_t, v):
@@ -1086,20 +1102,20 @@ def _w_curtain(m, w, h, wall_t, v):
 
 
 def _shutter_leaf(m, x0, x1, h, y0):
-    """A louvred shutter leaf from x0 to x1, its back at y0, standing 4 cm forward."""
+    """A louvred shutter leaf from x0 to x1, its back at y0, standing 4 cm forward (pale painted timber)."""
     z0, z1, stile = 0.06, h - 0.01, 0.055
-    m.box(x0, x0 + stile, y0 - 0.04, y0, z0, z1, "frame")
-    m.box(x1 - stile, x1, y0 - 0.04, y0, z0, z1, "frame")
+    m.box(x0, x0 + stile, y0 - 0.04, y0, z0, z1, LIGHT)
+    m.box(x1 - stile, x1, y0 - 0.04, y0, z0, z1, LIGHT)
     mid = z0 + (z1 - z0) * 0.45
     for a, b in ((z0, z0 + 0.09), (mid - 0.04, mid + 0.04), (z1 - 0.09, z1)):
-        m.box(x0 + stile, x1 - stile, y0 - 0.04, y0, a, b, "frame")
+        m.box(x0 + stile, x1 - stile, y0 - 0.04, y0, a, b, LIGHT)
     for a, b in ((z0 + 0.09, mid - 0.04), (mid + 0.04, z1 - 0.09)):
         n = max(2, int((b - a) / 0.075))
         for i in range(n):
             z = a + (b - a) * i / n
             step = (b - a) / n
             m.yz([(y0 - 0.036, z + 0.004), (y0 - 0.020, z), (y0 - 0.006, z + step * 0.72),
-                  (y0 - 0.022, z + step * 0.76)], x0 + stile, x1 - stile, "frame")
+                  (y0 - 0.022, z + step * 0.76)], x0 + stile, x1 - stile, LIGHT)
 
 
 def _w_shuttered(m, w, h, wall_t, v):
@@ -1121,7 +1137,8 @@ def _w_shuttered(m, w, h, wall_t, v):
     for x in (-0.012, w - 0.004):
         for z in (0.2, h - 0.2):
             m.box(x, x + 0.016, -0.055, 0.0, z, z + 0.07, "metal")
-    m.box(-0.09, w + 0.09, -0.05, 0.0, h + 0.01, h + 0.15, "trim")
+    m.box(-0.09, w + 0.09, -0.045, 0.0, h, h + 0.10, LIGHT)
+    m.box(-0.09, w + 0.09, -0.07, 0.0, h + 0.10, h + 0.15, LIGHT)
 
 
 def _w_barred(m, w, h, wall_t, v):
@@ -1137,13 +1154,15 @@ def _w_barred(m, w, h, wall_t, v):
         m.box(-0.02, w + 0.02, -0.068, -0.040, z - 0.014, z + 0.014, "metal")
         for x in (-0.02, w - 0.006):
             m.box(x, x + 0.026, -0.040, 0.0, z - 0.014, z + 0.014, "metal")
-    m.box(-0.08, w + 0.08, -0.025, 0.0, h, h + 0.15, "trim")
+    m.box(-0.08, w + 0.08, -0.045, 0.0, h, h + 0.09, LIGHT)
+    m.box(-0.085, w + 0.085, -0.075, 0.0, h + 0.09, h + 0.15, LIGHT)
 
 
 def _w_industrial_grid(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
-    m.yz([(-0.06, -0.08), (0.0, -0.08), (0.0, 0.06), (-0.06, 0.045)], -0.07, w + 0.07, "trim")
-    m.box(0, w, 0, yf + 0.02, 0, 0.06, "trim")
+    m.yz([(-0.10, -0.085), (0.0, -0.085), (0.0, 0.06), (-0.10, 0.04)], -0.07, w + 0.07, LIGHT)   # pale stone sill
+    m.box(0, w, 0, yf + 0.02, 0, 0.06, LIGHT)
+    m.box(-0.10, w + 0.10, -0.06, 0.0, h, h + 0.22, LIGHT)                                        # stone lintel
     ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.05, fd=0.06, z0=0.06, mat="metal")
     nx = max(3, int((ix1 - ix0) / 0.42 + 0.5))
     nz = max(3, int((iz1 - iz0) / 0.46 + 0.5))
@@ -1169,10 +1188,6 @@ def _w_industrial_grid(m, w, h, wall_t, v):
         mark = m.mark()
         _sash(m, a + 0.014, b - 0.014, c + 0.014, d - 0.014, yf + 0.01, prof=0.022, mat="metal")
         m.turn_x(mark, yf + 0.03, d - 0.014, math.radians(26))
-    n = max(4, int((w + 0.16) / 0.085))
-    bw = (w + 0.16) / n
-    for i in range(n):                                       # a brick soldier course
-        m.box(-0.08 + i * bw + 0.006, -0.08 + (i + 1) * bw - 0.006, -0.028, 0.0, h, h + 0.21, "wall_alt")
 
 
 def _w_bathroom(m, w, h, wall_t, v):
@@ -1183,13 +1198,13 @@ def _w_bathroom(m, w, h, wall_t, v):
     _sash(m, ix0 + 0.003, ix1 - 0.003, iz0 + 0.003, iz1 - 0.003, yf + 0.012, prof=0.04, nv=1)
     if v != 2:
         m.turn_x(mark, yf + 0.03, iz1 - 0.003, math.radians(22))  # top hung, pushed open
-    m.box(-0.06, w + 0.06, -0.035, 0.0, h, h + 0.10, "trim")
+    m.box(-0.06, w + 0.06, -0.04, 0.0, h, h + 0.10, LIGHT)
 
 
 def _w_display(m, w, h, wall_t, v, sill):
     yf = frame_depth(wall_t) - 0.03
-    m.yz([(-0.06, -0.05), (0.0, -0.05), (0.0, 0.05), (-0.06, 0.035)], -0.065, w + 0.065, "trim")
-    m.box(0, w, 0, yf + 0.02, 0, 0.05, "trim")
+    m.yz([(-0.10, -0.05), (0.0, -0.05), (0.0, 0.05), (-0.10, 0.03)], -0.065, w + 0.065, LIGHT)
+    m.box(0, w, 0, yf + 0.02, 0, 0.05, LIGHT)
     ix0, ix1, iz0, iz1 = _frame(m, w, h, yf, fw=0.06, fd=0.09)
     transom = iz1 - 0.34
     m.box(ix0, ix1, yf - 0.01, yf + 0.09, transom - 0.025, transom + 0.025)
@@ -1206,7 +1221,7 @@ def _w_display(m, w, h, wall_t, v, sill):
         for i in range(n):
             a, b = w * i / n + 0.08, w * (i + 1) / n - 0.08
             m.box(a, b, -0.045, -0.025, low + 0.08, -0.12, "wall_alt")
-    m.box(-0.06, w + 0.06, -0.04, 0.0, h, h + 0.10, "trim")
+    m.box(-0.06, w + 0.06, -0.04, 0.0, h, h + 0.10, LIGHT)
 
 
 def _w_vent(m, w, h, wall_t, v):
@@ -1218,8 +1233,8 @@ def _w_vent(m, w, h, wall_t, v):
         z = iz0 + i * step
         m.yz([(yf, z), (yf + 0.012, z), (yf + 0.05, z + step * 0.8), (yf + 0.038, z + step * 0.8)],
              ix0, ix1, "metal")
-    m.box(-0.05, w + 0.05, -0.04, 0.0, -0.06, 0.0, "trim")
-    m.box(-0.05, w + 0.05, -0.05, 0.0, h, h + 0.08, "trim")
+    m.box(-0.05, w + 0.05, -0.045, 0.0, -0.07, 0.0, LIGHT)
+    m.box(-0.05, w + 0.05, -0.05, 0.0, h, h + 0.09, LIGHT)
 
 
 # ---- door pieces
@@ -1236,15 +1251,15 @@ def _leaf(m, style, lw, lh, hx, hy, side, opened=True):
     z0, z1 = 0.015, lh
     mark = m.mark()
     if style == "panel":
-        m.box(x0, x1, y0, y1, z0, z1, "frame")
+        m.box(x0, x1, y0, y1, z0, z1, DARK)
         cols = 2 if lw > 0.75 else 1
         rows = ((0.14, 0.62), (0.76, 1.50), (1.64, lh - 0.16))
         for c in range(cols):
             a = x0 + 0.09 + c * (lw - 0.09) / cols
             b = x0 + (c + 1) * (lw - 0.09) / cols
             for za, zb in rows:
-                m.box(a, b, y0 - 0.012, y0, za, zb, "frame")
-                m.box(a, b, y1, y1 + 0.012, za, zb, "frame")
+                m.box(a, b, y0 - 0.012, y0, za, zb, DARK)
+                m.box(a, b, y1, y1 + 0.012, za, zb, DARK)
     elif style == "flush":
         m.box(x0, x1, y0, y1, z0, z1, "metal")
         for i in range(5):
@@ -1252,7 +1267,7 @@ def _leaf(m, style, lw, lh, hx, hy, side, opened=True):
             m.box(x0 + 0.14, x1 - 0.14, y0 - 0.012, y0, z, z + 0.035, "metal")
         m.box(x0 + 0.03, x1 - 0.03, y0 - 0.008, y0, lh - 0.28, lh - 0.24, "metal")
     else:
-        mat = "metal" if style == "glazed" else "frame"
+        mat = "metal" if style == "glazed" else LIGHT
         stile = 0.075
         bottom = 0.26 if style == "glazed" else 0.16
         m.box(x0, x0 + stile, y0, y1, z0, z1, mat)
@@ -1273,7 +1288,7 @@ def _leaf(m, style, lw, lh, hx, hy, side, opened=True):
     m.turn_z(mark, hx, hy, math.radians(90 if side == "L" else -90))
 
 
-def _doorway(m, x0, x1, h, y, leaf, double=False, opened=True, fw=0.07, mat="frame", transom=True):
+def _doorway(m, x0, x1, h, y, leaf, double=False, opened=True, fw=0.07, mat=LIGHT, transom=True):
     """Jambs, head, a glazed light above 2.2 m when there is room, and the leaf or leaves."""
     m.box(x0, x0 + fw, y, y + 0.09, 0.0, h, mat)
     m.box(x1 - fw, x1, y, y + 0.09, 0.0, h, mat)
@@ -1296,8 +1311,8 @@ def _doorway(m, x0, x1, h, y, leaf, double=False, opened=True, fw=0.07, mat="fra
 
 def _steps(m, x0, x1, y_in=0.0, reach=0.62):
     """Two shallow treads in front of a door; low enough to walk straight over."""
-    m.box(x0, x1, -reach, y_in, 0.0, 0.05, "trim")
-    m.box(x0 + 0.07, x1 - 0.07, -reach * 0.55, y_in, 0.05, 0.095, "trim")
+    m.box(x0, x1, -reach, y_in, 0.0, 0.05, LIGHT)
+    m.box(x0 + 0.07, x1 - 0.07, -reach * 0.55, y_in, 0.05, 0.095, LIGHT)
 
 
 def _recess(m, w, h, depth, wall_t, lining=0.1):
@@ -1318,42 +1333,45 @@ def _d_panelled(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
     _doorway(m, 0, w, h, yf, "panel", opened=v != 2)
     for a, b in ((-0.15, 0.0), (w, w + 0.15)):
-        m.box(a, b, -0.045, 0.0, 0.0, h, "trim")
-        m.box(a - 0.02, b + 0.02, -0.065, 0.0, 0.0, 0.22, "trim")
-    m.box(-0.17, w + 0.17, -0.055, 0.0, h, h + 0.2, "trim")
-    m.box(-0.205, w + 0.205, -0.13, 0.0, h + 0.2, h + 0.27, "trim")
-    m.box(-0.05, w + 0.05, -0.32, 0.0, 0.0, 0.07, "trim")
+        m.box(a, b, -0.075, 0.0, 0.0, h, LIGHT)               # pale stone / painted door case
+        m.box(a - 0.02, b + 0.02, -0.095, 0.0, 0.0, 0.22, LIGHT)
+    m.box(-0.17, w + 0.17, -0.085, 0.0, h, h + 0.20, LIGHT)
+    m.box(-0.205, w + 0.205, -0.16, 0.0, h + 0.20, h + 0.27, LIGHT)
+    m.box(-0.05, w + 0.05, -0.32, 0.0, 0.0, 0.06, "trim")
 
 
 def _d_double(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
     _doorway(m, 0, w, h, yf, "panel", double=True, opened=v != 2)
     for a, b in ((-0.16, 0.0), (w, w + 0.16)):
-        m.box(a, b, -0.05, 0.0, 0.0, h, "trim")
-        m.box(a - 0.025, b + 0.025, -0.07, 0.0, 0.0, 0.26, "trim")
-        m.box(a - 0.025, b + 0.025, -0.07, 0.0, h - 0.09, h, "trim")
-    m.box(-0.19, w + 0.19, -0.06, 0.0, h, h + 0.16, "trim")
-    m.box(-0.225, w + 0.225, -0.14, 0.0, h + 0.16, h + 0.21, "trim")
+        m.box(a, b, -0.08, 0.0, 0.0, h, LIGHT)
+        m.box(a - 0.025, b + 0.025, -0.10, 0.0, 0.0, 0.26, LIGHT)
+        m.box(a - 0.025, b + 0.025, -0.10, 0.0, h - 0.09, h, LIGHT)
+    m.box(-0.19, w + 0.19, -0.09, 0.0, h, h + 0.16, LIGHT)
+    m.box(-0.225, w + 0.225, -0.17, 0.0, h + 0.16, h + 0.21, LIGHT)
     if v == 1:
-        m.box(-0.225, w + 0.225, -0.09, 0.0, h + 0.21, h + 0.30, "trim")
+        m.box(-0.225, w + 0.225, -0.12, 0.0, h + 0.21, h + 0.30, LIGHT)
     else:                                                    # a pediment
-        m.xz([(-0.215, h + 0.21), (w + 0.215, h + 0.21), (w / 2, h + 0.45)], -0.07, 0.0, "trim")
+        m.xz([(-0.215, h + 0.21), (w + 0.215, h + 0.21), (w / 2, h + 0.45)], -0.10, 0.0, LIGHT)
     _steps(m, -0.15, w + 0.15, reach=0.45)
 
 
 def _d_glazed(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
     _doorway(m, 0, w, h, yf, "glazed", opened=v != 2, fw=0.055, mat="metal")
-    m.box(-0.07, w + 0.07, -0.05, 0.0, h, h + 0.14, "metal")
-    m.box(-0.04, w + 0.04, -0.09, -0.05, h + 0.02, h + 0.05, "metal")
+    for a, b in ((-0.075, 0.0), (w, w + 0.075)):
+        m.box(a, b, -0.045, 0.0, 0.0, h, LIGHT)
+    m.box(-0.08, w + 0.08, -0.06, 0.0, h, h + 0.115, LIGHT)
+    m.box(-0.075, w + 0.075, -0.09, 0.0, h + 0.115, h + 0.15, LIGHT)
 
 
 def _d_service(m, w, h, wall_t, v):
     yf = frame_depth(wall_t)
     _doorway(m, 0, w, h, yf, "flush", opened=v != 2, fw=0.065, mat="metal", transom=False)
-    m.box(-0.08, w + 0.08, -0.035, 0.0, h, h + 0.12, "trim")
-    m.box(w / 2 - 0.09, w / 2 + 0.09, -0.12, 0.0, h + 0.14, h + 0.25, "metal")   # the lamp box
-    m.box(w / 2 - 0.06, w / 2 + 0.06, -0.10, -0.02, h + 0.12, h + 0.14, "glass", "glass")
+    m.box(-0.085, w + 0.085, -0.05, 0.0, h, h + 0.12, LIGHT)
+    m.box(-0.09, w + 0.09, -0.08, 0.0, h + 0.12, h + 0.16, LIGHT)
+    m.box(w / 2 - 0.09, w / 2 + 0.09, -0.12, 0.0, h + 0.17, h + 0.26, "metal")   # the lamp box
+    m.box(w / 2 - 0.06, w / 2 + 0.06, -0.10, -0.02, h + 0.15, h + 0.172, "glass", "glass")
 
 
 def _d_stoop(m, w, h, wall_t, v):
@@ -1367,12 +1385,12 @@ def _d_stoop(m, w, h, wall_t, v):
     ix0, ix1, iz0, iz1 = _frame(m, sx1, h, yf, fw=0.05, fd=0.09, z0=0.0, x0=sx0)
     m.box(ix0, ix1, yf, yf + 0.07, 0.05, 0.62, "wall_alt")
     _sash(m, ix0, ix1, 0.62, iz1, yf + 0.025, prof=0.035, nh=3)
-    # a pitched hood on brackets
+    # a pitched slate hood on pale brackets
     m.yz([(-0.62, h + 0.06), (0.0, h + 0.18), (0.0, h + 0.32), (-0.62, h + 0.13)], -0.18, w + 0.18, "roof")
     for x in (-0.14, w + 0.06):
-        m.yz([(-0.40, h + 0.08), (0.0, h - 0.42), (0.0, h + 0.08)], x, x + 0.08, "trim")
+        m.yz([(-0.42, h + 0.08), (0.0, h - 0.42), (0.0, h + 0.08)], x, x + 0.08, LIGHT)
     for a, b in ((-0.09, 0.0), (w, w + 0.09)):
-        m.box(a, b, -0.03, 0.0, 0.0, h - 0.42, "trim")
+        m.box(a, b, -0.055, 0.0, 0.0, h - 0.42, LIGHT)
     _steps(m, -0.2, w + 0.2, reach=0.75)
 
 
@@ -1380,10 +1398,10 @@ def _d_recessed(m, w, h, wall_t, v):
     depth = max(0.72, wall_t + 0.36)
     soffit = _recess(m, w, h, depth, wall_t)
     _doorway(m, 0.1, w - 0.1, soffit, depth - 0.01, "panel", double=True, opened=v != 2)
-    m.box(-0.12, w + 0.12, -0.5, 0.0, h, h + 0.11, "trim")        # the canopy slab
-    m.box(-0.155, w + 0.155, -0.54, -0.5, h + 0.02, h + 0.16, "trim")
+    m.box(-0.12, w + 0.12, -0.5, 0.0, h, h + 0.11, LIGHT)        # pale stone canopy slab
+    m.box(-0.155, w + 0.155, -0.54, -0.5, h + 0.02, h + 0.16, LIGHT)
     for a, b in ((-0.11, 0.0), (w, w + 0.11)):
-        m.box(a, b, -0.05, 0.0, 0.0, h, "trim")
+        m.box(a, b, -0.075, 0.0, 0.0, h, LIGHT)
     _steps(m, -0.12, w + 0.12, y_in=0.0, reach=0.66)
     m.box(0.1, w - 0.1, 0.0, depth - 0.12, 0.0, 0.095, "trim")
 
@@ -1393,18 +1411,18 @@ def _d_portal(m, w, h, wall_t, v):
     soffit = _recess(m, w, h, depth, wall_t, lining=0.08)
     _doorway(m, 0.08, w - 0.08, soffit, depth - 0.01, "panel", double=w >= 1.6, opened=v != 2, fw=0.06)
     for a, b in ((-0.24, 0.0), (w, w + 0.24)):
-        m.box(a, b, -0.07, 0.0, 0.0, h, "trim")
-        m.box(a - 0.03, b + 0.03, -0.11, 0.0, 0.0, 0.34, "trim")
-        m.box(a - 0.03, b + 0.03, -0.11, 0.0, h - 0.14, h - 0.06, "trim")
-        m.box(a + 0.07, b - 0.07, -0.09, -0.07, 0.44, h - 0.24, "trim")
-    m.box(-0.27, w + 0.27, -0.09, 0.0, h, h + 0.26, "trim")
+        m.box(a, b, -0.11, 0.0, 0.0, h, LIGHT)
+        m.box(a - 0.03, b + 0.03, -0.15, 0.0, 0.0, 0.34, LIGHT)
+        m.box(a - 0.03, b + 0.03, -0.15, 0.0, h - 0.14, h - 0.06, LIGHT)
+        m.box(a + 0.07, b - 0.07, -0.13, -0.11, 0.44, h - 0.24, LIGHT)      # sunk panel
+    m.box(-0.27, w + 0.27, -0.13, 0.0, h, h + 0.26, LIGHT)
     n = int((w + 0.5) / 0.13)
     for i in range(n):
         x = -0.25 + i * (w + 0.5) / n
-        m.box(x, x + 0.065, -0.13, -0.09, h + 0.2, h + 0.26, "trim")     # dentils
-    m.box(-0.305, w + 0.305, -0.18, 0.0, h + 0.26, h + 0.34, "trim")
+        m.box(x, x + 0.065, -0.17, -0.13, h + 0.2, h + 0.26, LIGHT)     # dentils
+    m.box(-0.305, w + 0.305, -0.22, 0.0, h + 0.26, h + 0.34, LIGHT)
     if v == 1:
-        m.xz([(-0.27, h + 0.34), (w + 0.27, h + 0.34), (w / 2, h + 0.41)], -0.1, 0.0, "trim")
+        m.xz([(-0.27, h + 0.34), (w + 0.27, h + 0.34), (w / 2, h + 0.41)], -0.14, 0.0, LIGHT)
     _steps(m, -0.2, w + 0.2, y_in=0.0, reach=0.55)
     m.box(0.08, w - 0.08, 0.0, depth - 0.12, 0.0, 0.095, "trim")
 
@@ -1437,17 +1455,17 @@ def _d_shop(m, w, h, wall_t, v):
     dx1 = dx0 + door_w
     top = h - 0.05
     transom = 2.28 if h >= 2.55 else h - 0.05
-    # outer frame
-    m.box(0, 0.05, yf, yf + 0.1, 0, h, "frame")
-    m.box(w - 0.05, w, yf, yf + 0.1, 0, h, "frame")
-    m.box(0.05, w - 0.05, yf, yf + 0.1, top, h, "frame")
+    # outer frame: pale painted timber around the dark glass
+    m.box(0, 0.05, yf, yf + 0.1, 0, h, LIGHT)
+    m.box(w - 0.05, w, yf, yf + 0.1, 0, h, LIGHT)
+    m.box(0.05, w - 0.05, yf, yf + 0.1, top, h, LIGHT)
     for a, b in ((0.05, dx0), (dx1, w - 0.05)):
         if b - a < 0.3:
-            m.box(a, b, yf, yf + 0.1, 0.0, transom, "frame")
+            m.box(a, b, yf, yf + 0.1, 0.0, transom, LIGHT)
             continue
-        m.box(a, b, yf - 0.015, yf + 0.1, 0.0, 0.46, "wall_alt")         # stall riser
-        m.box(a + 0.08, b - 0.08, yf - 0.032, yf - 0.015, 0.09, 0.37, "wall_alt")
-        m.box(a, b, yf - 0.04, yf + 0.1, 0.46, 0.52, "trim")
+        m.box(a, b, yf - 0.015, yf + 0.1, 0.0, 0.46, LIGHT)              # stall riser
+        m.box(a + 0.08, b - 0.08, yf - 0.032, yf - 0.015, 0.09, 0.37, LIGHT)
+        m.box(a, b, yf - 0.06, yf + 0.1, 0.46, 0.52, LIGHT)              # projecting sill
         n = max(1, int((b - a) / 1.15 + 0.5))
         step = (b - a) / n
         for i in range(n):
@@ -1456,11 +1474,11 @@ def _d_shop(m, w, h, wall_t, v):
     # the door bay, standing open
     for x in (dx0, dx1 - 0.05):
         if 0.01 < x < w - 0.06:
-            m.box(x, x + 0.05, yf - 0.01, yf + 0.1, 0.0, transom, "frame")
+            m.box(x, x + 0.05, yf - 0.01, yf + 0.1, 0.0, transom, LIGHT)
     _leaf(m, "glazed", door_w - 0.106, 2.18, dx0 + 0.05, yf + 0.08, "L", True)
     m.box(dx0 + 0.05, dx1 - 0.05, yf - 0.03, yf + 0.1, 0.0, 0.015, "metal")
     if transom < top:
-        m.box(0.05, w - 0.05, yf - 0.02, yf + 0.1, transom, transom + 0.06, "frame")
+        m.box(0.05, w - 0.05, yf - 0.02, yf + 0.1, transom, transom + 0.06, LIGHT)
         if top - transom - 0.06 > 0.1:
             n = max(3, int((w - 0.1) / 0.42 + 0.5))
             step = (w - 0.1) / n
@@ -1468,7 +1486,7 @@ def _d_shop(m, w, h, wall_t, v):
                 _sash(m, 0.05 + i * step, 0.05 + (i + 1) * step, transom + 0.06, top, yf + 0.025,
                       prof=0.022, d=0.045)
     elif h - 2.2 > 0.12:
-        m.box(dx0 + 0.05, dx1 - 0.05, yf, yf + 0.1, 2.2, top, "frame")
+        m.box(dx0 + 0.05, dx1 - 0.05, yf, yf + 0.1, 2.2, top, LIGHT)
     # pilasters, fascia board and its cornice
     for a, b in ((-0.095, 0.0), (w, w + 0.095)):
         m.box(a, b, -0.05, 0.0, 0.0, h, "trim")
@@ -1519,9 +1537,10 @@ def _d_garage(m, w, h, wall_t, v):
     for x in (0.09, w - 0.13):
         m.box(x, x + 0.04, yf + 0.13, yf + 1.75, h - 0.15, h - 0.11, "metal")
     for a, b in ((-0.12, 0.0), (w, w + 0.12)):
-        m.box(a, b, -0.03, 0.0, 0.0, h, "trim")
-        m.box(a + 0.005, b - 0.005, -0.08, -0.03, 0.0, 0.5, "metal")          # corner guards
-    m.box(-0.125, w + 0.125, -0.05, 0.0, h, h + 0.2, "trim")
+        m.box(a, b, -0.06, 0.0, 0.0, h, LIGHT)                                 # pale stone jambs
+        m.box(a + 0.005, b - 0.005, -0.10, -0.06, 0.0, 0.5, "metal")          # corner guards
+    m.box(-0.125, w + 0.125, -0.08, 0.0, h, h + 0.15, LIGHT)
+    m.box(-0.12, w + 0.12, -0.12, 0.0, h + 0.15, h + 0.21, LIGHT)
     m.box(0.0, w, -0.45, yf - 0.02, 0.0, 0.025, "ground")
 
 
@@ -1537,9 +1556,9 @@ def _d_french(m, w, h, wall_t, v):
         _sash(m, ix0, ix1, iz0, iz1, yf + 0.03, prof=0.04, nh=3)
     else:
         _doorway(m, 0, w, h, yf, "french", double=True, opened=v != 2, fw=0.06)
-    m.box(-0.08, w + 0.08, -0.035, 0.0, h, h + 0.12, "trim")
-    m.box(-0.105, w + 0.105, -0.07, 0.0, h + 0.12, h + 0.16, "trim")
-    m.box(0.0, w, -0.06, 0.0, 0.0, 0.03, "trim")
+    m.box(-0.08, w + 0.08, -0.06, 0.0, h, h + 0.12, LIGHT)
+    m.box(-0.105, w + 0.105, -0.11, 0.0, h + 0.12, h + 0.16, LIGHT)
+    m.box(0.0, w, -0.06, 0.0, 0.0, 0.03, LIGHT)
 
 
 _BUILDERS = {
@@ -1589,7 +1608,28 @@ def opening_parts(opening: dict, spec: dict, variant: int | None = None) -> Mesh
     m = Mesh()
     v = variant_of(opening, spec) if variant is None else variant
     _BUILDERS[style](m, opening["w"], opening["h"], spec.get("wall_t", 0.3), v, opening.get("sill", 0.0))
+    if _on_alt_wall(opening, spec):
+        # the light accent would vanish on a wall already wearing wall_alt: these openings take the dark accent
+        m.solids = [(vs, fs, DARK if mat == LIGHT else mat, grp) for vs, fs, mat, grp in m.solids]
     return m
+
+
+def _on_alt_wall(opening: dict, spec: dict) -> bool:
+    """True when the opening sits on a wall_alt surface (curtain tower base floors, end_edges accent walls)."""
+    st = spec.get("style") or {}
+    if not st:
+        return False
+    try:
+        floor = int(opening.get("floor", 0))
+        edge = int(opening.get("edge", -1))
+    except (TypeError, ValueError):
+        return False
+    if st.get("wall") == "curtain":
+        base = st.get("base") or {}
+        bf = max(1, min(int(spec.get("floors", 1)) - 1, int(base.get("floors", 1))))
+        if floor < bf:
+            return True
+    return edge in [int(e) for e in (st.get("end_edges") or [])]
 
 
 def inward_reach(opening: dict, spec: dict) -> float:

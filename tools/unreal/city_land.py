@@ -12,6 +12,10 @@ after its own ground().
     /Game/CityKit/Materials/M_CityBlade, MI_CityBlade_*   the clumps: two-sided, in the wind, parted by whoever walks
     /Game/CityKit/Grass/<kit>[_lod1]/<kit>[_lod1]         turf patches (assets/foliage/turf, turf.py) and two tufts
                                                           of assets/foliage/groundcover (P141)
+    /Game/CityKit/Materials/M_CityRoad                   P339: the asphalt roads: the same arrays' worn asphalt (8)
+                                                          with cracked/damaged patches (9), world-space, across-road
+                                                          wheel wear and dust, 6 samples (MACityRuntimeParts.cpp
+                                                          Dress prefers it, M_Road stays the fallback)
 """
 from pathlib import Path
 
@@ -82,12 +86,13 @@ OutRough = 0.9;
 OutSpec = 0.22;
 float W[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 float Wet = 0.0;
+// the blend's edges broken up, so the 10 m corners they are kept on do not show (P339: shared with parks)
+float Ragged = (G.N(P / 420.0) - 0.5) * 0.7 + (G.N(P / 110.0 + 31.0) - 0.5) * 0.4;
 if (Only < -0.5)
 {
-	// the blend's edges broken up, so the 10 m corners they are kept on do not show
-	float Ragged = (G.N(P / 420.0) - 0.5) * 0.7 + (G.N(P / 110.0 + 31.0) - 0.5) * 0.4;
 	float Lawn = smoothstep(0.3, 0.7, VC.r + Ragged);
-	float Wood = smoothstep(0.3, 0.7, VC.g + Ragged);
+	// P339: forest floor reaches out sooner under the trees so the wood's floor reads at a glance
+	float Wood = smoothstep(0.20, 0.55, VC.g + Ragged);
 	float Shore = smoothstep(0.3, 0.7, VC.b + Ragged * 0.6);
 	// P333: the alpha byte is a bare-ground axis: 0 grass, 0-0.70 earth (the old worn verges and stony patches),
 	// 0.70-0.74 fade to gravel, 0.74-0.84 gravel, 0.84-0.88 fade to worn asphalt, 0.88-0.94 worn asphalt,
@@ -120,6 +125,22 @@ if (Only < -0.5)
 else
 {
 	W[clamp(int(Only + 0.5), 0, 9)] = 1.0;
+	// P339: park greensward (MI_CityLawn has Park = 1): lawn broken by leaf-litter forest floor under the park's
+	// trees and worn earth/gravel footpaths, from world-space noise (a slab has no per-corner blend of its own)
+	[branch]
+	if (Park > 0.5)
+	{
+		float Leaf = smoothstep(0.50, 0.70, G.N(P / 190.0 + 5.0) * 0.55 + G.N(P / 52.0 + 11.0) * 0.45 + Ragged * 0.45);
+		float Path = smoothstep(0.60, 0.72, G.N(P / 110.0 + 29.0) * 0.60 + G.N(P / 26.0 + 7.0) * 0.40 + Ragged * 0.25);
+		for (int j = 0; j < 10; j++)
+		{
+			W[j] = 0.0;
+		}
+		W[2] = Path * 0.70;
+		W[6] = Path * 0.30;
+		W[7] = Leaf * (1.0 - Path);
+		W[1] = (1.0 - Leaf) * (1.0 - Path);
+	}
 }
 float Tile[10] = { Tile0, Tile1, Tile2, Tile3, Tile4, Tile5, Tile6, Tile7, Tile8, Tile9 };
 float3 Tint[10] = { Tint0, Tint1, Tint2, Tint3, Tint4, Tint5, Tint6, Tint7, Tint8, Tint9 };
@@ -186,9 +207,75 @@ C *= lerp(float3(0.84, 0.86, 0.84), float3(1.14, 1.12, 1.04), Broad);
 C *= lerp(1.0, 0.48, Wet);
 Lean *= lerp(1.0, 0.25, Far) * (1.0 - 0.35 * Wet);
 float3 Flat = Lean - Nv * dot(Lean, Nv);
-OutNormal = normalize(Nv + Flat * 1.1);
-OutRough = lerp(saturate(Rough), 0.18, Wet);
+// P339: stronger relief and matte/glossy contrast so the photo layers do not read as flat paint
+OutNormal = normalize(Nv + Flat * 1.35);
+OutRough = lerp(saturate(0.5 + (Rough - 0.5) * 1.18), 0.18, Wet);
 OutSpec = lerp(0.22, 0.55, Wet);
+return C;"""
+
+# P339: the asphalt roads (M_CityRoad). Two slices of the same arrays: 8 worn asphalt, 9 damaged/cracked asphalt.
+# Six samples (colour, normal, roughness each of the two slices), world-space so slabs, junctions and rotated road
+# segments join without seams; across-road wheel tracks and edge dust from the cube's local Y; broken patches from
+# value noise gathered along edges and wheel tracks. TintWorn/TintDamaged are LAYERS 8/9 tints.
+ROAD_CODE = """struct FRoad
+{
+	float H(float2 C)
+	{
+		uint2 Q = uint2(int2(C)) * uint2(1597334673u, 3812015801u);
+		return float((Q.x ^ Q.y) * 1597334673u) * (1.0 / 4294967295.0);
+	}
+	float N(float2 P)
+	{
+		float2 I = floor(P), F = P - I;
+		F = F * F * (3.0 - 2.0 * F);
+		return lerp(lerp(H(I), H(I + float2(1, 0)), F.x), lerp(H(I + float2(0, 1)), H(I + float2(1, 1)), F.x), F.y);
+	}
+};
+FRoad R;
+float3 Wp = Position;
+float2 P = Wp.xy;
+float3 Nv = normalize(Normal);
+// turned, slightly elongated tile so neighbouring road segments never line up on the same grid
+float2 UvA = float2(P.x * 0.82 - P.y * 0.57, P.x * 0.57 + P.y * 0.82) / float2(400.0, 520.0);
+float2 UvB = float2(P.x * 0.50 + P.y * 0.87, -P.x * 0.87 + P.y * 0.50) / 450.0 + 0.37;
+float2 DxA = ddx(UvA), DyA = ddy(UvA);
+float2 DxB = ddx(UvB), DyB = ddy(UvB);
+float3 WornC = Colour.SampleGrad(ColourSampler, float3(UvA, 8.0), DxA, DyA).rgb;
+float2 WornB = Bumps.SampleGrad(BumpsSampler, float3(UvA, 8.0), DxA, DyA).rg * 2.0 - 1.0;
+float WornR = Rougher.SampleGrad(RougherSampler, float3(UvA, 8.0), DxA, DyA).r;
+float3 DamC = Colour.SampleGrad(ColourSampler, float3(UvB, 9.0), DxB, DyB).rgb;
+float2 DamB = Bumps.SampleGrad(BumpsSampler, float3(UvB, 9.0), DxB, DyB).rg * 2.0 - 1.0;
+float DamR = Rougher.SampleGrad(RougherSampler, float3(UvB, 9.0), DxB, DyB).r;
+// across the slab: 0 at the crown, 1 at the kerb (a road is a cube stretched along local X)
+float V = saturate(abs(Local.y) / 50.0);
+float2 Off = (float2(V, V) - float2(0.22, 0.78)) / 0.085;
+float Track = (exp(-Off.x * Off.x) + exp(-Off.y * Off.y)) * (0.7 + 0.3 * R.N(P / 300.0 + 41.0));
+// broad wear: big dark/bleached blotches hide the 4 m repeat of the photo
+float Broad = R.N(P / 1700.0 + 71.0) * 0.6 + R.N(P / 480.0 + 13.0) * 0.4;
+// cracked/damaged patches gather along the edges and wheel tracks
+float DmgN = R.N(P / 820.0 + 17.0) * 0.55 + R.N(P / 260.0 + 43.0) * 0.45 + (R.N(P / 47.0 + 61.0) - 0.5) * 0.12;
+float EdgePush = smoothstep(0.52, 0.95, V) * 0.10 + Track * 0.09;
+float Dmg = smoothstep(0.60, 0.68, DmgN + EdgePush);
+float3 C = lerp(WornC * TintWorn, DamC * TintDamaged, Dmg);
+C *= lerp(float3(0.80, 0.82, 0.84), float3(1.16, 1.14, 1.10), Broad);
+// damp/oil patches: dark and glossy, gathered in the middle of each lane
+float Oil = smoothstep(0.62, 0.80, R.N(P / 460.0 + 300.0)) * (0.6 + 0.4 * R.N(P / 37.0 + 9.0)) * (1.0 - Dmg * 0.6);
+C *= 1.0 - 0.12 * Track;
+C *= 1.0 - 0.30 * Oil;
+// pale dust and grit along the road edges
+float Dust = smoothstep(0.82, 1.0, V) * (0.55 + 0.45 * R.N(P / 90.0 + 8.0));
+C = lerp(C, C * float3(1.35, 1.25, 1.08) + float3(0.012, 0.011, 0.009), Dust * 0.55);
+// the slab's vertical sides stay dark plain asphalt
+C = lerp(float3(0.043, 0.041, 0.038), C, saturate(Nv.z));
+float2 Lean2 = lerp(WornB, DamB, Dmg);
+float3 Flat = float3(Lean2.x, -Lean2.y, 0.0);
+Flat -= Nv * dot(Flat, Nv);
+OutNormal = normalize(Nv + Flat * lerp(1.35, 1.9, Dmg));
+float Rr = lerp(WornR * 0.88, DamR * 0.94, Dmg);
+Rr += (R.N(P / 650.0 + 31.0) - 0.5) * 0.30 + (R.N(P / 95.0 + 77.0) - 0.5) * 0.10;
+Rr -= Track * 0.22 + Oil * 0.30;
+OutRough = clamp(Rr, 0.20, 0.97);
+OutSpec = lerp(0.26, 0.46, saturate(Oil * 0.8 + Track * 0.3));
 return C;"""
 
 # The clumps. VC: the kit's wind weights (B: height, 0 at the root), sRGB on the way in (as the bushes').
@@ -349,7 +436,8 @@ def land(textures):
     g = Graph(mat)
     colour = g.node("VertexColor")
     inputs = [("Position", g.node("WorldPosition"), ""), ("Normal", g.node("VertexNormalWS"), ""),
-              ("Depth", g.node("PixelDepth"), ""), ("VC", colour, ""), ("Bare", colour, "A"), ("Only", g.scalar("Only", -1.0), "")]
+              ("Depth", g.node("PixelDepth"), ""), ("VC", colour, ""), ("Bare", colour, "A"), ("Only", g.scalar("Only", -1.0), ""),
+              ("Park", g.scalar("Park", 0.0), "")]
     for i, (_, tile, tint) in enumerate(LAYERS):
         inputs.append((f"Tile{i}", g.scalar(f"Tile{i}", tile), ""))
         inputs.append((f"Tint{i}", g.vector(f"Tint{i}", tint), ""))
@@ -372,8 +460,37 @@ def land(textures):
         mel.set_material_instance_parent(mi, mat)
         mel.clear_all_material_instance_parameters(mi)
         mel.set_material_instance_scalar_parameter_value(mi, "Only", float(only))
+        # P339: the park greensward slabs (MI_CityLawn) blend lawn, leaf-litter forest floor and footpaths
+        if surface == "Lawn":
+            mel.set_material_instance_scalar_parameter_value(mi, "Park", 1.0)
         mel.update_material_instance(mi)
         save(mi)
+
+
+def road(textures):
+    """P339: M_CityRoad, the photo asphalt for asphalt roads (MACityRuntimeParts.cpp Dress loads it; M_Road is the
+    fallback). Six array samples: worn (slice 8) and damaged (slice 9) colour/normal/roughness."""
+    mat = made(f"{MATERIALS}/M_CityRoad", unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mat.set_editor_property("tangent_space_normal", False)
+    g = Graph(mat)
+    worn, damaged = LAYERS[8], LAYERS[9]
+    inputs = [("Position", g.node("WorldPosition"), ""), ("Local", g.node("LocalPosition"), ""),
+              ("Normal", g.node("VertexNormalWS"), ""),
+              ("TintWorn", g.vector("TintWorn", worn[2]), ""), ("TintDamaged", g.vector("TintDamaged", damaged[2]), "")]
+    samplers = {"Colour": ("Colour", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),
+                "Bumps": ("Normal", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
+                "Rougher": ("Rough", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)}
+    for pin, (title, sampler) in samplers.items():
+        inputs.append((pin, g.node("TextureObjectParameter", parameter_name=title, texture=textures[title],
+                                   sampler_type=sampler), ""))
+    one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    shader = g.custom(ROAD_CODE, inputs, three, (("OutNormal", three), ("OutRough", one), ("OutSpec", one)))
+    for pin, prop in (("return", MP.MP_BASE_COLOR), ("OutNormal", MP.MP_NORMAL), ("OutRough", MP.MP_ROUGHNESS),
+                      ("OutSpec", MP.MP_SPECULAR)):
+        if not mel.connect_material_property(shader, "" if pin == "return" else pin, prop):
+            raise RuntimeError(f"M_CityRoad: cannot connect {pin}")
+    g.finish()
 
 
 def blades():
@@ -459,7 +576,9 @@ def build():
                if not (TEXTURES / f"{s}_{m}.jpg").exists()]
     if missing:
         raise RuntimeError(f"no ground textures ({missing[0]} ...): python -I tools/P320_Ground_WaveOne/fetch.py")
-    land(arrays())
+    textures = arrays()
+    land(textures)
+    road(textures)
     count = clumps(blades())
-    unreal.log(f"CITYLAND built: {len(LAYERS)} ground surfaces, {count} grass clumps")
+    unreal.log(f"CITYLAND built: {len(LAYERS)} ground surfaces, M_CityRoad, {count} grass clumps")
     return count

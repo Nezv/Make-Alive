@@ -42,12 +42,17 @@ namespace
 		const TCHAR* Id;
 		double HeightM;   // trees.json bounds.height_m at scale 1
 	};
-	const FSpecies GSpecies[4] = {
+	const FSpecies GSpecies[7] = {
 		{TEXT("spruce_tall"), 18.33},
 		{TEXT("pine_tall"), 17.44},
 		{TEXT("fir_dense"), 12.84},
 		{TEXT("pine_sapling"), 5.32},
+		// P341: Poly Haven pine card trees (slots trunk + needles, keep their own M_PineTrunk / M_PineNeedles)
+		{TEXT("pine_01_a"), 19.80},
+		{TEXT("pine_01_b"), 15.25},
+		{TEXT("pine_01_c"), 17.81},
 	};
+	const int32 NumSpecies = (int32)(sizeof(GSpecies) / sizeof(GSpecies[0]));
 
 	enum ETreeClass : int32 { ClassNear = 0, ClassMid = 1, ClassFar = 2 };
 
@@ -836,18 +841,20 @@ namespace MACityCorridorProps
 					int32 Sp;
 					if (bEdge)
 					{
-						Sp = Pick < 0.34 ? 0 : (Pick < 0.68 ? 1 : (Pick < 0.88 ? 2 : 3));
+						Sp = Pick < 0.20 ? 0 : (Pick < 0.40 ? 1 : (Pick < 0.54 ? 2 : (Pick < 0.62 ? 3 : (Pick < 0.75 ? 4 : (Pick < 0.88 ? 5 : 6)))));
 					}
 					else
 					{
-						Sp = Pick < 0.33 ? 0 : (Pick < 0.66 ? 1 : (Pick < 0.88 ? 2 : 3));
+						Sp = Pick < 0.18 ? 0 : (Pick < 0.36 ? 1 : (Pick < 0.47 ? 2 : (Pick < 0.53 ? 3 : (Pick < 0.69 ? 4 : (Pick < 0.85 ? 5 : 6)))));
 					}
 					const bool bRoadside = RoadD <= TreeRoadsideM;
 					if (bRoadside && Sp == 2)
 					{
 						// fat low-branched fir stays back from the curb: tall pine or spruce instead (same draws, layout unchanged)
-						Sp = FMath::Frac(Pick * 13.0) < 0.5 ? 0 : 1;
+						const double R = FMath::Frac(Pick * 13.0);
+						Sp = R < 0.34 ? 1 : (R < 0.67 ? 4 : 5);
 					}
+					const bool bTall = Sp != 2 && Sp != 3;
 					double HeightM;
 					const double H1 = Rng.FRand();
 					if (Sp == 3) HeightM = 4.6 + 3.4 * H1;
@@ -855,12 +862,12 @@ namespace MACityCorridorProps
 					else if (bEdge && DEdge <= 30.0) HeightM = 20.0 + 6.0 * H1;
 					else if (bEdge) HeightM = 16.0 + 8.0 * H1;
 					else HeightM = 12.0 + 14.0 * FMath::Pow(H1, 0.85);
-					if (bRoadside && Sp < 2)
+					if (bRoadside && bTall)
 					{
 						HeightM = FMath::Max(HeightM, 17.0 + 3.0 * H1); // tall roadside trunks: high bare stems, sky between them
 					}
 					const double S = HeightM / GSpecies[Sp].HeightM;
-					const double Slim = (Sp == 3 ? 1.0 : Rng.FRandRange(0.8f, 1.0f)) * (HeightM > 20.0 ? 0.92 : 1.0) * (bRoadside && Sp < 2 ? 0.88 : 1.0);
+					const double Slim = (Sp == 3 ? 1.0 : Rng.FRandRange(0.8f, 1.0f)) * (HeightM > 20.0 ? 0.92 : 1.0) * (bRoadside && bTall ? 0.84 : 1.0);
 					const FRotator Rot(Rng.FRandRange(-2.5f, 2.5f), Rng.FRandRange(0.f, 360.f), Rng.FRandRange(-2.5f, 2.5f));
 
 					int32 Class;
@@ -878,7 +885,7 @@ namespace MACityCorridorProps
 				}
 			}
 
-			for (int32 Sp = 0; Sp < 4; ++Sp)
+			for (int32 Sp = 0; Sp < NumSpecies; ++Sp)
 			{
 				UStaticMesh* Mesh = nullptr;
 				for (int32 Class = 0; Class < 3; ++Class)

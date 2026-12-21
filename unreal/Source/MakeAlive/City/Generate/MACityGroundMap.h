@@ -34,7 +34,9 @@ public:
 	 *  (the forest-floor layer), B shore, A the bare-ground axis: 0 grass, 0-0.70 earth (dirt) coverage as before,
 	 *  0.70-0.74 fade to gravel, 0.74-0.84 gravel, 0.84-0.88 fade to worn asphalt, 0.88-0.94 worn asphalt,
 	 *  0.94-0.955 fade to damaged asphalt, 0.955-1 damaged asphalt. What is left over is meadow; rock is the
-	 *  material's own, from the slope. M_CityLand's shader (tools/unreal/city_land.py) unpacks the alpha. */
+	 *  material's own, from the slope. M_CityLand's shader (tools/unreal/city_land.py) unpacks the alpha.
+	 *  P339: wider gravel shoulders and worn/damaged lips (MACityGroundMap.cpp constants) and broader damaged
+	 *  patches, so the wave-two layers read in game. */
 	FColor Blend(int32 I, int32 K) const;
 
 private:

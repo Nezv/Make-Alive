@@ -23,20 +23,22 @@ namespace
 	// 0-0.70 earth coverage, 0.74-0.84 gravel, 0.88-0.94 worn asphalt, 0.955-1 damaged asphalt (the gaps between
 	// the plateaus are the fades from one kind to the next). */
 	const double EarthMax = 0.70;
-	/** Gravel shoulder past a dirt road's carriageway: full out to GravelFullM, gone by GravelFadeM, metres. */
-	const double GravelFullM = 0.7;
-	const double GravelFadeM = 1.9;
+	/** Gravel shoulder past a dirt road's carriageway: full out to GravelFullM, gone by GravelFadeM, metres.
+	 *  P339: widened (was 0.7 / 1.9, track 0.5) so gravel verges and tracks read clearly in game. */
+	const double GravelFullM = 1.0;
+	const double GravelFadeM = 2.8;
 	/** Farm tracks (the lanes to the fields) get a wider shoulder, metres. */
-	const double TrackGravelM = 0.5;
-	/** Worn asphalt beyond the foot of a pavement (town streets with a kerb), metres. */
-	const double KerbWornFullM = 0.2;
-	const double KerbWornFadeM = 0.55;
-	/** Worn asphalt past the carriageway edge of an asphalt road with no pavement (country roads, highways), metres. */
-	const double EdgeWornFullM = 0.9;
-	const double EdgeWornFadeM = 2.4;
-	/** Worn/damaged asphalt lip round a house-level lot's pad, metres. */
-	const double LotWornFullM = 0.35;
-	const double LotWornFadeM = 1.35;
+	const double TrackGravelM = 0.9;
+	/** Worn asphalt beyond the foot of a pavement (town streets with a kerb), metres (P339: was 0.2 / 0.55). */
+	const double KerbWornFullM = 0.4;
+	const double KerbWornFadeM = 0.95;
+	/** Worn asphalt past the carriageway edge of an asphalt road with no pavement (country roads, highways), metres
+	 *  (P339: was 0.9 / 2.4). */
+	const double EdgeWornFullM = 1.6;
+	const double EdgeWornFadeM = 3.4;
+	/** Worn/damaged asphalt lip round a house-level lot's pad, metres (P339: was 0.35 / 1.35). */
+	const double LotWornFullM = 0.55;
+	const double LotWornFadeM = 1.9;
 
 	bool IsDenseUrban(const FMACityBuilding& B)
 	{
@@ -221,7 +223,8 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 		const bool bPavement = bAsphalt && Road.CurbWidthM > 0.0 && Road.Tier <= 4;
 		// P333: grass stays off the gravel shoulders and the worn asphalt lips too, so no blades stand on them
 		const double Bare = !bAsphalt ? GravelFullM + 0.75 * (GravelFadeM - GravelFullM) + (Road.bFarmTrack ? TrackGravelM : 0.0)
-			: (bPavement ? VergeM : EdgeWornFullM + 0.75 * (EdgeWornFadeM - EdgeWornFullM));
+			: (bPavement ? FMath::Max(VergeM, KerbWornFullM + 0.75 * (KerbWornFadeM - KerbWornFullM))
+				: EdgeWornFullM + 0.75 * (EdgeWornFadeM - EdgeWornFullM));
 		const double Half = Road.RoadWidthM * 0.5 + (bAsphalt ? Road.CurbWidthM : 0.0) + Bare;
 		const FVector2D Reach(Half, Half);
 		Paint(FVector2D::Min(Road.A, Road.B) - Reach, FVector2D::Max(Road.A, Road.B) + Reach, EMACityCover::None,
@@ -370,9 +373,10 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	for (const FMACityTree& Tree : Layout.Forest)
 	{
 		const FVector2D C(Tree.AtM.X, Tree.AtM.Z);
-		Stamp(Forest, C, C, CrownM * 2.0, [&C](const FVector2D& P, float& V)
+		// P339: the forest floor spreads a little further from each tree in the wood so it reads clearly
+		Stamp(Forest, C, C, CrownM * 2.4, [&C](const FVector2D& P, float& V)
 		{
-			V = FMath::Min(1.f, V + static_cast<float>(FMath::Max(0.0, 1.0 - FVector2D::Distance(P, C) / (CrownM * 2.5))));
+			V = FMath::Min(1.f, V + static_cast<float>(FMath::Max(0.0, 1.0 - FVector2D::Distance(P, C) / (CrownM * 2.9))));
 		});
 	}
 	for (const FMACityRoad& Road : Layout.Roads)
@@ -459,7 +463,8 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 			E = FMath::Lerp(E, 0.90f, As);   // worn asphalt plateau (0.88-0.94)
 			// broken patches: cracks and potholes of the damaged photo in the inner worn asphalt
 			const float DmgNoise = FMath::PerlinNoise2D(P / 8.5 + FVector2D(11.0, 5.0)) * 0.6f + FMath::PerlinNoise2D(P / 2.9 + FVector2D(3.0, 17.0)) * 0.4f;
-			const float Dmg = FMath::Clamp((DmgNoise - 0.08f) * 2.4f, 0.f, 1.f) * FMath::Clamp((As - 0.35f) / 0.45f, 0.f, 1.f);
+			// P339: broader, more frequent broken patches inside the worn asphalt so cracks show in game
+			const float Dmg = FMath::Clamp((DmgNoise - 0.02f) * 2.8f, 0.f, 1.f) * FMath::Clamp((As - 0.25f) / 0.50f, 0.f, 1.f);
 			E = FMath::Lerp(E, 0.98f, Dmg);  // damaged asphalt plateau (0.955-1)
 			auto Byte = [](float V) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(V, 0.f, 1.f) * 255.f)); };
 			Blends[N] = FColor(Byte(Lawn), Byte(Wood), Byte(Shore), Byte(E));
