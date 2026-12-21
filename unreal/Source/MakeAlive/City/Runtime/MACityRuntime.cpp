@@ -63,12 +63,32 @@ namespace
 		TEXT("P298: metres round each active zombie in which navmesh tiles are generated (removed beyond 1.6x)."), ECVF_Default);
 	TAutoConsoleVariable<float> CVarNavTickSec(TEXT("MA.City.NavInvokerTickSec"), 0.5f,
 		TEXT("P298: seconds between two refreshes of the invoker set (and the navigation system's own active tiles update)."), ECVF_Default);
+	/** P348: 1 lets the loading screen temporarily gather navmesh geometry on the game thread so tile tasks build on all
+	 *  workers while the screen is up (engine TickAsyncBuild allows only 1 task at a time with async gathering on);
+	 *  0 leaves the engine's setting untouched. */
+	TAutoConsoleVariable<int32> CVarNavLoadBoost(TEXT("MA.City.NavLoadBoost"), 1,
+		TEXT("P348: 1 lets the loading screen switch the runtime navmesh to game-thread geometry gathering during loading so tiles build in parallel; async gathering comes back once the spawn area is ready."), ECVF_Default);
 
 	bool WantsInvokerMode()
 	{
 		int32 Mode = CVarNavMode.GetValueOnAnyThread();
 		FParse::Value(FCommandLine::Get(), TEXT("MANavMode="), Mode);
 		return Mode != 0;
+	}
+
+	/** P344: buildings' drawn HISM instances cull beyond this many metres from the camera (shadows included, the same
+	 *  per-instance cull distance the city's trees use). Slightly past MA.City.GameplayRadiusM (90 m) so a building the
+	 *  gameplay streamer has dressed is never missing from view. 0 switches building culling off (all 2,033 drawn). */
+	TAutoConsoleVariable<float> CVarBuildingCullM(
+		TEXT("MA.City.BuildingCullM"),
+		140.f,
+		TEXT("P344: metres from the camera beyond which the runtime city's building meshes (and their shadow casters) are culled; read at spawn. Must be >= MA.City.GameplayRadiusM (90) so streamed gameplay stays visible; 0 disables the cull."),
+		ECVF_Default);
+
+	float BuildingCullCm()
+	{
+		const float Metres = CVarBuildingCullM.GetValueOnGameThread();
+		return Metres > 0.f ? Metres * 100.f : 0.f;
 	}
 
 	const double NavCellM = 40.0;
@@ -1323,6 +1343,11 @@ void UMACityRuntimeSubsystem::SpawnBuildings()
 
 	TArray<FString> MissingIds;
 	AActor* Actor = Groups.Num() > 0 ? SpawnStageActor(GetWorld()) : nullptr;
+	// P344: per-instance cull distance on the drawn meshes only. The engine culls HISM instances past the end distance
+	// for every view (main, shadow and reflection passes: same mechanism as the trees in SpawnForest), so distant
+	// buildings cost no draw calls, sections or shadow draws while nearby ones stay full detail. Collision is never
+	// distance-culled by the engine, so the invisible _col HISM and its collision/nav stay as they were.
+	const int32 CullCm = FMath::RoundToInt(BuildingCullCm());
 	if (Actor)
 	{
 		TrackActor(Actor);
@@ -1336,6 +1361,10 @@ void UMACityRuntimeSubsystem::SpawnBuildings()
 				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Drawn_%s"), *G.Id), Drawn,
 					Collision ? TEXT("NoCollision") : TEXT("MA_SimpleWorld"), true, true))
 				{
+					if (CullCm > 0)
+					{
+						Comp->SetCullDistances(0, CullCm);
+					}
 					Comp->AddInstances(G.MeshTransforms, false, false, true);
 					Stats.BuildLibraryMeshes += G.MeshTransforms.Num();
 				}
@@ -1357,6 +1386,10 @@ void UMACityRuntimeSubsystem::SpawnBuildings()
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, FString::Printf(TEXT("Grey_%s"), *G.Id), Cube,
 						TEXT("MA_SimpleWorld"), true, true))
 					{
+						if (CullCm > 0)
+						{
+							Comp->SetCullDistances(0, CullCm);
+						}
 						Comp->AddInstances(G.GreyTransforms, false, false, true);
 						Stats.BuildGreyBoxes += G.GreyTransforms.Num();
 					}
@@ -1370,8 +1403,10 @@ void UMACityRuntimeSubsystem::SpawnBuildings()
 			MissingIds.Num(), *MissingIds[0]);
 	}
 	Stats.BuildingsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Buildings: total=%d library=%d collision=%d grey_box=%d doors=%d %.1f ms"),
-		Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes, Stats.BuildGreyBoxes, Stats.Doors, Stats.BuildingsMs);
+	const FString CullLabel = CullCm > 0 ? FString::Printf(TEXT("%dm"), CullCm / 100) : FString(TEXT("off"));
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Buildings: total=%d library=%d collision=%d grey_box=%d doors=%d cull=%s %.1f ms"),
+		Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes, Stats.BuildGreyBoxes, Stats.Doors,
+		*CullLabel, Stats.BuildingsMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnForest()
@@ -1849,6 +1884,7 @@ void UMACityRuntimeSubsystem::EnterNavInvokerMode()
 
 void UMACityRuntimeSubsystem::LeaveNavInvokerMode()
 {
+	SetNavLoadBoost(false);
 	if (NavInvokerTicker.IsValid())
 	{
 		FTSTicker::GetCoreTicker().RemoveTicker(NavInvokerTicker);
@@ -1885,6 +1921,44 @@ void UMACityRuntimeSubsystem::LeaveNavInvokerMode()
 		}
 	}
 	NavInvokerActors.Reset();
+}
+
+// P348: while the loading screen is up, let Recast build tiles on all workers instead of the single task the engine
+// permits when bDoFullyAsyncNavDataGathering is on (FRecastNavMeshGenerator::TickAsyncBuild: "temp solution to enforce
+// only one worker thread if GatherGeometryOnGameThread == false"). The async gather comes back as soon as the spawn area
+// is ready, so gameplay keeps its hitches off the game thread. Off when MA.City.NavLoadBoost is 0 or no navmesh yet.
+bool UMACityRuntimeSubsystem::SetNavLoadBoost(bool bOn)
+{
+	if (bOn && CVarNavLoadBoost.GetValueOnGameThread() == 0)
+	{
+		return false;
+	}
+	if (bOn == bNavLoadBoost)
+	{
+		return bNavLoadBoost;
+	}
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = World ? UNavigationSystemV1::GetCurrent(World) : nullptr;
+	ARecastNavMesh* Recast = NavSys ? Cast<ARecastNavMesh>(NavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate)) : nullptr;
+	FBoolProperty* AsyncGather = FindFProperty<FBoolProperty>(ARecastNavMesh::StaticClass(), TEXT("bDoFullyAsyncNavDataGathering"));
+	if (!Recast || !AsyncGather)
+	{
+		// No navmesh yet while the city builds: the loading screen tries again next frame.
+		return false;
+	}
+	if (bOn)
+	{
+		bSavedAsyncGather = AsyncGather->GetPropertyValue_InContainer(Recast);
+		bNavLoadBoost = true;
+		AsyncGather->SetPropertyValue_InContainer(Recast, false);
+		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME navmesh: load boost on (async gather %s -> off, game-thread gather, tile tasks on all workers)"),
+			bSavedAsyncGather ? TEXT("on") : TEXT("already off"));
+		return true;
+	}
+	bNavLoadBoost = false;
+	AsyncGather->SetPropertyValue_InContainer(Recast, bSavedAsyncGather);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME navmesh: load boost off (async gather %s)"), bSavedAsyncGather ? TEXT("back on") : TEXT("left off"));
+	return false;
 }
 
 bool UMACityRuntimeSubsystem::TickNavInvokers(float DeltaTime)

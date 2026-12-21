@@ -5,9 +5,10 @@
 //   Trees   /Game/CityKit/Trees/<spruce_tall|pine_tall|fir_dense|pine_sapling|pine_01_a|pine_01_b|pine_01_c>: 12-26 m, random yaw, slight lean,
 //           scale jitter, on roadsides (behind the sidewalks), in free wave-3 lots, on park and farm edges, in open
 //           ground, and in a dense belt along the ground's edge. Never on a road or its sidewalk, in a lot, in water.
-//           Three HISM classes per species: near a road (trunk collision), mid (none) and far (none, no shadow,
-//           long cull distance). Their materials are dark evergreen instances of MI_Tree_*; the same tint is put
-//           on the forest SpawnForest made.
+//           Three HISM classes per species: near a road (trunk collision, 60 m cull, wind on), mid (none, 50 m cull,
+//           LOD1/LOD2 only, wind off past 35 m) and far (none, no shadow, 400 m cull, LOD2 only, wind off past 25 m).
+//           P347. Their materials are dark evergreen instances of MI_Tree_*; the same tint is put on the forest
+//           SpawnForest made (whose HISMs also get a 60 m cull and the 35 m wind WPO cutoff).
 //   Poles   asphalt roads of tier 1-3, one side per street, every 38-45 m: ~10-11 m dark wooden pole, T-crossarm,
 //           two braces, four insulators; four thin wires per span drooping on a parabola (8 cylinder pieces each).
 #pragma once

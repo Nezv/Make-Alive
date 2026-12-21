@@ -23,6 +23,9 @@ namespace
 	const double FarM[3] = { 0.0, 28.0, 45.0 };
 	/** The share of the lattice the thin ring keeps. */
 	const float FarShare = 0.5f;
+	/** P347: per-component render cull (cm): near cells live to 23 m + cell radius, far ring to 45 m + radius. */
+	const int32 GrassNearCullCm = 3400;
+	const int32 GrassFarCullCm = 6000;
 
 	/** The turf that closes the ground, green and dry (P320), and the tufts that stand in it (P141). */
 	enum EKit { Turf, TurfDry, Verge, Dune };
@@ -204,7 +207,8 @@ void AMACityGrass::Fill(const FIntPoint& At, FCell& Cell)
 			const float Across = Wide * (Cell.bNear ? FMath::Lerp(0.85f, 1.15f, Ring) : 1.25f) * (Kind == Dune ? Scale : 1.f);
 			const FVector Foot(P.X * 100.0, P.Y * 100.0, Height * 100.0 - 2.0);
 			Stand[Kind].Emplace(FQuat(FVector::UpVector, Turn * UE_TWO_PI), Foot, FVector(Across, Across, Scale));
-			if (Pick < Tuft)
+			// P347: tall tufts are dense masked cards; the thin far ring keeps half as many
+			if (Pick < (Cell.bNear ? Tuft : Tuft * 0.5f))
 			{
 				const float Tall = FMath::Lerp(0.7f, 1.1f, Size);
 				Stand[Verge].Emplace(FQuat(FVector::UpVector, Turn * 17.f), Foot, FVector(Tall, Tall, Tall));
@@ -257,6 +261,7 @@ UInstancedStaticMeshComponent* AMACityGrass::Component(FCell& Cell, int32 Kind, 
 	Comp->SetCastShadow(false);
 	Comp->bReceivesDecals = false;
 	Comp->bAffectDistanceFieldLighting = false;
+	Comp->SetCullDistances(0, bNear ? GrassNearCullCm : GrassFarCullCm);
 	Comp->SetupAttachment(GetRootComponent());
 	Comp->RegisterComponent();
 	Made.Add(Comp);

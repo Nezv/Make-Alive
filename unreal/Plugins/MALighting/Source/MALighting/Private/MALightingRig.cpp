@@ -1249,6 +1249,24 @@ void AMALightingRig::Apply(const FMASky& S)
 	const float Day = FMath::Clamp(OvercastAmount, 0.f, 1.f) * FMath::Square(1.f - FMath::Clamp(S.Lamps, 0.f, 1.f));
 	const float Dim = 1.f - (1.f - DarkSkyLeak) * FMath::Clamp(DarkLevel, 0.f, 1.f) * Indoors; // a dark room lets little of the outside in
 
+	// P346: daytime CSM cost. The sun's cascades render at 1024 px by day (4x less shadow fill) and return to the
+	// engine's own value at night, so the moon shadows keep the resolution Speed.cpp warns about (1024 leaks there).
+	static int32 ShadowResAtNight = 0;
+	if (ShadowResAtNight == 0)
+	{
+		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.MaxCSMResolution"));
+		ShadowResAtNight = Found ? Found->GetInt() : 2048;
+	}
+	// P346: volumetric fog depth slices halved (64 -> 32): Speed.cpp's 16 px grid stays, the froxel buffer is half.
+	if (IConsoleVariable* FogZ = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.GridSizeZ")))
+	{
+		const int32 WantZ = 32;
+		if (FogZ->GetInt() != WantZ)
+		{
+			FogZ->Set(WantZ, ECVF_SetByCode);
+		}
+	}
+
 	// Key light: a stronger, warm, small-disc sun with full-strength crisp shadows and a longer casting reach.
 	const FLinearColor DaySunColor(OvercastSunTintR, OvercastSunTintG, OvercastSunTintB);
 	Sun->SetIntensity(S.SunLux * FMath::Lerp(1.f, OvercastSunShare, Day) * Closed * Dim);
@@ -1257,6 +1275,14 @@ void AMALightingRig::Apply(const FMASky& S)
 	Sun->SetShadowAmount(FMath::Lerp(1.f, FMath::Clamp(OvercastShadowAmount, 0.f, 1.f), Day));
 	Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.f, FMath::Max(OvercastSunVolumetric, 0.f), Day));
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Lerp(12000.f, FMath::Max(OvercastShadowDistance, 2000.f), Day));
+	if (IConsoleVariable* ShadowRes = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.MaxCSMResolution")))
+	{
+		const int32 WantRes = Day > 0.5f ? 1024 : ShadowResAtNight;
+		if (ShadowRes->GetInt() != WantRes)
+		{
+			ShadowRes->Set(WantRes, ECVF_SetByCode);
+		}
+	}
 	Sun->SetVisibility(S.SunLux > 0.005f);
 	const float FlashBoost = LightningFlash * LightningDistanceFactor;
 	Moon->SetWorldRotation((-TowardSky(38.f, 135.f)).Rotation());

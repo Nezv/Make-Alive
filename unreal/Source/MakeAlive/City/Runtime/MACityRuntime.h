@@ -10,7 +10,10 @@
 //   Farms       flat slabs for the farm fields and their crop rows along row_angle_deg
 //   Buildings   one HISM per library/archetype, drawn mesh /Game/CityLib/<id>/<id> plus collision
 //               /Game/CityLib/<id>/<id>_col; while the library is not imported yet (P287) a grey box
-//               per lot from its footprint and height
+//               per lot from its footprint and height. P344: the drawn HISM (and grey boxes) carry a
+//               per-instance cull distance of MA.City.BuildingCullM metres (default 140, 0 = off),
+//               so only buildings near the camera draw, cast shadows or cost material sections;
+//               collision/nav is untouched (collision is never distance-culled)
 //   Forest      one HISM per species from /Game/CityKit/Trees/<species>/<species> (cylinder fallback)
 //   Lamps       HISM posts built from the engine's Cylinder/Cube exactly like AMALightingRig::BuildLamps
 //               (the baked map has no lamp mesh asset); collision on the foot and pole, lights deferred
@@ -115,6 +118,11 @@ public:
 	/** Tries the spawned city's water with a survivor-sized capsule: the floor along every road over water, nothing
 	 *  in the way on it, and the banks closed everywhere else. False if any of that fails (logged). */
 	bool CheckWater() const;
+
+	/** P348: loading-screen nav boost: true turns fully-async nav data gathering off so tile tasks build on all
+	 *  workers (game-thread gather), false restores the saved setting (async gather on). Returns true once the nav
+	 *  data exists and the boost is on. */
+	bool SetNavLoadBoost(bool bOn);
 	const FMACityLayout& GetLayout() const { return Layout; }
 	const FMACityTerrain& GetTerrain() const { return Terrain; }
 	const FMACitySpawnStats& GetStats() const { return Stats; }
@@ -165,6 +173,9 @@ private:
 	bool bSavedInvokerFlag = false;
 	float SavedActiveTilesInterval = 1.f;
 	uint8 SavedGatheringMode = 0;
+	// P348
+	bool bNavLoadBoost = false;
+	bool bSavedAsyncGather = true;
 	FTSTicker::FDelegateHandle NavInvokerTicker;
 	TSet<TWeakObjectPtr<AActor>> NavInvokerActors;
 };

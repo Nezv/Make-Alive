@@ -637,7 +637,8 @@ namespace MACityGenDetail
 			}
 		}
 		const double ForestAreaKm2 = (double)FCells * (double)CellM * (double)CellM / 1e6;
-		int32 Target = ClampI(RoundInt(ForestAreaKm2 * 6500.0), 400, 9500);
+		// P347: 6500 -> 5600 trees per km2 (the runtime forest costs masked overdraw; ~15% fewer instances)
+		int32 Target = ClampI(RoundInt(ForestAreaKm2 * 5600.0), 400, 9500);
 		if (ForestAreaKm2 <= 1e-6) Target = 0;
 		TArray<FVector2D> Pts;
 		// P326: spatial hash so no two trees stand closer than MinTreeGap

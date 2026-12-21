@@ -196,8 +196,8 @@ public:
 	/** The sun's apparent size (degrees, 5 is the engine's limit) and its shadow strength: a small disc with full shadow strength gives crisp readable shadows. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastSunAngle = 0.9f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowAmount = 1.0f;
-	/** The sun's movable shadow distance (cm; the game's DistanceScale 0.5 halves it: 180 m editor, 90 m game). Day only. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowDistance = 18000.f;
+	/** The sun's movable shadow distance (cm; 9000 = 90 m editor, DistanceScale 0.5 halves it to 45 m in game; P346 cut from 12000). Day only. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastShadowDistance = 9000.f;
 	/** Layered haze: density added on top of the time's own, where it starts (cm), and its height falloff (larger = more ground-hugging,
 	 *  so upper floors and the sky stay clear while the street has depth haze). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuning|Overcast") float OvercastFogDensity = 0.014f;

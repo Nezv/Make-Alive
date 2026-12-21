@@ -8,8 +8,10 @@ Every entry of models/library/library.json (lib_001 .. lib_076) becomes:
     /Game/CityLib/<id>/<id>      the drawn static mesh: all non-collision nodes of models/library/<id>.glb,
                                  merged with their transforms baked (what prep.py's joined <id>.glb is today),
                                  imported the way build_street.py imports a city building: imported material
-                                 slots replaced by the dark weathered, parameterised M_Building / M_Glass (glass slots; rebuild_city_materials.py), Nanite off,
-                                 no extra LODs (LOD0 only), axes checked against the source glb's bounds
+                                 slots replaced by the dark weathered, parameterised M_Building / M_Glass (glass slots; rebuild_city_materials.py),
+                                 Nanite on by default (P345; MA_CITYLIB_NANITE=0 turns it off; built by Interchange,
+                                 fallback mesh kept for SM5/DX11), no extra LODs (LOD0 only), axes checked against the
+                                 source glb's bounds
     /Game/CityLib/<id>/<id>_col  the unseen collision mesh: the -colonly nodes of the same glb merged, with
                                  every triangle doubled in reversed winding (prep.py's two-sided soup);
                                  collision trace flag CTF_USE_COMPLEX_AS_SIMPLE
@@ -21,6 +23,10 @@ centimetres, see MACityLibrary.h).
 The two source glbs (<id>.glb and <id>_col.glb) are written into unreal/Saved/CityLib/ first, in plain
 Python, so no Blender is needed; -CityLib deletes unreal/Content/CityLib before this script runs.
 MA_CITYLIB_ONLY=lib_001,lib_010 imports only those ids (a quick test).
+MA_CITYLIB_NANITE=0 imports the drawn buildings with Nanite off (the pre-P345 path); the collision meshes are
+always imported with Nanite off. Nanite needs SM6/D3D12 at runtime (the packaged game ships both PCD3D_SM6 and
+SM5; an SM5/DX11 machine draws the fallback mesh instead). tools/P345_DrawCall_WaveOne/enable_nanite.py toggles
+Nanite on the already imported meshes in the open editor (live.py).
 """
 import array
 import json
@@ -403,12 +409,15 @@ def python_main():
         made = mod.build_all(unreal, PKG, log=log, force=False)
         return made["M_Building"], made["M_Glass"]
 
-    def import_pipeline():
+    NANITE = os.environ.get("MA_CITYLIB_NANITE", "1").strip().lower() not in ("0", "false", "off", "no")
+
+    def import_pipeline(nanite):
         """The Interchange pipeline for our glbs: the default generic assets pipeline (loaded from the engine
-        plugin, edited in memory only) with no Nanite (build_street turns it off after importing; doing it up
-        front skips a whole extra build), no Lumen mesh cards and no distance field (both are minutes per
-        large building and the game starts without Lumen; the baked map's buildings have them, the runtime
-        library does not) and no fallback convex collision (the separate _col mesh is the collision).
+        plugin, edited in memory only) with Nanite as asked (P345: built on import for the drawn building;
+        the _col collision mesh is always imported with it off, in a second pass), no Lumen mesh cards and no
+        distance field (both are minutes per large building and the game starts without Lumen; the baked
+        map's buildings have them, the runtime library does not) and no fallback convex collision (the
+        separate _col mesh is the collision).
         P305: also no normal/tangent recompute. Our glbs have no UVs and the grey materials no normal maps,
         but the defaults recompute with MikkTSpace on the UV-less triangles anyway, which is pathologically
         slow (a 5.7k-triangle building: 79 s with it, 1.2 s without; lib_001's build alone took 9.4 min on
@@ -422,7 +431,8 @@ def python_main():
         setp(common, "bUseMikkTSpace", False)
         setp(common, "bImportLods", False)
         mesh_pipe = getp(assets_pipe, "MeshPipeline")
-        setp(mesh_pipe, "bBuildNanite", False)
+        setp(mesh_pipe, "bBuildNanite", bool(nanite))
+        setp(mesh_pipe, "NaniteTriangleThreshold", 0)
         setp(mesh_pipe, "MaxLumenMeshCards", 0)
         setp(mesh_pipe, "DistanceFieldResolutionScale", 0.0)
         setp(mesh_pipe, "bCollision", False)
@@ -434,7 +444,7 @@ def python_main():
         override.add_pipeline(assets_pipe)
         return override
 
-    pipe_override = import_pipeline()
+    pipe_override = import_pipeline(NANITE)
 
     def import_one(glb_path, eid, expected):
         """Import into /Game/CityLib/_Import/<expected> and move the static mesh to /Game/CityLib/<eid>/<expected>
@@ -484,6 +494,8 @@ def python_main():
     t_import = time.perf_counter()
     building_grey, glass_grey = city_materials()
     t_meshes = time.perf_counter()
+    nanite_on = 0
+    # Pass 1, drawn meshes: Nanite as NANITE asks (Interchange builds it; P345), materials, bounds.
     for eid in ids:
         drawn = import_one(SCRATCH / f"{eid}.glb", eid, eid)
         want = splits[eid]["bounds"]
@@ -501,14 +513,29 @@ def python_main():
                 glass += 1
             slot.set_editor_property("material_interface", glass_grey if "glass" in name else building_grey)
         drawn.set_editor_property("static_materials", slots)
+        ns = drawn.get_editor_property("nanite_settings")
+        built = bool(ns.get_editor_property("enabled"))
+        if built:
+            nanite_on += 1
+        elif NANITE:
+            log(f"WARN {eid}: Nanite asked but the imported mesh came back with nanite_settings.enabled=False; "
+                f"run tools/P345_DrawCall_WaveOne/enable_nanite.py in the editor")
         assets.save_loaded_asset(drawn)
+        log(f"{eid}: drawn {splits[eid]['drawn_triangles']} tris ({len(slots)} slots, {glass} glass, "
+            f"nanite={built}), bounds ok")
+    if NANITE and nanite_on != len(ids):
+        log(f"WARN Nanite built on {nanite_on} of {len(ids)} drawn meshes")
 
+    # Pass 2, collision meshes: the same pipeline with Nanite forced off, always.
+    pipe_override = import_pipeline(False)
+    for eid in ids:
         col = import_one(SCRATCH / f"{eid}_col.glb", eid, eid + "_col")
         body = col.get_editor_property("body_setup")
         body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        if col.get_editor_property("nanite_settings").get_editor_property("enabled"):
+            raise RuntimeError(f"{eid}_col: collision mesh imported with Nanite on")
         assets.save_loaded_asset(col)
-        log(f"{eid}: drawn {splits[eid]['drawn_triangles']} tris ({len(slots)} slots, {glass} glass), "
-            f"collision {splits[eid]['collision_triangles']} tris x2, bounds ok")
+        log(f"{eid}: collision {splits[eid]['collision_triangles']} tris x2, nanite=False")
     if assets.does_directory_exist(f"{PKG}/_Import"):
         assets.delete_directory(f"{PKG}/_Import")
     t_import_done = time.perf_counter()

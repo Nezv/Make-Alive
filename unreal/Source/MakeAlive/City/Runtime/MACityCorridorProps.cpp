@@ -21,7 +21,7 @@ namespace
 {
 	// ---------------------------------------------------------------- tuning (metres unless said)
 
-	const int32 MaxTrees = 24000;
+	const int32 MaxTrees = 20000;           // P347: was 24000; far belt thinned below
 	const double TreeRoadClearM = 3.9;      // trunk centre beyond the sidewalk's outer edge (3.5-4.5: trunks frame the street, no clipping)
 	const double TreeRoadsideM = 8.0;       // within this of a road: tall slender pine/spruce only, fat low-branched fir stays back
 	const double TreeLotMarginM = 2.5;      // beyond a lot's edge
@@ -30,8 +30,16 @@ namespace
 	const double EdgeCoreM = 45.0;          // where it is nearly solid
 	const double RoadReachM = 45.0;         // roads further than this do not matter to a tree
 	const double CollideNearRoadM = 40.0;   // trees this close to a road get a trunk
-	const double NearCullCm = 60000.0;
-	const double FarCullCm = 160000.0;
+	// P347: tightened render cull distances per tier, in cm (near/mid used to share 600 m, far 1600 m!)
+	const double NearCullCm = 6000.0;   // 60 m
+	const double MidCullCm = 5000.0;    // 50 m
+	const double FarCullCm = 40000.0;   // 400 m: horizon belt still shows, far past it is cut
+	// P347: wind WPO shuts off beyond these distances per tier (cm); near trees keep their wind
+	const int32 NearWindCm = 12000;
+	const int32 MidWindCm = 3500;
+	const int32 FarWindCm = 2500;
+	const int32 ForestWindCm = 3500;
+	const int32 ForestCullCm = 6000;
 	const double PoleSpacingMin = 38.0;
 	const double PoleSpacingMax = 45.0;
 	const int32 WireSegments = 8;
@@ -759,7 +767,7 @@ namespace MACityCorridorProps
 						continue;
 					}
 
-					double Prob = 0.24;
+					double Prob = 0.17; // P347: was 0.24 (thins open-ground mid/far trees, roads keep their odds)
 					bool bPlazaEdge = false;
 					bool bBlocked = false;
 					for (int32 I = 0; I < C.Plazas.Num() && !bBlocked; ++I)
@@ -830,8 +838,8 @@ namespace MACityCorridorProps
 					if (RoadD <= 9.0) Prob = FMath::Max(Prob, 0.8);
 					else if (RoadD <= 18.0) Prob = FMath::Max(Prob, 0.45);
 					const bool bEdge = DEdge <= EdgeBeltM;
-					if (DEdge <= EdgeCoreM) Prob = FMath::Max(Prob, 0.96);
-					else if (bEdge) Prob = FMath::Max(Prob, 0.85);
+					if (DEdge <= EdgeCoreM) Prob = FMath::Max(Prob, 0.78); // P347: was 0.96
+					else if (bEdge) Prob = FMath::Max(Prob, 0.60);          // P347: was 0.85
 					if (Roll > Prob || Placed.Hit(P))
 					{
 						continue;
@@ -839,13 +847,14 @@ namespace MACityCorridorProps
 
 					// species, height, class
 					int32 Sp;
+					// P347: pine_01 share eased a little (edge 32%, open 41%) to cut masked card overdraw
 					if (bEdge)
 					{
-						Sp = Pick < 0.20 ? 0 : (Pick < 0.40 ? 1 : (Pick < 0.54 ? 2 : (Pick < 0.62 ? 3 : (Pick < 0.75 ? 4 : (Pick < 0.88 ? 5 : 6)))));
+						Sp = Pick < 0.22 ? 0 : (Pick < 0.44 ? 1 : (Pick < 0.60 ? 2 : (Pick < 0.68 ? 3 : (Pick < 0.79 ? 4 : (Pick < 0.90 ? 5 : 6)))));
 					}
 					else
 					{
-						Sp = Pick < 0.18 ? 0 : (Pick < 0.36 ? 1 : (Pick < 0.47 ? 2 : (Pick < 0.53 ? 3 : (Pick < 0.69 ? 4 : (Pick < 0.85 ? 5 : 6)))));
+						Sp = Pick < 0.20 ? 0 : (Pick < 0.40 ? 1 : (Pick < 0.53 ? 2 : (Pick < 0.59 ? 3 : (Pick < 0.73 ? 4 : (Pick < 0.87 ? 5 : 6)))));
 					}
 					const bool bRoadside = RoadD <= TreeRoadsideM;
 					if (bRoadside && Sp == 2)
@@ -909,7 +918,17 @@ namespace MACityCorridorProps
 					const FString Name = FString::Printf(TEXT("Corridor_%s_%d"), GSpecies[Sp].Id, Class);
 					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, Name, Mesh, Profile, true, !bFar))
 					{
-						Comp->SetCullDistances(0, (int32)(bFar ? FarCullCm : NearCullCm));
+						// P347: tiered cull, LOD floor (mid never LOD0, far only LOD2 ~140 tris) and wind WPO cutoff
+						const double Cull = Class == ClassNear ? NearCullCm : (Class == ClassMid ? MidCullCm : FarCullCm);
+						Comp->SetCullDistances(0, (int32)Cull);
+						if (Class != ClassNear)
+						{
+							Comp->bOverrideMinLOD = true;
+							Comp->MinLOD = bFar ? 2 : 1;
+							Comp->MarkRenderStateDirty();
+						}
+						Comp->SetWorldPositionOffsetDisableDistance(
+							Class == ClassNear ? NearWindCm : (Class == ClassMid ? MidWindCm : FarWindCm));
 						Mats.Dress(Comp, Class);
 						Comp->AddInstances(G->T, false, false, Class == ClassNear);
 					}
@@ -1309,9 +1328,15 @@ namespace MACityCorridorProps
 				Existing->GetComponents<UHierarchicalInstancedStaticMeshComponent>(Comps);
 				for (UHierarchicalInstancedStaticMeshComponent* Comp : Comps)
 				{
-					if (Comp && Comp->GetName().StartsWith(TEXT("Trees_")) && Mats.Dress(Comp, ClassNear) > 0)
+					if (Comp && Comp->GetName().StartsWith(TEXT("Trees_")))
 					{
-						++Stats.Retinted;
+						// P347: forest HISMs (owned by MACityRuntime, 420 m cull there) cut to 60 m and wind off past 35 m
+						Comp->SetCullDistances(0, ForestCullCm);
+						Comp->SetWorldPositionOffsetDisableDistance(ForestWindCm);
+						if (Mats.Dress(Comp, ClassNear) > 0)
+						{
+							++Stats.Retinted;
+						}
 					}
 				}
 			}

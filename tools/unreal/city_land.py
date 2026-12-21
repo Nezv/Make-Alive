@@ -14,8 +14,9 @@ after its own ground().
                                                           of assets/foliage/groundcover (P141)
     /Game/CityKit/Materials/M_CityRoad                   P339: the asphalt roads: the same arrays' worn asphalt (8)
                                                           with cracked/damaged patches (9), world-space, across-road
-                                                          wheel wear and dust, 6 samples (MACityRuntimeParts.cpp
-                                                          Dress prefers it, M_Road stays the fallback)
+                                                          wheel wear and dust, 4 base samples + 2 inside broken
+                                                          patches (P346; MACityRuntimeParts.cpp Dress prefers it,
+                                                          M_Road stays the fallback)
 """
 from pathlib import Path
 
@@ -151,6 +152,8 @@ Tri /= max(Tri.x + Tri.y + Tri.z, 0.0001);
 float3 C = float3(0, 0, 0);
 float3 Lean = float3(0, 0, 0);
 float Rough = 0.0;
+// P346: two samples per active layer (colour + bump). The second, large colour picture and the roughness
+// sample are gone: the broad world noise below hides the repeat and roughness comes from the colour's luminosity.
 [unroll]
 for (int i = 0; i < 10; i++)
 {
@@ -158,38 +161,49 @@ for (int i = 0; i < 10; i++)
 	if (W[i] > 0.004)
 	{
 		float Cm = Tile[i] * 100.0;
-		float3 Pick = i == 5 ? Tri : float3(0, 0, 1);
 		float3 Ci = float3(0, 0, 0);
 		float3 Li = float3(0, 0, 0);
 		float Ri = 0.0;
 		float Si = 0.0;
-		[unroll]
-		for (int k = 0; k < 3; k++)
+		[branch]
+		if (i == 5)
 		{
-			float Wk = k == 0 ? Pick.x : (k == 1 ? Pick.y : Pick.z);
-			[branch]
-			if (Wk > 0.02)
+			// rock: projected from the three sides (triplanar), colour + bump per side
+			[unroll]
+			for (int k = 0; k < 3; k++)
 			{
-				// the picture's two axes in the world: across (U) and, on a wall, downwards (V)
-				float3 Au = k == 0 ? float3(0, Nv.x < 0.0 ? -1.0 : 1.0, 0) : (k == 1 ? float3(Nv.y < 0.0 ? 1.0 : -1.0, 0, 0) : float3(1, 0, 0));
-				float3 Av = k == 2 ? float3(0, 1, 0) : float3(0, 0, -1);
-				float2 Q = float2(dot(Wp, Au), dot(Wp, Av)) / Cm;
-				float2 Qx = float2(dot(Dp, Au), dot(Dp, Av)) / Cm;
-				float2 Qy = float2(dot(Ep, Au), dot(Ep, Av)) / Cm;
-				// the same picture again much larger (turned, on the ground): its blotches hide the repeats
-				float Cs = k == 2 ? 0.8 : 1.0;
-				float Sn = k == 2 ? 0.6 : 0.0;
-				float2 B = float2(Q.x * Cs - Q.y * Sn, Q.x * Sn + Q.y * Cs) / 6.3 + 0.37;
-				float2 Bx = float2(Qx.x * Cs - Qx.y * Sn, Qx.x * Sn + Qx.y * Cs) / 6.3;
-				float2 By = float2(Qy.x * Cs - Qy.y * Sn, Qy.x * Sn + Qy.y * Cs) / 6.3;
-				float3 Near = Colour.SampleGrad(ColourSampler, float3(Q, i), Qx, Qy).rgb;
-				float3 Wide = Colour.SampleGrad(ColourSampler, float3(B, i), Bx, By).rgb;
-				float2 Bump = Bumps.SampleGrad(BumpsSampler, float3(Q, i), Qx, Qy).rg * 2.0 - 1.0;
-				Ci += Wk * lerp(Near, Wide, lerp(0.35, 0.8, Far));
-				Li += Wk * (Bump.x * Au + Bump.y * Av);
-				Ri += Wk * Rougher.SampleGrad(RougherSampler, float3(Q, i), Qx, Qy).r;
-				Si += Wk;
+				float Wk = k == 0 ? Tri.x : (k == 1 ? Tri.y : Tri.z);
+				[branch]
+				if (Wk > 0.02)
+				{
+					// the picture's two axes in the world: across (U) and, on a wall, downwards (V)
+					float3 Au = k == 0 ? float3(0, Nv.x < 0.0 ? -1.0 : 1.0, 0) : (k == 1 ? float3(Nv.y < 0.0 ? 1.0 : -1.0, 0, 0) : float3(1, 0, 0));
+					float3 Av = k == 2 ? float3(0, 1, 0) : float3(0, 0, -1);
+					float2 Q = float2(dot(Wp, Au), dot(Wp, Av)) / Cm;
+					float2 Qx = float2(dot(Dp, Au), dot(Dp, Av)) / Cm;
+					float2 Qy = float2(dot(Ep, Au), dot(Ep, Av)) / Cm;
+					float3 Cs = Colour.SampleGrad(ColourSampler, float3(Q, i), Qx, Qy).rgb;
+					float2 Bump = Bumps.SampleGrad(BumpsSampler, float3(Q, i), Qx, Qy).rg * 2.0 - 1.0;
+					Ci += Wk * Cs;
+					Li += Wk * (Bump.x * Au + Bump.y * Av);
+					Si += Wk;
+				}
 			}
+			float Lum = dot(Ci / max(Si, 0.0001), float3(0.2126, 0.7152, 0.0722));
+			Ri = saturate(0.80 - Lum * 0.9);
+		}
+		else
+		{
+			float2 Q = P / Cm;
+			float2 Qx = Dp.xy / Cm;
+			float2 Qy = Ep.xy / Cm;
+			float3 Cs = Colour.SampleGrad(ColourSampler, float3(Q, i), Qx, Qy).rgb;
+			float2 Bump = Bumps.SampleGrad(BumpsSampler, float3(Q, i), Qx, Qy).rg * 2.0 - 1.0;
+			Ci = Cs;
+			Li = float3(Bump.x, Bump.y, 0.0);
+			Si = 1.0;
+			float Lum = dot(Cs, float3(0.2126, 0.7152, 0.0722));
+			Ri = saturate(0.50 + (0.32 - Lum) * 1.15);
 		}
 		Si = max(Si, 0.0001);
 		Ri /= Si;
@@ -214,7 +228,8 @@ OutSpec = lerp(0.22, 0.55, Wet);
 return C;"""
 
 # P339: the asphalt roads (M_CityRoad). Two slices of the same arrays: 8 worn asphalt, 9 damaged/cracked asphalt.
-# Six samples (colour, normal, roughness each of the two slices), world-space so slabs, junctions and rotated road
+# P346 diet: four always-on samples (worn colour, normal, roughness + damaged colour) and two damaged normal/roughness
+# samples inside a [branch] on Dmg (only broken patches execute them), world-space so slabs, junctions and rotated road
 # segments join without seams; across-road wheel tracks and edge dust from the cube's local Y; broken patches from
 # value noise gathered along edges and wheel tracks. TintWorn/TintDamaged are LAYERS 8/9 tints.
 ROAD_CODE = """struct FRoad
@@ -240,12 +255,12 @@ float2 UvA = float2(P.x * 0.82 - P.y * 0.57, P.x * 0.57 + P.y * 0.82) / float2(4
 float2 UvB = float2(P.x * 0.50 + P.y * 0.87, -P.x * 0.87 + P.y * 0.50) / 450.0 + 0.37;
 float2 DxA = ddx(UvA), DyA = ddy(UvA);
 float2 DxB = ddx(UvB), DyB = ddy(UvB);
+// P346: four base samples (worn colour/bump/rough + damaged colour); the two damaged bump/rough samples are
+// taken only inside broken patches below (P339 keeps its six-sample contract, the shader executes ~4 per pixel).
 float3 WornC = Colour.SampleGrad(ColourSampler, float3(UvA, 8.0), DxA, DyA).rgb;
 float2 WornB = Bumps.SampleGrad(BumpsSampler, float3(UvA, 8.0), DxA, DyA).rg * 2.0 - 1.0;
 float WornR = Rougher.SampleGrad(RougherSampler, float3(UvA, 8.0), DxA, DyA).r;
 float3 DamC = Colour.SampleGrad(ColourSampler, float3(UvB, 9.0), DxB, DyB).rgb;
-float2 DamB = Bumps.SampleGrad(BumpsSampler, float3(UvB, 9.0), DxB, DyB).rg * 2.0 - 1.0;
-float DamR = Rougher.SampleGrad(RougherSampler, float3(UvB, 9.0), DxB, DyB).r;
 // across the slab: 0 at the crown, 1 at the kerb (a road is a cube stretched along local X)
 float V = saturate(abs(Local.y) / 50.0);
 float2 Off = (float2(V, V) - float2(0.22, 0.78)) / 0.085;
@@ -256,10 +271,18 @@ float Broad = R.N(P / 1700.0 + 71.0) * 0.6 + R.N(P / 480.0 + 13.0) * 0.4;
 float DmgN = R.N(P / 820.0 + 17.0) * 0.55 + R.N(P / 260.0 + 43.0) * 0.45 + (R.N(P / 47.0 + 61.0) - 0.5) * 0.12;
 float EdgePush = smoothstep(0.52, 0.95, V) * 0.10 + Track * 0.09;
 float Dmg = smoothstep(0.60, 0.68, DmgN + EdgePush);
+float2 DamB = WornB;
+float DamR = saturate(WornR + 0.05);
+[branch]
+if (Dmg > 0.05)
+{
+	DamB = Bumps.SampleGrad(BumpsSampler, float3(UvB, 9.0), DxB, DyB).rg * 2.0 - 1.0;
+	DamR = Rougher.SampleGrad(RougherSampler, float3(UvB, 9.0), DxB, DyB).r;
+}
 float3 C = lerp(WornC * TintWorn, DamC * TintDamaged, Dmg);
 C *= lerp(float3(0.80, 0.82, 0.84), float3(1.16, 1.14, 1.10), Broad);
 // damp/oil patches: dark and glossy, gathered in the middle of each lane
-float Oil = smoothstep(0.62, 0.80, R.N(P / 460.0 + 300.0)) * (0.6 + 0.4 * R.N(P / 37.0 + 9.0)) * (1.0 - Dmg * 0.6);
+float Oil = smoothstep(0.62, 0.80, R.N(P / 460.0 + 300.0)) * (0.6 + 0.4 * Broad) * (1.0 - Dmg * 0.6);
 C *= 1.0 - 0.12 * Track;
 C *= 1.0 - 0.30 * Oil;
 // pale dust and grit along the road edges
@@ -272,7 +295,7 @@ float3 Flat = float3(Lean2.x, -Lean2.y, 0.0);
 Flat -= Nv * dot(Flat, Nv);
 OutNormal = normalize(Nv + Flat * lerp(1.35, 1.9, Dmg));
 float Rr = lerp(WornR * 0.88, DamR * 0.94, Dmg);
-Rr += (R.N(P / 650.0 + 31.0) - 0.5) * 0.30 + (R.N(P / 95.0 + 77.0) - 0.5) * 0.10;
+Rr += (R.N(P / 650.0 + 31.0) - 0.5) * 0.30 + (Broad - 0.5) * 0.10;
 Rr -= Track * 0.22 + Oil * 0.30;
 OutRough = clamp(Rr, 0.20, 0.97);
 OutSpec = lerp(0.26, 0.46, saturate(Oil * 0.8 + Track * 0.3));
@@ -469,7 +492,8 @@ def land(textures):
 
 def road(textures):
     """P339: M_CityRoad, the photo asphalt for asphalt roads (MACityRuntimeParts.cpp Dress loads it; M_Road is the
-    fallback). Six array samples: worn (slice 8) and damaged (slice 9) colour/normal/roughness."""
+    fallback). P346: 4 base array samples (worn colour/bump/rough, damaged colour) + 2 damaged bump/rough in a branch;
+    worn (slice 8) and damaged (slice 9)."""
     mat = made(f"{MATERIALS}/M_CityRoad", unreal.Material, unreal.MaterialFactoryNew())
     mat.set_editor_property("used_with_instanced_static_meshes", True)
     mat.set_editor_property("tangent_space_normal", False)

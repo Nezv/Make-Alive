@@ -49,6 +49,10 @@ import stub  # noqa: E402
 from street_cache import BUDGET as STREET_BUDGET, CITY_BUDGET  # noqa: E402
 
 SLOTS = ("wall", "wall_alt", "trim", "frame", "glass", "roof", "metal", "ground", "interior_wall", "floor")
+# P345 draw calls: slots that the runtime maps to the same facade role (MACityStreetFurniture.cpp SfRoleOf) and
+# gives the same material, merged onto one slot name at export: 10 slots -> 7 sections per building, same look.
+#   interior_wall -> wall (Wall role), frame -> metal (Metal role), floor -> ground (Ground role)
+SLOT_ALIAS = {"interior_wall": "wall", "frame": "metal", "floor": "ground"}
 ROLES = ("exterior", "openings", "interior", "props")
 
 # The sheet: every sector with every use once, sizes 1-5 spread; three streets, tall at the back.
@@ -237,12 +241,14 @@ def sort_into_roles(bid, col, made_by) -> dict:
         role = role_of.get(obj) or made_by.get(obj) or "exterior"
         subs[role].objects.link(obj)
         out[role].append(obj)
-    # one material per slot, whoever made it
+    # one material per slot, whoever made it; aliased slots share the role's material (P345)
     for obj in everything:
         for slot in obj.material_slots:
             mat = slot.material
-            if mat and mat.name != _base_name(mat.name) and _base_name(mat.name) in SLOTS:
-                slot.material = material(_base_name(mat.name))
+            if mat and _base_name(mat.name) in SLOTS:
+                target = SLOT_ALIAS.get(_base_name(mat.name), _base_name(mat.name))
+                if mat.name != target:
+                    slot.material = material(target)
     return out
 
 

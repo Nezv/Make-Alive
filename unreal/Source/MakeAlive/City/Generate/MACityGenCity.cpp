@@ -80,15 +80,16 @@ namespace MACityGenDetail
 		return L;
 	}
 
+	// P347: pine_01 card weight eased (fringe 63% -> 57%, inner 58% -> 41%), still the forest's main conifer
 	const TArray<double>& TreeWeightFringe()
 	{
-		static TArray<double> W = {1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 3.6, 3.6, 3.6};
+		static TArray<double> W = {1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 2.8, 2.8, 2.8};
 		return W;
 	}
 
 	const TArray<double>& TreeWeightInner()
 	{
-		static TArray<double> W = {3.0, 3.0, 3.0, 0.35, 0.35, 0.7, 3.4, 3.4, 3.4};
+		static TArray<double> W = {3.0, 3.0, 3.0, 0.35, 0.35, 0.7, 2.4, 2.4, 2.4};
 		return W;
 	}
 

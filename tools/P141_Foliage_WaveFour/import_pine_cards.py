@@ -7,6 +7,8 @@ Reuses tools/P141_Foliage_WaveThree/import_cards.py's material recipe, textures 
 for the textures/materials it builds: M_PineNeedles (masked, two-sided, pine atlas + normal map, inner crown shade) and
 M_PineTrunk (pine bark, the trunk's own Poly Haven UVs, tiling 1:1), both with the WaveOne wind code.
 Only trees.json entries whose "atlas" is "T_Pine_Cards" are imported; existing trees are left alone.
+P347: distant wind cost is bounded at run time by HISM WorldPositionOffsetDisableDistance per corridor tier
+(MACityCorridorProps.cpp); the materials keep their wind code so near trees still sway.
 """
 import json
 import os
