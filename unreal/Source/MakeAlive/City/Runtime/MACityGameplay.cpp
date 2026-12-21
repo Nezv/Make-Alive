@@ -32,7 +32,9 @@ namespace
 	TAutoConsoleVariable<float> CVarGameplayBudgetMs(TEXT("MA.City.GameplayBudgetMs"), 4.0f,
 		TEXT("P294: milliseconds per frame the runtime city spends streaming in doors, windows and loot containers (nearest the player first)."),
 		ECVF_Default);
-	TAutoConsoleVariable<float> CVarGameplayRadiusM(TEXT("MA.City.GameplayRadiusM"), 200.0f,
+	// At 200 m dense city spawns created over 30k searchable actors before play.
+	// Keep doors and loot streaming ahead of the 55 m furniture draw distance.
+	TAutoConsoleVariable<float> CVarGameplayRadiusM(TEXT("MA.City.GameplayRadiusM"), 90.0f,
 		TEXT("P314: buildings farther than this from the player get their doors, windows and containers only as the player nears."),
 		ECVF_Default);
 	TAutoConsoleVariable<float> CVarGameplayNearMs(TEXT("MA.City.GameplayNearMs"), 800.0f,
@@ -504,6 +506,9 @@ bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 It
 	{
 		Comp->SetMobility(EComponentMobility::Movable);
 		Comp->SetStaticMesh(Mesh);
+		Comp->SetCullDistance(5500.f);
+		// Sheltered interior pieces still receive shadows. Keep them out of sun cascades.
+		Comp->SetCastShadow(false);
 	}
 	Container->Tags.AddUnique(TEXT("MACityGameplay"));
 	Container->Tags.AddUnique(TEXT("MARooms"));
@@ -561,7 +566,15 @@ double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds, bool bAll)
 	const double Start = FPlatformTime::Seconds();
 	const double Deadline = Start + BudgetSeconds;
 	const FVector Focus = StreamFocus();
-	const double ReachSq = FMath::Square((double)CVarGameplayRadiusM.GetValueOnGameThread() * 100.0);
+	const double Reach = FMath::Abs((double)CVarGameplayRadiusM.GetValueOnGameThread() * 100.0);
+	// Pending buildings are static. No building can enter range before we cross the
+	// previous clearance, even after a radius change. BeginStreaming clears bFarOnly.
+	if (bFarOnly && !bAll && NearestFarCm > Reach &&
+		FVector::DistSquared2D(FarScanFocus, Focus) < FMath::Square(NearestFarCm - Reach))
+	{
+		return FPlatformTime::Seconds() - Start;
+	}
+	const double ReachSq = FMath::Square(Reach);
 	bFarOnly = false;
 	while (bStreaming)
 	{
@@ -586,6 +599,8 @@ double UMACityGameplaySubsystem::StreamFor(double BudgetSeconds, bool bAll)
 			}
 			if (!bAll && BestDist > ReachSq)
 			{
+				FarScanFocus = Focus;
+				NearestFarCm = FMath::Sqrt(BestDist);
 				bFarOnly = true;
 				break;
 			}
@@ -867,9 +882,9 @@ void UMACityGameplaySubsystem::PlaceFurniture()
 			{
 				UStaticMesh* Mesh = LoadPropMesh(Model);
 				if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor,
-					FString::Printf(TEXT("Furniture_%s"), *Token(Model)), Mesh, TEXT("BlockAll"), true, true))
+					FString::Printf(TEXT("Furniture_%s"), *Token(Model)), Mesh, TEXT("BlockAll"), true, false))
 				{
-					Comp->SetCullDistances(0, 12000);
+					Comp->SetCullDistances(0, 5500);
 					Comp->AddInstances(Groups[Model], false, false, true);
 					Stats.FurniturePlaced += Groups[Model].Num();
 				}
@@ -998,13 +1013,28 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 	{
 		const FMACityCover& Item = Layout.Cover[ItemIndex];
 		++Stats.CoverItems;
-		UStaticMesh* Mesh = LoadCached(FString::Printf(TEXT("/Game/CityKit/Cover/%s/%s"), *Item.Model, *Item.Model));
+		// Cover used the old blockout wrecks even when the finished cars were installed.
+		FString CoverModel = Item.Model;
+		UStaticMesh* Mesh = nullptr;
+		if (Item.Model == TEXT("pickup_wreck") || Item.Model == TEXT("sedan_wreck"))
+		{
+			const FString Crashed = Item.Model.LeftChop(6) + TEXT("_crashed");
+			Mesh = LoadCached(FString::Printf(TEXT("/Game/Vehicles/%s"), *Crashed));
+			if (Mesh)
+			{
+				CoverModel = Crashed;
+			}
+		}
+		if (!Mesh)
+		{
+			Mesh = LoadCached(FString::Printf(TEXT("/Game/CityKit/Cover/%s/%s"), *Item.Model, *Item.Model));
+		}
 		if (!Mesh)
 		{
 			++Stats.CoverMeshesMissing;
 			continue;
 		}
-		AStaticMeshActor* Actor = SpawnMeshActor(Mesh, Item.AtM, Item.Dir, false,
+		AStaticMeshActor* Actor = SpawnMeshActor(Mesh, Item.AtM, Item.Dir, CoverModel != Item.Model,
 			FString::Printf(TEXT("MACityCover_%s_%d"), *Token(Item.Model), ItemIndex),
 			FString::Printf(TEXT("MACover_%s"), *Token(Item.Model)));
 		if (!Actor)
@@ -1015,7 +1045,7 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 		++Stats.CoverPlaced;
 		if (Item.Model.Contains(TEXT("wreck")))
 		{
-			MAVehicleWeathering::Apply(Actor, Item.Model, FString::Printf(TEXT("cover_%d_%s"), ItemIndex, *Item.Model));
+			MAVehicleWeathering::Apply(Actor, CoverModel, FString::Printf(TEXT("cover_%d_%s"), ItemIndex, *Item.Model));
 		}
 		// The cover wrecks (sedan_wreck, pickup_wreck) carry vehicle loot in the baked map too.
 		if (Item.Model.Contains(TEXT("wreck")) && UMAVehicleLootSubsystem::AttachLootToVehicle(Actor))

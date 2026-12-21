@@ -239,6 +239,11 @@ def summary(run):
 # ---------------------------------------------------------------- the run
 
 def game_command(args):
+    if getattr(args, "package_exe", None):
+        target = Path(args.package_exe).resolve()
+        if not target.is_file():
+            sys.exit(f"verify: missing executable {target}")
+        return [str(target)]
     if args.packaged:
         query = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
                  "[Environment]::GetFolderPath('Desktop')+'\\Make Alive.lnk'); $s.TargetPath")
@@ -272,6 +277,7 @@ def sheet(run, shots):
 
 
 def play(args):
+    combat = getattr(args, "combat", False)
     run = Path(args.out) if args.out else ROOT / "work" / "gated" / "verify" / (time.strftime("%m-%d_%H%M%S") + f"_{os.getpid()}")
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
@@ -281,7 +287,8 @@ def play(args):
     command = game_command(args) + [
         f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={run / 'profile'}",  # your own saves and options stay untouched
         "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes",
-        "-unattended", "-CrashForUAT", "-NoMetaHumanAccountPortalLoginFallback", "-nosplash", "-NoSound",
+        "-unattended", "-CrashForUAT", "-NoMetaHumanAccountPortalLoginFallback", "-nosplash",
+        "-MACombatProbe" if combat else "-NoSound",
         "-windowed" if args.show else "-RenderOffScreen",
     ]
     if args.group_seed:
@@ -307,6 +314,11 @@ def play(args):
             stop(process)
             break
         if not asked and (run / "layout.json").exists():
+            if combat:
+                # Keep the camera and pawn at spawn until the shot has resolved.
+                progress = log.read_text(encoding="utf-8", errors="replace")
+                if "MACOMBAT PASS " not in progress and "MACOMBAT FAIL " not in progress:
+                    continue
             asked = True
             if args.cars:
                 views = car_views(read_json(run / "layout.json"))
@@ -335,10 +347,40 @@ def play(args):
         print("  " + line)
     made = sheet(run, shots) if shots else None
     print(f"verify: {made or run}")
+    if combat:
+        print_combat(text)
+        if ("MACOMBAT PASS spent=1 dead=1 shot_playing=1" not in text or "MACOMBAT FAIL" in text
+                or "VERIFY end: done" not in text or bad):
+            print("verify: combat failed, verification incomplete or engine errors detected")
+            return 1
     if process.returncode != 0:
         print(f"verify: game failed or timed out (exit {process.returncode})")
         return 1
     return 0 if len(shots) >= wanted else 1
+
+
+def print_combat(text):
+    import statistics
+    view = None
+    for line in text.splitlines():
+        if "MACOMBAT " in line:
+            print(line)
+        if "VERIFY view " in line:
+            view = line.split("VERIFY view ")[1].split(":")[0]
+            samples = []
+            elapsed = 0
+        if view and "MAFRAME " in line:
+            row = [float(v.split("=")[1]) for v in line.split("MAFRAME ")[1].split()]
+            if elapsed >= 1000:  # Skip the first second after teleporting.
+                samples.append(row)
+            elapsed += row[0]
+        if view and "VERIFY shot " in line:
+            if samples:
+                wall, game, render, gpu = zip(*samples)
+                print(f"{view} {len(samples)} frames, {1000/statistics.mean(wall):.1f} FPS,"
+                      f" median ms game {statistics.median(game):.1f} render {statistics.median(render):.1f}"
+                      f" GPU {statistics.median(gpu):.1f}")
+            view = None
 
 
 def main():
@@ -346,7 +388,10 @@ def main():
         summary(Path(sys.argv[2]))
         return 0
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--packaged", action="store_true")
+    package = parser.add_mutually_exclusive_group()
+    package.add_argument("--packaged", action="store_true")
+    package.add_argument("--package-exe", help="test a staged package before changing the desktop shortcut")
+    parser.add_argument("--combat", action="store_true", help="test a live shot with audio enabled and log frame timings")
     parser.add_argument("--manual", action="store_true")
     parser.add_argument("--world", action="store_true", help="terrain only: no characters, no buildings")
     parser.add_argument("--buildings", action="store_true", help="with --world: draw the buildings")
@@ -358,6 +403,8 @@ def main():
     parser.add_argument("--timeout", type=float, default=30, help="minutes, from the game's start")
     parser.add_argument("--cars", action="store_true", help="frame four vehicles in the rolled city")
     args = parser.parse_args()
+    if args.combat and args.world:
+        parser.error("--combat requires a survivor, unavailable in --world")
     if args.cars and (args.world or args.manual or args.views):
         parser.error("--cars selects its own city views")
     return play(args)

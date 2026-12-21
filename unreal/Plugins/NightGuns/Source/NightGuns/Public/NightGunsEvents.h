@@ -6,6 +6,9 @@
 
 NIGHTGUNS_API DECLARE_LOG_CATEGORY_EXTERN(LogNightGuns, Log, All);
 
+// DefaultEngine.ini defines Bullet here. NightGuns cannot depend on the game module.
+namespace NightGuns { inline constexpr ECollisionChannel BulletChannel = ECC_GameTraceChannel1; }
+
 /** What happened to a gun. */
 UENUM(BlueprintType)
 enum class ENightGunEvent : uint8

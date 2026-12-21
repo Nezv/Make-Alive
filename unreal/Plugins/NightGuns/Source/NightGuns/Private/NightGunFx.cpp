@@ -237,7 +237,8 @@ AActor* ANightGunFx::NewBody(const FTransform& At, const FVector& Extent, float 
 	Box->SetCollisionResponseToAllChannels(ECR_Block);
 	Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore); // never trips the player
 	Box->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	Box->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); // bullets pass
+	Box->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+	Box->SetCollisionResponseToChannel(NightGuns::BulletChannel, ECR_Ignore);
 	Box->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
 	Made->SetRootComponent(Box);
 	Box->SetWorldTransform(At);

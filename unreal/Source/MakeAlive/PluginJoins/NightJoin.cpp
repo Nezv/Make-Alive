@@ -30,7 +30,8 @@ static EMAAcousticKind AcousticKindForGun(FName GunId, bool bSuppressed)
 bool UNightJoin::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld() && World->GetName().Contains(TEXT("Street"));
+	return World && World->IsGameWorld() &&
+		(World->GetName().Contains(TEXT("Street")) || World->GetName().EndsWith(TEXT("RuntimeCity")));
 }
 
 void UNightJoin::OnWorldBeginPlay(UWorld& World)
@@ -104,7 +105,11 @@ void UNightJoin::OnWorldBeginPlay(UWorld& World)
 			}
 		});
 	}
-	// Night, at once, unless the command line names a time (-MATime=noon|sunrise|night).
+	// RuntimeCity controls its own time of day. Only the old Street demo starts at night.
+	if (!World.GetName().Contains(TEXT("Street")))
+	{
+		return;
+	}
 	FString Wanted;
 	for (TActorIterator<AMALightingRig> Rig(&World); Rig; ++Rig)
 	{

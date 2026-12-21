@@ -151,6 +151,16 @@ namespace MACityParts
 
 	void Dress(UMeshComponent* Comp, const TCHAR* Surface)
 	{
+		if (Comp && FCString::Strcmp(Surface, TEXT("Asphalt")) == 0)
+		{
+			if (UMaterialInterface* Road = LoadObject<UMaterialInterface>(nullptr,
+				TEXT("/Game/Authored/Environment/Road332/M_Road.M_Road"), nullptr, LOAD_Quiet | LOAD_NoWarn))
+			{
+				Comp->SetMaterial(0, Road);
+				UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME asphalt: %s"), *Road->GetPathName());
+				return;
+			}
+		}
 		const FString Path = FString::Printf(TEXT("/Game/CityKit/Materials/MI_City%s.MI_City%s"), Surface, Surface);
 		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
 		if (Comp && Material)

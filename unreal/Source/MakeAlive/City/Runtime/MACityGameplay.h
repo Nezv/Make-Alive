@@ -165,6 +165,8 @@ private:
 	// P294 streaming state: building indices still waiting, and the cursor of the one in progress.
 	bool bStreaming = false;
 	bool bFarOnly = false; // only buildings out of the radius are left
+	FVector FarScanFocus = FVector::ZeroVector;
+	double NearestFarCm = 0.0;
 	bool bNearLogged = false;
 	TArray<int32> StreamQueue;
 	int32 CursorBuilding = -1;

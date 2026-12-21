@@ -716,7 +716,7 @@ void UNightGunsComponent::Fire()
 		FHitResult Hit;
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(NightGunShot), true, GetOwner());
 		Query.bReturnPhysicalMaterial = true;
-		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Query);
+		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, NightGuns::BulletChannel, Query);
 		if (bHit)
 		{
 			Fx->Impact(Hit, Way, Def.Push);
