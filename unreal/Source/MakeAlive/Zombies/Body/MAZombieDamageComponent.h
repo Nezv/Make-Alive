@@ -186,6 +186,22 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Head", meta = (ClampMin = "0"))
 	float HeadPopAccumulatedDamage = 90.f;
 
+	/** P047 W2: a bullet that takes the head's meter past its threshold without popping it (a pistol, a rifle round under
+	 *  HeadPopSingleHitDamage) kills and leaves the head on. Off: the head comes off whole at the threshold (the old rule).
+	 *  A melee blow at the threshold always cuts it off at the neck. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Head")
+	bool bHeadshotKillsAtThreshold = true;
+
+	/** P047 W2: the head can still pop this long after a headshot killed the zombie (the rest of a shotgun's pellets, the next
+	 *  round of a burst): their raw damage keeps adding to the head-pop meter. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Head", meta = (ClampMin = "0"))
+	float HeadPopAfterDeathSeconds = 0.15f;
+
+	/** P047 W2: damage to the neck bones adds up on its own meter; at the head's limb threshold times this the head is cut off
+	 *  at the neck (it flies as a piece and the zombie dies). 0: no neck cuts. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Head", meta = (ClampMin = "0"))
+	float NeckSeverThresholdScale = 1.f;
+
 	// ---- Tuning: armour ------------------------------------------------------------------------------------------
 
 	/** Share of the damage that gets through a helmet to the health. */
@@ -306,6 +322,10 @@ private:
 	float ZoneDamage[6] = { 0.f, 0.f, 0.f, 0.f, 0.f, 0.f };
 	/** Raw damage of unarmoured bullet hits to the head. */
 	float HeadRawDamage = 0.f;
+	/** P047 W2: damage taken by the neck bones (after the zone's rules). */
+	float NeckDamage = 0.f;
+	/** P047 W2: when a headshot killed it (negative: none), for HeadPopAfterDeathSeconds. */
+	double HeadKillTime = -1.0;
 	/** Negative: not started (the first helmeted hit starts it at HelmetMaxDurability). */
 	float HelmetDurability = -1.f;
 	float Poise = 0.f;

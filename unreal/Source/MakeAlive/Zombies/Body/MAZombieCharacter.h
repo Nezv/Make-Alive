@@ -42,6 +42,8 @@ class UPhysicsAsset;
 class USkeletalMesh;
 class UStaticMesh;
 class UStaticMeshComponent;
+enum class EMAZombieHitZone : uint8;
+enum class EMAZombieHitKind : uint8;
 
 /**
  * Everything that makes one zombie itself, as the network sees it. 7 bytes of payload.
@@ -187,6 +189,25 @@ public:
 	/** W004 (P061): the Screamer/Bloated special behaviours; inert on every other archetype (the component gates itself). */
 	UMAZombieSpecialAbilities* GetSpecialAbilities() const { return SpecialAbilities; }
 
+	/**
+	 * P321 HR (Zombie.md, "Hit Reactions & Crawler"): the zone's reaction to a hit that left the zombie alive. Called by the damage
+	 * component at the end of ApplyZombieDamage (authority). Leg: a knockdown and a get-up (a crawler only flinches). Arm or torso: a
+	 * root-motion stagger along the round's travel, scaled by the damage, then a movement slow. Head: an unarmoured bullet kills
+	 * (bBulletHeadshotKills), a helmet only flinches. Blasts are left to the poise meter.
+	 */
+	void ReactToZoneHit(EMAZombieHitZone Zone, FName Bone, const FVector& Impulse, float RawDamage, float Taken, bool bDeflected, EMAZombieHitKind Kind);
+
+	/** Authority: the stagger push is moving it (StaggerSeconds after an arm or torso hit). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|HitReaction")
+	bool IsStaggered() const;
+
+	/** Authority: the share of its speed it keeps right now (1, or 1 - HitSlowPercent / 100 for HitSlowSeconds after a hit). */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Zombie|HitReaction")
+	float GetHitSlowScale() const { return HitSlowScale; }
+
+	/** The single-node clip the body plays now (none: ragdoll, or a mesh without the walker's clips). For tests and debugging. */
+	FName GetCurrentClipName() const;
+
 	/** Kills it: health 0, footsteps off, the death ragdoll with the killing impulse. Fires OnDied. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "MakeAlive|Zombie|Damage")
 	void Die(FName HitBone = NAME_None, FVector ImpulseVector = FVector::ZeroVector);
@@ -297,6 +318,52 @@ public:
 	/** The shove of the leg's fall, as a multiple of the cutting hit's impulse. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|Limbs", meta = (ClampMin = "0"))
 	float LegSeverKnockdownScale = 1.5f;
+
+	// ---- Hit reactions by zone (P321 HR, Zombie.md "Hit Reactions & Crawler") -------------------------------------
+
+	/** A leg hit puts a standing zombie on the floor when its raw damage is at least this, per 100 points of max health. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0"))
+	float LegKnockdownMinDamage = 10.f;
+
+	/** Seconds on the floor after a leg shot (the blast knockdown keeps KnockdownSeconds); then the normal get-up. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0.1", Units = "s"))
+	float LegKnockdownSeconds = 1.4f;
+
+	/** The leg shot's shove, as a multiple of the round's impulse: it takes the leg out from under the body. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0"))
+	float LegKnockdownImpulseScale = 1.5f;
+
+	/** Stagger push speed per point of raw damage (cm/s); an arm hit pushes ArmStaggerScale of that. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0"))
+	float StaggerSpeedPerDamage = 7.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", Units = "cm/s"))
+	float StaggerMinSpeed = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", Units = "cm/s"))
+	float StaggerMaxSpeed = 420.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", ClampMax = "1"))
+	float ArmStaggerScale = 0.6f;
+
+	/** How long the push drives the capsule; it then keeps StaggerCarryShare of its speed and the movement's braking stops it. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0.05", Units = "s"))
+	float StaggerSeconds = 0.22f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", ClampMax = "1"))
+	float StaggerCarryShare = 0.4f;
+
+	/** The movement slow after an arm, torso or (non-knockdown) leg hit: percent of the speed lost ... */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", ClampMax = "95"))
+	float HitSlowPercent = 40.f;
+
+	/** ... for this long after the last such hit. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction", meta = (ClampMin = "0", Units = "s"))
+	float HitSlowSeconds = 1.2f;
+
+	/** An unarmoured bullet to the head always kills (death ragdoll), even under the head's limb threshold. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MakeAlive|Zombie|HitReaction")
+	bool bBulletHeadshotKills = true;
 
 	/** Marks the current wound spheres onto the zombie's material (up to MaxWoundSpheres). Purely cosmetic (no-op on dedicated server). */
 	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Zombie|Gore")
@@ -420,6 +487,19 @@ private:
 	/** Authority: a leg has come off. Stops it, puts it on the floor and starts the crawl after LegSeverFallSeconds. */
 	void BeginLegFall(FName Bone, const FVector& Impulse);
 	void EndLegFall();
+	/** KnockDown with its own floor time (a leg shot's is shorter than a blast's). */
+	bool KnockDownFor(FName HitBone, FVector ImpulseVector, float Seconds);
+	/** Authority: the root-motion push of an arm or torso hit, Speed cm/s along Direction (flat). */
+	void StartStagger(const FVector& Direction, float Speed);
+	void StopStagger();
+	/** Authority: HitSlowPercent off the speed for HitSlowSeconds (restarted by every hit). */
+	void ApplyHitSlow();
+	void EndHitSlow();
+	/** Every machine: a leg came off and the zombie is a crawler now (OnBecameCrawler): it drops onto its hands. */
+	UFUNCTION() void HandleBecameCrawler();
+	/** The dismember component's events (P047 W2): logged here, the hook for limb-specific reactions. */
+	UFUNCTION() void HandleDismemberLimb(EMAZombieLimb Limb, FName CutBone, FVector Impulse);
+	UFUNCTION() void HandleHeadDestroyed(FVector Impulse);
 	/** Authority: the knockdown timer ran out. Snapshots the pose, puts the capsule where the pelvis lies and stands the zombie up. */
 	void GetUpFromKnockdown();
 	void FinishGetUp();
@@ -568,4 +648,13 @@ private:
 	FTimerHandle KnockdownTimer;
 	FTimerHandle GetUpTimer;
 	FPoseSnapshot GetUpSnapshot;
+
+	// ---- Hit reactions (P321 HR)
+	/** OnBecameCrawler fired: the next crawler tick plays the drop, whatever was playing. */
+	bool bPendingCrawlerDrop = false;
+	float HitSlowScale = 1.f;
+	FTimerHandle HitSlowTimer;
+	uint16 StaggerRootMotionId = 0;
+	double StaggerEndTime = -1.0;
+	float StaggerSpeed = 0.f;
 };

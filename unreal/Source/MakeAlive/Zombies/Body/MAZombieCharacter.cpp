@@ -13,11 +13,13 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/RootMotionSource.h" // P321 HR: the stagger push
 #include "GameplayEffect.h"
 #include "GameplayEffectTypes.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Zombies/Body/MAZombieAttributeSet.h"
 #include "Zombies/Body/MAZombieDamageComponent.h"
+#include "Zombies/Body/MAZombieDismemberComponent.h" // P047 W2
 #include "Zombies/AI/MAZombieAIController.h"
 #include "Zombies/Attacks/MAZombieCombatComponent.h"
 #include "Zombies/Attacks/MAZombieSpecialAbilities.h" // W004 (P061)
@@ -34,6 +36,7 @@
 #include "Zombies/Body/MAZombieHitRewindSubsystem.h"
 #include "Zombies/Body/MASeveredLimbActor.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UnrealType.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMAZombie, Log, All);
 
@@ -66,6 +69,24 @@ namespace
 		FRandomStream Random(Seed * 7919 + static_cast<int32>(Occupation));
 		const float Shade = 0.8f + 0.4f * Random.FRand();
 		return FLinearColor(Base.R * Shade, Base.G * Shade, Base.B * Shade);
+	}
+
+	// P321 W2: the crawler's quadruped clips, after the walker's five in WalkerClips.
+	constexpr int32 CrawlIdle = 5, CrawlCrawl = 6, CrawlGallop = 7, CrawlPounce = 8, CrawlGetUp = 9, CrawlDrop = 10, CrawlEnd = 11;
+
+	/** What the crawler's clip choice remembers between ticks: the last attack it answered, whether this rise played. */
+	struct FCrawlerClipState
+	{
+		int32 SeenAttackSerial = 0;
+		bool bRisePlayed = false;
+	};
+	TMap<TObjectKey<AMAZombieCharacter>, FCrawlerClipState> GCrawlerClipStates;
+
+	/** The combat component's per-attack counter (private, replicated: it moves on every client too). */
+	int32 AttackSerialOf(const UMAZombieCombatComponent* Combat)
+	{
+		static const FIntProperty* Serial = FindFProperty<FIntProperty>(UMAZombieCombatComponent::StaticClass(), TEXT("AttackSerial"));
+		return Combat && Serial ? Serial->GetPropertyValue_InContainer(Combat) : 0;
 	}
 }
 
@@ -121,6 +142,7 @@ AMAZombieCharacter::AMAZombieCharacter()
 	HitReaction = CreateDefaultSubobject<UMAPhysicalHitReactionComponent>(TEXT("HitReaction"));
 	Footsteps = CreateDefaultSubobject<UMAFootstepComponent>(TEXT("Footsteps"));
 	DamageComponent = CreateDefaultSubobject<UMAZombieDamageComponent>(TEXT("DamageComponent"));
+	CreateDefaultSubobject<UMAZombieDismemberComponent>(TEXT("Dismember")); // P047 W2: mid-limb cuts, stumps, pieces, blood (Zombie.md)
 	Combat = CreateDefaultSubobject<UMAZombieCombatComponent>(TEXT("Combat"));
 	SpecialAbilities = CreateDefaultSubobject<UMAZombieSpecialAbilities>(TEXT("SpecialAbilities")); // W004 (P061): arms itself only for Screamer/HeavyBloated
 
@@ -173,6 +195,14 @@ void AMAZombieCharacter::BeginPlay()
 		}
 	}
 
+	// P321 HR (Zombie.md, "Hit Reactions & Crawler"): the crawler's drop cue and the dismember component's events, on every machine.
+	OnBecameCrawler.AddUniqueDynamic(this, &AMAZombieCharacter::HandleBecameCrawler);
+	if (UMAZombieDismemberComponent* Dismember = UMAZombieDismemberComponent::Get(this))
+	{
+		Dismember->OnLimbSevered.AddUniqueDynamic(this, &AMAZombieCharacter::HandleDismemberLimb);
+		Dismember->OnHeadDestroyed.AddUniqueDynamic(this, &AMAZombieCharacter::HandleHeadDestroyed);
+	}
+
 	// Whatever was replicated before the first frame (or the defaults, for a zombie that nobody activated).
 	PreloadStumpMeshes();
 	ApplyIdentity();
@@ -190,6 +220,7 @@ void AMAZombieCharacter::BeginPlay()
 
 void AMAZombieCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+	GCrawlerClipStates.Remove(TObjectKey<AMAZombieCharacter>(this));
 	ClearHelmetTimer();
 	UnbindSeverReady();
 	if (StumpLoadHandle.IsValid())
@@ -202,6 +233,7 @@ void AMAZombieCharacter::EndPlay(const EEndPlayReason::Type Reason)
 		World->GetTimerManager().ClearTimer(LegFallTimer);
 		World->GetTimerManager().ClearTimer(KnockdownTimer);
 		World->GetTimerManager().ClearTimer(GetUpTimer);
+		World->GetTimerManager().ClearTimer(HitSlowTimer);
 		if (UMAZombieHitRewindSubsystem* Rewind = UMAZombieHitRewindSubsystem::Get(World))
 		{
 			Rewind->UnregisterZombie(this);
@@ -349,6 +381,14 @@ void AMAZombieCharacter::ResetToClean()
 	}
 	bFallStun = false;
 	UnbindSeverReady();
+	// P321 HR: no push, no slow and no pending drop carried into the next life.
+	StopStagger();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(HitSlowTimer);
+	}
+	HitSlowScale = 1.f;
+	bPendingCrawlerDrop = false;
 
 	SeveredLimbsMask = 0;
 	SeverImpulse = FMAQuantizedImpulse();
@@ -563,7 +603,7 @@ float AMAZombieCharacter::ComputeMoveSpeed() const
 	{
 		Scale = LegLossSpeedScale; // the Crawler class already moves at crawl speed
 	}
-	return Base * Scale;
+	return Base * Scale * HitSlowScale; // P321 HR: the slow after an arm, torso or leg hit
 }
 
 void AMAZombieCharacter::RefreshMoveSpeed()
@@ -1106,6 +1146,12 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 	AppliedSeveredMask = SeveredLimbsMask;
 	const bool bWasCrawler = bIsCrawler;
 
+	// P047 W2 (Zombie.md, "Dismemberment & Gore"): the dismember component cuts mid-limb, throws the piece and caps both ends;
+	// when it draws the mask, the whole-limb hide, the stump meshes and the flying cylinder below stand aside.
+	UMAZombieDismemberComponent* Dismember = UMAZombieDismemberComponent::Get(this);
+	const bool bDismember = Dismember && Dismember->ApplySevered(SeveredLimbsMask, Added, bQuiet,
+		SeverImpulse.IsZero() ? FVector::ZeroVector : SeverImpulse.GetImpulse());
+
 	// What came off just now: the flying piece and the event, while the pose still has the limb where it was.
 	for (int32 I = 0; I < KLimbCount && !bQuiet; ++I)
 	{
@@ -1113,7 +1159,10 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 		if ((Added & FMAZombieSpawnSpec::LimbBit(Limb)) != 0)
 		{
 			const FName Bone = LimbRootBone(Limb);
-			SpawnFlyingLimb(Limb, Bone);
+			if (!bDismember)
+			{
+				SpawnFlyingLimb(Limb, Bone);
+			}
 			OnLimbSevered.Broadcast(Limb, Bone);
 		}
 	}
@@ -1126,7 +1175,7 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 	}
 
 	// The body the mask asks for: the pool's cut mesh (the limb and its sleeve or trouser leg gone in one piece, the stump cap on).
-	if (!bUseModularSections && UpdateCutMesh())
+	if (!bUseModularSections && !bDismember && UpdateCutMesh())
 	{
 		Asset = Body->GetSkeletalMeshAsset();
 		HiddenOnMesh = Asset;
@@ -1135,7 +1184,7 @@ void AMAZombieCharacter::ApplySeveredLimbs(bool bQuiet)
 	// The limbs no cut mesh has taken: their bones are hidden (the body stays in the physics asset, PBO_None: the ragdoll of a
 	// limbless corpse is still one piece) and, when set, a stump cap covers the end. A cut mesh keeps its limb's bone: it carries
 	// the stump's own vertices.
-	const uint8 HideBits = bUseModularSections ? 0 : static_cast<uint8>(SeveredLimbsMask & ~ComputeBakedMask(Asset));
+	const uint8 HideBits = (bUseModularSections || bDismember) ? 0 : static_cast<uint8>(SeveredLimbsMask & ~ComputeBakedMask(Asset));
 	for (int32 I = 0; I < KLimbCount; ++I)
 	{
 		const EMAZombieLimb Limb = static_cast<EMAZombieLimb>(I);
@@ -1200,8 +1249,13 @@ void AMAZombieCharacter::EndLegFall()
 
 bool AMAZombieCharacter::KnockDown(FName HitBone, FVector ImpulseVector)
 {
+	return KnockDownFor(HitBone, ImpulseVector, KnockdownSeconds);
+}
+
+bool AMAZombieCharacter::KnockDownFor(FName HitBone, FVector ImpulseVector, float Seconds)
+{
 	UWorld* World = GetWorld();
-	if (!HasAuthority() || !World || !Ragdoll || KnockdownSeconds <= 0.f || IsDead() || bIsCrawler || IsKnockedDown() || bGettingUp)
+	if (!HasAuthority() || !World || !Ragdoll || Seconds <= 0.f || IsDead() || bIsCrawler || IsKnockedDown() || bGettingUp)
 	{
 		return false;
 	}
@@ -1220,6 +1274,7 @@ bool AMAZombieCharacter::KnockDown(FName HitBone, FVector ImpulseVector)
 	{
 		Footsteps->SetFootstepsEnabled(false);
 	}
+	StopStagger(); // the ragdoll takes over from the push
 	RefreshMoveSpeed(); // 0 while it lies there
 	Ragdoll->StartRagdoll(HitBone, ImpulseVector);
 	if (!Ragdoll->IsRagdolling())
@@ -1229,9 +1284,184 @@ bool AMAZombieCharacter::KnockDown(FName HitBone, FVector ImpulseVector)
 		RefreshMoveSpeed();
 		return false;
 	}
-	World->GetTimerManager().SetTimer(KnockdownTimer, this, &AMAZombieCharacter::GetUpFromKnockdown, KnockdownSeconds, false);
+	World->GetTimerManager().SetTimer(KnockdownTimer, this, &AMAZombieCharacter::GetUpFromKnockdown, Seconds, false);
 	OnKnockedDown.Broadcast();
 	return true;
+}
+
+// ---- P321 HR (Zombie.md, "Hit Reactions & Crawler"): what each zone does to a zombie the hit left alive -------------------
+
+void AMAZombieCharacter::ReactToZoneHit(EMAZombieHitZone Zone, FName Bone, const FVector& Impulse, float RawDamage, float Taken, bool bDeflected, EMAZombieHitKind Kind)
+{
+	UWorld* World = GetWorld();
+	if (!HasAuthority() || !World || bInPool || IsDead() || Kind == EMAZombieHitKind::Blast || RawDamage <= 0.f)
+	{
+		return; // a blast has its own knockdown in the damage component
+	}
+	const FVector Flat = Impulse.GetSafeNormal2D();
+	const bool bBusy = IsKnockedDown() || bGettingUp;
+	auto Flinch = [this, &Bone, &Impulse, bBusy]()
+	{
+		if (HitReaction && !bBusy)
+		{
+			HitReaction->ReactToHit(Bone, Impulse);
+		}
+	};
+
+	switch (Zone)
+	{
+	case EMAZombieHitZone::Head:
+		if (!bDeflected && Kind == EMAZombieHitKind::Bullet && bBulletHeadshotKills && !HasHelmetOn())
+		{
+			UE_LOG(LogMAZombie, Log, TEXT("HitReact %s: headshot (%s, raw %.1f) -> dead"), *GetName(), *Bone.ToString(), RawDamage);
+			Die(Bone, Impulse);
+			return;
+		}
+		Flinch(); // a helmet or a fist: the head snaps back, nothing more
+		return;
+
+	case EMAZombieHitZone::LegL:
+	case EMAZombieHitZone::LegR:
+	{
+		const EMAZombieLimb Leg = Zone == EMAZombieHitZone::LegL ? EMAZombieLimb::LeftLeg : EMAZombieLimb::RightLeg;
+		if (IsLimbSevered(Leg))
+		{
+			return; // the sever's own fall (BeginLegFall) and the crawler's drop handle it
+		}
+		if (bIsCrawler || bBusy)
+		{
+			Flinch();
+			return;
+		}
+		const float MaxHealth = Attributes ? FMath::Max(1.f, Attributes->GetMaxHealth()) : 100.f;
+		if (RawDamage >= LegKnockdownMinDamage * MaxHealth / 100.f
+			&& KnockDownFor(Bone, Impulse * LegKnockdownImpulseScale, LegKnockdownSeconds))
+		{
+			UE_LOG(LogMAZombie, Log, TEXT("HitReact %s: leg %s raw %.1f -> knocked down %.1fs"), *GetName(), *Bone.ToString(), RawDamage, LegKnockdownSeconds);
+			return;
+		}
+		// Too light a hit, or the knockdown's cooldown: it buckles and limps instead.
+		StartStagger(Flat, FMath::Clamp(RawDamage * StaggerSpeedPerDamage * ArmStaggerScale, StaggerMinSpeed, StaggerMaxSpeed));
+		ApplyHitSlow();
+		Flinch();
+		return;
+	}
+
+	default: // the torso and the arms
+	{
+		const bool bArm = Zone == EMAZombieHitZone::ArmL || Zone == EMAZombieHitZone::ArmR;
+		float Speed = FMath::Clamp(RawDamage * (bDeflected ? .5f : 1.f) * StaggerSpeedPerDamage * (bArm ? ArmStaggerScale : 1.f), StaggerMinSpeed, StaggerMaxSpeed);
+		if (bIsCrawler)
+		{
+			Speed *= .6f; // low and heavy on its hands
+		}
+		StartStagger(Flat, Speed);
+		ApplyHitSlow();
+		Flinch();
+		UE_LOG(LogMAZombie, Verbose, TEXT("HitReact %s: %s raw %.1f -> stagger %.0f cm/s"), *GetName(), *Bone.ToString(), RawDamage, Speed);
+		return;
+	}
+	}
+}
+
+bool AMAZombieCharacter::IsStaggered() const
+{
+	const UWorld* World = GetWorld();
+	return World && StaggerEndTime > World->GetTimeSeconds();
+}
+
+FName AMAZombieCharacter::GetCurrentClipName() const
+{
+	const USkeletalMeshComponent* Body = GetMesh();
+	UAnimSingleNodeInstance* Node = Body ? Body->GetSingleNodeInstance() : nullptr;
+	const UAnimationAsset* Asset = Node ? Node->GetCurrentAsset() : nullptr;
+	return Asset ? Asset->GetFName() : NAME_None;
+}
+
+void AMAZombieCharacter::StartStagger(const FVector& Direction, float Speed)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	UWorld* World = GetWorld();
+	if (!World || !Movement || !Movement->IsComponentTickEnabled() || !Movement->IsMovingOnGround() || Direction.IsNearlyZero()
+		|| Speed <= 0.f || StaggerSeconds <= 0.f || IsKnockedDown() || bGettingUp || IsDead())
+	{
+		return; // a crowd-tier zombie (no movement tick) or one in the air keeps its course
+	}
+	if (IsStaggered())
+	{
+		// A second round while it still reels: part of what was left of the push carries into the new one.
+		Speed = FMath::Min(StaggerMaxSpeed, Speed + StaggerSpeed * StaggerCarryShare);
+	}
+	StopStagger();
+
+	TSharedPtr<FRootMotionSource_ConstantForce> Push = MakeShared<FRootMotionSource_ConstantForce>();
+	Push->InstanceName = TEXT("MAHitStagger");
+	Push->AccumulateMode = ERootMotionAccumulateMode::Override; // the AI's own walk stops for the push
+	Push->Priority = 50;
+	Push->Force = Direction.GetSafeNormal2D() * Speed;
+	Push->Duration = StaggerSeconds;
+	Push->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::SetVelocity;
+	Push->FinishVelocityParams.SetVelocity = Push->Force * StaggerCarryShare; // the inertia it stumbles on with
+	StaggerRootMotionId = Movement->ApplyRootMotionSource(Push);
+	StaggerSpeed = Speed;
+	StaggerEndTime = World->GetTimeSeconds() + StaggerSeconds;
+}
+
+void AMAZombieCharacter::StopStagger()
+{
+	if (IsStaggered() && StaggerRootMotionId != 0)
+	{
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			Movement->RemoveRootMotionSourceByID(StaggerRootMotionId);
+		}
+	}
+	StaggerRootMotionId = 0;
+	StaggerEndTime = -1.0;
+	StaggerSpeed = 0.f;
+}
+
+void AMAZombieCharacter::ApplyHitSlow()
+{
+	UWorld* World = GetWorld();
+	if (!World || HitSlowPercent <= 0.f || HitSlowSeconds <= 0.f)
+	{
+		return;
+	}
+	HitSlowScale = FMath::Clamp(1.f - HitSlowPercent / 100.f, 0.f, 1.f);
+	World->GetTimerManager().SetTimer(HitSlowTimer, this, &AMAZombieCharacter::EndHitSlow, HitSlowSeconds, false); // a new hit restarts it
+	RefreshMoveSpeed();
+}
+
+void AMAZombieCharacter::EndHitSlow()
+{
+	HitSlowScale = 1.f;
+	if (!IsDead())
+	{
+		RefreshMoveSpeed();
+	}
+}
+
+void AMAZombieCharacter::HandleBecameCrawler()
+{
+	bPendingCrawlerDrop = true; // the Tick plays the drop onto its hands, whatever clip it had a moment ago
+	StopStagger();
+	UE_LOG(LogMAZombie, Log, TEXT("HitReact %s: became a crawler"), *GetName());
+}
+
+void AMAZombieCharacter::HandleDismemberLimb(EMAZombieLimb Limb, FName CutBone, FVector Impulse)
+{
+	UE_LOG(LogMAZombie, Log, TEXT("HitReact %s: limb %d cut at %s"), *GetName(), static_cast<int32>(Limb), *CutBone.ToString());
+	if (Limb == EMAZombieLimb::LeftArm || Limb == EMAZombieLimb::RightArm)
+	{
+		StartStagger(Impulse.GetSafeNormal2D(), StaggerMaxSpeed * .5f); // the arm's loss spins it back a step
+	}
+}
+
+void AMAZombieCharacter::HandleHeadDestroyed(FVector Impulse)
+{
+	UE_LOG(LogMAZombie, Log, TEXT("HitReact %s: head destroyed"), *GetName());
+	StopStagger();
 }
 
 void AMAZombieCharacter::GetUpFromKnockdown()
@@ -1336,7 +1566,7 @@ void AMAZombieCharacter::Tick(float DeltaSeconds)
 	}
 
 	if (GetNetMode() == NM_DedicatedServer || !Body->GetSkeletalMeshAsset()
-		|| IsKnockedDown() || Body->IsSimulatingPhysics() || Body->GetSkeletalMeshAsset()->GetFName() != TEXT("SK_SlowWalker"))
+		|| bKnockdownRagdoll || Body->IsSimulatingPhysics() || Body->GetSkeletalMeshAsset()->GetFName() != TEXT("SK_SlowWalker"))
 	{
 		return;
 	}
@@ -1347,7 +1577,22 @@ void AMAZombieCharacter::Tick(float DeltaSeconds)
 			const FString Path = FString::Printf(TEXT("/Game/Authored/Characters/SlowWalker/AS_%s.AS_%s"), Name, Name);
 			WalkerClips.Add(LoadObject<UAnimSequence>(nullptr, *Path));
 		}
+		// P321 W2: the crawler's quadruped set (tools/P321_ZombieMotion_WaveTwo), indices CrawlIdle..CrawlDrop.
+		for (const TCHAR* Name : { TEXT("Idle"), TEXT("Crawl"), TEXT("Gallop"), TEXT("Pounce"), TEXT("GetUp"), TEXT("Drop") })
+		{
+			const FString Path = FString::Printf(TEXT("/Game/Authored/Characters/SlowWalker/Crawler/AS_Crawler%s.AS_Crawler%s"), Name, Name);
+			WalkerClips.Add(LoadObject<UAnimSequence>(nullptr, *Path));
+		}
 		PreviousWalkerLocation = GetActorLocation();
+	}
+	bool bQuadruped = bIsCrawler && WalkerClips.Num() >= CrawlEnd;
+	for (int32 i = CrawlIdle; bQuadruped && i < CrawlEnd; ++i)
+	{
+		bQuadruped = WalkerClips[i] && WalkerClips[i]->GetSkeleton() == Body->GetSkeletalMeshAsset()->GetSkeleton();
+	}
+	if (bFallStun && !bQuadruped)
+	{
+		return; // a walker without the crawler's clips falls in its hit reaction
 	}
 
 	// The lower-cost crowd tier moves by transform and has no CharacterMovement velocity.
@@ -1355,7 +1600,59 @@ void AMAZombieCharacter::Tick(float DeltaSeconds)
 	const float Speed = GetCharacterMovement()->IsComponentTickEnabled() ? GetVelocity().Size2D()
 		: FVector::Dist2D(Here, PreviousWalkerLocation) / FMath::Max(DeltaSeconds, .001f);
 	PreviousWalkerLocation = Here;
-	WalkerSpeed = FMath::FInterpTo(WalkerSpeed, FMath::Min(240.f, Speed), DeltaSeconds, 8.f);
+	WalkerSpeed = FMath::FInterpTo(WalkerSpeed, FMath::Min(bQuadruped ? 420.f : 240.f, Speed), DeltaSeconds, 8.f);
+	if (bQuadruped)
+	{
+		// P321 W2: a crawler on all fours. The one-shots (pounce, rise, drop) play to their end; the loops follow the speed.
+		FCrawlerClipState& State = GCrawlerClipStates.FindOrAdd(TObjectKey<AMAZombieCharacter>(this));
+		const int32 Serial = AttackSerialOf(Combat);
+		if (WalkerClip == INDEX_NONE)
+		{
+			State = FCrawlerClipState(); // a new life from the pool: no attack to answer, no rise played
+			State.SeenAttackSerial = Serial;
+		}
+		const bool bAttacked = Serial != State.SeenAttackSerial;
+		State.SeenAttackSerial = Serial;
+		if (!bGettingUp)
+		{
+			State.bRisePlayed = false;
+		}
+		UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance();
+		const bool bHolding = WalkerClip >= CrawlPounce && WalkerClip <= CrawlDrop && Node
+			&& Node->GetCurrentAsset() == WalkerClips[WalkerClip] && Body->IsPlaying();
+		const bool bWasWalking = (WalkerClip >= 0 && WalkerClip < CrawlIdle) || bPendingCrawlerDrop; // P321 HR: OnBecameCrawler
+		bPendingCrawlerDrop = false;
+		const int32 Next = bHolding ? WalkerClip
+			: bWasWalking && !bGettingUp ? CrawlDrop // it was on its feet a moment ago (a leg lost): down onto its hands
+			: bFallStun ? CrawlIdle
+			: bGettingUp ? (State.bRisePlayed ? CrawlIdle : CrawlGetUp)
+			: bAttacked ? CrawlPounce
+			: bChasing && WalkerSpeed > (WalkerClip == CrawlGallop ? 60.f : 75.f) ? CrawlGallop
+			: WalkerSpeed > (WalkerClip == CrawlCrawl || WalkerClip == CrawlGallop ? 5.f : 12.f) ? CrawlCrawl : CrawlIdle;
+		UAnimSequence* Clip = WalkerClips[Next];
+		const bool bLoop = Next <= CrawlGallop;
+		if (WalkerClip != Next || !Node || Node->GetCurrentAsset() != Clip)
+		{
+			float Phase = FMath::Frac((VariantSeed + GetUniqueID() % 17) * .618034f);
+			if ((WalkerClip == CrawlCrawl || WalkerClip == CrawlGallop) && Next != CrawlIdle && bLoop && Node && WalkerClips[WalkerClip])
+			{
+				Phase = Body->GetPosition() / WalkerClips[WalkerClip]->GetPlayLength(); // crawl <-> gallop keep their stride
+			}
+			Body->PlayAnimation(Clip, bLoop);
+			Body->SetPosition(bLoop ? Phase * Clip->GetPlayLength() : 0.f, false);
+			WalkerClip = Next;
+			State.bRisePlayed |= Next == CrawlGetUp;
+			UE_LOG(LogMAZombie, Log, TEXT("Crawler %s %s speed=%.1f at %s"), *GetName(), *Clip->GetName(), WalkerSpeed, *Here.ToCompactString());
+		}
+		// The loops' natural speeds: crawl 50 cm/s, gallop 135 cm/s (crawler_motion.py's strides).
+		const float Rate = Next == CrawlCrawl ? FMath::Clamp(WalkerSpeed / 50.f, .4f, 1.8f)
+			: Next == CrawlGallop ? FMath::Clamp(WalkerSpeed / 135.f, .6f, 2.4f)
+			: Next == CrawlIdle ? .9f + .02f * (VariantSeed % 10)
+			: Next == CrawlGetUp ? FMath::Clamp(Clip->GetPlayLength() / FMath::Max(.05f, bSeatedRise ? 4.1f : GetUpSeconds), .5f, 1.5f)
+			: Next == CrawlDrop ? FMath::Clamp(Clip->GetPlayLength() / FMath::Max(.05f, LegSeverFallSeconds), .6f, 1.6f) : 1.f;
+		Body->SetPlayRate(Rate);
+		return;
+	}
 	const int32 Next = bGettingUp ? (bSeatedRise ? 4 : 3)
 		: bChasing ? 2 : WalkerSpeed > (WalkerClip == 1 ? 5.f : 12.f) ? 1 : 0;
 	UAnimSequence* Clip = WalkerClips[Next];
@@ -1533,6 +1830,10 @@ void AMAZombieCharacter::EnsureFreshBonesForTrace()
 	{
 		return;
 	}
+	if (Ragdoll && Ragdoll->IsRagdolling())
+	{
+		return; // P321 HR: a frozen corpse is not simulating, but its pose is the ragdoll's: never pose it back to the clip
+	}
 	if (LastBoneRefreshFrame == GFrameCounter)
 	{
 		return;
@@ -1679,6 +1980,8 @@ void AMAZombieCharacter::Die(FName HitBone, FVector ImpulseVector)
 	}
 	else if (Ragdoll)
 	{
+		StopStagger();
+		EnsureFreshBonesForTrace(); // P321 HR: this frame's pose (never the reference pose) is what goes limp
 		Ragdoll->StartRagdoll(HitBone, ImpulseVector); // the capsule off, the body limp on every machine; freezes into a free corpse
 	}
 	OnDied.Broadcast(this);

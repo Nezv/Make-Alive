@@ -11,6 +11,7 @@
 #include "MassEntityUtils.h"
 #include "MassRequirements.h"
 #include "NavigationSystem.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "StateTree.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
@@ -125,14 +126,14 @@ void AMAZombieAIController::OnPossess(APawn* InPawn)
 	}
 	if (!StateTreeAsset)
 	{
-		// One warning for the whole process, not one per zombie (P242): name the manual step and what runs
-		// without the tree -- the controller's native fallback runs the Dormant/Suspicious/Hunting states
-		// for active zombies; promoted zombies still keep their Mass movement (P054) and anger sync (P056).
-		static bool bMissingTreeWarned = false;
-		if (!bMissingTreeWarned)
+		// The native brain is the chosen brain for now (P063, 12-20: UE 5.8 cannot author the StateTree from
+		// Python, and a half-built tree would freeze every zombie), so this is a one-line note, not a warning.
+		// Once per process, not once per zombie (P242).
+		static bool bMissingTreeNoted = false;
+		if (!bMissingTreeNoted)
 		{
-			bMissingTreeWarned = true;
-			UE_LOG(LogMAZombieAI, Warning, TEXT("%s: no zombie StateTree at /Game/Authored/AI/ST_ZombieBrain -- author it with tools/P035_ZombieLook_WaveOne/zombies/build_zombie_statetree.py (manual editor step, P063). Until then the native fallback runs the zombie states for active zombies (standalone pawns move, doors bash, the attack hook fires; Mass-promoted pawns keep P054 movement and P056 anger/chasing)."),
+			bMissingTreeNoted = true;
+			UE_LOG(LogMAZombieAI, Log, TEXT("%s: native zombie brain (no ST_ZombieBrain asset, by design for now): Dormant/Suspicious/Hunting run in AMAZombieAIController::Tick; Mass-promoted pawns keep P054 movement and P056 anger."),
 				*GetName());
 		}
 	}
@@ -559,6 +560,16 @@ void AMAZombieAIController::TickNativeState(float DeltaSeconds)
 			NativeFallbackLastGoal = Snapshot.LastStimulusLocation; // a newer sound: go there instead
 			MoveToLocation(NativeFallbackLastGoal, 150.f);
 		}
+		else if (!Snapshot.bMassDriven && GetMoveStatus() == EPathFollowingStatus::Idle)
+		{
+			// The move ended short of the sound (a failed or aborted path): ask again, at most every 0.5 s.
+			NativeFallbackGoalCheckSeconds -= DeltaSeconds;
+			if (NativeFallbackGoalCheckSeconds <= 0.f)
+			{
+				NativeFallbackGoalCheckSeconds = 0.5f;
+				MoveToLocation(NativeFallbackLastGoal, 150.f);
+			}
+		}
 		if (NativeFallbackElapsedSeconds >= 30.f)
 		{
 			ChangeNativeState(EMAZombieBrainActivity::LookingAround);
@@ -615,6 +626,14 @@ void AMAZombieAIController::TickNativeState(float DeltaSeconds)
 				if (Snapshot.bHasPursuitGoal && ZombieFlatDist(NativeFallbackLastGoal, Snapshot.PursuitGoal) > 120.f)
 				{
 					NativeFallbackLastGoal = Snapshot.PursuitGoal; // the prey (or its slot) moved: walk after it
+					IssueNativePursuitMove();
+				}
+				else if (Snapshot.bHasPursuitGoal && GetMoveStatus() == EPathFollowingStatus::Idle
+					&& ZombieFlatDist(Zombie->GetActorLocation(), Snapshot.PursuitGoal) > 150.f)
+				{
+					// The last move failed or ended out of reach (prey off the navmesh, a path aborted by a
+					// knock-down): without this the zombie stood still until the prey moved 1.2 m.
+					NativeFallbackLastGoal = Snapshot.PursuitGoal;
 					IssueNativePursuitMove();
 				}
 				else if (!Snapshot.bHasPursuitGoal)

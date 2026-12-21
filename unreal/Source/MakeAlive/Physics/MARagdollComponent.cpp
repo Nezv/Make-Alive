@@ -316,6 +316,17 @@ void UMARagdollComponent::BeginRagdollLocal(const FMAQuantizedImpulse& Hit)
 	{
 		Mesh->RecreatePhysicsState();
 	}
+	// P321 HR (Zombie.md, "Hit Reactions & Crawler"): a mesh whose bones were skipped this frame (an off-screen or crowd-tier
+	// animation tick) would hand the simulation a stale or reference pose: the bodies snap to a T-pose and jitter apart.
+	// Evaluate the pose now and put every body on it before the simulation starts.
+	if (!Mesh->bPauseAnims)
+	{
+		Mesh->RefreshBoneTransforms(nullptr);
+	}
+	if (Mesh->IsPhysicsStateCreated() && Mesh->GetComponentSpaceTransforms().Num() > 0)
+	{
+		Mesh->UpdateKinematicBonesToAnim(Mesh->GetComponentSpaceTransforms(), ETeleportType::TeleportPhysics, /*bNeedsSkinning=*/false);
+	}
 	Mesh->SetEnablePhysicsBlending(true);
 	Mesh->SetSimulatePhysics(true);
 	Mesh->SetAllBodiesSimulatePhysics(true);

@@ -3,6 +3,13 @@ Safe to run again: it fills what is there.
 
     python tools/unreal/live.py run tools/P035_ZombieLook_WaveOne/zombies/seed_zombie_data.py
 
+or headless, without an editor (P063; through the Unreal slot):
+
+    python tools\\night\\turn.py --ue -- "<UE>\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" "<repo>\\unreal\\MakeAlive.uproject"
+        -run=pythonscript "-script=<repo>/tools/P035_ZombieLook_WaveOne/zombies/seed_zombie_data.py" -unattended -nosplash -nopause -NoSound
+
+Proof: "ZOMBIE DATA 6 archetypes in /Game/Authored/Data/Zombies"; the next game start logs "DATA loaded: ... 6 zombie
+archetypes". The folder must stay /Game/Authored/Data/Zombies: MADataRegistry and DefaultGame.ini scan that path.
 Never calls quit_editor (it runs through live.py, which keeps the editor open). Speeds are cm/s, damage is the survivor's
 100-point health scale.
 GauntMorphWeight and HunchPitchDegrees follow library/references/ref_body_zombie.jpg (the Screamer is closest to it). Limb thresholds are in the order Head, L arm, R arm, L leg, R leg.

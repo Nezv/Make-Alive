@@ -568,7 +568,10 @@ void UMAHordeDirectorSubsystem::PopulateRuntimeCity(UWorld* World, FMassEntityMa
 				continue;
 			}
 			const int32 Id = NextZombieIndex++;
-			const FMassEntityHandle Entity = SpawnZombieEntity(Manager, P, EMAZombieClass::Shambler,
+			// The street row of the mix table: mostly Shamblers, some FreshRunners, a few Crawlers, Bloated and
+			// Screamers (it was all Shamblers, so the six archetypes only came as reinforcements).
+			const EMAZombieClass ZombieClass = RollArchetype(Stream, EDistrictKind::MainStreet);
+			const FMassEntityHandle Entity = SpawnZombieEntity(Manager, P, ZombieClass,
 				RollOccupation(Stream, EDistrictKind::MainStreet), Id, false, FVector::ZeroVector);
 			if (!Manager.IsEntityValid(Entity)) { continue; }
 			if (auto* Combat = Manager.GetFragmentDataPtr<FMAZombieCombatFragment>(Entity))
@@ -1095,7 +1098,10 @@ bool UMAHordeDirectorSubsystem::TrickleReinforcement(UWorld* World, FMassEntityM
 			continue;
 		}
 		const int32 ZombieIndex = NextZombieIndex++;
-		const EDistrictKind SpawnKind = DistrictKindAt(Point); // P062: a fresh reinforcement takes its district's mix
+		// P062: a fresh reinforcement takes its district's mix. The district anchors are the old fixed street's:
+		// the runtime city has no district table, so it takes the Town row there instead of a stale anchor's.
+		const UMACityRuntimeSubsystem* City = UMACityRuntimeSubsystem::Get(World);
+		const EDistrictKind SpawnKind = (City && City->IsSpawned()) ? EDistrictKind::Town : DistrictKindAt(Point);
 		const FMassEntityHandle Entity = SpawnZombieEntity(Manager, Point, RollArchetype(Dice, SpawnKind), RollOccupation(Dice, SpawnKind), ZombieIndex, true, HeatOriginCm);
 		if (!Manager.IsEntityValid(Entity))
 		{

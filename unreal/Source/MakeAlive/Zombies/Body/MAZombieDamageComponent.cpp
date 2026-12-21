@@ -19,6 +19,7 @@
 #include "Zombies/Body/MAZombieAttributeSet.h"
 #include "Zombies/Body/MAGoreSubsystem.h"
 #include "Zombies/Body/MAZombieCharacter.h"
+#include "Zombies/Body/MAZombieDismemberComponent.h"
 #include "Sound/SoundBase.h"
 #include "Physics/MAPhysicalHitReactionComponent.h"
 #include "Physics/MAPhysicsClutterActor.h"
@@ -273,6 +274,8 @@ void UMAZombieDamageComponent::ResetForPool()
 		Damage = 0.f;
 	}
 	HeadRawDamage = 0.f;
+	NeckDamage = 0.f;
+	HeadKillTime = -1.0;
 	HelmetDurability = -1.f;
 	Poise = 0.f;
 	PoiseTime = 0.0;
@@ -311,8 +314,30 @@ void UMAZombieDamageComponent::HandleRadialDamage(AActor* DamagedActor, float Da
 float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVector TravelDirection, FVector ImpactPoint, EMAZombieHitKind Kind, AActor* Causer)
 {
 	AMAZombieCharacter* Zombie = GetZombie();
-	if (!Zombie || !Zombie->HasAuthority() || Damage <= 0.f || Zombie->IsDead())
+	if (!Zombie || !Zombie->HasAuthority() || Damage <= 0.f)
 	{
+		return 0.f;
+	}
+	if (Zombie->IsDead())
+	{
+		// P047 W2: the rest of the volley that killed it with a headshot can still pop the head (a shotgun's pellets).
+		const UWorld* DeadWorld = GetWorld();
+		if (Kind == EMAZombieHitKind::Bullet && HeadKillTime >= 0.0 && DeadWorld && !Zombie->HasHelmetOn()
+			&& !Zombie->IsLimbSevered(EMAZombieLimb::Head) && ClassifyBone(Bone) == EMAZombieHitZone::Head
+			&& DeadWorld->GetTimeSeconds() - HeadKillTime <= HeadPopAfterDeathSeconds)
+		{
+			HeadRawDamage += Damage;
+			if (Damage >= HeadPopSingleHitDamage || HeadRawDamage >= HeadPopAccumulatedDamage)
+			{
+				const FVector Push = TravelDirection.GetSafeNormal() * FMath::Clamp(Damage * ImpulsePerDamage, MinImpulse, MaxImpulse);
+				if (UMAZombieDismemberComponent* Dismember = UMAZombieDismemberComponent::Get(Zombie))
+				{
+					Dismember->SetHeadLoss(EMAHeadLoss::Exploded);
+				}
+				Zombie->SeverLimb(EMAZombieLimb::Head, Push);
+				HeadKillTime = -1.0;
+			}
+		}
 		return 0.f;
 	}
 	UAbilitySystemComponent* Abilities = Zombie->GetAbilitySystemComponent();
@@ -428,6 +453,10 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 	}
 
 	// ---- Limbs: what the zone has taken against the archetype's threshold; the head also pops by the head meter
+	// P047 W2 (Zombie.md, "Dismemberment & Gore"): how the head goes. A pop bursts it; a melee blow or the neck's own meter cuts
+	// it off at the neck; a bullet at the threshold that does not pop it kills and leaves it on (bHeadshotKillsAtThreshold).
+	UMAZombieDismemberComponent* Dismember = UMAZombieDismemberComponent::Get(Zombie);
+	const bool bNeckBone = Bone.ToString().StartsWith(TEXT("neck"), ESearchCase::IgnoreCase);
 	EMAZombieLimb Limb = EMAZombieLimb::Head;
 	if (LimbOfZone(Zone, Limb) && !Zombie->IsLimbSevered(Limb))
 	{
@@ -435,7 +464,33 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 		const float Threshold = Data ? Data->GetLimbThreshold(Limb) : 50.f;
 		if (bPopHead || ZoneDamage[ZoneIndex] >= Threshold)
 		{
+			const bool bHead = Limb == EMAZombieLimb::Head;
+			const bool bCutAtNeck = bNeckBone || Kind == EMAZombieHitKind::Melee || !bHeadshotKillsAtThreshold;
+			if (bHead && !bPopHead && !bCutAtNeck)
+			{
+				HeadKillTime = Now; // dead with its head on; the rest of the volley may still pop it
+				Zombie->Die(Bone, Impulse); // zeroes the health
+				return Taken;
+			}
+			if (bHead && Dismember)
+			{
+				Dismember->SetHeadLoss(bPopHead ? EMAHeadLoss::Exploded : EMAHeadLoss::Decapitated);
+			}
 			Zombie->SeverLimb(Limb, Impulse); // a head kills it from here
+		}
+	}
+	else if (bNeckBone && NeckSeverThresholdScale > 0.f && !Zombie->IsLimbSevered(EMAZombieLimb::Head))
+	{
+		// The neck as the torso's zone: its own meter against the head's threshold.
+		NeckDamage += Final;
+		const float Threshold = (Data ? Data->GetLimbThreshold(EMAZombieLimb::Head) : 50.f) * NeckSeverThresholdScale;
+		if (NeckDamage >= Threshold)
+		{
+			if (Dismember)
+			{
+				Dismember->SetHeadLoss(EMAHeadLoss::Decapitated);
+			}
+			Zombie->SeverLimb(EMAZombieLimb::Head, Impulse);
 		}
 	}
 
@@ -469,6 +524,7 @@ float UMAZombieDamageComponent::ApplyZombieDamage(float Damage, FName Bone, FVec
 			Poise = Stagger * 0.25f; // staggered: a quarter of the threshold is left, so a second hit soon after tips it again
 		}
 	}
+	Zombie->ReactToZoneHit(Zone, Bone, Impulse, Damage, Taken, bDeflected, Kind); // P321 HR hook (Zombie.md, "Hit Reactions & Crawler")
 	return Taken;
 }
 
