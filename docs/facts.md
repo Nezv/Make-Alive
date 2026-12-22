@@ -403,6 +403,29 @@ Two of ten designs are in the game: #01 and #09, half of the seeds each.
 | **`09`** | **Farmstead Estates** | `47` | `3` | 6 distinct homestead barn compounds, mixed crop/pasture & dotted orchard grids |
 | **`10`** | **Barkhead Carpet** | `120` | `5` | Unbroken tight-seam agricultural belt wrapping Haleford's entire dry NW+N rim |
 
+## Cars
+> as of 2026-12-22
+
+The city's intact cars drive: `E` gets in and out, and each keeps its paint and its loot. Up to 4 cars within 50 m of you are live; the others stand still until you come near. A companion standing at the bumper no longer stops the car (it can pass through them), and the wheels never climb onto people; zombies can hold a car. Four live cars cost about 1 FPS (29 to 28).
+
+| Model | Top speed in a 14 s run, km/h |
+|---|---:|
+| Pickup | 68 |
+| Police | 66 |
+| 4x4 | 63 |
+| Taxi | 63 |
+| Sedan | 62 |
+| Van | 57 |
+| Ambulance | 54 |
+| Army truck | 42 |
+| Fire truck | 39 |
+| Bus | 38 |
+
+Open:
+
+- Car windows show a checker pattern instead of glass in places.
+- Rain falls in the city, but the ground does not look wet.
+
 ## What E does
 > as of 2026-12-21
 

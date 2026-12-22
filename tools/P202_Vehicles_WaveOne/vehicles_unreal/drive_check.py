@@ -3,7 +3,7 @@ Barkhead street; the Walk automation (MakeAliveAutomation/Walk.h) walks the surv
 door, presses E, F (headlights), runs MA.Vehicles.TestDrive (pull away, a bend, hard brake, handbrake), switches
 away and back as TAB does (MA.Vehicles.Switch), presses E to get out, and takes a picture at each step.
     python tools/night/turn.py --ue -- python tools/P202_Vehicles_WaveOne/vehicles_unreal/drive_check.py [--seconds 12]
-    python tools/night/turn.py --ue -- python tools/P202_Vehicles_WaveOne/vehicles_unreal/drive_check.py --import [--models sedan,pickup]
+    python tools/night/turn.py --ue -- python tools/P202_Vehicles_WaveOne/vehicles_unreal/drive_check.py --import [--models sedan,pickup] [--offscreen]
 Out: work/gated/P273/drive/<shot>.png, run.log; the DRIVE/DRIVETEST/DRIVEINFO lines printed;
 work/gated/P273/P273_drive.png (the pictures, 2 a row).
 
@@ -86,15 +86,17 @@ cmd MA.Vehicles.Info
 SPOTS = [(1.4, -3), (1.4, -30), (1.4, -50), (-1.4, -20), (-1.4, -40), (1.4, -15)]
 
 
-def import_standalone(models):
-    """import_drivable.py in a visible editor of its own (inside this process's Unreal turn), which quits at the end."""
+def import_standalone(models, offscreen):
+    """import_drivable.py in an editor of its own (inside this process's Unreal turn), which quits at the end."""
     script = (ROOT / "tools/P202_Vehicles_WaveOne/vehicles_unreal/import_drivable.py").as_posix()
     log = OUT / "import.log"
     env = dict(os.environ, MODELS=models, P273_QUIT="1")
     cmd = [str(ENGINE / "Engine/Binaries/Win64/UnrealEditor.exe"), str(ROOT / "unreal/MakeAlive.uproject"),
            f"-ExecutePythonScript={script}", "-nosplash", f"-abslog={log}"]
+    cmd += ["-RenderOffScreen", "-unattended", "-NoSound"] if offscreen else []
     ed = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(window.show(ed.pid, running=lambda: ed.poll() is None) or "WINDOW none appeared", flush=True)
+    if not offscreen:
+        print(window.show(ed.pid, running=lambda: ed.poll() is None) or "WINDOW none appeared", flush=True)
     try:
         ed.wait(timeout=1800)
     except subprocess.TimeoutExpired:
@@ -116,7 +118,7 @@ def main():
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     if a.do_import:
-        import_standalone(a.models)
+        import_standalone(a.models, a.offscreen)
         return
     folder = (ROOT / "work" / "gated" / "P319" / "finish" / "drive") if a.spawn else OUT / "drive"
     folder.mkdir(parents=True, exist_ok=True)
@@ -138,7 +140,8 @@ def main():
            f"-MAWalk={folder}", f"-MAWalkRoute={route_file}", "-MASeed=3", "-MATime=noon", "-windowed", "-ResX=1920", "-ResY=1080",
            "-NoSound", "-nosplash", f"-abslog={log}"] + (["-RenderOffScreen", "-unattended"] if a.offscreen else [])
     game = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(window.show(game.pid, running=lambda: game.poll() is None) or "WINDOW none appeared", flush=True)
+    if not a.offscreen:
+        print(window.show(game.pid, running=lambda: game.poll() is None) or "WINDOW none appeared", flush=True)
     deadline = time.monotonic() + 600
     while game.poll() is None:
         if time.monotonic() > deadline:

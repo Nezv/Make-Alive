@@ -112,7 +112,8 @@ namespace
 	}
 
 	/** Chaos drives along its physics body's axes, and that body stands as the root bone does. A car imported with a turned
-	 *  root (every P273 import so far) has its wheel rays pointing sideways: it sinks onto its belly and cannot drive. */
+	 *  root has its wheel rays pointing sideways: it sinks onto its belly and cannot drive. import_drivable.py stands the root
+ *  up; this is the safety check behind it (an asset imported some other way). */
 	bool HasUprightRoot(FName Model)
 	{
 		const USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, *SkeletalPath(Model));
@@ -205,6 +206,8 @@ static void ConfigureMove(UChaosWheeledVehicleMovementComponent* Move, const FMA
 			: (bFront ? UMAWheelCarFront::StaticClass() : UMAWheelCarRear::StaticClass());
 		Move->WheelSetups.Add(Setup);
 	}
+	// P352: people are not ramps; a wheel that traces a capsule climbs onto it and leaves the car hung there
+	Move->WheelTraceCollisionResponses.Pawn = ECR_Ignore;
 
 	// a vehicle built before the torque curve was set turned this off for good (Chaos only ever clears it)
 	Move->bMechanicalSimEnabled = true;
@@ -262,6 +265,16 @@ static void ConfigureMove(UChaosWheeledVehicleMovementComponent* Move, const FMA
 
 // ------------------------------------------------------------------------------------------------------------------ vehicle
 
+void UMAVehicleNavBlock::CalcAndCacheBounds() const
+{
+	Super::CalcAndCacheBounds();
+	// the base leaves its fail-safe box unturned: the nav octree would miss the ends of a car standing across the axes
+	if (const AActor* Car = GetOwner())
+	{
+		Bounds = FBox::BuildAABB(FVector::ZeroVector, FailsafeExtent).TransformBy(FTransform(Car->GetActorQuat(), Car->GetActorLocation()));
+	}
+}
+
 AMADrivableVehicle::AMADrivableVehicle(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -305,6 +318,7 @@ AMADrivableVehicle::AMADrivableVehicle(const FObjectInitializer& ObjectInitializ
 	}
 
 	GetMesh()->SetNotifyRigidBodyCollision(true);
+	NavBlock = CreateDefaultSubobject<UMAVehicleNavBlock>(TEXT("NavBlock")); // follows the car by itself
 }
 
 TArray<FName> AMADrivableVehicle::KnownModels()
@@ -419,6 +433,7 @@ bool AMADrivableVehicle::ApplyProfile(FName InModel)
 	ConfigureMove(Move, Profile, Body);
 
 	const FBoxSphereBounds Bounds = Body->GetBounds();
+	NavBlock->FailsafeExtent = Bounds.BoxExtent; // no part of the car is nav geometry: this box is the obstacle
 	// the chase camera and the headlamps from the body's size
 	CameraArm->TargetArmLength = Profile.ChaseDistanceCm;
 	CameraArm->SocketOffset = FVector(0.f, 0.f, Bounds.BoxExtent.Z * 2.f * 0.9f);
@@ -508,6 +523,7 @@ void AMADrivableVehicle::ApplyInputs(float Throttle, float Brake, float Steer, b
 		Throttle = 0.f;
 	}
 	CurThrottle = Throttle;
+	CurBrake = Brake;
 	Move->SetThrottleInput(Throttle);
 	Move->SetBrakeInput(Brake);
 	Move->SetSteeringInput(Steer);
@@ -584,6 +600,7 @@ bool AMADrivableVehicle::Enter(ASurvivorCharacter* Survivor)
 	}
 	Driver = Survivor;
 	bWasDriven = true;
+	NavBlock->SetNavigationRelevancy(false); // no tile rebuilds under a moving car
 	UCharacterMovementComponent* CM = Survivor->GetCharacterMovement();
 	CM->StopMovementImmediately();
 	CM->DisableMovement();
@@ -595,6 +612,17 @@ bool AMADrivableVehicle::Enter(ASurvivorCharacter* Survivor)
 	Survivor->SetActorRelativeRotation(FRotator::ZeroRotator);
 	Survivor->SetActorHiddenInGame(true);
 	Survivor->Tags.AddUnique(DrivingTag);
+	// P352: what hangs on the driver as its own actor hides too, or it shows through the roof
+	TArray<AActor*> Carried;
+	Survivor->GetAttachedActors(Carried, true, true);
+	for (AActor* Item : Carried)
+	{
+		if (!Item->IsHidden())
+		{
+			Item->SetActorHiddenInGame(true);
+			HiddenWithDriver.Add(Item);
+		}
+	}
 	if (APlayerController* PC = GetDriverPlayer())
 	{
 		PC->SetControlRotation(FRotator(-8.f, GetActorRotation().Yaw, 0.f));
@@ -661,6 +689,14 @@ bool AMADrivableVehicle::Exit()
 	D->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	D->Tags.Remove(DrivingTag);
 	D->SetActorHiddenInGame(false);
+	for (const TWeakObjectPtr<AActor>& Item : HiddenWithDriver)
+	{
+		if (AActor* Actor = Item.Get())
+		{
+			Actor->SetActorHiddenInGame(false);
+		}
+	}
+	HiddenWithDriver.Reset();
 	D->SetActorEnableCollision(true);
 	D->TeleportTo(Spot, FRotator(0.f, GetActorRotation().Yaw, 0.f), false, true);
 	D->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
@@ -673,6 +709,7 @@ bool AMADrivableVehicle::Exit()
 	}
 	SuspendedBrain.Reset();
 	Driver.Reset();
+	NavBlock->SetNavigationRelevancy(true);
 	SetScriptedInputs(false, 0.f, 0.f, 0.f, true);
 	ApplyInputs(0.f, 0.f, 0.f, true);
 	if (PC)
@@ -881,19 +918,27 @@ void AMADrivableVehicle::TickRunOver()
 		{
 			if (UPrimitiveComponent* Cap = LetThrough[I].Key.Get())
 			{
+				if (GetMesh()->Bounds.GetBox().Intersect(Cap->Bounds.GetBox()))
+				{
+					continue; // P352: still inside the car: made solid now, they would throw it into the air
+				}
 				Cap->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
 			}
 			LetThrough.RemoveAt(I);
 		}
 	}
 	const float SpeedKmh = GetSpeedKmh();
-	if (FMath::Abs(SpeedKmh) < 3.f || !GetMesh()->GetSkeletalMeshAsset())
+	// P352: standing still with the driver pushing, the survivors against that bumper step clear too, or one companion
+	// holds the car there. Zombies may hold it.
+	const bool bHeld = FMath::Abs(SpeedKmh) < 3.f;
+	if ((bHeld && CurThrottle <= 0.f && CurBrake <= 0.f) || !GetMesh()->GetSkeletalMeshAsset())
 	{
 		return;
 	}
+	const float Way = (bHeld ? CurThrottle > 0.f : SpeedKmh > 0.f) ? 1.f : -1.f;
 	// what is in the box the car sweeps through this moment: its body, stretched 60 cm the way it goes
 	const FBoxSphereBounds B = GetMesh()->GetSkeletalMeshAsset()->GetBounds();
-	const float Ahead = SpeedKmh > 0.f ? 60.f : -60.f;
+	const float Ahead = 60.f * Way;
 	const FVector LocalCentre(B.Origin.X + Ahead * 0.5f, B.Origin.Y, B.Origin.Z);
 	const FVector Half(B.BoxExtent.X + 30.f, B.BoxExtent.Y + 10.f, B.BoxExtent.Z);
 	TArray<FOverlapResult> Hits;
@@ -904,7 +949,7 @@ void AMADrivableVehicle::TickRunOver()
 	}
 	World->OverlapMultiByObjectType(Hits, GetActorTransform().TransformPosition(LocalCentre), GetActorQuat(),
 		FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeBox(Half), Params);
-	const FVector Dir = GetActorForwardVector() * (SpeedKmh > 0.f ? 1.f : -1.f);
+	const FVector Dir = GetActorForwardVector() * Way;
 	const float Speed = FMath::Abs(SpeedKmh);
 	for (const FOverlapResult& O : Hits)
 	{
@@ -919,7 +964,7 @@ void AMADrivableVehicle::TickRunOver()
 		const FVector Velocity = (Dir * 0.8f + Aside * 0.6f).GetSafeNormal() * FMath::Clamp(Speed * 27.8f, 250.f, 1600.f) + FVector(0.f, 0.f, 120.f + Speed * 4.f);
 		if (AMAZombieCharacter* Z = Cast<AMAZombieCharacter>(Who))
 		{
-			if (Z->IsDead())
+			if (Z->IsDead() || bHeld)
 			{
 				continue;
 			}
@@ -1158,7 +1203,7 @@ bool UMADrivableVehicleSubsystem::SwapIn(FCityCar& Car)
 	{
 		return false;
 	}
-	if (!HasUprightRoot(Car.Model)) // a drivable car that cannot drive would only sink into the road
+	if (!HasUprightRoot(Car.Model)) // should never happen; a car that cannot drive would only sink into the road
 	{
 		static TSet<FName> Said;
 		bool bSaid = false;

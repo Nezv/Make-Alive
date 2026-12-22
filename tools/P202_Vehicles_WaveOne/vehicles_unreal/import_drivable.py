@@ -1,5 +1,5 @@
 """P273: the drivable cars from assets/vehicles/drivable into /Game/Authored/Vehicles/<model>/ (Git LFS):
-    SK_<model>      the body, a skeletal mesh with a root bone and one bone per wheel (wheel_fl, wheel_fr, ...)
+    SK_<model>      the body, a skeletal mesh with an upright root bone and one bone per wheel (wheel_fl, wheel_fr, ...)
     SKEL_<model>    its skeleton
     PHYS_<model>    one convex chassis body on root from the generator's hulls (above the ground: the wheels carry it)
     SM_<model>_wheel_<pos>   each wheel, centred on its axle, no collision (AMADrivableVehicle turns them)
@@ -78,6 +78,22 @@ def rename(asset, path):
         raise RuntimeError(f"cannot move {asset.get_name()} to {path}")
 
 
+def stand_root(mesh):
+    """The importer turns the root bone (glTF's axes), and Chaos drives along the root's physics body: a turned root has
+    its wheel rays going sideways, so the car rests on its belly. Upright again; the other bones and the vertices stay."""
+    mod = unreal.SkeletonModifier()
+    if not mod.set_skeletal_mesh(mesh):
+        raise RuntimeError("the skeleton cannot be edited")
+    was = mod.get_bone_transform("root", True)
+    q = was.rotation
+    if abs(q.w) > 0.99999:
+        return
+    upright = unreal.Transform(location=was.translation, rotation=unreal.Rotator(0.0, 0.0, 0.0), scale=was.scale3d)
+    if not mod.set_bone_transform("root", upright, False) or not mod.commit_skeleton_to_skeletal_mesh():
+        raise RuntimeError("the root bone could not be turned upright")
+    log(f"root of {mesh.get_name()} stood upright (was {was.rotation.rotator()})")
+
+
 def import_model(model, info, pm):
     folder = f"{PKG}/{model}"
     if assets.does_directory_exist(folder):
@@ -102,6 +118,7 @@ def import_model(model, info, pm):
         rename(skeleton, f"{folder}/SKEL_{model}")
     if phys is not None:
         rename(phys, f"{folder}/PHYS_{model}")
+    stand_root(mesh)  # before the chassis body, which is placed in the root bone's frame
 
     # its materials by slot name
     mats = slot_materials(model)

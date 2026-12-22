@@ -8,7 +8,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history. Every item has a wave tag.
 - A new item takes the next free `P###` of the plan (`docs/prompts/WEEKLY_200_MASTER_PLAN.md`); the old `S###` ids stay as `(was S###)` and in `tools/id_aliases.json`. Ids never change.
 
-**Now:** the rework, section 1.4: drivable city cars (P352), clothes quality and fit (P258), performance (P360).
+**Now:** the rework, section 1.4: clothes quality and fit (P258), performance (P360).
 
 # 1 · Track A: Core Game
 
@@ -344,7 +344,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P350 | needs: none | size: S | tags: #tooling #wave1
 ### [x] 1.4.2 · One interaction system for E: containers, items, doors, cars
 > id: P351 | needs: P350 | size: M | tags: #ue5 #player #wave1
-### [~] 1.4.3 · World kind: scope, rain and drivable cars in the city
+### [x] 1.4.3 · World kind: scope, rain and drivable cars in the city
 > id: P352 | needs: P350 | size: M | tags: #ue5 #world #wave1
 ### [~] 1.4.4 · Sound slots, and the downloaded sounds in the game
 > id: P353 | needs: P351 | size: M | tags: #ue5 #audio #wave1

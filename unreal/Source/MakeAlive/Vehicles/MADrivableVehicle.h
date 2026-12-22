@@ -31,6 +31,7 @@
 #include "ChaosVehicleWheel.h"
 #include "Engine/DeveloperSettings.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "NavModifierComponent.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WheeledVehiclePawn.h"
 #include "Interaction/MAInteractable.h"
@@ -103,6 +104,15 @@ class MAKEALIVE_API UMAWheelHeavyRear : public UChaosVehicleWheel
 	GENERATED_BODY()
 public:
 	UMAWheelHeavyRear();
+};
+
+/** P352: the hole a standing car leaves in the walkable ground, as its static twin does. */
+UCLASS()
+class MAKEALIVE_API UMAVehicleNavBlock : public UNavModifierComponent
+{
+	GENERATED_BODY()
+protected:
+	virtual void CalcAndCacheBounds() const override;
 };
 
 UCLASS()
@@ -181,6 +191,8 @@ protected:
 	TObjectPtr<USpotLightComponent> HeadlightLeft;
 	UPROPERTY(VisibleAnywhere, Category = "Vehicle")
 	TObjectPtr<USpotLightComponent> HeadlightRight;
+	UPROPERTY(VisibleAnywhere, Category = "Vehicle")
+	TObjectPtr<UMAVehicleNavBlock> NavBlock; // off while somebody is at the wheel
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> WheelMeshes;
 	/** The bone (and so the Chaos wheel index) of each of WheelMeshes, and its rest place in the car (cm). */
@@ -191,6 +203,8 @@ protected:
 	TWeakObjectPtr<ASurvivorCharacter> Driver;
 	/** The AI controller suspended while it holds the parked driver (resumed when it lets go). */
 	TWeakObjectPtr<AController> SuspendedBrain;
+	/** The actors on the driver that Enter hid; Exit shows them again. */
+	TArray<TWeakObjectPtr<AActor>> HiddenWithDriver;
 	float FuelLitres = 0.f;
 	bool bHeadlights = false;
 	bool bWasDriven = false;
@@ -203,6 +217,7 @@ protected:
 	float ScriptThrottle = 0.f, ScriptBrake = 0.f, ScriptSteer = 0.f;
 	bool bScriptHandbrake = false;
 	float CurThrottle = 0.f;
+	float CurBrake = 0.f; // from a standstill: reverse
 	/** Zombies whose capsule ignores this car for a moment after a hit (restored at the time given). */
 	TArray<TPair<TWeakObjectPtr<UPrimitiveComponent>, double>> LetThrough;
 };
