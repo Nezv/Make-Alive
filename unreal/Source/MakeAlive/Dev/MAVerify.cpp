@@ -29,6 +29,7 @@
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
 #include "City/Runtime/MACityRuntime.h"
+#include "UI/Loading/MALoadingScreenSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogVerify, Log, All);
 
@@ -212,6 +213,9 @@ void UMAVerifySubsystem::TickCity(double Waited)
 	UMACityGameplaySubsystem* Gameplay = UMACityGameplaySubsystem::Get(World);
 	APlayerController* Player = World->GetFirstPlayerController();
 
+	// Under the loading screen the world is not drawn: a view taken then is black.
+	const UMALoadingScreenSubsystem* Loading = UMALoadingScreenSubsystem::Get(GetWorld());
+	const bool bScreenUp = Loading && Loading->IsShowing();
 	switch (Phase)
 	{
 	case 0: // the city and a survivor in it
@@ -228,7 +232,7 @@ void UMAVerifySubsystem::TickCity(double Waited)
 		}
 		break;
 	case 1: // doors, windows and furniture streamed in, then the layout for whoever picks the views
-		if ((!Gameplay->IsStreaming() && Waited > 5.0) || Waited > 360.0)
+		if ((!Gameplay->IsStreaming() && !bScreenUp && Waited > 5.0) || Waited > 360.0)
 		{
 			UE_LOG(LogVerify, Display, TEXT("VERIFY streaming %s after %.0f s (%d buildings left)"),
 				Gameplay->IsStreaming() ? TEXT("STILL ON") : TEXT("done"), Waited, Gameplay->StreamPending());
