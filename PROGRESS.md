@@ -379,7 +379,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P366 | needs: P364 | size: M | tags: #ue5 #player #wave2
 ### [ ] 1.4.18 · Interiors: clean and wrecked surfaces, litter, five seeded looted levels
 > id: P367 | needs: none | size: L | tags: #ue5 #world #wave2
-### [ ] 1.4.19 · Pictures of the hills and the farms
+### [x] 1.4.19 · Pictures of the hills and the farms
 > id: P368 | needs: none | size: S | tags: #world #wave2
 ### [ ] 1.4.20 · Farm plots: ploughed fields with dense corn, wheat and other crops
 > id: P369 | needs: none | size: L | tags: #ue5 #world #wave2
