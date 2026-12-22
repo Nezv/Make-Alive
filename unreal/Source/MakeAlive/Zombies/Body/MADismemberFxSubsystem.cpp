@@ -1,5 +1,6 @@
 #include "Zombies/Body/MADismemberFxSubsystem.h"
 
+#include "Audio/MASoundSettings.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -194,7 +195,12 @@ void UMADismemberFxSubsystem::SprayBlood(const FVector& Origin, const FVector& D
 
 void UMADismemberFxSubsystem::BurstChunks(const FVector& Origin, const FVector& Direction, int32 Count, float Speed)
 {
-	if (Count <= 0 || !EnsureHost() || ChunkInstances.IsEmpty())
+	if (Count <= 0)
+	{
+		return;
+	}
+	MASound::Play(this, TEXT("ZombieHeadPop"), Origin); // chunks are a popped head's
+	if (!EnsureHost() || ChunkInstances.IsEmpty())
 	{
 		return;
 	}
@@ -482,6 +488,7 @@ AMADismemberPieceActor* UMADismemberFxSubsystem::ThrowPiece(USkeletalMeshCompone
 		}
 	}
 	Mesh->SetHiddenInGame(false);
+	MASound::Play(this, TEXT("ZombieSever"), CutLocation);
 	Piece->SpawnTime = World->GetTimeSeconds();
 	Piece->bActive = true;
 	Piece->bSlept = false;

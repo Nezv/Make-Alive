@@ -8,8 +8,12 @@ of the survivor; the survivor's own E scavenges them (countdown, noise hook), ta
 off one scavenge to stop it; then opens and shuts a door, and gets into and out of a car (P351: all of it is the one E of
 UMAInteractionComponent). Pictures 1_closed .. 9_car into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
 Exit 0 when all pictures are there, no expectation FAILED and the probe ended 'done'.
+
+P353: the run has sound (the game is not in front, so the speakers stay quiet), and Audio/MASoundSubsystem.cpp logs one
+MASOUND <slot> <asset> line for each sound that really starts. They are counted; exit 1 if one of HEARD never started.
 """
 import argparse
+import collections
 import os
 import subprocess
 import sys
@@ -19,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ["1_closed", "2_scavenging", "3_open", "3b_open_close", "4_took_p19_close", "5_shelf_scavenging",
          "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car"]
+HEARD = ["DoorOpen", "DoorClose", "ScavengeStart", "ScavengeLoop", "ContainerOpened", "ItemTaken"]  # what this walk makes
 
 
 def main():
@@ -37,7 +42,7 @@ def main():
     command = [str(engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"), str(ROOT / "unreal" / "MakeAlive.uproject"),
                "/Game/Maps/Menu", "-game", f"-MAVerify={run}", "-MALootProbe", f"-abslog={log}", f"-UserDir={run / 'profile'}",
                "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes", "-unattended", "-nosplash",
-               "-NoSound", "-windowed" if args.show else "-RenderOffScreen"]
+               "-windowed" if args.show else "-RenderOffScreen"]
     if args.group_seed:
         command.append(f"-MAVerifyGroup={args.group_seed}")
     if args.city_seed:
@@ -58,8 +63,17 @@ def main():
     bad = [ln for ln in text.splitlines() if "Fatal error" in ln or "Ensure condition failed" in ln]
     shots = [run / f"{n}.png" for n in SHOTS if (run / f"{n}.png").exists()]
     done = "LOOTPROBE end: done" in text
+    sounds = [ln.split("MASOUND ", 1)[1].split() for ln in text.splitlines() if "LogMASound: Display: MASOUND " in ln]
+    heard = collections.Counter(s[0] for s in sounds)
+    for (slot, asset), count in sorted(collections.Counter(tuple(s[:2]) for s in sounds).items()):
+        print(f"  MASOUND {slot} {asset} x{count}")
+    silent = [slot for slot in HEARD if not heard[slot]]
+    errors = [ln for ln in text.splitlines() if "LogMASound: Error" in ln]
+    for ln in errors:
+        print("  " + ln[30:260])
+    print(f"loot_probe: {len(sounds)} sounds started, never started: {', '.join(silent) or 'none'}, {len(errors)} sound errors")
     print(f"loot_probe: {len(shots)} of {len(SHOTS)} pictures, probe {'done' if done else 'NOT done'}, {len(bad)} fatal/ensure lines")
-    return 0 if len(shots) == len(SHOTS) and done and not bad else 1
+    return 0 if len(shots) == len(SHOTS) and done and not bad and not silent and not errors else 1
 
 
 if __name__ == "__main__":

@@ -178,6 +178,7 @@ private:
 	UPROPERTY(Replicated)
 	TObjectPtr<AActor> Scavenger;
 	float LastNoise = -1.f;
+	bool bRummaging = false; // this machine plays the scavenging
 
 	UFUNCTION()
 	void OnRep_Scavenge();

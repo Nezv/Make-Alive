@@ -1,5 +1,6 @@
 #include "City/Interactables/MADoorActor.h"
 
+#include "Audio/MASoundSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -13,8 +14,6 @@
 #include "GameFramework/Controller.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "Kismet/GameplayStatics.h"
-#include "StreetAcousticsSubsystem.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "NavAreas/NavArea_Default.h"
 #include "NavModifierComponent.h"
@@ -270,22 +269,6 @@ void AMADoorActor::Noise(float Range, AActor* Who) const
 	}
 }
 
-void AMADoorActor::Play(USoundBase* Sound) const
-{
-	if (Sound && !IsNetMode(NM_DedicatedServer))
-	{
-		const FVector At = LeafCentre();
-		if (UStreetAcousticsSubsystem* Acoustics = GetWorld() ? GetWorld()->GetSubsystem<UStreetAcousticsSubsystem>() : nullptr)
-		{
-			Acoustics->PlaySpatialSound(Sound, At, 1.f, 1.f, 150.f, 3500.f);
-		}
-		else
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, Sound, At);
-		}
-	}
-}
-
 // ---- The swing: each machine animates the leaf from the replicated state ----
 
 void AMADoorActor::StartSwing(float ToAngle, float Seconds)
@@ -345,16 +328,16 @@ void AMADoorActor::OnRep_DoorState()
 	switch (DoorState)
 	{
 	case EMADoorState::Broken:
-		Play(SplinterSound);
+		MASound::Play(this, TEXT("DoorSplinter"), LeafCentre());
 		break;
 	case EMADoorState::BargedPos:
 	case EMADoorState::BargedNeg:
 		StartSwing(AngleFor(DoorState), BargeSeconds);
-		Play(BargeSound);
+		MASound::Play(this, TEXT("DoorBarge"), LeafCentre());
 		break;
 	default:
 		StartSwing(AngleFor(DoorState), SwingSeconds);
-		Play(CreakSound);
+		MASound::Play(this, DoorState == EMADoorState::Closed ? TEXT("DoorClose") : TEXT("DoorOpen"), LeafCentre());
 		break;
 	}
 }
@@ -364,7 +347,7 @@ void AMADoorActor::OnRep_DoorHealth()
 	const bool bLate = !HasAuthority() && GetGameTimeSinceCreation() < LateJoinSeconds;
 	if (!bLate && DoorState == EMADoorState::Closed && DoorHealth < MaxDoorHealth)
 	{
-		Play(BashSound);
+		MASound::Play(this, TEXT("DoorBash"), LeafCentre());
 	}
 }
 

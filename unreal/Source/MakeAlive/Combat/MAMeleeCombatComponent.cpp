@@ -1,5 +1,6 @@
 #include "Combat/MAMeleeCombatComponent.h"
 
+#include "Audio/MASoundSettings.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "Animation/AnimInstance.h"
@@ -358,6 +359,11 @@ void UMAMeleeCombatComponent::ResetSwingState()
 	SwingHeightOffset = 0.f;
 }
 
+void UMAMeleeCombatComponent::Multicast_HitSound_Implementation(FName Slot, FVector_NetQuantize Point)
+{
+	MASound::Play(this, Slot, FVector(Point));
+}
+
 void UMAMeleeCombatComponent::Multicast_AttackStarted_Implementation(int32 ComboIndex, float SwingSeconds)
 {
 	OnAttackStarted.Broadcast(ComboIndex, EquippedWeapon, SwingSeconds);
@@ -654,6 +660,7 @@ bool UMAMeleeCombatComponent::ResolveContact(const FHitResult& Hit, const FVecto
 		}
 		++TargetsHit;
 		ApplyToZombie(Actor, Damage, Hit, Direction, Point);
+		Multicast_HitSound(EquippedWeapon->MeleeEdge == EMAMeleeEdge::Bladed ? TEXT("MeleeHitBlade") : TEXT("MeleeHitBlunt"), Point);
 		return TargetsHit >= EquippedWeapon->MaxCleaveTargets;
 	}
 	if (Cast<APawn>(Actor))
@@ -670,6 +677,7 @@ bool UMAMeleeCombatComponent::ResolveContact(const FHitResult& Hit, const FVecto
 		Record.ComboIndex = SwingCombo;
 		SwingHits.Add(Record);
 		OnMeleeHit.Broadcast(Record);
+		Multicast_HitSound(TEXT("MeleeHitWall"), Point);
 		WearWeapon(WearPerWallHit);
 		EmitThud(Point);
 		bSwingStopped = true;
@@ -681,6 +689,7 @@ bool UMAMeleeCombatComponent::ResolveContact(const FHitResult& Hit, const FVecto
 	}
 	++TargetsHit;
 	ApplyToOther(Actor, Hit, Direction, Point);
+	Multicast_HitSound(TEXT("MeleeHitWall"), Point); // a thing, not flesh
 	return TargetsHit >= EquippedWeapon->MaxCleaveTargets;
 }
 

@@ -1,5 +1,6 @@
 #include "Items/Loot.h"
 
+#include "Audio/MASoundSettings.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/StaticMeshComponent.h"
@@ -23,6 +24,7 @@ namespace
 {
 	constexpr float SearchReachCm = 130.f; // flat, from the survivor's middle to the container's box
 	constexpr float TakeReachCm = 190.f;   // to an item lying in it
+	constexpr float LateJoinSeconds = 1.f; // OnReps this soon after it appears are its state arriving, not a change
 	const FName VerbSearch(TEXT("Search"));
 	const FName VerbTake(TEXT("Take"));
 
@@ -92,6 +94,11 @@ void ALootContainer::OnRep_Looted()
 	if (bLooted && LootedMesh)
 	{
 		GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
+	}
+	// a looted prop that only now reaches a client was not opened now
+	if (bLooted && (HasAuthority() || GetGameTimeSinceCreation() >= LateJoinSeconds))
+	{
+		MASound::Play(this, TEXT("ContainerOpened"), GetReachBox().GetCenter());
 	}
 }
 
@@ -345,6 +352,19 @@ void ALootContainer::Tick(float DeltaSeconds)
 void ALootContainer::OnRep_Scavenge()
 {
 	const bool bOn = IsScavenging();
+	if (bOn != bRummaging)
+	{
+		bRummaging = bOn;
+		if (bOn)
+		{
+			MASound::PlayAttached(GetRootComponent(), TEXT("ScavengeStart"));
+			MASound::StartLoop(GetRootComponent(), TEXT("ScavengeLoop"));
+		}
+		else
+		{
+			MASound::StopLoop(GetRootComponent(), TEXT("ScavengeLoop"));
+		}
+	}
 	if (bOn && !TimerText && GetNetMode() != NM_DedicatedServer)
 	{
 		TimerText = NewObject<UTextRenderComponent>(this, TEXT("ScavengeTimer"));
@@ -490,6 +510,7 @@ void ALootContainer::OnRep_Items()
 		{
 			if (Comp)
 			{
+				MASound::Play(this, TEXT("ItemTaken"), Comp->Bounds.Origin);
 				TArray<USceneComponent*> Parts;
 				Comp->GetChildrenComponents(false, Parts);
 				for (USceneComponent* Part : Parts)

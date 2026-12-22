@@ -380,6 +380,10 @@ protected:
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_ShoveStarted();
 
+	/** A blow landed (every machine): its sound slot, at the point. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_HitSound(FName Slot, FVector_NetQuantize Point);
+
 	UFUNCTION()
 	void OnRep_EquippedWeapon();
 

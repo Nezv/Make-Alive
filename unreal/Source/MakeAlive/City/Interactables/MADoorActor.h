@@ -10,7 +10,6 @@ class AMADoorActor;
 class UBoxComponent;
 class UNavModifierComponent;
 class USceneComponent;
-class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -91,10 +90,6 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Door|Noise") float BargeNoiseRange = 3500.f;
 	/** The server reports a noise for each bash (cm; 0 = silent bashing, the default). */
 	UPROPERTY(EditAnywhere, Category = "Door|Noise") float BashNoiseRange = 0.f;
-	UPROPERTY(EditAnywhere, Category = "Door|Noise") TObjectPtr<USoundBase> CreakSound;
-	UPROPERTY(EditAnywhere, Category = "Door|Noise") TObjectPtr<USoundBase> BargeSound;
-	UPROPERTY(EditAnywhere, Category = "Door|Noise") TObjectPtr<USoundBase> BashSound;
-	UPROPERTY(EditAnywhere, Category = "Door|Noise") TObjectPtr<USoundBase> SplinterSound;
 
 	UPROPERTY(EditAnywhere, Category = "Door|Barricade") float MaxDoorHealth = 150.f;
 	UPROPERTY(EditAnywhere, Category = "Door|Barricade") float ZombieBashDamage = 12.f;
@@ -150,7 +145,6 @@ private:
 	void ApplyNav();
 	void Layout();
 	void Noise(float Range, AActor* Who) const;
-	void Play(USoundBase* Sound) const;
 	bool Blocked() const;
 	bool ReachedBy(const AActor* User, float Slack) const;
 	void StaggerBehind(bool bPositive, AActor* Barger);

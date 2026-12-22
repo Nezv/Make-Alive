@@ -1,5 +1,6 @@
 #include "City/Interactables/MABreakableWindowActor.h"
 
+#include "Audio/MASoundSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -11,16 +12,12 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
-#include "GunSoundSubsystem.h"
-#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "Perception/AISense_Hearing.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Physics/MAPhysicsTypes.h"
 #include "Zombies/AI/MAAcousticSubsystem.h"
-#include "Sound/SoundAttenuation.h"
-#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/UnrealType.h"
@@ -609,23 +606,7 @@ void AMABreakableWindowActor::PlayCue(const FVector& Point, const FVector& Dir, 
 		SpawnNiagaraPooled(World, System, Point, (-Dir).Rotation());
 	}
 
-	USoundBase* Crash = ShatterSound.LoadSynchronous();
-	if (!Crash)
-	{
-		const int32 Pick = FRandomStream(Seed).RandRange(1, 4);
-		Crash = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/GunSounds/Audio/impacts/SW_impact_glass_%d.SW_impact_glass_%d"), Pick, Pick));
-	}
-	UMAGlassSubsystem* Glassy = World->GetSubsystem<UMAGlassSubsystem>();
-	if (Crash)
-	{
-		// A component (not fire-and-forget), so StreetAcoustics takes it: street reverb, muffled behind walls.
-		UGameplayStatics::SpawnSoundAtLocation(this, Crash, Point, FRotator::ZeroRotator, 1.7f, 0.82f + 0.04f * FRandomStream(Seed + 1).FRand(),
-			0.f, Glassy ? Glassy->GetAttenuation() : nullptr);
-	}
-	else if (UGunSoundSubsystem* Guns = World->GetSubsystem<UGunSoundSubsystem>())
-	{
-		Guns->Impact(Point, TEXT("glass"));
-	}
+	MASound::Play(this, TEXT("WindowShatter"), Point);
 }
 
 // ---- Vaulting -----------------------------------------------------------------------------------------------------
@@ -753,21 +734,6 @@ bool UMAGlassSubsystem::IsTickable() const
 TStatId UMAGlassSubsystem::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UMAGlassSubsystem, STATGROUP_Tickables);
-}
-
-USoundAttenuation* UMAGlassSubsystem::GetAttenuation()
-{
-	if (!Attenuation)
-	{
-		Attenuation = NewObject<USoundAttenuation>(this, NAME_None, RF_Transient);
-		FSoundAttenuationSettings& A = Attenuation->Attenuation;
-		A.bAttenuate = true;
-		A.bSpatialize = true;
-		A.AttenuationShape = EAttenuationShape::Sphere;
-		A.AttenuationShapeExtents = FVector(800.0, 0.0, 0.0); // full volume inside 8 m
-		A.FalloffDistance = 4700.f;                           // gone at 55 m
-	}
-	return Attenuation;
 }
 
 void UMAGlassSubsystem::EnsurePool(UMaterialInterface* Glass)

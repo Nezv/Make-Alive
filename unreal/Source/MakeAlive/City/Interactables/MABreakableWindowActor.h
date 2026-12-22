@@ -34,8 +34,6 @@
 class UBoxComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
-class USoundAttenuation;
-class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 class AMABreakableWindowActor;
@@ -127,10 +125,6 @@ public:
 	bool ClearShards();
 
 	// ---- Tuning (set on the Blueprint, or leave) -------------------------------------------------------------------------
-
-	/** The crash. Empty: one of the four glass impact waves of GunSounds, low and loud. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Cue")
-	TSoftObjectPtr<USoundBase> ShatterSound;
 
 	/** An optional Niagara system for the burst (spawned pooled, on top of the instanced shards). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Cue", meta = (AllowedClasses = "/Script/Niagara.NiagaraSystem"))
@@ -266,9 +260,6 @@ public:
 	void SpawnShardBurst(const FVector& Center, const FVector& Normal, const FVector2D& SizeCm, const FVector& Point,
 		const FVector& Dir, int32 Seed, int32 Count, UMaterialInterface* Glass);
 
-	/** The 3D falloff of the crash (full inside 8 m, gone at 55 m); made once. */
-	USoundAttenuation* GetAttenuation();
-
 	/** Shards in the air now (the checks read it). */
 	int32 ActiveShards() const { return Shards.Num(); }
 
@@ -299,7 +290,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AActor> Host;
 	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Pool;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
-	UPROPERTY(Transient) TObjectPtr<USoundAttenuation> Attenuation;
 	TArray<FShard> Shards;
 	int32 LastDrawn = 0;
 	FVector Park = FVector::ZeroVector;
