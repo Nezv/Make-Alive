@@ -4,6 +4,7 @@
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "City/Interactables/ClimbRoute.h"
+#include "City/Interactables/MABreakableWindowActor.h"
 #include "Combat/MAMeleeCombatComponent.h"
 #include "MALightingRig.h" // W007: the street rig's night amount is the darkness feed
 #include "Combat/MASurvivorGrappleComponent.h"
@@ -64,6 +65,7 @@ namespace
 	constexpr float WalkSpeed = 500.f, SprintSpeed = 800.f, CrouchSpeed = 250.f;
 	constexpr float DegreesPerPixel = 0.126f;
 	constexpr float ClimbSpeed = 220.f;
+	constexpr float VaultSeconds = 0.6f; // over a window sill
 	constexpr float EyesAhead = 18.f; // clear of the chest and neck
 	constexpr float LeanOut = 22.f;   // further forward when looking straight down
 	struct FView { float Back, Right, Up, Fov; };
@@ -620,6 +622,10 @@ void ASurvivorCharacter::PossessedBy(AController* NewController)
 
 void ASurvivorCharacter::UnPossessed()
 {
+	if (VaultTime >= 0.f && !IsActorBeingDestroyed())
+	{
+		LetGo(VaultTo - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	}
 	if (Route && !IsActorBeingDestroyed())
 	{
 		const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
@@ -856,7 +862,32 @@ void ASurvivorCharacter::Push(const FVector2D& Wish)
 void ASurvivorCharacter::TickClimb(float DeltaSeconds)
 {
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	if (Route)
+	if (VaultTime >= 0.f)
+	{
+		VaultTime += DeltaSeconds;
+		const float T = FMath::SmoothStep(0.f, 1.f, VaultTime / VaultSeconds);
+		if (VaultTime >= VaultSeconds)
+		{
+			const FVector Feet = VaultTo - FVector(0.f, 0.f, Half);
+			LetGo(Feet);
+			if (!HasAuthority())
+			{
+				Server_StopClimb(Feet);
+			}
+		}
+		else
+		{
+			// a curve through the apex half way
+			const FVector Pull = 2.0 * VaultApex - 0.5 * (VaultFrom + VaultTo);
+			const FVector NextLoc = FMath::Lerp(FMath::Lerp(VaultFrom, Pull, T), FMath::Lerp(Pull, VaultTo, T), T);
+			SetActorLocation(NextLoc, false, nullptr, ETeleportType::TeleportPhysics);
+			if (!HasAuthority())
+			{
+				Server_UpdateClimb(NextLoc);
+			}
+		}
+	}
+	else if (Route)
 	{
 		const float Top = Route->Length();
 		Along += PushForward * Sense * ClimbSpeed * DeltaSeconds;
@@ -886,6 +917,7 @@ void ASurvivorCharacter::TickClimb(float DeltaSeconds)
 void ASurvivorCharacter::LetGo(const FVector& Feet)
 {
 	Route = nullptr;
+	VaultTime = -1.f;
 	SetActorLocation(Feet + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f), false, nullptr,
 		ETeleportType::TeleportPhysics);
 	SetActorEnableCollision(true);
@@ -933,6 +965,49 @@ void ASurvivorCharacter::StartClimb(AClimbRoute* OnRoute, bool bFromTop)
 	Along = bFromTop ? Route->Length() - 1.f : 1.f;
 	Sense = bFromTop ? -1.f : 1.f; // forward leads away from the end got on at
 	HoldForMove();
+}
+
+bool ASurvivorCharacter::GoThrough(AMABreakableWindowActor& Window, const FVector& Apex, const FVector& Landing)
+{
+	if (!HasAuthority() || !IsPlayerControlled() || IsClimbing())
+	{
+		return false;
+	}
+	Window.OnVaultCut.AddUniqueDynamic(this, &ASurvivorCharacter::HandleVaultCut);
+	SpendStamina(VaultStaminaCost); // a spent body still gets over
+	if (IsLocallyControlled())
+	{
+		StartVault(Apex, Landing);
+	}
+	else
+	{
+		bRemoteClimbing = true;
+		HoldForMove();
+		Client_StartVault(Apex, Landing);
+	}
+	return true;
+}
+
+void ASurvivorCharacter::Client_StartVault_Implementation(const FVector_NetQuantize10& Apex, const FVector_NetQuantize10& Landing)
+{
+	StartVault(Apex, Landing);
+}
+
+void ASurvivorCharacter::StartVault(const FVector& Apex, const FVector& Landing)
+{
+	HoldForMove();
+	VaultFrom = GetActorLocation();
+	VaultApex = Apex;
+	VaultTo = Landing;
+	VaultTime = 0.f;
+}
+
+void ASurvivorCharacter::HandleVaultCut(AMABreakableWindowActor* Window, AActor* Vaulter, float Severity)
+{
+	if (Vaulter == this && Attributes)
+	{
+		Attributes->SetBleeding(true);
+	}
 }
 
 void ASurvivorCharacter::Server_UpdateClimb_Implementation(const FVector& NewLocation)
@@ -1491,7 +1566,7 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 	// Climbing: charged while actually travelling along the route (the position moves on the authority either way:
 	// TickClimb locally, Server_UpdateClimb for a remote pawn). No Cardio cost cut for climbing (P108), traits only.
 	bool bClimbingNow = false;
-	if (IsClimbing())
+	if (IsClimbing() && VaultTime < 0.f) // the sill was paid for at once
 	{
 		if (bHasLastClimbLocation && FVector::DistSquared(GetActorLocation(), LastClimbLocation) > 1.f)
 		{

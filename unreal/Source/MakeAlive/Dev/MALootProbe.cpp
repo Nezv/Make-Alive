@@ -18,6 +18,7 @@
 #include "UnrealClient.h"
 
 #include "City/Interactables/ClimbRoute.h"
+#include "City/Interactables/MABreakableWindowActor.h"
 #include "City/Interactables/MADoorActor.h"
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
@@ -28,6 +29,7 @@
 #include "Items/Loot.h"
 #include "Items/MADroppedPack.h"
 #include "Items/MAInventoryComponent.h"
+#include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Vehicles/MADrivableVehicle.h"
 
@@ -677,9 +679,18 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		{
 			Pawn->Push(FVector2D(0.f, 1.f)); // walking into it no longer gets one on
 		}
-		else if (Waited > 2.5)
+		else if (Waited > 2.5 && !bWalkedIn)
 		{
 			Expect(!Pawn->IsClimbing(), TEXT("walking into the fire escape does not climb it"));
+			bWalkedIn = true;
+			const FVector Foot = Escape->Points[0] + Escape->Out.GetSafeNormal2D() * 45.f;
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE note: the walk ended %.0f cm from the foot"), FVector::Dist2D(Pawn->GetActorLocation(), Foot));
+			// the walk may slide along the rails: the next look is from the foot again
+			Pawn->TeleportTo(Foot + FVector(0.f, 0.f, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.f),
+				(-Escape->Out.GetSafeNormal2D()).Rotation());
+		}
+		else if (Waited > 3.5)
+		{
 			ExpectFocus(Escape, TEXT("Climb"));
 			Shot(TEXT("11_escape"));
 			Press();
@@ -715,6 +726,109 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 			Shot(TEXT("13_escape_top"));
 			Press();
 			Expect(Pawn->IsClimbing(), TEXT("E at its top gets on"));
+			Next();
+		}
+		break;
+	case 37: // P355: the nearest window with a way through from one of its sides
+	{
+		TArray<AMABreakableWindowActor*> Windows;
+		for (TActorIterator<AMABreakableWindowActor> It(World); It; ++It)
+		{
+			Windows.Add(*It);
+		}
+		Windows.Sort([this](const AMABreakableWindowActor& A, const AMABreakableWindowActor& B)
+		{
+			return FVector::DistSquared(A.GetActorLocation(), Start) < FVector::DistSquared(B.GetActorLocation(), Start);
+		});
+		const float Half = Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		TArray<FMAInteractionOption> Options;
+		int32 Tried = 0;
+		for (AMABreakableWindowActor* Candidate : Windows)
+		{
+			++Tried;
+			for (const float Side : { 1.f, -1.f })
+			{
+				const FVector Before = Candidate->GetActorLocation() + Candidate->GetActorForwardVector() * (Side * 70.f);
+				FHitResult Floor;
+				FCollisionQueryParams Query(SCENE_QUERY_STAT(LootProbeSill), false, Pawn);
+				Query.AddIgnoredActor(Candidate);
+				if (Candidate->IsShattered() || !World->LineTraceSingleByChannel(Floor, Before, Before - FVector(0.f, 0.f, 500.f), ECC_Visibility, Query))
+				{
+					continue;
+				}
+				Pawn->SetActorLocation(Floor.ImpactPoint + FVector(0.f, 0.f, Half + 3.f), false, nullptr, ETeleportType::TeleportPhysics);
+				Pawn->SetActorRotation((Candidate->GetActorForwardVector() * -Side).Rotation());
+				Options.Reset();
+				Candidate->GetInteractions(*Pawn, Options);
+				if (Options.Num() > 0)
+				{
+					Window = Candidate;
+					SillSide = Side;
+					UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE window %s from %s, %.0f m off: sill %.0f cm above the feet (%d of %d tried)"),
+						*Candidate->GetName(), Side > 0.f ? TEXT("outside") : TEXT("inside"), FVector::Dist(Candidate->GetActorLocation(), Start) / 100.f,
+						Candidate->GetActorLocation().Z - Candidate->GetPaneSize().Y * 0.5 - Floor.ImpactPoint.Z, Tried, Windows.Num());
+					break;
+				}
+			}
+			if (Window)
+			{
+				break;
+			}
+		}
+		Expect(Window != nullptr, TEXT("a window can be climbed through"));
+		if (!Window)
+		{
+			Step = 41; // to what follows the window's steps
+		}
+		else
+		{
+			Window->CutChanceFreshBreak = 1.f; // the cut, without the luck
+		}
+		Next();
+		break;
+	}
+	case 38:
+		Look(Window->GetActorLocation());
+		if (Waited > 2.0)
+		{
+			ExpectFocus(Window, TEXT("ClimbThrough"));
+			Shot(TEXT("14_window"));
+			Press();
+			Expect(Window->IsShattered(), TEXT("E breaks the whole pane"));
+			Expect(Pawn->IsClimbing(), TEXT("and the survivor goes over the sill"));
+			Next();
+		}
+		break;
+	case 39:
+		if (Waited > 2.0)
+		{
+			const double Now = Window->GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()).X;
+			Expect(!Pawn->IsClimbing() && Now * SillSide < 0.0, TEXT("and lands on the other side"));
+			Expect(Pawn->GetAttributes()->GetBleeding() > 0.5f, TEXT("a cut on the shards starts the bleeding"));
+			Pawn->GetAttributes()->SetBleeding(false);
+			Pawn->SetActorRotation((Window->GetActorForwardVector() * SillSide).Rotation());
+			Next();
+		}
+		break;
+	case 40:
+		Look(Window->GetActorLocation());
+		if (Waited > 1.5)
+		{
+			const FVector At = Window->GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation());
+			const double SillZ = Window->GetActorLocation().Z - Window->GetPaneSize().Y * 0.5;
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE note: %.0f cm behind the pane, the sill %.0f cm above the feet inside"),
+				FMath::Abs(At.X), SillZ - (Pawn->GetActorLocation().Z - Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+			ExpectFocus(Window, TEXT("ClimbThrough"));
+			Shot(TEXT("15_window_broken"));
+			Press();
+			Next();
+		}
+		break;
+	case 41:
+		if (Waited > 2.0)
+		{
+			Expect(Window && Window->GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()).X * SillSide > 0.0,
+				TEXT("and back through the broken one"));
 			Next();
 		}
 		break;

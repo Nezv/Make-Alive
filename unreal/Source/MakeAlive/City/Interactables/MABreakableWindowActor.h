@@ -28,6 +28,7 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Interaction/MAInteractable.h"
 #include "NightGunsEvents.h"
 #include "MABreakableWindowActor.generated.h"
 
@@ -70,7 +71,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMAWindowVaultCutSignature, AMABr
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMAWindowBrokenSignature, AMABreakableWindowActor*, Window, EMAGlassBreakCause, Cause, AActor*, Culprit);
 
 UCLASS(Blueprintable)
-class MAKEALIVE_API AMABreakableWindowActor : public AActor
+class MAKEALIVE_API AMABreakableWindowActor : public AActor, public IMAInteractable
 {
 	GENERATED_BODY()
 
@@ -123,6 +124,10 @@ public:
 	/** Knock the teeth out of the frame and sweep the floor (server). Safe to vault afterwards. */
 	UFUNCTION(BlueprintCallable, Category = "Window")
 	bool ClearShards();
+
+	/** P355: "Climb through", from where the sill can be got over; an intact pane breaks first. */
+	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
+	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override;
 
 	// ---- Tuning (set on the Blueprint, or leave) -------------------------------------------------------------------------
 
@@ -202,7 +207,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window") TObjectPtr<UStaticMeshComponent> Pane;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window") TObjectPtr<UInstancedStaticMeshComponent> Rim;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window") TObjectPtr<UInstancedStaticMeshComponent> Debris;
-	/** The frame once broken: blocks the Interact channel (so it can be aimed at) and overlaps pawns. */
+	/** The frame once broken: blocks the Interact channel (so it can be aimed at) and overlaps pawns. Not a wall to sweeps. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window") TObjectPtr<UBoxComponent> VaultVolume;
 
 protected:
@@ -218,6 +223,8 @@ protected:
 
 private:
 	void ApplyPaneSize();
+	/** The way over this sill from where User stands: the capsule's highest and last middle. False: none. */
+	bool FindWayThrough(const APawn& User, FVector& OutApex, FVector& OutLanding) const;
 	/** The silent state: no collision, no pane, a rim and debris from the seed. Idempotent. */
 	void ApplyShatteredState();
 	void ApplyShardsCleared();

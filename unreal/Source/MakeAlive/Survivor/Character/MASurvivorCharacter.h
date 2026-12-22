@@ -111,10 +111,12 @@ public:
 	void ToggleView();
 	/** The movement keys, X right and Y forward: walking, or climbing when on a fire escape. */
 	void Push(const FVector2D& Wish);
-	bool IsClimbing() const { return Route != nullptr || bRemoteClimbing; }
+	/** On a route, or going over a sill: something else moves the body. */
+	bool IsClimbing() const { return Route != nullptr || bRemoteClimbing || VaultTime >= 0.f; }
 	// P355: the city's ways through (IMATraverser)
 	virtual bool IsTraversing() const override { return IsClimbing(); }
 	virtual bool ClimbOn(AClimbRoute& OnRoute, bool bFromTop) override;
+	virtual bool GoThrough(AMABreakableWindowActor& Window, const FVector& Apex, const FVector& Landing) override;
 	/** For the check and picture runs: how far the camera is behind the eyes, and whether the body is on. */
 	float CameraDistance() const;
 	/** How far the camera really is behind the eyes (cm), with any wall in the way. */
@@ -241,7 +243,7 @@ public:
 	/** Stamina per second while deep swimming (SetDeepSwimming): P134's swimming tier. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
 	float DeepSwimmingStaminaPerSecond = 7.5f;
-	/** Stamina one vault costs: charged with SpendStamina when the traversal move itself lands (ProbeTraversal only today). */
+	/** Stamina one vault costs (GoThrough). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MakeAlive|Stamina", meta = (ClampMin = "0"))
 	float VaultStaminaCost = 10.f;
 	/** Seconds the regen holds off after any spend. */
@@ -271,6 +273,11 @@ private:
 	/** Still, without collision: something else moves the body now. */
 	void HoldForMove();
 	void StartClimb(AClimbRoute* OnRoute, bool bFromTop);
+	/** The move over a sill, on the machine that moves this body (TickClimb runs it). */
+	void StartVault(const FVector& Apex, const FVector& Landing);
+	/** Server: cut on the shards left in a frame. */
+	UFUNCTION()
+	void HandleVaultCut(AMABreakableWindowActor* Window, AActor* Vaulter, float Severity);
 	void LetGo(const FVector& Feet);
 
 	void Move(const FInputActionValue& Value);
@@ -377,6 +384,8 @@ private:
 	/** A remote player's climb, ordered by the server: their machine moves them. */
 	UFUNCTION(Client, Reliable)
 	void Client_StartClimb(AClimbRoute* OnRoute, bool bFromTop);
+	UFUNCTION(Client, Reliable)
+	void Client_StartVault(const FVector_NetQuantize10& Apex, const FVector_NetQuantize10& Landing);
 
 	UFUNCTION(Server, Unreliable)
 	void Server_UpdateClimb(const FVector& NewLocation);
@@ -489,6 +498,9 @@ private:
 	FVector Pushing = FVector::ZeroVector;
 	float PushForward = 0.f;
 	float Along = 0.f, Sense = 1.f;
+	/** Seconds into the move over a sill; below 0: none. The capsule's middle goes From, past Apex, To. */
+	float VaultTime = -1.f;
+	FVector VaultFrom = FVector::ZeroVector, VaultApex = FVector::ZeroVector, VaultTo = FVector::ZeroVector;
 
 	UPROPERTY() TObjectPtr<UInputMappingContext> Mapping;
 	UPROPERTY() TObjectPtr<UInputAction> MoveAction;

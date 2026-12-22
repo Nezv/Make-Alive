@@ -6,6 +6,7 @@
 #include "ClimbRoute.generated.h"
 
 class AClimbRoute;
+class AMABreakableWindowActor;
 class UBoxComponent;
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -14,16 +15,18 @@ class UMATraverser : public UInterface
 	GENERATED_BODY()
 };
 
-/** P355: a body the city's ways through can move: up a fire escape. The survivor implements it. */
+/** P355: a body the city's ways through can move: up a fire escape, over a window sill. The survivor implements it. */
 class MAKEALIVE_API IMATraverser
 {
 	GENERATED_BODY()
 
 public:
-	/** On a route now. */
+	/** On a route or going over a sill now. */
 	virtual bool IsTraversing() const = 0;
 	/** Server: gets on Route at its ground end, or its roof end. False if it cannot now. */
 	virtual bool ClimbOn(AClimbRoute& Route, bool bFromTop) = 0;
+	/** Server: goes over Window's sill; the capsule's middle passes Apex and ends at Landing. False if it cannot now. */
+	virtual bool GoThrough(AMABreakableWindowActor& Window, const FVector& Apex, const FVector& Landing) = 0;
 };
 
 /** One way up a fire escape as a line of feet positions, ground first, roof last. Placed by build_street.py and

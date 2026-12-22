@@ -1,7 +1,9 @@
 #include "City/Interactables/MABreakableWindowActor.h"
 
 #include "Audio/MASoundSettings.h"
+#include "City/Interactables/ClimbRoute.h" // IMATraverser
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -10,6 +12,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInterface.h"
@@ -17,6 +20,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Physics/MAPhysicsTypes.h"
+#include "Physics/MATraversalPhysics.h"
 #include "Zombies/AI/MAAcousticSubsystem.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -31,6 +35,10 @@ namespace
 	constexpr int32 MaxTeeth = 160;
 	constexpr int32 DebrisChips = 18;
 	constexpr float SleepAfterSeconds = 1.5f;
+	const FName VerbClimbThrough(TEXT("ClimbThrough"));
+	constexpr float SillSeconds = 0.6f;       // the survivor's move over it; then the cut is rolled
+	constexpr float SillHeightCm[] = { 20.f, 170.f }; // a sill above the feet, from a high pavement or a low room floor
+	constexpr float SillStandCm = 170.f;      // how near the pane's plane one stands to get over
 
 	/** Niagara is not linked into this module: its pooled spawn function is called by name, and skipped if the plugin is not there. */
 	void SpawnNiagaraPooled(UObject* World, UObject* System, const FVector& At, const FRotator& Rotation)
@@ -456,7 +464,7 @@ void AMABreakableWindowActor::ApplyShatteredState()
 		Pane->SetNotifyRigidBodyCollision(false);
 		// The empty frame: aimed at with the Interact trace (to vault), overlaps pawns, blocks nothing.
 		VaultVolume->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		VaultVolume->SetCollisionObjectType(ECC_WorldDynamic);
+		VaultVolume->SetCollisionObjectType(ECC_PhysicsBody); // the traversal probe must not take the hole for a wall
 		VaultVolume->SetCollisionResponseToAllChannels(ECR_Ignore);
 		VaultVolume->SetCollisionResponseToChannel(MAPhysics::ECC_Interact, ECR_Block);
 		VaultVolume->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
@@ -655,6 +663,82 @@ bool AMABreakableWindowActor::CompleteVault(AActor* Vaulter, bool bBrokeIt)
 		return false;
 	}
 	OnVaultCut.Broadcast(this, Vaulter, FMath::FRandRange(0.3f, 1.f));
+	return true;
+}
+
+bool AMABreakableWindowActor::FindWayThrough(const APawn& User, FVector& OutApex, FVector& OutLanding) const
+{
+	const ACharacter* Body = Cast<ACharacter>(&User);
+	const FVector Local = GetActorTransform().InverseTransformPosition(User.GetActorLocation());
+	if (!Body || FMath::Abs(Local.X) > SillStandCm || FMath::Abs(Local.Y) > PaneSizeCm.X * 0.5)
+	{
+		return false; // not in front of the opening
+	}
+	const float FeetZ = Body->GetActorLocation().Z - Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const float Sill = GetActorLocation().Z - PaneSizeCm.Y * 0.5 - FeetZ;
+	if (Sill < SillHeightCm[0] || Sill > SillHeightCm[1])
+	{
+		return false;
+	}
+	FMATraversalParams Params;
+	Params.MinHeight = SillHeightCm[0];
+	// Not the highest sill there is: the probe takes what stands just over its MaxHeight for a wall, and seen from a
+	// floor higher than the street's that is the lintel of a low window.
+	Params.MaxHeight = Sill + 10.f;
+	FMATraversalResult Way;
+	const FVector Through = GetActorForwardVector() * (Local.X > 0.0 ? -1.0 : 1.0);
+	if (!FMATraversalProbe::FindVaultOrMantleLedge(Body, Through, Params, Way) || Way.Kind != EMATraversalKind::Vault
+		|| GetActorTransform().InverseTransformPosition(Way.WarpLanding).X * Local.X >= 0.0)
+	{
+		return false; // no sill to get over, no floor beyond it, or it lands on this side of the glass
+	}
+	OutApex = Way.WarpApex;
+	OutLanding = Way.WarpLanding;
+	return true;
+}
+
+void AMABreakableWindowActor::GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const
+{
+	const IMATraverser* Body = Cast<IMATraverser>(&User);
+	FVector Apex, Landing;
+	if (!Body || Body->IsTraversing() || !FindWayThrough(User, Apex, Landing))
+	{
+		return;
+	}
+	FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+	Option.Verb = VerbClimbThrough;
+	Option.Prompt = NSLOCTEXT("MAInteract", "ClimbThrough", "Climb through");
+	// the part of the opening in front of the survivor: a wide shop window is looked at where one stands
+	const double Half = FMath::Max(0.0, PaneSizeCm.X * 0.5 - 45.0);
+	const double Y = FMath::Clamp(GetActorTransform().InverseTransformPosition(User.GetActorLocation()).Y, -Half, Half);
+	const double Up = PaneSizeCm.Y * 0.5;
+	Option.Bounds = FBox(FVector(-2.0, Y - 45.0, -Up), FVector(2.0, Y + 45.0, Up)).TransformBy(GetActorTransform());
+}
+
+bool AMABreakableWindowActor::ExecuteInteraction(APawn& User, FName Verb, int32 Index)
+{
+	IMATraverser* Body = Cast<IMATraverser>(&User);
+	FVector Apex, Landing;
+	if (Verb != VerbClimbThrough || !Body || !FindWayThrough(User, Apex, Landing))
+	{
+		return false;
+	}
+	const FMAWindowVaultInfo Info = QueryVault(&User, true);
+	if (!Info.bAllowed || !Body->GoThrough(*this, Apex, Landing))
+	{
+		return false;
+	}
+	FTimerHandle Over;
+	GetWorldTimerManager().SetTimer(Over, FTimerDelegate::CreateWeakLambda(this,
+		[this, Who = TWeakObjectPtr<APawn>(&User), bBrokeIt = Info.bBrokeIt]()
+		{
+			if (Who.IsValid())
+			{
+				const bool bCut = CompleteVault(Who.Get(), bBrokeIt);
+				UE_LOG(LogMAWindow, Display, TEXT("WINDOW %s over %s%s: %s"), *Who->GetName(), *GetName(),
+					bBrokeIt ? TEXT(" (broke it)") : TEXT(""), bCut ? TEXT("cut") : TEXT("not cut"));
+			}
+		}), SillSeconds, false);
 	return true;
 }
 

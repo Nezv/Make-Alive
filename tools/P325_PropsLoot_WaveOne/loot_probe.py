@@ -5,8 +5,9 @@
 
 New Game through the dice screen (MAVerify), then in the city a drawer cabinet and an archive shelving are put in front
 of the survivor; the survivor's own E scavenges them (countdown, noise hook), takes the pistol and the rifle, and walks
-off one scavenge to stop it; then opens and shuts a door, and gets into and out of a car (P351: all of it is the one E of
-UMAInteractionComponent). Pictures 1_closed .. 9_car into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
+off one scavenge to stop it; then opens and shuts a door, and gets into and out of a car (P351), takes a fallen
+companion's pack, climbs a fire escape and goes through a window (P355): all of it is the one E of
+UMAInteractionComponent. Pictures into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
 Exit 0 when all pictures are there, no expectation FAILED and the probe ended 'done'.
 
 P353: the run has sound (the game is not in front, so the speakers stay quiet), and Audio/MASoundSubsystem.cpp logs one
@@ -22,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ["1_closed", "2_scavenging", "3_open", "3b_open_close", "4_took_p19_close", "5_shelf_scavenging",
-         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car"]
+         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car", "10_pack", "14_window", "15_window_broken"]
+ESCAPE_SHOTS = ["11_escape", "12_climbing", "13_escape_top"]  # only in a city that has a fire escape
 HEARD = ["DoorOpen", "DoorClose", "ScavengeStart", "ScavengeLoop", "ContainerOpened", "ItemTaken"]  # what this walk makes
 
 
@@ -61,7 +63,8 @@ def main():
         if "LOOTPROBE" in line or "LOOT " in line or "INTERACT " in line or "VERIFY control" in line:
             print("  " + line[30:260])
     bad = [ln for ln in text.splitlines() if "Fatal error" in ln or "Ensure condition failed" in ln]
-    shots = [run / f"{n}.png" for n in SHOTS if (run / f"{n}.png").exists()]
+    wanted = SHOTS + ([] if "this city has no fire escape" in text else ESCAPE_SHOTS)
+    shots = [run / f"{n}.png" for n in wanted if (run / f"{n}.png").exists()]
     done = "LOOTPROBE end: done" in text
     sounds = [ln.split("MASOUND ", 1)[1].split() for ln in text.splitlines() if "LogMASound: Display: MASOUND " in ln]
     heard = collections.Counter(s[0] for s in sounds)
@@ -72,8 +75,8 @@ def main():
     for ln in errors:
         print("  " + ln[30:260])
     print(f"loot_probe: {len(sounds)} sounds started, never started: {', '.join(silent) or 'none'}, {len(errors)} sound errors")
-    print(f"loot_probe: {len(shots)} of {len(SHOTS)} pictures, probe {'done' if done else 'NOT done'}, {len(bad)} fatal/ensure lines")
-    return 0 if len(shots) == len(SHOTS) and done and not bad and not silent and not errors else 1
+    print(f"loot_probe: {len(shots)} of {len(wanted)} pictures, probe {'done' if done else 'NOT done'}, {len(bad)} fatal/ensure lines")
+    return 0 if len(shots) == len(wanted) and done and not bad and not silent and not errors else 1
 
 
 if __name__ == "__main__":
