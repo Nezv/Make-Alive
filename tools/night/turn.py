@@ -1,5 +1,5 @@
 """Run a command when a slot is free: python tools/night/turn.py [--ue] [--stall MIN | --no-watch] -- <exe> <args>
---wait-only waits without asking a live editor to close.
+--wait-only waits without asking a live editor to close. A --ue run inside another --ue run goes straight on.
 Three slots for Blender; --ue is the single Unreal slot, given in the order the runs asked for it (.ws/turns/queue).
 
 Nobody sits at the PC, so nothing may wait for a click (Nez · 2026-12-07):
@@ -140,6 +140,20 @@ def live_editor_holds():
     return pathlib.Path(home) if home else root
 
 
+def slot_is_ours():
+    """A run started inside another turn.py's Unreal run (verify.py and the probes ask for the slot themselves) already
+    has the slot: waiting for it would wait for itself, for ever."""
+    holder = os.environ.get("MA_UE_SLOT")
+    if name != "ue" or is_live_editor or not holder:
+        return False
+    try:
+        return f"pid={holder} " in (slots / "ue0.info").read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+if slot_is_ours():
+    sys.exit(run_watched(True) if watch else run_watched(False))
 ticket, ticket_file = take_ticket() if name == "ue" else (None, None)
 last_ask = 0.0
 while True:
@@ -162,6 +176,8 @@ while True:
             info.write_text(f"pid={os.getpid()} started={time.strftime('%Y-%m-%d %H:%M:%S')} cmd={' '.join(cmd)}\n", encoding="utf-8")
         except OSError:
             pass
+        if name == "ue":
+            os.environ["MA_UE_SLOT"] = str(os.getpid())
         try:
             code = run_watched(True) if watch else (run_watched(False) if name == "ue" else subprocess.call(cmd))
         finally:
