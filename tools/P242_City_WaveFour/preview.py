@@ -71,7 +71,7 @@ def draw(js: dict, out: Path) -> Path:
         pts = f["polygon"]
         # parcels in two or three greens, as a patchwork (Barkhead): the shade follows where the parcel lies
         tone = (round(pts[0][0]) * 31 + round(pts[0][1]) * 17) % 3 * 7 - 7
-        base = FARM[f["kind"]]
+        base = FARM.get(f["kind"], next(iter(FARM.values())))
         poly(pts, fill=(base[0] + tone, base[1] + tone // 2, base[2] + tone), outline=(124, 146, 88))
         angle = math.radians(f.get("row_angle_deg", -45.0))
         dx, dz = math.cos(angle), math.sin(angle)
@@ -121,9 +121,9 @@ def draw(js: dict, out: Path) -> Path:
     for t in js["forest"]:
         x, _, z = t["at"]
         r = {"spruce_tall": 3.9, "pine_tall": 3.4, "fir_dense": 3.6, "oak_broad": 4.6, "birch_slender": 2.6,
-             "pine_sapling": 1.6}[t["species"]] * t["scale"] * PX * 0.8
+             "pine_sapling": 1.6}.get(t["species"], 1.4 if "sapling" in t["species"] else 3.6) * t["scale"] * PX * 0.8
         cx, cz = P(x, z)
-        d.ellipse([cx - r, cz - r, cx + r, cz + r], fill=SPECIES_FILL[t["species"]])
+        d.ellipse([cx - r, cz - r, cx + r, cz + r], fill=SPECIES_FILL.get(t["species"], (78, 112, 74)))
     # plazas
     for pl in surf["plazas"]:
         col = {"town_square": (206, 196, 177), "greensward": (170, 200, 140), "school_yard": (210, 206, 190), "military_pad": (200, 196, 176)}[pl["kind"]]

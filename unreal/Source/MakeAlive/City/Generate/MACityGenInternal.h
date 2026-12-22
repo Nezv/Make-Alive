@@ -140,6 +140,9 @@ namespace MACityGenDetail
 		bool bHasProgram = false;
 		/** style.edge_clear (free metres in front of each edge); empty = 2.5 everywhere (civic plan). */
 		TArray<double> EdgeClear;
+		FString Wall;       // style.wall: brick, stone, render, siding, corrugated, curtain, panel
+		double Apron = 0.0; // how deep the paving in front of the building is
+		bool bLawn = false; // it stands in a garden, not on paving
 	};
 
 	struct FOpening
@@ -383,6 +386,8 @@ namespace MACityGenDetail
 
 	/** Oriented per-building limit box in city metres; OutPadM = side half-gap. */
 	TArray<FVector2D> ComputeLimitBox(const FSpec& Sp, const FPlacement& Pl, const FString& District, double& OutPadM);
+	/** Blank side walls, meant to touch the next house's. */
+	bool IsPartyWalled(const FSpec& S);
 
 	struct FLot
 	{
@@ -402,6 +407,7 @@ namespace MACityGenDetail
 		FString ProvisionLabel;
 		TArray<FString> ProvisionNeeds;
 		FString Settlement;
+		int32 Facade = -1; // index into MACityFacade::Looks()
 	};
 
 	struct FWave3
@@ -476,6 +482,8 @@ namespace MACityGenDetail
 
 	class FRollCity
 	{
+		friend struct FCityPlacer; // MACityGenPlace.cpp
+
 	public:
 		FRollCity(const FMAWorldRollResult& InWorld, int32 InSeed, const FLibrary& InLibrary);
 		bool Build(FMACityLayout& OutLayout, FString& OutError);
@@ -624,6 +632,7 @@ namespace MACityGenDetail
 		void ProvisionExtra(const FString& Role, const FString& Label, TArray<FString>& OutNeeds) const;
 		FString UniqueId(const FString& Base);
 		bool BuildLots(FString& OutError);
+		void FillSlots(const TArray<int32>& Order);
 		void BuildWave3();
 		bool TreeFree(const FVector2D& P) const;
 		void BuildForest();
@@ -639,8 +648,6 @@ namespace MACityGenDetail
 		const FTemplates& TemplatesFor(const FString& ArchId);
 		const FSidecar& SidecarOf(const FString& ArchId) const;
 		bool ChooseLibraryArchetypes(FString& OutError);
-		void StorefrontAssign();
-		void ReconcileLibrary();
 		FString RoleOfArch(const FString& ArchId) const;
 		int32 AddRoad(const FString& Name, int32 Tier, FVector2D A, FVector2D B, bool bHasCurb, double Curb,
 			const FString& Kind, bool bFarmTrack, bool bMainStreet, const FString& WorldRoad, const FString& WorldClass,

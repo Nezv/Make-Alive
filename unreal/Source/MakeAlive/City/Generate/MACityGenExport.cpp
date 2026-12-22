@@ -303,6 +303,7 @@ namespace MACityGen
 					O->SetField(TEXT("limit_box"), Poly2(B.LimitBox));
 				}
 				O->SetField(TEXT("limit_pad_m"), Num(B.LimitPadM));
+				O->SetField(TEXT("facade"), Num(B.Facade));
 				O->SetField(TEXT("core"), Poly2(B.Core));
 				{
 					TArray<FVal> Doors, Shops, Blanks;

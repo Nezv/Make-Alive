@@ -3,6 +3,7 @@
 #include "City/Runtime/MACityInteriorLook.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 
+#include "City/Generate/MACityFacade.h"
 #include "City/Generate/MACityLayout.h"
 #include "City/Generate/MACityTerrain.h"
 #include "City/Generate/MACityWater.h"
@@ -22,25 +23,11 @@ namespace
 {
 	// ---- facades -----------------------------------------------------------------------------------------------------
 
-	/** One wall look: sRGB hex, the roughness (0.78-0.92) and the base GrimeStrength of M_Building (0-1: how dark the
-	 *  foot of the wall and the rain streaks go; the material breaks the colour up with world-space noise on top). */
-	struct FPalette
-	{
-		const TCHAR* WallHex;
-		float Rough;
-		float Grime;
-	};
+	// P370: what a building's walls look like is the generator's choice (MACityFacade.h, FMACityBuilding::Facade): a look
+	// of its own wall kind that its neighbours do not have. Here the look becomes materials.
 
-	// Pass 2B: gritty dark weathered concrete 46494b-5a5d5c, grimy industrial brick 4a3b36-584942, weathered dark
-	// slate/olive 444946 (+ a slightly lifted 4b514d). Nothing lighter: the old 484b4d-5e6160 range still read pale.
-	const FPalette Palettes[] = {
-		{ TEXT("46494b"), 0.88f, 0.80f }, { TEXT("525557"), 0.82f, 0.55f }, { TEXT("5a5d5c"), 0.91f, 0.95f },
-		{ TEXT("4a3b36"), 0.88f, 0.90f }, { TEXT("584942"), 0.84f, 0.65f },
-		{ TEXT("444946"), 0.90f, 0.75f }, { TEXT("4b514d"), 0.85f, 1.00f },
-	};
-	const int32 NumVariants = UE_ARRAY_COUNT(Palettes);
-
-	enum class ERole : uint8 { Wall, WallAlt, Trim, Roof, Metal, Ground, Glass };
+	/** Far is the one material of the whole building at the distances where it is a few hundred triangles. */
+	enum class ERole : uint8 { Wall, WallAlt, Trim, Roof, Metal, Ground, Glass, Far };
 
 	struct FLook
 	{
@@ -48,6 +35,7 @@ namespace
 		float Rough = 0.85f;
 		float Metal = 0.f;
 		float Grime = 0.65f; // M_Building GrimeStrength / M_Glass dust
+		int32 Pattern = 0;   // M_Building Pattern: bricks, boards, panels (MACityFacade::EPattern)
 	};
 
 	/** The ground's height in Unreal cm (Layout.Ground.YM * 100): the foot of the materials' grime band. Set by Build. */
@@ -83,18 +71,20 @@ namespace
 
 	double SfUnit(uint32 H) { return (double)(H & 0xffffff) / (double)0x1000000; }
 
-	FLook LookFor(ERole Role, int32 Variant)
+	FLook LookFor(ERole Role, int32 Variant, bool bLow)
 	{
-		const FPalette& P = Palettes[Variant];
+		const MACityFacade::FLook& P = MACityFacade::Looks()[Variant];
 		const FLinearColor Wall = Srgb(P.WallHex);
 		FLook L;
 		L.Grime = P.Grime;
 		switch (Role)
 		{
-		case ERole::Wall:    L.Color = Wall; L.Rough = P.Rough; break;
-		case ERole::WallAlt: L.Color = SfScaled(Wall, 1.12f); L.Rough = FMath::Max(0.78f, P.Rough - 0.03f); break;
-		case ERole::Trim:    L.Color = SfScaled(Wall, 0.55f); L.Rough = FMath::Min(0.92f, P.Rough + 0.04f); L.Grime = FMath::Min(1.f, P.Grime + 0.2f); break; // grimy base and trim
-		case ERole::Roof:    L.Color = Srgb(TEXT("383b3c")); L.Rough = 0.90f; L.Grime = 0.4f; break;
+		case ERole::Wall:    L.Color = Wall; L.Rough = P.Rough; L.Pattern = P.Pattern; break;
+		case ERole::WallAlt: L.Color = SfScaled(Wall, 1.12f); L.Rough = FMath::Max(0.60f, P.Rough - 0.03f); break;
+		case ERole::Trim:    L.Color = Srgb(P.TrimHex); L.Rough = FMath::Min(0.92f, P.Rough + 0.04f); L.Grime = FMath::Min(1.f, P.Grime + 0.2f); break; // grimy base and trim
+		case ERole::Roof:    // the pattern only shows on a pitch; what is tall has a flat roof
+			L.Color = Srgb(bLow ? P.RoofHex : TEXT("383b3c")); L.Rough = 0.90f; L.Grime = 0.4f; L.Pattern = MACityFacade::Shingles; break;
+		case ERole::Far:     L.Color = Wall; L.Rough = P.Rough; break;
 		case ERole::Metal:   L.Color = Srgb(TEXT("1b1d1f")); L.Rough = 0.50f; L.Metal = 0.6f; L.Grime = 0.5f; break;
 		case ERole::Ground:  L.Color = Srgb(TEXT("454849")); L.Rough = 0.92f; L.Grime = 0.95f; break; // plinth / pad: dark weathered concrete
 		case ERole::Glass:
@@ -111,6 +101,7 @@ namespace
 	{
 		const FString Slotted = Slot.MaterialSlotName.ToString().ToLower();
 		const FString Mat = Slot.MaterialInterface ? Slot.MaterialInterface->GetName().ToLower() : FString();
+		if (Slotted == TEXT("far_frame")) return ERole::Far; // city_library.py FAR_SLOT
 		if (Slotted.Contains(TEXT("glass")) || Slotted.Contains(TEXT("pane")) || Mat == TEXT("m_glass")) return ERole::Glass;
 		if (Slotted.Contains(TEXT("trim"))) return ERole::Trim;
 		if (Slotted.Contains(TEXT("roof"))) return ERole::Roof;
@@ -151,14 +142,31 @@ namespace
 			Mid->SetScalarParameterValue(TEXT("Roughness"), Look.Rough);
 			Mid->SetScalarParameterValue(TEXT("Metallic"), Look.Metal);
 			Mid->SetScalarParameterValue(TEXT("GrimeStrength"), Look.Grime); // ignored by a material without it
+			Mid->SetScalarParameterValue(TEXT("Pattern"), (float)Look.Pattern);
 			Mid->SetScalarParameterValue(TEXT("GroundZ"), (float)GGroundZCm);
 		}
 		return Mid;
 	}
 
-	/** Splits every drawn building HISM into the weathering variants and gives each its own materials. */
-	int32 WeatherFacades(UWorld* World, UStaticMesh* Cube)
+	/** A building's place in 0.1 m: what an instance of its mesh is found by. */
+	FIntPoint SfPlaceKey(double X, double Z)
 	{
+		return FIntPoint(FMath::RoundToInt(X * 10.0), FMath::RoundToInt(Z * 10.0));
+	}
+
+	/** Splits every drawn building HISM into the looks its buildings have and gives each its own materials. */
+	int32 WeatherFacades(UWorld* World, const FMACityLayout& Layout, UStaticMesh* Cube)
+	{
+		const int32 NumLooks = MACityFacade::Looks().Num();
+		TMap<FIntPoint, int32> FacadeAt;
+		FacadeAt.Reserve(Layout.Buildings.Num());
+		for (const FMACityBuilding& B : Layout.Buildings)
+		{
+			if (B.Facade >= 0 && B.Facade < NumLooks)
+			{
+				FacadeAt.Add(SfPlaceKey(B.OriginM.X, B.OriginM.Z), B.Facade);
+			}
+		}
 		TArray<UHierarchicalInstancedStaticMeshComponent*> Targets;
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
@@ -180,7 +188,7 @@ namespace
 
 		UMaterialInterface* BasicShape = Cube ? Cube->GetMaterial(0) : nullptr;
 		TMap<TTuple<int32, int32, const UMaterialInterface*>, UMaterialInstanceDynamic*> Cache;
-		int32 Buildings = 0, ParamMids = 0, FallbackMids = 0, NoMids = 0, Logged = 0;
+		int32 Buildings = 0, Parts = 0, ParamMids = 0, FallbackMids = 0, NoMids = 0, Logged = 0;
 		for (UHierarchicalInstancedStaticMeshComponent* Comp : Targets)
 		{
 			UStaticMesh* Mesh = Comp->GetStaticMesh();
@@ -190,14 +198,16 @@ namespace
 				continue;
 			}
 			TArray<TArray<FTransform>> Buckets;
-			Buckets.SetNum(NumVariants);
+			Buckets.SetNum(NumLooks);
+			const bool bLow = Mesh->GetBounds().BoxExtent.Z < 700.0; // under 14 m a roof may be pitched
 			for (int32 I = 0; I < Comp->GetInstanceCount(); ++I)
 			{
 				FTransform T;
 				if (Comp->GetInstanceTransform(I, T, false))
 				{
 					const FVector P = T.GetLocation() / 100.0;
-					Buckets[HashPlace(P.X, P.Y) % NumVariants].Add(T);
+					const int32* Chosen = FacadeAt.Find(SfPlaceKey(P.X, P.Y)); // a grey box stands at its middle: any look
+					Buckets[Chosen ? *Chosen : (int32)(HashPlace(P.X, P.Y) % NumLooks)].Add(T);
 					++Buildings;
 				}
 			}
@@ -218,7 +228,7 @@ namespace
 			}
 			Comp->ClearInstances();
 			bool bFirst = true;
-			for (int32 V = 0; V < NumVariants; ++V)
+			for (int32 V = 0; V < NumLooks; ++V)
 			{
 				if (Buckets[V].Num() == 0)
 				{
@@ -234,6 +244,15 @@ namespace
 					}
 				}
 				bFirst = false;
+				++Parts;
+				if (Mesh->GetNumLODs() >= 3)
+				{
+					Target->SetCullDistances(0, 0); // the far version is a few hundred triangles in one draw: the skyline stays
+				}
+				else if (Target != Comp)
+				{
+					Target->SetCullDistances(Comp->InstanceStartCullDistance, Comp->InstanceEndCullDistance);
+				}
 				for (int32 S = 0; S < Slots.Num(); ++S)
 				{
 					if (MACityInteriorLook::IsInteriorSlot(Slots[S]))
@@ -242,8 +261,8 @@ namespace
 					}
 					const ERole Role = SfRoleOf(Slots[S]);
 					UMaterialInterface* Parent = Slots[S].MaterialInterface;
-					const FLook Look = LookFor(Role, V);
-					UMaterialInstanceDynamic*& Mid = Cache.FindOrAdd(MakeTuple(V, (int32)Role, (const UMaterialInterface*)Parent));
+					const FLook Look = LookFor(Role, V, bLow);
+					UMaterialInstanceDynamic*& Mid = Cache.FindOrAdd(MakeTuple(V, (int32)Role * 2 + (bLow ? 1 : 0), (const UMaterialInterface*)Parent));
 					if (!Mid)
 					{
 						Mid = MakeMid(Parent, Owner, Look);
@@ -267,8 +286,8 @@ namespace
 				Target->AddInstances(Buckets[V], false, false, true);
 			}
 		}
-		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME facades: components=%d instances=%d material_instances parameterised=%d basic_shape_fallback=%d none=%d"),
-			Targets.Num(), Buildings, ParamMids, FallbackMids, NoMids);
+		UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME facades: components=%d parts=%d instances=%d chosen=%d material_instances parameterised=%d basic_shape_fallback=%d none=%d"),
+			Targets.Num(), Parts, Buildings, FacadeAt.Num(), ParamMids, FallbackMids, NoMids);
 		return Buildings;
 	}
 
@@ -470,7 +489,7 @@ TArray<AActor*> MACityStreetFurniture::Build(UWorld* World, const FMACityLayout&
 	UStaticMesh* Cube = LoadBasicShape(TEXT("Cube"));
 	UStaticMesh* Cylinder = LoadBasicShape(TEXT("Cylinder"));
 	GGroundZCm = Layout.PavementY * 100.0; // the walls stand on the lot pads: the materials' grime band starts there
-	const int32 Weathered = WeatherFacades(World, Cube);
+	const int32 Weathered = WeatherFacades(World, Layout, Cube);
 
 	// ---- the roads, buildings and doors the furniture keeps clear of ----
 	FBins RoadBins;

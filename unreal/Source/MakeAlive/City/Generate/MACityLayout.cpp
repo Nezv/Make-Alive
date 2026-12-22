@@ -186,6 +186,9 @@ bool FMACityLayout::LoadFromJson(const FString& Path)
 			ReadPolygon(Obj, TEXT("footprint"), B.Footprint);
 			ReadPolygon(Obj, TEXT("limit_box"), B.LimitBox);
 			ReadDouble(Obj, TEXT("limit_pad_m"), B.LimitPadM);
+			double Facade = -1.0;
+			ReadDouble(Obj, TEXT("facade"), Facade);
+			B.Facade = FMath::RoundToInt32(Facade);
 			ReadBool(Obj, TEXT("main_street"), B.bMainStreet);
 
 			bool bHasOrigin = false;

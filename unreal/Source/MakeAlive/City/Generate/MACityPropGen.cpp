@@ -957,6 +957,36 @@ namespace
 		}
 	}
 
+	// ------------------------------------------------------------------ car parks
+	/** P370: rows of parked vehicles along the lot's street side, the bays 2.8 m apart, a second row behind when it is deep
+	 *  enough for a lane between them. Corner 0 to 1 is the street side (FCityPlacer::Open). */
+	void ParkCars(FCtx& C, TArray<FMACityProp>& Out, const FMACityPlaza& Pz, int32 Cap)
+	{
+		if (Pz.Polygon.Num() != 4) return;
+		const V2 A = Pz.Polygon[0], Front = Pz.Polygon[1] - A, Side = Pz.Polygon[3] - A;
+		const double Len = Len2(Front), Deep = Len2(Side);
+		if (Len < 6.0 || Deep < 6.5) return;
+		const V2 D = Front / Len, In = Side / Deep;
+		const double Full = C.U(0.30, 0.55);
+		const int32 Rows = Deep >= 17.0 ? 2 : 1;
+		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			const double Back = Row == 0 ? Deep - 3.4 : 3.4;
+			for (double T = 2.0; T <= Len - 2.0 && Out.Num() < Cap; T += 2.8)
+			{
+				if (C.R01() > Full) continue;
+				const double Pick = C.R01();
+				const TCHAR* Sub = Pick < 0.62 ? TEXT("vehicle_sedan") : Pick < 0.84 ? TEXT("vehicle_pickup") : TEXT("vehicle_van");
+				const V2 P = A + D * (T + C.U(-0.15, 0.15)) + In * (Back + C.U(-0.35, 0.35));
+				FOpt O;
+				O.Rb = 1.2;
+				O.RoadMargin = 0.6;
+				O.DoorD = 2.4;
+				C.Try(Out, TEXT("plaza"), Sub, P, Pz.YM, YawOf(C.R01() < 0.5 ? In : In * -1.0) + C.U(-4.0, 4.0), 1.25, O, Pz.Id);
+			}
+		}
+	}
+
 	// ------------------------------------------------------------------ plazas and parks
 	void GenPlaza(FCtx& C, TArray<FMACityProp>& Out, int32 Cap)
 	{
@@ -975,6 +1005,11 @@ namespace
 		{
 			if (Out.Num() >= Cap) break;
 			if (Pz.Polygon.Num() < 3 || Pz.Kind == TEXT("military_pad")) continue;
+			if (Pz.Kind == TEXT("car_park"))
+			{
+				ParkCars(C, Out, Pz, Cap);
+				continue;
+			}
 			const bool bPark = Pz.Kind == TEXT("park") || Pz.Kind == TEXT("greensward");
 			const double Sgn = SignedArea(Pz.Polygon) >= 0.0 ? 1.0 : -1.0;
 			const int32 N = Pz.Polygon.Num();

@@ -669,7 +669,8 @@ namespace MACityValidator
 						return;
 					}
 					const double Dist = PolyPolyDist(A.Footprint, Layout.Buildings[J].Footprint);
-					if (Dist < 0.95)
+					// P370: walls that touch (a terrace, 4 cm apart) let nothing in between; overlapping ones (0) stay an error
+					if (Dist < 0.95 && !(Dist > 0.005 && Dist < 0.09))
 					{
 						++Report.FootprintGap;
 						LogSample(TEXT("fp_gap"), GapSamples,

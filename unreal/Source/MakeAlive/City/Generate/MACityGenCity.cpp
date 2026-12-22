@@ -2162,12 +2162,27 @@ namespace MACityGenDetail
 				break;
 			}
 		}
-		OutPadM = SidePad;
+		// a blank side meant to touch its neighbour (a terrace), or nearly (a shop in a row), keeps no yard there
+		double Left = SidePad, Right = SidePad;
+		const TArray<FEdge> Edges = EdgesOf(Sp.Footprint);
+		if (Sp.EdgeClear.Num() == Edges.Num())
+		{
+			double ClearL = 1.0e9, ClearR = 1.0e9;
+			for (int32 E = 0; E < Edges.Num(); ++E)
+			{
+				const double Nx = Outward(Edges[E].A, Edges[E].B).X;
+				if (Nx < -0.7) ClearL = FMath::Min(ClearL, Sp.EdgeClear[E]);
+				if (Nx > 0.7) ClearR = FMath::Min(ClearR, Sp.EdgeClear[E]);
+			}
+			if (ClearL <= 0.65) Left = ClearL <= 0.1 ? 0.02 : 0.48;
+			if (ClearR <= 0.65) Right = ClearR <= 0.1 ? 0.02 : 0.48;
+		}
+		OutPadM = FMath::Min(Left, Right);
 		TArray<FVector2D> Box;
-		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - SidePad, MinYl - FrontPad));
-		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + SidePad, MinYl - FrontPad));
-		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + SidePad, MaxYl + RearPad));
-		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - SidePad, MaxYl + RearPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - Left, MinYl - FrontPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + Right, MinYl - FrontPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MaxXl + Right, MaxYl + RearPad));
+		Box.Add(LocalXZ(Pl.X, Pl.Y, Pl.Rot, MinXl - Left, MaxYl + RearPad));
 		return Box;
 	}
 

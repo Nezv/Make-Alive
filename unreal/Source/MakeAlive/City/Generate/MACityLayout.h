@@ -128,6 +128,9 @@ struct MAKEALIVE_API FMACityBuilding
 	TArray<FMACityPhysicsDoor> PhysicsDoors;
 	TArray<FMACityPhysicsWindow> Windows;
 
+	/** P370: its look, an index into MACityFacade::Looks(); -1 when the layout does not say. */
+	int32 Facade = -1;
+
 	/** P367: how looted, 0..4 (0, 25, 50, 75, 100 %). Set by MACityLooted::Assign from the seed, not saved. */
 	int32 Looted = 0;
 

@@ -779,6 +779,8 @@ namespace MACityGenDetail
 		{
 			S.LotW = Num(*Lot, TEXT("w"));
 			S.LotD = Num(*Lot, TEXT("d"));
+			S.Apron = Num(*Lot, TEXT("apron"));
+			(*Lot)->TryGetBoolField(TEXT("lawn"), S.bLawn);
 		}
 		const TArray<TSharedPtr<FJsonValue>>* Fp = nullptr;
 		if (Sp.IsValid() && Sp->TryGetArrayField(TEXT("footprint"), Fp) && Fp)
@@ -835,6 +837,10 @@ namespace MACityGenDetail
 				{
 					S.EdgeClear.Add(V->AsNumber());
 				}
+			}
+			if (Style && Style->IsValid())
+			{
+				S.Wall = Str(*Style, TEXT("wall"));
 			}
 		}
 		S.Sector = Str(Sp, TEXT("sector"));
