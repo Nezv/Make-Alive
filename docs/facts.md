@@ -444,29 +444,91 @@ Every interaction goes through one system, and the prompt says what E will do.
 # Performance
 
 ## Frame time
-> as of 2026-12-21
+> as of 2026-12-22
 
-The game is limited by the graphics card, at 21 to 27 FPS with the best lighting on. The goal is 60 FPS, 16.7 ms per frame. Installed game, 1920 x 1080, city 2611. P360 is measuring again.
+**In normal play the processor is the limit, at about 41 FPS with the start look. The changes below reached about 49 FPS together; 60 FPS (16.7 ms) in play needs the code changes at the end.** In a quiet view the graphics card is the limit. There the set brings the card under 16.7 ms even at full resolution, except on the farm and, with the best look, the overview.
 
-| View | FPS | Graphics card | Game code | Draw calls |
-|---|---|---|---|---|
-| Close-up, front | 23.4 | 39.7 ms | 12.3 ms | 3,999 |
-| Close-up, full | 23.8 | 41.0 ms | 13.6 ms | 4,937 |
-| Close-up, back | 27.2 | 35.8 ms | 13.0 ms | 5,149 |
-| Street | 21.0 | 46.5 ms | 15.3 ms | 5,899 |
+Installed build of 12-21 15:44, 1920 x 1080, city 2611, noon, plugged in, Balanced power plan. "Start look" is the lighting a new player gets (no Lumen, drawn at 73 % and scaled up); "best" is Lumen with virtual shadows at the same 73 %.
+
+| Quiet view, no zombies | Start look: frame / graphics card | Best: frame / graphics card |
+|---|---|---|
+| Street | 16.4 – 18.6 / 15.9 – 16.6 ms | 28.4 – 31.9 / 27.0 – 28.7 ms |
+| Overview | 14.2 – 15.9 / 13.1 – 13.5 ms | 24.7 – 27.1 / 21.8 – 23.1 ms |
+| Farm | 24.3 – 25.4 / 24.0 – 24.9 ms | 32.0 – 32.7 / 30.9 – 31.8 ms |
+| Supermarket | 15.6 – 17.6 / 11.4 – 11.5 ms | 24.2 – 26.8 / 20.0 – 21.6 ms |
+| **Street in normal play** (zombies, survivor groups) | **23.5 – 25.9** / 15.7 – 16.2 ms, game code 22.8 – 25.3 | not measured |
+
+The laptop slows down as it heats up (the same quiet street went from 7.9 to 13.1 ms of game code in one session), and other jobs kept the processor full during the play sessions. Compare only runs made next to each other.
 
 ## Where the time goes
-> as of 2026-12-21
+> as of 2026-12-22
 
-The street view, by step. Lumen's light runs beside the other steps, so the rows do not add up to the frame.
+| Side | Cost | Cause |
+|---|---|---|
+| Physics (game waits for it) | 8 – 13 ms in play | About 7 ms is upkeep of the physics search tree. All 321,800 bodies of the city are marked movable (231,505 are furniture), so they sit in the tree that is copied again and again: `MACityGameplay.cpp:149`, `MACityRuntimeParts.cpp:52`. Over 16.7 ms a frame does it twice (`bSubstepping`) |
+| Characters | 9 – 14 ms in play | Ticks 4.4 – 7, movement 3 – 4, animation 2.4 – 3.5. The stray survivor groups stand far away and run in full: about 2.5 ms |
+| Surfaces and depth pass | 5.5 ms street, 10 ms farm | Repeated meshes hidden behind buildings are drawn anyway |
+| Clouds | 2.1 ms street, 4.3 ms farm | Sampled more finely than the picture shows |
+| Lumen, best look | 5 – 8 ms | Full quality; the light version looks the same here |
+| Virtual shadows, best look | 0.7 – 1.7 ms card, 3 – 6 ms processor, 600 MB | Drawing calls and page upkeep |
+| Nanite on buildings | 0.6 – 0.8 ms, 460 MB; best look 3 ms of processor | Switched on in `5e9b4b24`; it saves nothing in either look |
 
-| Step | Time |
-|---|---|
-| Lumen light (runs in parallel) | 22.0 ms |
-| Drawing surfaces | 11.7 ms |
-| Lights and reflections | 10.2 ms |
-| Depth pass | 7.9 ms |
-| Lumen scene (runs in parallel) | 7.0 ms |
-| Shadows | 5.2 ms |
-| Clouds | 2.7 ms |
-| See-through surfaces | 2.0 ms |
+## What to fix first
+> as of 2026-12-22
+
+Measured, each alone against the unchanged game before and after it; noise 0.4 – 1.0 ms.
+
+| # | Fix | Saves | Quality lost | Where |
+|---|---|---|---|---|
+| 1 | Physics tree: `p.Chaos.AccelerationStructureCacheOverlappingLeaves 0`, or `p.Chaos.AccelerationStructureUseDynamicTree 0` | the wait for physics 9.1 → 4.1 or 4.9 ms; the frame only 0.6 – 0.8 ms, inside the noise | none seen; touching many bodies at once may cost more | `DefaultEngine.ini`, `[SystemSettings]` |
+| 1b | One physics step a frame: `bSubstepping=False` | the wait 9.1 → 5.9 ms; the frame 1.2 ms, inside the noise | ragdolls less steady at low frame rates | `DefaultEngine.ini:63` |
+| 2 | No stray groups far away (tested with `MA.NPC.Groups 0`) | the frame about 2.5 ms, and the 0.53 s freeze | none, if they appear when the player comes near | `MANPCGroupSubsystem.cpp:304` |
+| 3 | `r.InstanceCulling.OcclusionCull 1` | card: street 4.2, overview 1.1, farm 7.8, supermarket 1.8 ms | none in stills; not checked in motion (it uses the last frame, so things may pop in for one frame) | `Speed.cpp:21` |
+| 4 | Light Lumen: `sg.GlobalIlluminationQuality 1` (best look) | card: street 7.6, overview 4.9, farm 3.7, supermarket 8.3 ms; 370 – 420 MB | none seen | `Options.cpp:1209` |
+| 5 | Old shadows instead of virtual ones (best look) | 2.5 – 6 ms of frame, 600 MB | shaded walls a little lighter | `Options.cpp:1209` |
+| 6 | Clouds: `r.VolumetricCloud.DistanceToSampleMaxCount 45`; `r.AmbientOcclusionMaxQuality 20` | card: 1.8 ms | none seen | `Speed.cpp:21` |
+| 7 | Nanite off on the buildings | card 0.7 ms, best look 3 ms of frame, 460 MB | none | the building import |
+
+Not worth it: DLSS below "Performance" (it costs 2.7 – 3.2 ms itself; "Quality" and "Balanced" are slower than now), TSR (+3.5 ms), shorter view distance (0 ms), grass, hair, decals, mesh detail (0 ms). Cutting distant buildings saves 3.3 ms but removes the skyline.
+
+## The set together
+> as of 2026-12-22
+
+Rows 3 and 6 for the start look, rows 3 to 6 plus `sg.ReflectionQuality 2` for the best look, measured together. The card then has room for full resolution instead of 73 %.
+
+| Quiet view | Start look, card | same at 100 % | Best look, card | same at 100 % | Best look, frame |
+|---|---|---|---|---|---|
+| Street | 15.8 → **10.4** ms | 13.6 | 28.4 → **12.0** ms | 15.3 | 21.8 |
+| Overview | 13.3 → **11.6** ms | 16.1 | 22.2 → **12.9** ms | 18.4 | 19.8 |
+| Farm | 24.4 → **14.4** ms | 20.3 | 31.3 → **15.1** ms | 20.3 | 22.5 |
+| Supermarket | 11.5 → **9.3** ms | 11.9 | 20.8 → **10.3** ms | 13.0 | 20.4 |
+
+**In normal play, street, start look** (`UseDynamicTree 0`, 1b, 2, 3 and 6 together): 24.1 → **20.2 ms, 41 → 49 FPS**; game code 23.5 → 17.2 ms, card 16.1 → 10.6 ms (13.9 ms at full resolution). The render thread then limits, at 20 ms. Fights differ between sessions, so trust this to about 2 ms. The best look with virtual shadows and all of this ran at 25 – 28 ms; old shadows were not tried in play.
+
+![Street: the best look today and with the set at full resolution](pictures/performance_street_best.jpg)
+
+![Farm: the start look today and with the set at full resolution](pictures/performance_farm.jpg)
+
+## Estimated, needs code
+> as of 2026-12-22
+
+Read from the function times, not measured; do not add them up.
+
+| Change | Files | Expected | Risk |
+|---|---|---|---|
+| City parts `Static` instead of `Movable`, set before they are registered; furniture bodies only near the player | `MACityGameplay.cpp:149`, `MACityRuntimeParts.cpp:52` | about the 4 – 5 ms of physics wait of row 1, and seconds of loading | a static part cannot be moved or change its mesh later |
+| Far zombies and survivors skip physics bones (`SkipAllBones`) | `MAZombieCharacter.cpp:1800`, `MASurvivorCharacter.cpp:410` | 1 – 2 ms | shots at far bodies need the refresh that `EnsureFreshBonesForTrace` already does |
+| Pathfinding asked for asynchronously | `MAZombieMovementProcessor.cpp:453`, the zombie AI's path calls | about 1 ms, and no 10 – 36 ms peaks | paths arrive a frame later |
+
+## Hitches and loading
+> as of 2026-12-22
+
+| What | Cost | Fix |
+|---|---|---|
+| Stray groups placed 15 – 20 s after control | one freeze of about 0.53 s | `MANPCGroupSubsystem.cpp:304`: one survivor per frame, or behind the loading screen |
+| Pathfinding peaks | 10 – 36 ms | asynchronous paths |
+| New Game to control | 31 – 45 s | navigation geometry 9 s, city actors 9 s, physics bodies 5 s, physics tree 4.5 s of game code: fewer bodies help all of them |
+
+Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, of 6 GB; the installed game never reported "Video memory has been exhausted".
+
+New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that is no longer in the list. Likely cause, from reading: `MACityGenCity2.cpp:266-271` takes back a refused swap by removing the other type's entry. The same city does not crash in the editor build.
