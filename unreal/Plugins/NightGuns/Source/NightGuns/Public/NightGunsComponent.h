@@ -7,6 +7,7 @@
 #include "NightGunsComponent.generated.h"
 
 class ANightGunFx;
+class UAnimSequence;
 class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
@@ -25,6 +26,9 @@ namespace NightGuns { struct FWeaponState; }
 
 /** A hand's grip in the world: the way the fingers point, the way the palm faces, how far the fingers close (0 to 1). */
 struct FGripWorld { FVector Fingers, Palm; float Curl; };
+
+/** Where a hand goes on the gun (the gun's frame, cm) and how it is turned there. */
+struct FGunHand { FVector At, Fingers, Palm; float Curl; };
 
 /** One pickup spawned on the street for NightGuns. */
 struct FNightGunsLootPiece
@@ -100,6 +104,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 RoundsInReserve() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") FString ModeName() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") bool IsReloading() const;
+	/** 0 to 1 through the reload (one shell of a tube), 1 when not reloading. */
+	UFUNCTION(BlueprintPure, Category = "Guns") float ReloadProgress() const;
 	/** 0 at the hip, 1 with the sights up (eased). */
 	UFUNCTION(BlueprintPure, Category = "Guns") float AimAlpha() const;
 	/** Seen from behind, the gun is put away until aimed or fired: 0 away, 1 at the shoulder. */
@@ -111,6 +117,12 @@ public:
 
 	/** The scoped guns zoom the whole view and draw a flat scope over it. A real scope plugin turns this off. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Guns") bool bFlatScope = true;
+
+	/** The reload clips the torso follows (rifles, pistols) and the game's camera jolt for recoil
+	 *  (degrees up and right, strength). The game sets them; the hands and the gun work without. */
+	UPROPERTY() TObjectPtr<UAnimSequence> ReloadClipRifle;
+	UPROPERTY() TObjectPtr<UAnimSequence> ReloadClipPistol;
+	TFunction<void(FVector2D, float)> CameraKick;
 
 	// The checks look at these.
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> BodyMesh;
@@ -143,7 +155,20 @@ private:
 	// The body in the guns' hands: arms from the eyes, the whole body from behind (NightGunsBody.cpp).
 	void BuildBody();
 	void SetView(bool bThird);
-	void PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand, const FTransform& Frame, float Hands);
+	void PoseBody(const FGunHand& Right, const FGunHand& Left, const FTransform& Frame, float Hands);
+	static FGunHand GripHand(bool bRight);
+	static FGunHand OpenHand(const FVector& At);
+	FVector PalmAt(UPoseableMeshComponent* Body, bool bRight) const;
+	// Reloading (NightGunsReload.cpp).
+	FVector ReloadBring() const;
+	void ReloadHands(float Cycle, const FTransform& Held, FGunHand& Left, FGunHand& Right);
+	void TorsoLayer(UPoseableMeshComponent* Body);
+	void MeasureReach(UPoseableMeshComponent* Body);
+	// Recoil (NightGunsRecoil.cpp).
+	void RecoilShot();
+	void RecoilTick(float Dt);
+	void RecoilBody(UPoseableMeshComponent* Body, const FTransform& Frame);
+	void RecoilCost();
 	/** Seen from behind: where the gun is at the shoulder (in the eyes' frame), and where it is carried when put away. */
 	FVector AtShoulder() const;
 	FTransform PutAway() const;
@@ -155,7 +180,6 @@ private:
 	void Eject();
 	void Pose(float Dt);
 	void HandlingEvents(float Dt, float Cycle);
-	void Recoil(float Dt);
 	void Send(ENightGunEvent Type, const FTransform& At, FName Detail = NAME_None);
 	UStaticMeshComponent* Part(const TCHAR* Name, USceneComponent* Parent, UStaticMesh* Mesh);
 
@@ -209,14 +233,22 @@ private:
 	int32 Shown = -1, Pending = -1;
 	bool bBound = false, bFireHeld = false, bAimHeld = false, bClicked = false, bEjectPending = false;
 	bool bWasReloading = false, bCycleArmed = false;
-	float ClickAge = 0.f, Aim = 0.f, Sprint = 0.f, ReloadWeight = 0.f, Kick = 0.f, Bob = 0.f, IdleTime = 0.f;
+	float ClickAge = 0.f, Aim = 0.f, Sprint = 0.f, ReloadWeight = 0.f, Bob = 0.f, IdleTime = 0.f;
 	float Dry = 0.f, Selector = 0.f, PumpForwardIn = -1.f, BaseFov = 105.f, LastFov = 0.f, WalkSpeed = 0.f;
 	bool bBehind = false;
 	float SunCheck = 0.f;
 	bool bSlowed = false;
 	int32 LastRounds = -1;
 	uint32 ReloadDone = 0, CycleDone = 0;
-	FVector KickRot = FVector::ZeroVector;
-	FVector2D Punch = FVector2D::ZeroVector, PunchSpeed = FVector2D::ZeroVector, Sway = FVector2D::ZeroVector;
+	FVector KickAt = FVector::ZeroVector, KickSpeed = FVector::ZeroVector; // the gun's kick: cm back, degrees up, degrees rolled
+	FVector2D Climbed = FVector2D::ZeroVector; // degrees the recoil has added to the view and not yet given back
+	float ViewPitchLeft = 0.f, SinceMyShot = 99.f;
+	int32 SprayShot = 0, CostFrames = 0;
+	double CostNow = 0.0, CostSum = 0.0, CostMax = 0.0;
+	FGunHand ReloadLeftAt = { FVector::ZeroVector, FVector::ForwardVector, FVector::UpVector, 0.f };
+	float ReloadClipAt = 0.f, PumpAge = -1.f, ReachGrab = -1.f, ReachInsert = -1.f;
+	bool bMagAway = false;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> ShellMesh;
+	FVector2D Sway = FVector2D::ZeroVector;
 	FRotator LastView = FRotator::ZeroRotator;
 };

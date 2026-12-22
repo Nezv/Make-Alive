@@ -30,6 +30,7 @@ private:
 	void PlanShots(const FString& Folder);
 	void Settle();
 	void PlanBody(const FString& Folder);
+	void PlanReload(const FString& Folder);
 	void PlanPictures(const FString& Folder);
 	void PlanKeys();
 	void PlanCamera();

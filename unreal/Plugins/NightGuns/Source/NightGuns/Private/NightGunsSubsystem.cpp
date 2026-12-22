@@ -100,6 +100,10 @@ void UNightGunsSubsystem::Tick(float DeltaTime)
 		{
 			PlanBody(Folder);
 		}
+		else if (FParse::Value(FCommandLine::Get(), TEXT("NightGunsReload="), Folder))
+		{
+			PlanReload(Folder);
+		}
 		else if (FParse::Param(FCommandLine::Get(), TEXT("NightGunsCheck")))
 		{
 			PlanCheck();

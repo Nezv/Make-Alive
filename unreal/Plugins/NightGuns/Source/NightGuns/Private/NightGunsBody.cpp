@@ -11,6 +11,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GunRules.h"
+#include "NightGunsMath.h"
 
 using namespace NightGuns;
 
@@ -41,15 +42,34 @@ namespace
 		return B;
 	}
 
-	/** Where the hand sits on a gun: the way the fingers point and the palm faces, in the gun's frame. */
-	struct FGrip { FVector Fingers, Palm; float Curl; };
-	const FGrip GripRight = { FVector(0.25f, -0.75f, -0.6f).GetSafeNormal(), FVector(0.85f, -0.3f, 0.2f).GetSafeNormal(), 1.f };
-	const FGrip GripLeft = { FVector(0.85f, 0.45f, 0.15f).GetSafeNormal(), FVector(0.f, 0.25f, 0.95f).GetSafeNormal(), 0.8f };
-	const FGrip GripOpen = { FVector(0.85f, 0.45f, 0.15f).GetSafeNormal(), FVector(0.f, 0.25f, 0.95f).GetSafeNormal(), 0.2f };
-
 	constexpr float ArmsScale = 1.12f;                    // the arms seen from the eyes are a little long, so the grips are reached
 	const FVector ShoulderInEyes(-17.f, 0.f, -29.f);      // the middle of the shoulders, in the camera's frame
 	constexpr float Protract = 9.f;                       // how far a shoulder may come forward to reach, cm (at the arms' own size)
+}
+
+/** Where a hand sits on a gun it holds: the way the fingers point and the palm faces, in the gun's frame. */
+FGunHand UNightGunsComponent::GripHand(bool bRight)
+{
+	return bRight ? FGunHand{ FVector::ZeroVector, FVector(0.25f, -0.75f, -0.6f).GetSafeNormal(), FVector(0.85f, -0.3f, 0.2f).GetSafeNormal(), 1.f }
+		: FGunHand{ FVector::ZeroVector, FVector(0.85f, 0.45f, 0.15f).GetSafeNormal(), FVector(0.f, 0.25f, 0.95f).GetSafeNormal(), 0.8f };
+}
+
+FGunHand UNightGunsComponent::OpenHand(const FVector& At)
+{
+	FGunHand Hand = GripHand(false);
+	Hand.At = At;
+	Hand.Curl = 0.2f;
+	return Hand;
+}
+
+/** Where a solved hand's palm is in the world (the point SolveArm puts on its target). */
+FVector UNightGunsComponent::PalmAt(UPoseableMeshComponent* Body, bool bRight) const
+{
+	const FTransform Hand = Body->GetBoneTransformByName(bRight ? TEXT("hand_r") : TEXT("hand_l"), EBoneSpaces::WorldSpace);
+	const int32 Side = bRight ? 1 : 0;
+	const float Size = Body->GetComponentScale().X;
+	return Hand.GetLocation() + (Hand.GetRotation().RotateVector(HandFingers[Side]) * HandLength[Side]
+		+ Hand.GetRotation().RotateVector(HandPalm[Side]) * 1.5f) * Size;
 }
 
 void UNightGunsComponent::BuildBody()
@@ -221,8 +241,9 @@ void UNightGunsComponent::SolveArm(UPoseableMeshComponent* Body, bool bRight, co
 	}
 }
 
-/** Each tick, after the gun is placed: the body takes the walker's pose, and its arms go to the gun. */
-void UNightGunsComponent::PoseBody(const FVector& RightAt, const FVector& LeftAt, bool bLeftOpen, bool bBoltHand, const FTransform& Frame, float Hands)
+/** Each tick, after the gun is placed: the body takes the walker's pose, the reload and the kick move its torso, and
+ *  its arms go to the gun. */
+void UNightGunsComponent::PoseBody(const FGunHand& Right, const FGunHand& Left, const FTransform& Frame, float Hands)
 {
 	if (!ArmsFP || !BodyTP)
 	{
@@ -234,18 +255,24 @@ void UNightGunsComponent::PoseBody(const FVector& RightAt, const FVector& LeftAt
 	{
 		return; // the gun is put away: the arms are the walk's own
 	}
+	if (bViewThird) // from the eyes the arms hang on the camera: the torso does not move them
+	{
+		TorsoLayer(Body);
+		RecoilBody(Body, Frame);
+	}
 	// On their way to or from the gun, between where the walk has them and the grips.
 	auto Reaching = [&](bool bRight, const FVector& Grips)
 	{
 		const FVector Own = Body->GetBoneLocationByName(bRight ? TEXT("hand_r") : TEXT("hand_l"), EBoneSpaces::WorldSpace);
 		return FMath::Lerp(Own, Grips, Hands);
 	};
-	auto Grip = [&](const FGrip& G) { return FGripWorld{ Frame.TransformVectorNoScale(G.Fingers).GetSafeNormal(), Frame.TransformVectorNoScale(G.Palm).GetSafeNormal(), G.Curl }; };
+	auto Grip = [&](const FGunHand& H) { return FGripWorld{ Frame.TransformVectorNoScale(H.Fingers).GetSafeNormal(), Frame.TransformVectorNoScale(H.Palm).GetSafeNormal(), H.Curl }; };
 	const FVector Down = FVector(0.f, 0.f, -1.f);
 	const FVector Back = Frame.TransformVectorNoScale(FVector(-0.4f, 0.f, 0.f));
 	const FVector Side = Frame.TransformVectorNoScale(FVector(0.f, 1.f, 0.f));
 	// From the eyes the torso is not drawn, so a shoulder may come a long way forward to reach the gun's front grip.
 	const float Reach = bViewThird ? Protract : 30.f;
-	SolveArm(Body, true, Reaching(true, Frame.TransformPosition(RightAt)), Grip(bBoltHand ? GripOpen : GripRight), (Down * 0.8f + Back * 0.4f + Side * 0.7f).GetSafeNormal(), Reach);
-	SolveArm(Body, false, Reaching(false, Frame.TransformPosition(LeftAt)), Grip(bLeftOpen ? GripOpen : GripLeft), (Down * 0.8f + Back * 0.4f - Side * 0.7f).GetSafeNormal(), Reach);
+	SolveArm(Body, true, Reaching(true, Frame.TransformPosition(Right.At)), Grip(Right), (Down * 0.8f + Back * 0.4f + Side * 0.7f).GetSafeNormal(), Reach);
+	SolveArm(Body, false, Reaching(false, Frame.TransformPosition(Left.At)), Grip(Left), (Down * 0.8f + Back * 0.4f - Side * 0.7f).GetSafeNormal(), Reach);
+	MeasureReach(Body);
 }

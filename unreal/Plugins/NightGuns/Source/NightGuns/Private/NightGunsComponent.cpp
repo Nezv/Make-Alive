@@ -27,6 +27,7 @@
 #include "GunRules.h"
 #include "NightGunFx.h"
 #include "NightGunsHud.h"
+#include "NightGunsMath.h"
 #include "NightGunsSubsystem.h"
 
 using namespace NightGuns;
@@ -54,12 +55,6 @@ namespace
 	constexpr float ButtAhead = -2.f, ShoulderRight = 11.f, SightUnderEye = 6.f;
 	/** The gun stays up this long after the last aim or shot (s), and takes this long to come up and to go away. */
 	constexpr float StaysUp = 2.f, ComesUp = 0.12f, GoesAway = 0.3f;
-
-	float Ease(float X) { return X * X * (3.f - 2.f * X); }
-	float Smooth(float From, float To, float X) { return Ease(FMath::Clamp((X - From) / (To - From), 0.f, 1.f)); }
-	float Pulse(float X, float From, float To) { return FMath::Sin(FMath::Clamp((X - From) / (To - From), 0.f, 1.f) * PI); }
-	float Toward(float Value, float Goal, float Step) { return FMath::FInterpConstantTo(Value, Goal, 1.f, Step); }
-	FRotator Mix(const FRotator& A, const FRotator& B, float W) { return FRotator(FMath::Lerp(A.Pitch, B.Pitch, W), FMath::Lerp(A.Yaw, B.Yaw, W), FMath::Lerp(A.Roll, B.Roll, W)); }
 
 	/** The horizontal field of view at 16:9 for a vertical one. */
 	float Across(float Vertical) { return FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Vertical) / 2.f) * 16.f / 9.f)); }
@@ -231,7 +226,7 @@ void UNightGunsComponent::SetLocallyActive(bool bActive)
 			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
 			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
 		}
-		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get() })
+		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get(), ShellMesh.Get() })
 		{
 			if (Mesh) { Mesh->SetVisibility(false); }
 		}
@@ -314,7 +309,7 @@ void UNightGunsComponent::SetHolstered(bool bNewHolstered)
 			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
 			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
 		}
-		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get() })
+		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get(), ShellMesh.Get() })
 		{
 			if (Mesh) { Mesh->SetVisibility(false); }
 		}
@@ -384,6 +379,12 @@ void UNightGunsComponent::BuildViewModel()
 		Mesh->SetRelativeRotation(FRotator(0, 90, 0));
 	}
 	GunFrameTP = Node(TEXT("GunFrameThird"), GetOwner()->GetRootComponent());
+	// A shotgun shell in the loading hand: 7 cm long, lying along the gun.
+	ShellMesh = Part(TEXT("GunShell"), Pivot, LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+	ShellMesh->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/NightGuns/Materials/MI_Shell.MI_Shell")));
+	ShellMesh->SetRelativeRotation(FRotator(90.f, 0.f, 0.f));
+	ShellMesh->SetRelativeScale3D(FVector(0.022f, 0.022f, 0.07f));
+	ShellMesh->SetVisibility(false);
 
 	FlashRoot = Node(TEXT("MuzzleFlash"), Pivot);
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
@@ -744,22 +745,7 @@ void UNightGunsComponent::Fire()
 		}
 	}
 
-	// The kick: part of it stays for you to pull down, the rest springs back.
-	const float M = Aim > 0.8f ? AdsRecoilMult : 1.f;
-	// W004: the owner's Shooting skill x traits multiplier (pushed by the pawn) scales the whole kick.
-	const float Climb = Def.Recoil * M * SkillRecoilMultiplier * Random.FRandRange(1.f - RecoilJitter, 1.f + RecoilJitter);
-	const float Side = Def.Recoil * M * SkillRecoilMultiplier * Def.RecoilSide * Random.FRandRange(-1.f, 1.f);
-	if (APlayerController* Player = LocalControllerOf(GetOwner()))
-	{
-		FRotator View = Player->GetControlRotation();
-		View.Pitch = FMath::Clamp<double>(FRotator::NormalizeAxis(View.Pitch) + FMath::RadiansToDegrees(Climb) * RecoilStays, -89.0, 89.0);
-		View.Yaw -= FMath::RadiansToDegrees(Side) * RecoilStays;
-		Player->SetControlRotation(View);
-	}
-	PunchSpeed += FVector2D(Climb, Side) * (1.f - RecoilStays) * RecoilImpulse;
-
-	Kick = 1.f;
-	KickRot = FVector(1.f, Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f));
+	RecoilShot();
 	bCycleArmed = Def.Cycle != ECycle::Blowback;
 	CycleDone = 0;
 	const bool bSuppressed = Def.Flash == EFlash::None || IsSilenced();
@@ -816,92 +802,6 @@ void UNightGunsComponent::Eject()
 	Send(ENightGunEvent::Casing, At, CasingWords[Kind]);
 	Fx->Casing(GunId(), Kind, At, Velocity, Random);
 	Fx->Smoke(At.GetLocation(), FVector::ZeroVector, 1, 1.5f);
-}
-
-/** Each part of a reload, a pump or a bolt says so once, as it happens. */
-void UNightGunsComponent::HandlingEvents(float Dt, float Cycle)
-{
-	const FGunDef& Def = State->Def();
-	const bool bReloading = State->IsReloading();
-	const FTransform At = Pivot->GetComponentTransform();
-	auto Say = [&](const TCHAR* What) { Send(ENightGunEvent::Handling, At, What); };
-	if (bReloading && !Def.bShells)
-	{
-		struct FStep { float At; const TCHAR* What; };
-		static const FStep Empty[] = { { 0.05f, TEXT("mag_release") }, { 0.13f, TEXT("mag_out") }, { 0.5f, TEXT("mag_in") }, { 0.62f, TEXT("mag_slap") }, { 0.86f, TEXT("bolt_rack") } };
-		static const FStep Partial[] = { { 0.06f, TEXT("mag_release") }, { 0.16f, TEXT("mag_out") }, { 0.6f, TEXT("mag_in") }, { 0.74f, TEXT("mag_slap") } };
-		const FStep* Steps = State->bReloadEmpty ? Empty : Partial;
-		const int32 Num = State->bReloadEmpty ? 5 : 4;
-		const float U = State->ReloadProgress();
-		for (int32 i = 0; i < Num; ++i)
-		{
-			if (U >= Steps[i].At && !(ReloadDone & (1u << i)))
-			{
-				ReloadDone |= 1u << i;
-				Say(Steps[i].What);
-				if (i == 1 && MagMesh->GetStaticMesh())
-				{
-					const FTransform Frame = Pivot->GetComponentTransform();
-					const FTransform MagAt(Frame.GetRotation() * FRotator(0, 90, 0).Quaternion(),
-						Frame.TransformPosition(NightGuns::Pose(State->Current).MagOut * 0.35f));
-					Fx->DropMagazine(GunId(), MagMesh->GetStaticMesh(), MagAt,
-						Frame.TransformVectorNoScale(FVector(-30, 20, -120)) + GetOwner()->GetVelocity());
-				}
-			}
-		}
-	}
-	if (Def.bShells && (bReloading || bWasReloading))
-	{
-		if (LastRounds >= 0 && State->InGun() > LastRounds) { Say(TEXT("shell_in")); }
-		if (bWasReloading && !bReloading && Def.Cycle == ECycle::Pump && State->SinceShot > Def.Interval)
-		{
-			Say(TEXT("pump_back"));
-			PumpForwardIn = 0.15f;
-		}
-	}
-	if (PumpForwardIn >= 0.f && (PumpForwardIn -= Dt) < 0.f) { Say(TEXT("pump_fwd")); }
-	if (bWasReloading && !bReloading && State->SinceShot > 0.05f && Pending < 0 && State->DrawLeft <= 0.f)
-	{
-		Send(ENightGunEvent::ReloadEnd, At);
-	}
-	bWasReloading = bReloading;
-	LastRounds = State->InGun();
-	if (bCycleArmed)
-	{
-		const float A = 0.18f, B = Def.Interval - 0.12f;
-		const bool bBolt = Def.Cycle == ECycle::Bolt;
-		const float Times[4] = { bBolt ? A : A + 0.25f * (B - A), bBolt ? A + 0.3f * (B - A) : A + 0.65f * (B - A), A + 0.6f * (B - A), B - 0.05f };
-		const TCHAR* Words[4] = { bBolt ? TEXT("bolt_up") : TEXT("pump_back"), bBolt ? TEXT("bolt_back") : TEXT("pump_fwd"), TEXT("bolt_fwd"), TEXT("bolt_down") };
-		bool bAll = true;
-		for (int32 i = 0; i < (bBolt ? 4 : 2); ++i)
-		{
-			if (CycleDone & (1u << i)) { continue; }
-			if (State->SinceShot >= Times[i]) { CycleDone |= 1u << i; Say(Words[i]); }
-			else { bAll = false; }
-		}
-		if (bAll) { bCycleArmed = false; }
-	}
-}
-
-void UNightGunsComponent::Recoil(float Dt)
-{
-	APlayerController* Player = LocalControllerOf(GetOwner());
-	const FVector2D Before = Punch;
-	// Small steps: the spring is stiff and a slow frame would shake it apart.
-	for (float Left = Dt; Left > 0.f; Left -= 0.008f)
-	{
-		const float H = FMath::Min(Left, 0.008f);
-		PunchSpeed += (-Punch * RecoilK - PunchSpeed * RecoilD) * H;
-		Punch += PunchSpeed * H;
-	}
-	if (Player)
-	{
-		const FVector2D Moved = Punch - Before;
-		FRotator View = Player->GetControlRotation();
-		View.Pitch = FMath::Clamp<double>(FRotator::NormalizeAxis(View.Pitch) + FMath::RadiansToDegrees(Moved.X), -89.0, 89.0);
-		View.Yaw -= FMath::RadiansToDegrees(Moved.Y);
-		Player->SetControlRotation(View);
-	}
 }
 
 void UNightGunsComponent::Pose(float Dt)
@@ -962,12 +862,13 @@ void UNightGunsComponent::Pose(float Dt)
 	FVector Pos = FMath::Lerp(P.Hip, AdsAt, Aimed);
 	Pos.X -= HipPull * (1.f - Aimed); // the gun is brought in toward the body, where arms can hold it
 	if (bThird) { Pos = AtShoulder(); } // aimed or not, it is up at the shoulder
+	const FVector Loading = bThird ? Pos + ReloadBring() : P.Hip + G(-0.03f, 0.03f, 0.03f);
 	FRotator Rot = FRotator::ZeroRotator;
 	float W = Ease(Sprint);
 	Pos = FMath::Lerp(Pos, Def.bCarryHigh ? G(0.13f, -0.3f, -0.44f) : G(0.2f, -0.42f, -0.55f), W);
 	Rot = Mix(Rot, Def.bCarryHigh ? GRot(1.f, 0.25f, -0.15f) : GRot(-0.5f, 0.55f, 0.2f), W);
 	W = Ease(ReloadWeight);
-	Pos = FMath::Lerp(Pos, P.Hip + G(-0.03f, 0.03f, 0.03f), W);
+	Pos = FMath::Lerp(Pos, Loading, W);
 	Rot = Mix(Rot, P.ReloadRot, W);
 	W = Ease(Lower);
 	Pos = FMath::Lerp(Pos, P.Hip + G(0, -0.3f, 0.05f), W);
@@ -983,6 +884,11 @@ void UNightGunsComponent::Pose(float Dt)
 		Cycle = FMath::Max(Cycle, Pulse(U, 0.84f, 0.97f)); // an empty gun: rack it after the new magazine
 	}
 	HandlingEvents(Dt, Cycle);
+	if (PumpAge >= 0.f)
+	{
+		Cycle = FMath::Max(Cycle, Pulse(PumpAge, 0.f, 0.35f)); // the pump worked after loading an empty shotgun
+		PumpAge = PumpAge + Dt < 0.35f ? PumpAge + Dt : -1.f;
+	}
 	ActionMesh->SetRelativeLocation(P.ActionTravel * Cycle);
 	if (bEjectPending && Cycle >= 0.6f)
 	{
@@ -993,31 +899,15 @@ void UNightGunsComponent::Pose(float Dt)
 		Rot += GRot(0.06f, 0, -0.3f) * (Cycle * (1.f - Aim));
 	}
 
-	// The magazine: out, away, a fresh one back in.
-	float Out = 0.f;
-	float Slap = 0.f;
-	if (bReloading && !Def.bShells)
-	{
-		if (State->bReloadEmpty)
-		{
-			Out = Smooth(0.12f, 0.3f, U) - Smooth(0.42f, 0.6f, U);
-			Slap = Pulse(U, 0.6f, 0.7f);
-		}
-		else
-		{
-			Out = Smooth(0.14f, 0.34f, U) - Smooth(0.52f, 0.76f, U);
-			Slap = Pulse(U, 0.74f, 0.84f);
-		}
-	}
-	MagMesh->SetRelativeLocation(P.MagOut * Out);
+	// A magazine slapped home tips the gun.
+	const float Slap = bReloading && !Def.bShells ? (State->bReloadEmpty ? Pulse(U, 0.6f, 0.7f) : Pulse(U, 0.72f, 0.82f)) : 0.f;
 	Rot += GRot(0.12f, 0, 0) * Slap;
 
 	// The gun's own kick, the click on empty, the selector, breathing, the walk and lagging behind the view.
-	Kick = FMath::Max(0.f, Kick - Dt * 12.f * Kick - Dt * 0.5f);
-	const float Strength = FMath::Clamp(Def.Recoil * 5.f, 0.03f, 0.22f) * (1.f - 0.5f * Aim) * SkillRecoilMultiplier; // W004: same kick, seen from behind
-	Pos.X -= Kick * (0.03f + Strength * 0.25f) * 100.f;
-	Pos.Z += Kick * 1.2f * Aimed;
-	Rot += GRot(KickRot.X, KickRot.Y * 0.35f, KickRot.Z * 0.5f) * (Kick * Strength);
+	// Recoil: back into the shoulder, muzzle up, rolling.
+	Pos.X -= KickAt.X;
+	Pos.Z += KickAt.X * 0.25f * Aimed;
+	Rot += FRotator(KickAt.Y * (1.f - 0.6f * Aimed), KickAt.Z * 0.3f, KickAt.Z);
 	Dry = FMath::Max(0.f, Dry - Dt / 0.14f);
 	Rot += GRot(-1.f, 0, 0.6f) * (0.03f * FMath::Sin(Dry * PI) * (1.f - 0.5f * Aim));
 	Selector = FMath::Max(0.f, Selector - Dt / 0.22f);
@@ -1052,21 +942,18 @@ void UNightGunsComponent::Pose(float Dt)
 		Pivot->SetWorldLocationAndRotation(Carried.GetLocation(), Carried.GetRotation());
 	}
 
-	// Hands: the right on the grip (or the bolt), the left on the front, the pump, the magazine or the port.
-	FVector Right = A.Grip, Left = A.Support;
-	if (Def.Cycle == ECycle::Pump) { Left += P.ActionTravel * Cycle; }
-	else if (Def.Cycle == ECycle::Bolt) { Right = FMath::Lerp(Right, G(0.06f, 0.04f, 0.11f) + P.ActionTravel * Cycle, Cycle); }
-	if (bReloading && !Def.bShells)
+	// Hands: the right on the grip (or the bolt), the left on the front or the pump, or loading.
+	FGunHand Right = GripHand(true), Left = GripHand(false);
+	Right.At = A.Grip;
+	Left.At = A.Support;
+	if (Def.Cycle == ECycle::Pump) { Left.At += P.ActionTravel * Cycle; }
+	else if (Def.Cycle == ECycle::Bolt && Cycle > 0.f && !bReloading)
 	{
-		const float Grab = Smooth(0.04f, 0.14f, U) - Smooth(0.76f, 0.9f, U);
-		Left = FMath::Lerp(Left, A.MagAt + P.MagOut * Out, Grab);
+		Right.At = FMath::Lerp(Right.At, G(0.06f, 0.04f, 0.11f) + P.ActionTravel * Cycle, Cycle);
+		if (Cycle > 0.3f) { Right = OpenHand(Right.At); }
 	}
-	else if (bReloading)
-	{
-		Left = FMath::Lerp(A.Port + G(-0.05f, -0.28f, 0.1f), A.Port, Pulse(U, 0.f, 1.f));
-	}
-	const bool bPalmOpen = bReloading && Def.bShells;
-	PoseBody(Right, Left, bPalmOpen, Def.Cycle == ECycle::Bolt && Cycle > 0.3f, Held, Hands);
+	ReloadHands(Cycle, Held, Left, Right);
+	PoseBody(Right, Left, Held, Hands);
 
 	// The view zooms with the sights.
 	// A walker that sets its own field of view each frame (S097) keeps it: the sights zoom from where it put it.
@@ -1078,7 +965,7 @@ void UNightGunsComponent::Pose(float Dt)
 	const bool bScoped = bFlatScope && A.bHasLens && Aimed > 0.92f && !bThird;
 	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
 	{
-		Mesh->SetVisibility(!bScoped);
+		Mesh->SetVisibility(!bScoped && !(Mesh == MagMesh && bMagAway));
 	}
 	SilenceMesh->SetVisibility(!bScoped && IsSilenced());
 	if (ArmsFP) { ArmsFP->SetVisibility(!bScoped && !bThird); }
@@ -1122,7 +1009,8 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 	// Seen from behind, the gun comes up to be aimed or fired (it fires once it is up) and is put away again.
 	UpHold = bFireHeld || bClicked || bAimHeld || State->IsReloading() ? StaysUp : FMath::Max(0.f, UpHold - DeltaTime); // real seconds
-	Raise = Toward(Raise, UpHold > 0.f ? 1.f : 0.f, Dt / (UpHold > 0.f ? ComesUp : GoesAway));
+	// for a reload twice as fast: the hand is on the magazine almost at once
+	Raise = Toward(Raise, UpHold > 0.f ? 1.f : 0.f, Dt / (UpHold > 0.f ? (State->IsReloading() ? 0.5f * ComesUp : ComesUp) : GoesAway));
 	if (Pending < 0 && (!bViewThird || Raise > 0.9f) && State->Pulls(bFireHeld, bClicked))
 	{
 		if (State->TryFire())
@@ -1139,8 +1027,9 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			Send(ENightGunEvent::DryClick, Pivot->GetComponentTransform());
 		}
 	}
-	Recoil(Dt);
+	RecoilTick(Dt);
 	Pose(Dt);
+	RecoilCost();
 	TickLoot(Dt);
 
 	const bool bLit = FlashLeft > 0.f;

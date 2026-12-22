@@ -15,7 +15,7 @@ namespace NightGuns
 	constexpr int32 DefaultGun = 3; // ak47
 	constexpr int32 BurstRounds = 3;
 	constexpr float BurstPause = 0.18f, BurstStale = 0.15f, AdsRecoilMult = 0.6f, RecoilJitter = 0.35f;
-	constexpr float RecoilStays = 0.35f, RecoilImpulse = 30.f, RecoilK = 400.f, RecoilD = 22.f;
+	constexpr float RecoilStays = 0.35f; // the share of a shot's climb that stays in the aim
 	constexpr float MoveSpread = 1.f, CrouchSpread = 0.7f, SprintPoseTime = 0.22f, SprintFireHold = 0.3f;
 
 	struct FGunDef
