@@ -151,6 +151,12 @@ public:
 	FOnLootSearched OnLootSearched;
 
 	bool IsLooted() const { return bLooted; }
+
+	/** P367: found already searched: the open model from the start, empty, no sound (server). */
+	void SetAlreadyLooted();
+
+	/** P367: the chance that each rolled stack is still there (1 = all of them). */
+	float LootKeep = 1.f;
 	/** Searches it for Interactor. True if that was done now: false on a client, or if there was nothing to search. */
 	bool TrySearch(AActor* Interactor);
 	void Search();

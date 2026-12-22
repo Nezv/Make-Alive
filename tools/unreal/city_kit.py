@@ -452,6 +452,8 @@ def main():
     counts = trees(), cover(), barricade_materials(), water(), ground()
     # after ground(): the land, lawn, pasture and dirt instances move to the photo ground (P320)
     runpy.run_path(str(TOOLS / "unreal/city_land.py"))["build"]()
+    # the rooms' surfaces and the looters' litter (P367), after the tools above
+    runpy.run_path(str(TOOLS / "P367_Interiors_WaveOne/make_kit.py"))["build"]()
     unreal.log("CITYKIT built: %d tree species, %d cover meshes, %d barricade materials, %d water material, "
                "%d ground surfaces" % counts)
 

@@ -3,6 +3,7 @@
 #include "City/Generate/MACityLayout.h"
 #include "City/Generate/MACityTerrain.h"
 #include "City/Generate/MACityWater.h"
+#include "City/Runtime/MACityLooted.h"
 
 #include <cmath>
 #include <limits>
@@ -860,6 +861,19 @@ namespace MACityValidator
 		if (Report.PropsPlaza < 15) ++Report.Warnings;
 		if (Report.PropsForest < 30) ++Report.Warnings;
 
+		// P367: every building has a looted level, 0..4.
+		for (const FMACityBuilding& Building : Layout.Buildings)
+		{
+			if (Building.Looted >= 0 && Building.Looted < MACityLooted::Levels)
+			{
+				++Report.Looted[Building.Looted];
+			}
+			else
+			{
+				++Report.Warnings;
+			}
+		}
+
 		// 11. Aggregate errors (LimitOverlap is strictly disjoint in Fits()).
 		Report.Errors = Report.DoorTree
 			+ Report.DoorProp
@@ -872,13 +886,14 @@ namespace MACityValidator
 
 		// 12. Summary log.
 		UE_LOG(LogTemp, Display,
-			TEXT("CITYVALIDATE errors=%d warnings=%d door_tree=%d door_prop=%d door_lamp=%d fp_gap=%d limit_ov=%d tl_bend=%d mil_origin=%d float_tree=%d wet_farm=%d props_road=%d props_alley=%d props_plaza=%d props_forest=%d"),
+			TEXT("CITYVALIDATE errors=%d warnings=%d door_tree=%d door_prop=%d door_lamp=%d fp_gap=%d limit_ov=%d tl_bend=%d mil_origin=%d float_tree=%d wet_farm=%d props_road=%d props_alley=%d props_plaza=%d props_forest=%d looted=%d/%d/%d/%d/%d"),
 			Report.Errors, Report.Warnings,
 			Report.DoorTree, Report.DoorProp, Report.DoorLamp,
 			Report.FootprintGap, Report.LimitOverlap,
 			Report.TrafficLightBend, Report.MilitaryOrigin,
 			Report.FloatingTree, Report.WetFarm,
-			Report.PropsRoad, Report.PropsAlley, Report.PropsPlaza, Report.PropsForest);
+			Report.PropsRoad, Report.PropsAlley, Report.PropsPlaza, Report.PropsForest,
+			Report.Looted[0], Report.Looted[1], Report.Looted[2], Report.Looted[3], Report.Looted[4]);
 
 		return Report;
 	}

@@ -89,6 +89,16 @@ void ALootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ALootContainer, Items);
 }
 
+void ALootContainer::SetAlreadyLooted()
+{
+	if (!HasAuthority() || bLooted || !LootedMesh)
+	{
+		return;
+	}
+	bLooted = true;
+	GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
+}
+
 void ALootContainer::OnRep_Looted()
 {
 	if (bLooted && LootedMesh)
@@ -423,6 +433,16 @@ void ALootContainer::FillItems()
 	FRandomStream Stream = LootStream();
 	TArray<FMALootStack> Stacks;
 	Table->RollLoot(Stream, Stacks);
+	if (LootKeep < 1.f) // P367: others have been here: some of it is gone
+	{
+		for (int32 I = Stacks.Num() - 1; I >= 0; --I)
+		{
+			if (Stream.FRand() >= LootKeep)
+			{
+				Stacks.RemoveAt(I);
+			}
+		}
+	}
 	// with no spots of its own the items lie spread along the top of the (open) model
 	FBox Local(ForceInit);
 	if (const UStaticMesh* Mesh = GetStaticMeshComponent()->GetStaticMesh())

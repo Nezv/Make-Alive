@@ -7,6 +7,7 @@
 #include "City/Runtime/MACityRuntimeParts.h"
 #include "City/Runtime/MACityStreetClutter.h"
 #include "City/Runtime/MACityStreetFurniture.h"
+#include "City/Runtime/MACityLooted.h"
 #include "City/Runtime/MACityValidator.h"
 #include "City/Runtime/MACityFarmFences.h"
 #include "City/Runtime/MACityWaterfront.h"
@@ -481,6 +482,7 @@ bool UMACityRuntimeSubsystem::SpawnFromLayout(const FMACityLayout& InLayout)
 	}
 	SpawnBarricades();
 	for (AActor* Furniture : MACityStreetFurniture::Build(GetWorld(), Layout, Water, Terrain)) { TrackActor(Furniture); }
+	MACityLooted::Apply(GetWorld(), Layout, SpawnedActors); // P367: looted levels, room surfaces, litter
 	SpawnWater();
 	MACityWaterfront::Spawn(GetWorld(), Layout, Water, Terrain, SpawnedActors);
 	SpawnGrass();

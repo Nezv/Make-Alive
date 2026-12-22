@@ -27,6 +27,8 @@ namespace MACityValidator
 		int32 PropsAlley = 0;
 		int32 PropsPlaza = 0;
 		int32 PropsForest = 0;
+		/** P367: buildings per looted level (0, 25, 50, 75, 100 %). */
+		int32 Looted[5] = {};
 	};
 
 	MAKEALIVE_API FReport Run(const FMACityLayout& Layout, const FMACityWater& Water, const FMACityTerrain& Terrain);

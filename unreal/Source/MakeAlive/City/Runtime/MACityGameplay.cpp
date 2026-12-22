@@ -26,6 +26,7 @@
 #include "Vehicles/MAVehicleLoot.h"
 #include "Vehicles/MAVehicleWeathering.h"
 #include "City/Runtime/MACityLibrary.h"
+#include "City/Runtime/MACityLooted.h"
 #include "City/Runtime/MACityRuntime.h"
 
 namespace
@@ -493,7 +494,8 @@ bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 It
 	{
 		return false;
 	}
-	const FTransform WorldT = FurnitureWorldTransform(F, BuildingTransform(B));
+	FTransform WorldT = FurnitureWorldTransform(F, BuildingTransform(B));
+	MACityLooted::Disturb(WorldT, Layout.Seed, B, *Entry, ItemIndex, Mesh); // P367: shoved or tipped by looters
 	ALootContainer* Container = GetWorld()->SpawnActorDeferred<ALootContainer>(ALootContainer::StaticClass(),
 		WorldT, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (!Container)
@@ -512,6 +514,7 @@ bool UMACityGameplaySubsystem::SpawnContainer(const FMACityBuilding& B, int32 It
 		// Sheltered interior pieces still receive shadows. Keep them out of sun cascades.
 		Comp->SetCastShadow(false);
 	}
+	MACityLooted::ApplyToContainer(*Container, Layout.Seed, B, ItemIndex); // P367: already searched, or less left
 	Container->Tags.AddUnique(TEXT("MACityGameplay"));
 	Container->Tags.AddUnique(TEXT("MARooms"));
 	TrackActor(Container);
@@ -853,7 +856,8 @@ void UMACityGameplaySubsystem::PlaceFurniture()
 				MissingItems.FindOrAdd(F.Model) += 1;
 				continue;
 			}
-			const FTransform WorldT = FurnitureWorldTransform(F, BT);
+			FTransform WorldT = FurnitureWorldTransform(F, BT);
+			MACityLooted::Disturb(WorldT, Layout.Seed, B, *Entry, ItemIndex, Mesh); // P367
 			UStaticMesh* PairMesh = nullptr;
 			if (bSearchable)
 			{
