@@ -9,7 +9,7 @@ class SWidget;
 class UGameViewportClient;
 class UWorld;
 
-/** Which shoulder the aim camera sits on (saved "AimShoulder": Right 0, Left 1). Right is the shipped camera. */
+/** Which shoulder the aim camera sits on (saved "AimShoulder": Right 0, Left 1, Auto 2). */
 enum class EMAAimShoulder : uint8
 {
 	Right = 0,
@@ -66,8 +66,12 @@ public:
 	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: the camera component
 	 *  reads this live for the walking view (the first-person lens and the aim zoom are not this). */
 	float ThirdPersonFov() const;
-	/** The shoulder the third-person camera keeps to where there is room, default Right. */
+	/** The shoulder the third-person camera keeps to where there is room, unless AutoShoulder. */
 	EMAAimShoulder DefaultAimShoulder() const;
+	/** The camera takes the shoulder with the view by itself (the default). */
+	bool AutoShoulder() const;
+	/** The camera reads the situation (sprint, crouch, zombies round you...), default on. */
+	bool SmartCamera() const;
 	/** Camera sway with steps: 0 off, 0.5 low, 1 full (saved "CameraSway" 0, 1, 2; default full). */
 	float CameraSway() const;
 	/** Mouse look speed as a multiplier of the shipped DegreesPerPixel, 0.5 to 2, default 1 (saved %). LookInput multiplies by this. */

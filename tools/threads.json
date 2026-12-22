@@ -6,6 +6,10 @@
     "WaveOne": {
      "what": "camera with weight, first and third person, focus, close indoors",
      "sources": ["work/gated/P364/after", "work/gated/P364/before"]
+    },
+    "WaveTwo": {
+     "what": "smart dynamics: a framing for each situation, the shoulder with the view, companions, stairs",
+     "sources": ["work/gated/P366/after", "work/gated/P366/before"]
     }
    }
   },

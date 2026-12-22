@@ -13,10 +13,12 @@
 #include "Engine/PointLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/TargetPoint.h"
 #include "EngineGlobals.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/Options.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
@@ -128,9 +130,14 @@ void UMAP364ProbeSubsystem::Tick(float DeltaTime)
 		}
 		if (!Now.Walk.IsEmpty())
 		{
-			UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE walk %s: largest camera jump %.1f cm in a frame (at %.2f s), moved %.1f cm against the survivor, %d frames, %.0f fps"),
-				*Now.Walk, MostJump, MostJumpAt, MostDrift, int32(Frames), FrameTime > 0.f ? Frames / FrameTime : 0.f);
-			Walking.Reset();
+			// a walk goes on over several steps: the line of the last one counts
+			UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE walk %s: largest camera jump %.1f cm in a frame (at %.2f s), %.1f without the mouse's swing, moved %.1f cm against the survivor, %d frames, %.0f fps, %.3f ms"),
+				*Now.Walk, MostJump, MostJumpAt, MostOwn, MostDrift, int32(Frames), FrameTime > 0.f ? Frames / FrameTime : 0.f,
+				Survivor()->GetSurvivorCamera()->CostMs());
+			if (!Steps.IsValidIndex(Index + 1) || Steps[Index + 1].Walk != Now.Walk)
+			{
+				Walking.Reset();
+			}
 		}
 	}
 	if (++Index >= Steps.Num())
@@ -158,13 +165,24 @@ void UMAP364ProbeSubsystem::Measure(const FString& Walk, float DeltaTime)
 	if (Walking != Walk)
 	{
 		Walking = Walk;
-		MostJump = MostJumpAt = Frames = FrameTime = MostDrift = 0.f;
+		MostJump = MostJumpAt = MostOwn = Frames = FrameTime = MostDrift = 0.f;
 		FirstBoom = Boom;
 	}
 	else
 	{
 		MostDrift = FMath::Max(MostDrift, float(FVector::Dist(Boom, FirstBoom)));
+		// without the arm's own swing with the mouse: what is left is the camera's doing
+		const FRotator Swung(0.f, FRotator::NormalizeAxis(Pawn->GetControlRotation().Yaw - LastYaw), 0.f);
+		MostOwn = FMath::Max(MostOwn, float(FVector::Dist(Boom, Swung.RotateVector(LastBoom))));
 		const float Jump = FVector::Dist(Boom, LastBoom);
+		if (Jump > 8.f)
+		{
+			const FRotator Level(0.f, Pawn->GetControlRotation().Yaw, 0.f);
+			const FVector Now = Level.UnrotateVector(Boom), Was = Level.UnrotateVector(LastBoom);
+			UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE jump %s at %.2f s: %.1f cm, camera from (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), speed %.0f, on %s"),
+				*Walk, Clock, Jump, Was.X, Was.Y, Was.Z, Now.X, Now.Y, Now.Z, Pawn->GetVelocity().Size(),
+				Pawn->GetCharacterMovement()->IsMovingOnGround() ? TEXT("the ground") : TEXT("no ground"));
+		}
 		if (Jump > MostJump)
 		{
 			MostJump = Jump;
@@ -174,6 +192,7 @@ void UMAP364ProbeSubsystem::Measure(const FString& Walk, float DeltaTime)
 		FrameTime += DeltaTime;
 	}
 	LastBoom = Boom;
+	LastYaw = Pawn->GetControlRotation().Yaw;
 }
 
 void UMAP364ProbeSubsystem::Take(const FString& Name) const
@@ -186,8 +205,12 @@ void UMAP364ProbeSubsystem::Take(const FString& Name) const
 	{
 		UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE gun %s: %s, aim %.2f"), *Name, *Guns->GunName(), Guns->AimAlpha());
 	}
-	UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE shot %s: camera %.0f cm from the head, %.0f behind, fov %.1f, own head %s"), *Name,
-		FVector::Dist(Eyes->GetComponentLocation(), Head), Pawn->CameraDistance(), Eyes->FieldOfView, Pawn->InOwnHead() ? TEXT("hidden") : TEXT("drawn"));
+	const FVector Off = Eyes->GetComponentLocation() - Head;
+	const FRotator Level(0.f, Pawn->GetControlRotation().Yaw, 0.f);
+	const FVector Local = Level.UnrotateVector(Off);
+	UE_LOG(LogCamProbe, Display, TEXT("CAMPROBE shot %s: camera %.0f cm back, %.0f right, %.0f above the head, fov %.1f, pitch %.1f, own head %s"), *Name,
+		-Local.X, Local.Y, Local.Z, Eyes->FieldOfView, FRotator::NormalizeAxis(Pawn->GetControlRotation().Pitch),
+		Pawn->InOwnHead() ? TEXT("hidden") : TEXT("drawn"));
 }
 
 void UMAP364ProbeSubsystem::Stand(const FVector& Feet, float Yaw, float Pitch)
@@ -197,9 +220,53 @@ void UMAP364ProbeSubsystem::Stand(const FVector& Feet, float Yaw, float Pitch)
 	Pawn->GetCharacterMovement()->Velocity = FVector::ZeroVector;
 	Player()->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
 	Pawn->SetActorRotation(FRotator(0.f, Yaw, 0.f));
-	for (TActorIterator<AMAZombieCharacter> It(GetWorld()); It; ++It)
+	if (!bKeepZombies)
 	{
-		It->Destroy(); // the pictures are of the camera
+		for (TActorIterator<AMAZombieCharacter> It(GetWorld()); It; ++It)
+		{
+			It->Destroy(); // the pictures are of the camera
+		}
+	}
+}
+
+/** A companion stands here and stays: nobody drives them. */
+void UMAP364ProbeSubsystem::Put(ASurvivorCharacter* Who, const FVector& Feet, float Yaw)
+{
+	if (!Who)
+	{
+		return;
+	}
+	if (AController* Driver = Who->GetController())
+	{
+		Driver->UnPossess();
+	}
+	Who->GetCharacterMovement()->StopMovementImmediately();
+	Who->GetCharacterMovement()->DisableMovement();
+	Who->SetActorLocationAndRotation(Feet + FVector(0, 0, Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f), FRotator(0.f, Yaw, 0.f),
+		false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+/** Five dormant shamblers round Home, then held still. */
+void UMAP364ProbeSubsystem::Surround()
+{
+	UMAOptionsSubsystem* Options = GetWorld()->GetGameInstance()->GetSubsystem<UMAOptionsSubsystem>();
+	MADevSpace::SetZombiesOff(Options, false, GetWorld());
+	const FRotator Facing(0.f, HomeYaw, 0.f);
+	TArray<AActor*> Points;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		It->Tags.Remove(TEXT("ZombieSpawn")); // the map's own spawn places would share the five
+	}
+	for (const FVector& Where : { FVector(60, -260, 0), FVector(-120, -200, 0), FVector(40, 270, 0), FVector(280, 120, 0), FVector(230, -130, 0) })
+	{
+		ATargetPoint* Point = GetWorld()->SpawnActor<ATargetPoint>(Home + Facing.RotateVector(Where) + FVector(0, 0, 50), Facing);
+		Point->Tags.Add(TEXT("ZombieSpawn"));
+		Points.Add(Point);
+	}
+	GEngine->Exec(GetWorld(), TEXT("MA.SpawnZombies 5 shambler"));
+	for (AActor* Point : Points)
+	{
+		Point->Destroy();
 	}
 }
 
@@ -294,7 +361,12 @@ void UMAP364ProbeSubsystem::BuildGym(const FVector& At)
 	}
 	// a wall to put the back against
 	Box(FVector(250, -700, 150), FVector(600, 20, 300), 0.35f);
-	for (const FVector& Where : { FVector(150, 0, 250), FVector(600, 0, 250), FVector(1600, 0, 240), FVector(250, 700, 380), FVector(600, 700, 450),
+	// a corner: a wall ahead on the right of who stands at (1000, -900) looking along X, open to the left
+	Box(FVector(1090, -730, 150), FVector(20, 320, 300), 0.35f);
+	// low cover ahead of (1800, -900), and a block 300 high with its edge ahead of (1590, -350)
+	Box(FVector(1880, -900, 45), FVector(30, 220, 90), 0.3f);
+	Box(FVector(1500, -350, 150), FVector(240, 240, 300), 0.22f);
+	for (const FVector& Where : { FVector(900, -950, 280), FVector(1750, -950, 260), FVector(1500, -250, 480), FVector(150, 0, 250), FVector(600, 0, 250), FVector(1600, 0, 240), FVector(250, 700, 380), FVector(600, 700, 450),
 		FVector(350, 1400, 120), FVector(250, -560, 250) })
 	{
 		Lamp(Where);
@@ -364,8 +436,44 @@ void UMAP364ProbeSubsystem::Plan()
 	const FVector G = Gym;
 	auto Walk = [this](float Forward) { return [this, Forward](float) { Survivor()->Push(FVector2D(0.f, Forward)); }; };
 
-	Add(6.f, [this]() { Stand(Home, HomeYaw); }); // shaders and textures
+	// the others wait out of the way (on the gym floor) until a picture wants one
+	TArray<ASurvivorCharacter*> Others;
+	for (TActorIterator<ASurvivorCharacter> It(GetWorld()); It; ++It)
+	{
+		if (*It != Pawn)
+		{
+			Others.Add(*It);
+		}
+	}
+	for (int32 I = 0; I < Others.Num(); ++I)
+	{
+		Put(Others[I], G + FVector(-900.f + 120.f * I, -1150.f, 0.f), 0.f);
+	}
+	const TWeakObjectPtr<ASurvivorCharacter> Friend = Others.Num() > 0 ? Others[0] : nullptr;
+	if (!Friend.IsValid())
+	{
+		UE_LOG(LogCamProbe, Error, TEXT("CAMPROBE no companion: the companion pictures are of nothing"));
+	}
+
+	// Five round the survivor, first: destroying a pooled zombie later would leave the pool short.
+	Add(6.f, [this]() { Stand(Home, HomeYaw); Key(EKeys::F, true); }); // shaders and textures; the flashlight
+	Add(0.3f, [this]() { Key(EKeys::F, false); Surround(); });
+	Add(2.5f, [this]() { MADevSpace::SetFreezeZombies(GetWorld()->GetGameInstance()->GetSubsystem<UMAOptionsSubsystem>(), true, GetWorld()); }, TEXT("15_surrounded"));
+	Add(0.5f, [this]()
+	{
+		UMAOptionsSubsystem* Kept = GetWorld()->GetGameInstance()->GetSubsystem<UMAOptionsSubsystem>();
+		MADevSpace::SetFreezeZombies(Kept, false, GetWorld());
+		MADevSpace::SetZombiesOff(Kept, true, GetWorld());
+		bKeepZombies = false;
+	});
 	Still(TEXT("01_street"), Home, HomeYaw);
+	Add(0.6f, [this]() { Stand(Home, HomeYaw); Survivor()->Crouch(); });
+	Add(1.6f, nullptr, TEXT("01c_crouch"));
+	Add(0.6f, [this]() { Survivor()->UnCrouch(); });
+	const FRotator Facing(0.f, HomeYaw, 0.f);
+	Still(TEXT("13_companion"), Home, HomeYaw, -6.f, [this, Friend, Facing]() { Put(Friend.Get(), Home + Facing.RotateVector(FVector(-145, 55, 0)), HomeYaw); });
+	Add(1.3f, [this]() { Key(EKeys::G, true); }, TEXT("13b_companion_focus"));
+	Add(0.3f, [this, Friend, G]() { Key(EKeys::G, false); Put(Friend.Get(), G + FVector(-900, -1150, 0), 0.f); });
 	// walking, stopping, sprinting in the open: the weight
 	Add(1.6f, [this]() { Stand(Home, HomeYaw); }, TEXT("01b_sprint"), [this](float T)
 	{
@@ -400,6 +508,22 @@ void UMAP364ProbeSubsystem::Plan()
 			}
 			Add(1.f, nullptr, FString(), nullptr, Name);
 		}
+		// sprinting in through the same door, 8 pictures
+		for (const int32 Fps : { 60, 25 })
+		{
+			const FString Name = FString::Printf(TEXT("sprintdoor%d"), Fps);
+			Add(2.f, [this, Ground, Yaw, Fps]()
+			{
+				FrameRate(float(Fps));
+				Stand(Ground - In * 520.f, Yaw);
+			});
+			Add(0.35f, [this]() { Key(EKeys::LeftShift, true); }, FString(), Walk(1.f), Name);
+			for (int32 Part = 0; Part < 8; ++Part)
+			{
+				Add(0.08f, nullptr, Fps == 60 ? FString::Printf(TEXT("sprintdoor_%d"), Part) : FString(), Walk(1.f), Name);
+			}
+			Add(1.f, [this]() { Key(EKeys::LeftShift, false); }, FString(), nullptr, Name);
+		}
 		Add(0.1f, [this]() { FrameRate(60.f); });
 		// inside: back toward the door, and turning round
 		Still(TEXT("05b_indoors_real"), Ground + In * 190.f, Yaw + 180.f);
@@ -415,12 +539,17 @@ void UMAP364ProbeSubsystem::Plan()
 	Add(2.5f, [this, G]() { Stand(G + FVector(1150, 0, 0), 0.f); }, FString(), [this](float T) { if (T < 1.4f) { Survivor()->Push(FVector2D(0.f, 0.6f)); } }, TEXT("room_door"));
 	Still(TEXT("08_aim_room"), G + FVector(1600, 60, 0), 160.f, -4.f, [this]() { Aim(true); });
 	Add(0.5f, [this]() { Aim(false); });
-	Add(2.2f, [this, G]() { Stand(G + FVector(60, 700, 0), 0.f, 10.f); }, FString(), Walk(0.5f), TEXT("stairs"));
+	Add(2.6f, [this, G]() { Stand(G + FVector(60, 700, 0), 0.f, -6.f); }, TEXT("06b_stairs_walk"), Walk(0.5f), TEXT("stairs"));
 	Still(TEXT("06_stairs"), G + FVector(380, 700, 130), 0.f, 8.f);
 	Add(1.f, [this, G]() { Stand(G + FVector(-40, 1400, 0), 0.f); Survivor()->Crouch(); });
 	Add(1.4f, nullptr, FString(), Walk(1.f), TEXT("crouch"));
 	Add(1.2f, nullptr, TEXT("07_crouched"));
 	Add(0.3f, [this]() { Survivor()->UnCrouch(); });
+	Still(TEXT("16_corner"), G + FVector(1000, -900, 0), 0.f);
+	Add(0.6f, [this, G]() { Stand(G + FVector(1800, -900, 0), 0.f); Survivor()->Crouch(); });
+	Add(1.6f, nullptr, TEXT("17_cover"));
+	Add(0.3f, [this]() { Survivor()->UnCrouch(); });
+	Still(TEXT("14_edge"), G + FVector(1585, -350, 300), 0.f);
 	Still(TEXT("09_first_person"), Home, HomeYaw, -6.f, [this]() { Key(EKeys::T, true); });
 	Still(TEXT("09b_first_person_down"), Home, HomeYaw, -55.f, [this]() { Key(EKeys::T, false); });
 	Still(TEXT("09c_first_person_aim"), Home, HomeYaw, -4.f, [this]() { Aim(true); });
