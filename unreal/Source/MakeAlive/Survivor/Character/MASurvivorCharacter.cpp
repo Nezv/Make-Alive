@@ -856,7 +856,6 @@ void ASurvivorCharacter::Push(const FVector2D& Wish)
 void ASurvivorCharacter::TickClimb(float DeltaSeconds)
 {
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	SinceClimb += DeltaSeconds;
 	if (Route)
 	{
 		const float Top = Route->Length();
@@ -880,39 +879,6 @@ void ASurvivorCharacter::TickClimb(float DeltaSeconds)
 			}
 		}
 	}
-	else if (SinceClimb > 0.4f && !Pushing.IsNearlyZero())
-	{
-		const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, Half);
-		for (TActorIterator<AClimbRoute> It(GetWorld()); It; ++It)
-		{
-			for (int32 End = 0; End < 2; ++End)
-			{
-				const float Where = End ? It->Length() : 0.f;
-				const FVector Spot = It->At(Where);
-				const FVector Into = End ? It->Out : -It->Out;
-				if (FVector::Dist2D(Feet, Spot) < 90.f && FMath::Abs(Feet.Z - Spot.Z) < 120.f
-					&& FVector::DotProduct(Pushing.GetSafeNormal(), Into) > 0.5f)
-				{
-					Route = *It;
-					Along = End ? Where - 1.f : 1.f;
-					Sense = (End ? -1.f : 1.f) * (PushForward < 0.f ? -1.f : 1.f);
-					UnCrouch();
-					GetCharacterMovement()->StopMovementImmediately();
-					GetCharacterMovement()->DisableMovement();
-					SetActorEnableCollision(false);
-					if (!HasAuthority())
-					{
-						Server_StartClimb();
-					}
-					break;
-				}
-			}
-			if (Route)
-			{
-				break;
-			}
-		}
-	}
 	Pushing = FVector::ZeroVector;
 	PushForward = 0.f;
 }
@@ -920,20 +886,53 @@ void ASurvivorCharacter::TickClimb(float DeltaSeconds)
 void ASurvivorCharacter::LetGo(const FVector& Feet)
 {
 	Route = nullptr;
-	SinceClimb = 0.f;
 	SetActorLocation(Feet + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f), false, nullptr,
 		ETeleportType::TeleportPhysics);
 	SetActorEnableCollision(true);
 	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 }
 
-void ASurvivorCharacter::Server_StartClimb_Implementation()
+void ASurvivorCharacter::HoldForMove()
 {
-	bRemoteClimbing = true;
 	UnCrouch();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();
 	SetActorEnableCollision(false);
+}
+
+bool ASurvivorCharacter::ClimbOn(AClimbRoute& OnRoute, bool bFromTop)
+{
+	if (!HasAuthority() || !IsPlayerControlled() || IsClimbing() || OnRoute.Points.Num() < 2)
+	{
+		return false;
+	}
+	if (IsLocallyControlled())
+	{
+		StartClimb(&OnRoute, bFromTop);
+	}
+	else
+	{
+		bRemoteClimbing = true;
+		HoldForMove();
+		Client_StartClimb(&OnRoute, bFromTop);
+	}
+	return true;
+}
+
+void ASurvivorCharacter::Client_StartClimb_Implementation(AClimbRoute* OnRoute, bool bFromTop)
+{
+	if (OnRoute)
+	{
+		StartClimb(OnRoute, bFromTop);
+	}
+}
+
+void ASurvivorCharacter::StartClimb(AClimbRoute* OnRoute, bool bFromTop)
+{
+	Route = OnRoute;
+	Along = bFromTop ? Route->Length() - 1.f : 1.f;
+	Sense = bFromTop ? -1.f : 1.f; // forward leads away from the end got on at
+	HoldForMove();
 }
 
 void ASurvivorCharacter::Server_UpdateClimb_Implementation(const FVector& NewLocation)

@@ -17,6 +17,7 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 
+#include "City/Interactables/ClimbRoute.h"
 #include "City/Interactables/MADoorActor.h"
 #include "City/Runtime/MACityGameplay.h"
 #include "City/Runtime/MACityLoader.h"
@@ -642,6 +643,78 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		{
 			Press();
 			Expect(HasItem(ProbeCan) && !IsValid(GroundPack), TEXT("E takes the pack and it is gone"));
+			Next();
+		}
+		break;
+	case 32: // P355: the nearest fire escape, at its foot, facing the wall
+	{
+		double Nearest = TNumericLimits<double>::Max();
+		for (TActorIterator<AClimbRoute> It(World); It; ++It)
+		{
+			const double Away = It->Points.Num() > 1 ? FVector::Dist(It->Points[0], Start) : Nearest;
+			if (Away < Nearest)
+			{
+				Nearest = Away;
+				Escape = *It;
+			}
+		}
+		if (!Escape)
+		{
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE note: this city has no fire escape"));
+			Step = 36;
+			Next();
+			break;
+		}
+		const FVector Out = Escape->Out.GetSafeNormal2D();
+		Pawn->TeleportTo(Escape->Points[0] + Out * 45.f + FVector(0.f, 0.f, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.f),
+			(-Out).Rotation());
+		Next();
+		break;
+	}
+	case 33:
+		Look(Escape->Points[0] + FVector(0.f, 0.f, 90.f));
+		if (Waited > 1.0 && Waited < 2.0)
+		{
+			Pawn->Push(FVector2D(0.f, 1.f)); // walking into it no longer gets one on
+		}
+		else if (Waited > 2.5)
+		{
+			Expect(!Pawn->IsClimbing(), TEXT("walking into the fire escape does not climb it"));
+			ExpectFocus(Escape, TEXT("Climb"));
+			Shot(TEXT("11_escape"));
+			Press();
+			Expect(Pawn->IsClimbing(), TEXT("E at its foot gets on"));
+			bShotOnTheWay = false;
+			Next();
+		}
+		break;
+	case 34: // forward leads up
+	case 36: // and, got on at the top, down
+	{
+		Pawn->Push(FVector2D(0.f, 1.f));
+		if (Step == 34 && !bShotOnTheWay && Waited > 1.5)
+		{
+			Shot(TEXT("12_climbing"));
+			bShotOnTheWay = true;
+		}
+		if (!Pawn->IsClimbing())
+		{
+			const FVector End = Step == 34 ? Escape->Points.Last() : Escape->Points[0];
+			const double Feet = Pawn->GetActorLocation().Z - Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE off the fire escape after %.1f s, feet %.0f, end %.0f"), Waited, Feet, End.Z);
+			Expect(FMath::Abs(Feet - End.Z) < 60.0, Step == 34 ? TEXT("climbing forward comes off at the top") : TEXT("and comes off at the foot"));
+			Next();
+		}
+		break;
+	}
+	case 35:
+		Look(Escape->Points.Last() + FVector(0.f, 0.f, 90.f));
+		if (Waited > 2.0)
+		{
+			ExpectFocus(Escape, TEXT("Climb"));
+			Shot(TEXT("13_escape_top"));
+			Press();
+			Expect(Pawn->IsClimbing(), TEXT("E at its top gets on"));
 			Next();
 		}
 		break;

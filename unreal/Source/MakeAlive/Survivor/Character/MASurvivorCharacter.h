@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "City/Interactables/ClimbRoute.h" // P355: IMATraverser
 #include "Survivor/Creation/Dice.h"
 #include "GameFramework/Character.h"
 #include "NightGunsEvents.h" // W004: HandleGunEvent's FNightGunEvent parameter
@@ -9,7 +10,6 @@
 #include "Survivor/Condition/MASurvivorStressComponent.h" // W007 (P217): the stress component this pawn carries
 #include "MASurvivorCharacter.generated.h"
 
-class AClimbRoute;
 class ALootContainer;
 class AMALightingRig; // W007: the street lighting rig, cached for the darkness feed
 class UAbilitySystemComponent;
@@ -43,7 +43,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMAExhaustedChangedSignature, bool, 
  * third-person SOD2 shoulder camera, fire-escape climbing, and server-validated container looting.
  */
 UCLASS()
-class MAKEALIVE_API ASurvivorCharacter : public ACharacter, public IAbilitySystemInterface
+class MAKEALIVE_API ASurvivorCharacter : public ACharacter, public IAbilitySystemInterface, public IMATraverser
 {
 	GENERATED_BODY()
 
@@ -112,6 +112,9 @@ public:
 	/** The movement keys, X right and Y forward: walking, or climbing when on a fire escape. */
 	void Push(const FVector2D& Wish);
 	bool IsClimbing() const { return Route != nullptr || bRemoteClimbing; }
+	// P355: the city's ways through (IMATraverser)
+	virtual bool IsTraversing() const override { return IsClimbing(); }
+	virtual bool ClimbOn(AClimbRoute& OnRoute, bool bFromTop) override;
 	/** For the check and picture runs: how far the camera is behind the eyes, and whether the body is on. */
 	float CameraDistance() const;
 	/** How far the camera really is behind the eyes (cm), with any wall in the way. */
@@ -265,6 +268,9 @@ private:
 
 	void PlaceCamera(float DeltaSeconds);
 	void TickClimb(float DeltaSeconds);
+	/** Still, without collision: something else moves the body now. */
+	void HoldForMove();
+	void StartClimb(AClimbRoute* OnRoute, bool bFromTop);
 	void LetGo(const FVector& Feet);
 
 	void Move(const FInputActionValue& Value);
@@ -368,8 +374,9 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_EquipMeleeByIndex(int32 Index);
 
-	UFUNCTION(Server, Reliable)
-	void Server_StartClimb();
+	/** A remote player's climb, ordered by the server: their machine moves them. */
+	UFUNCTION(Client, Reliable)
+	void Client_StartClimb(AClimbRoute* OnRoute, bool bFromTop);
 
 	UFUNCTION(Server, Unreliable)
 	void Server_UpdateClimb(const FVector& NewLocation);
@@ -481,7 +488,7 @@ private:
 
 	FVector Pushing = FVector::ZeroVector;
 	float PushForward = 0.f;
-	float Along = 0.f, Sense = 1.f, SinceClimb = 1.f;
+	float Along = 0.f, Sense = 1.f;
 
 	UPROPERTY() TObjectPtr<UInputMappingContext> Mapping;
 	UPROPERTY() TObjectPtr<UInputAction> MoveAction;
