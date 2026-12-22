@@ -6,7 +6,6 @@
 #include "Survivor/Creation/Dice.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
-#include "EngineUtils.h" // P187: TActorIterator in FindTalkCandidate
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -20,7 +19,7 @@
 #include "Survivor/Character/MASurvivorAttributes.h" // P187: a candidate/speaker's Health for the alive checks
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "UI/MASurvivorHud.h"
-#include "NightGunsComponent.h" // P187: AimAlpha decides "right-click when not aiming"
+#include "NightGunsComponent.h" // P187: the guns are put down when the card closes
 #include "UI/MADialogueRadial.h"
 #include "Vehicles/MADrivableVehicle.h" // P273: E gets in and out of a drivable car
 #include "Styling/CoreStyle.h"
@@ -45,33 +44,6 @@ namespace
 	constexpr float TalkRangeCm = 320.f;
 	/** P187: the open card closes itself past this distance, cm (slack over TalkRangeCm for a drifting speaker). */
 	constexpr float TalkCloseCm = 450.f;
-	/** P187: the view-cone dot for "looking at" them (0.5: within 60 degrees of the control rotation). */
-	constexpr float TalkConeDot = 0.5f;
-
-	/** P187: our pawn is aiming (RMB sights up): a right-click then belongs to the guns, not to talking. T still talks. */
-	bool PawnIsAiming(const APawn* Pawn)
-	{
-		const UNightGunsComponent* Guns = Pawn ? Pawn->FindComponentByClass<UNightGunsComponent>() : nullptr;
-		return Guns && Guns->AimAlpha() > 0.5f;
-	}
-
-	/** P272: the crosshair's cone for a right-click talk (0.94: within ~20 degrees of the view). RMB is also how
-	 *  you raise the gun, so T's wide cone (and its point-blank "beside you" case) made every first aim near a
-	 *  companion open the card instead: at the start, where the three stand facing you 2.5 m ahead, and in a fight
-	 *  with one at your shoulder. A right-click talks only when you are really pointing at them (SPECS 2.8:
-	 *  "right click them"); T talks to anyone near you are looking towards. */
-	constexpr float TalkClickConeDot = 0.94f;
-
-	bool CrosshairOn(const AController& Player, const APawn* Held, const AActor* Candidate)
-	{
-		if (!Held || !Candidate)
-		{
-			return false;
-		}
-		const FVector EyeCm = Held->GetActorLocation() + FVector(0.f, 0.f, 150.f);
-		const FVector ChestCm = Candidate->GetActorLocation() + FVector(0.f, 0.f, 110.f);
-		return FVector::DotProduct((ChestCm - EyeCm).GetSafeNormal(), Player.GetControlRotation().Vector()) >= TalkClickConeDot;
-	}
 }
 
 void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
@@ -107,24 +79,10 @@ void AMASurvivorPlayerController::PlayerTick(float DeltaTime)
 		CloseDialogueNow();
 	}
 
-	// P187: talk input and the open card. Right-click talks only when not aiming (the guns own an aimed
-	// RMB); T always talks. While the card is up it owns the tick's input story (Esc/range/death close it).
+	// P187: the open card owns the tick's input story (Esc/range/death close it). It opens by "Talk" on E.
 	if (Dialogue.IsValid())
 	{
 		TickDialogueOpen();
-	}
-	else if (!Menu.IsValid() && !bDeathCinematic && GetWorld() && !UGameplayStatics::IsGamePaused(GetWorld()))
-	{
-		const bool bTalkKey = WasInputKeyJustPressed(EKeys::T);
-		const bool bTalkClick = WasInputKeyJustPressed(EKeys::RightMouseButton) && !PawnIsAiming(GetPawn());
-		if (bTalkKey || bTalkClick)
-		{
-			ASurvivorCharacter* Candidate = FindTalkCandidate();
-			if (Candidate && (bTalkKey || CrosshairOn(*this, GetPawn(), Candidate))) // P272: a click needs the crosshair on them
-			{
-				TryOpenDialogue(Candidate);
-			}
-		}
 	}
 
 	if (!Menu.IsValid() && !Dialogue.IsValid() && !bDeathCinematic && WasInputKeyJustPressed(EKeys::Tab))
@@ -608,73 +566,12 @@ void AMASurvivorPlayerController::Server_HandoffAfterDeath_Implementation(ASurvi
 // order, the trade swap) is a Server RPC the server re-validates against the live pawns, so a client can
 // neither order a stranger nor trade from across the street.
 
-ASurvivorCharacter* AMASurvivorPlayerController::FindTalkCandidate() const
+void AMASurvivorPlayerController::Client_OpenDialogue_Implementation(ASurvivorCharacter* Speaker)
 {
-	ASurvivorCharacter* HeldPawn = Cast<ASurvivorCharacter>(GetPawn()); // not "Pawn": that is AController's member
-	UWorld* World = GetWorld();
-	if (!HeldPawn || !World)
+	if (!Menu.IsValid() && !bDeathCinematic)
 	{
-		return nullptr;
+		TryOpenDialogue(Speaker);
 	}
-	const AMAGameState* GS = World->GetGameState<AMAGameState>();
-	const FVector EyeCm = HeldPawn->GetActorLocation() + FVector(0.f, 0.f, 150.f);
-	const FVector Forward = GetControlRotation().Vector();
-
-	ASurvivorCharacter* Best = nullptr;
-	float BestScore = -TNumericLimits<float>::Max();
-	for (TActorIterator<ASurvivorCharacter> It(World); It; ++It)
-	{
-		ASurvivorCharacter* Candidate = *It;
-		if (!Candidate || Candidate == HeldPawn || Candidate->IsClimbing())
-		{
-			continue;
-		}
-		if (Cast<APlayerController>(Candidate->GetController()) != nullptr)
-		{
-			continue; // held by a player (ours excluded above): nobody to talk to
-		}
-		if (!Cast<AMASurvivorAIController>(Candidate->GetController()))
-		{
-			continue; // only AI survivors (companions and strays) answer: they hold the brain that pauses
-		}
-		if (GS && GS->IsSurvivorDead(Candidate))
-		{
-			continue;
-		}
-		if (const UMASurvivorAttributeSet* Vitals = Candidate->GetAttributes(); Vitals && Vitals->GetHealth() <= 0.f)
-		{
-			continue;
-		}
-		const FVector ChestCm = Candidate->GetActorLocation() + FVector(0.f, 0.f, 110.f);
-		const float DistCm = static_cast<float>(FVector::Dist(HeldPawn->GetActorLocation(), Candidate->GetActorLocation()));
-		if (DistCm > TalkRangeCm)
-		{
-			continue;
-		}
-		const FVector ToCandidate = (ChestCm - EyeCm).GetSafeNormal();
-		const float Dot = Forward.IsNearlyZero() ? 0.f : static_cast<float>(FVector::DotProduct(ToCandidate, Forward));
-		if (Dot < TalkConeDot && DistCm > 180.f)
-		{
-			continue; // not looking at them (point-blank beside you still counts: turn not required)
-		}
-		// A wall between us ends it: "looking at" through brick is not a conversation.
-		FHitResult Hit;
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(MATalkLine), false, HeldPawn);
-		if (World->LineTraceSingleByChannel(Hit, EyeCm, ChestCm, ECC_Visibility, Params))
-		{
-			if (Hit.GetActor() != Candidate && static_cast<float>(Hit.Distance) < DistCm - 40.f)
-			{
-				continue;
-			}
-		}
-		const float Score = Dot * 1000.f - DistCm; // most looked-at, then nearest
-		if (Score > BestScore)
-		{
-			BestScore = Score;
-			Best = Candidate;
-		}
-	}
-	return Best;
 }
 
 void AMASurvivorPlayerController::TryOpenDialogue(ASurvivorCharacter* Speaker)
@@ -758,8 +655,8 @@ void AMASurvivorPlayerController::CloseDialogueNow()
 	{
 		Server_SetTalking(Speaker, false); // reliable, in order after any order RPC just sent
 	}
-	// P187: opening via RMB/T can leave the guns' aim/trigger held from the press that opened us (the pawn's
-	// EnhancedInput goes quiet in UIOnly): put them down before the game takes the mouse back.
+	// P187: the guns' aim/trigger can be held from when the card opened (the pawn's EnhancedInput goes quiet
+	// in UIOnly): put them down before the game takes the mouse back.
 	if (APawn* Held = GetPawn())
 	{
 		if (UNightGunsComponent* Guns = Held->FindComponentByClass<UNightGunsComponent>())

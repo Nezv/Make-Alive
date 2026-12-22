@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
 #include "City/Interactables/ClimbRoute.h" // P355: IMATraverser
+#include "Interaction/MAInteractable.h"
 #include "Survivor/Creation/Dice.h"
 #include "GameFramework/Character.h"
 #include "NightGunsEvents.h" // W004: HandleGunEvent's FNightGunEvent parameter
@@ -43,7 +44,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMAExhaustedChangedSignature, bool, 
  * third-person SOD2 shoulder camera, fire-escape climbing, and server-validated container looting.
  */
 UCLASS()
-class MAKEALIVE_API ASurvivorCharacter : public ACharacter, public IAbilitySystemInterface, public IMATraverser
+class MAKEALIVE_API ASurvivorCharacter : public ACharacter, public IAbilitySystemInterface, public IMATraverser, public IMAInteractable
 {
 	GENERATED_BODY()
 
@@ -116,6 +117,9 @@ public:
 	// P355: the city's ways through (IMATraverser)
 	virtual bool IsTraversing() const override { return IsClimbing(); }
 	virtual bool ClimbOn(AClimbRoute& OnRoute, bool bFromTop) override;
+	// P355: "Talk", offered by a survivor no player holds (IMAInteractable)
+	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
+	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override;
 	virtual bool GoThrough(AMABreakableWindowActor& Window, const FVector& Apex, const FVector& Landing) override;
 	/** For the check and picture runs: how far the camera is behind the eyes, and whether the body is on. */
 	float CameraDistance() const;

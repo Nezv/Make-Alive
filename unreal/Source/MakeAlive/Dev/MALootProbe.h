@@ -2,8 +2,8 @@
 // (which takes the menu to a city and names the folder): a drawer cabinet and an archive shelving are put in front of
 // the survivor, and the survivor's own E (ASurvivorCharacter::Use) scavenges them (the countdown, the noise hook),
 // takes their items (the guns and ammo) and walks off one scavenge to stop it. Then the same E on the nearest door and
-// at a car (P351), and on a fallen companion's pack and up and down a fire
-// escape and through a window (P355). Pictures and a LOOTPROBE log with an ok or FAILED line for each expectation; quits.
+// at a car (P351), and on a fallen companion's pack up and down a fire
+// escape, through a window, and "Talk" to a companion (P355). Pictures and a LOOTPROBE log with an ok or FAILED line for each expectation; quits.
 // tools/P325_PropsLoot_WaveOne/loot_probe.py runs it.
 #pragma once
 
@@ -63,6 +63,8 @@ private:
 	bool bShotOnTheWay = false;
 	UPROPERTY() TObjectPtr<AMABreakableWindowActor> Window;
 	float SillSide = 1.f;
+	UPROPERTY() TObjectPtr<ASurvivorCharacter> Friend;
+	FVector FriendAt = FVector::ZeroVector;
 	bool bWalkedIn = false;
 	FVector Start = FVector::ZeroVector;
 	int32 Failures = 0;

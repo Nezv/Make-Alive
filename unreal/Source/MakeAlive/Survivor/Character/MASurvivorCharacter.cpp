@@ -65,6 +65,8 @@ namespace
 	constexpr float WalkSpeed = 500.f, SprintSpeed = 800.f, CrouchSpeed = 250.f;
 	constexpr float DegreesPerPixel = 0.126f;
 	constexpr float ClimbSpeed = 220.f;
+	const FName VerbTalk(TEXT("Talk"));
+	constexpr float TalkReachCm = 270.f; // to the capsule's side: within the dialogue's own 320 cm
 	constexpr float VaultSeconds = 0.6f; // over a window sill
 	constexpr float EyesAhead = 18.f; // clear of the chest and neck
 	constexpr float LeanOut = 22.f;   // further forward when looking straight down
@@ -1102,6 +1104,38 @@ void ASurvivorCharacter::Use()
 		return;
 	}
 	Interaction->InteractFocused();
+}
+
+void ASurvivorCharacter::GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const
+{
+	// Runs on the player's machine too, where an AI's controller is not there: no player state is what says "nobody's".
+	if (&User == this || GetPlayerState() || IsClimbing())
+	{
+		return;
+	}
+	const AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(User.GetController());
+	const AMAGameState* State = GetWorld()->GetGameState<AMAGameState>();
+	if (!PC || PC->IsDialogueOpen() || (State && State->IsSurvivorDead(this)) || (Attributes && Attributes->GetHealth() <= 0.f))
+	{
+		return;
+	}
+	FMAInteractionOption& Option = Out.AddDefaulted_GetRef();
+	Option.Verb = VerbTalk;
+	Option.Prompt = NSLOCTEXT("MAInteract", "Talk", "Talk");
+	Option.Bounds = GetCapsuleComponent()->Bounds.GetBox();
+	Option.ReachCm = TalkReachCm;
+	Option.bAimed = true; // companions follow close: E means them only when looked at
+}
+
+bool ASurvivorCharacter::ExecuteInteraction(APawn& User, FName Verb, int32 Index)
+{
+	AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(User.GetController());
+	if (Verb != VerbTalk || !PC)
+	{
+		return false;
+	}
+	PC->Client_OpenDialogue(this);
+	return true;
 }
 
 void ASurvivorCharacter::HandleScavengeDone(ALootContainer* Container, AActor* Interactor)

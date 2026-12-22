@@ -6,7 +6,7 @@
 New Game through the dice screen (MAVerify), then in the city a drawer cabinet and an archive shelving are put in front
 of the survivor; the survivor's own E scavenges them (countdown, noise hook), takes the pistol and the rifle, and walks
 off one scavenge to stop it; then opens and shuts a door, and gets into and out of a car (P351), takes a fallen
-companion's pack, climbs a fire escape and goes through a window (P355): all of it is the one E of
+companion's pack, climbs a fire escape, goes through a window and talks to a companion (P355): all of it is the one E of
 UMAInteractionComponent. Pictures into work\\gated\\P325\\<time>\\, LOOTPROBE lines printed.
 Exit 0 when all pictures are there, no expectation FAILED and the probe ended 'done'.
 
@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ["1_closed", "2_scavenging", "3_open", "3b_open_close", "4_took_p19_close", "5_shelf_scavenging",
-         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car", "10_pack", "14_window", "15_window_broken"]
+         "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car", "10_pack", "14_window", "15_window_broken",
+         "16_talk", "17_talk_card"]
 ESCAPE_SHOTS = ["11_escape", "12_climbing", "13_escape_top"]  # only in a city that has a fire escape
 HEARD = ["DoorOpen", "DoorClose", "ScavengeStart", "ScavengeLoop", "ContainerOpened", "ItemTaken"]  # what this walk makes
 

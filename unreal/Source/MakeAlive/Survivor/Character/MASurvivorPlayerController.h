@@ -22,7 +22,7 @@ class UGameViewportClient;
  * then possession passes to the next living survivor; on a community wipe the pulled-back view
  * freezes behind the HUD's summary and the mouse comes up for its button.
  *
- * P187 additions: right-click (not aiming) / T talk. Within 3.2 m of a survivor the card opens (companion:
+ * P187 additions: talking ("Talk" on E at a survivor, P355). The card opens (companion:
  * the 5 plan options; stray: greeting/continue/join-stub/trade/leave), the speaker's brain pauses and faces
  * the player (AMASurvivorAIController::BeginTalking), orders and the trade swap ride Server RPCs the server
  * re-validates (same pawn, alive, still close), and Esc / leaving range / death ends it.
@@ -58,7 +58,11 @@ public:
 	/** P110: the wipe screen's button: clears the active save slot, then back to the main menu. */
 	void ReturnToMainMenuAfterWipe();
 
-	// ---- P187: talk dialogue (right-click when not aiming, or T) ---------------------------------------------------
+	// ---- P187: talk dialogue ---------------------------------------------------------------------------------------
+
+	/** P355: the server took this player's "Talk": the card opens on their own machine. */
+	UFUNCTION(Client, Reliable)
+	void Client_OpenDialogue(ASurvivorCharacter* Speaker);
 
 	/** P187: a conversation card is up (the widget calls CloseDialogue/Dialogue_* back into here). */
 	bool IsDialogueOpen() const { return Dialogue.IsValid(); }
@@ -86,10 +90,8 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_HandoffAfterDeath(ASurvivorCharacter* Target);
 
-	// ---- P187: the talk input, card and its server RPCs -----------------------------------------------------------
+	// ---- P187: the talk card and its server RPCs -------------------------------------------------------------------
 
-	/** P187: the nearest talkable survivor in look range (3.2 m, view cone, clear line), null when none. */
-	ASurvivorCharacter* FindTalkCandidate() const;
 	/** P187: opens the card on Speaker (local UI now; the pause goes to the server), null-safe. */
 	void TryOpenDialogue(ASurvivorCharacter* Speaker);
 	/** P187: per tick while open: Esc, speaker gone/dead or walked off closes the card. */

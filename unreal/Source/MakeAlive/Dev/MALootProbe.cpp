@@ -31,6 +31,7 @@
 #include "Items/MAInventoryComponent.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
+#include "Survivor/Character/MASurvivorPlayerController.h"
 #include "Vehicles/MADrivableVehicle.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLootProbe, Log, All);
@@ -829,6 +830,63 @@ void UMALootProbeSubsystem::Tick(float DeltaTime)
 		{
 			Expect(Window && Window->GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()).X * SillSide > 0.0,
 				TEXT("and back through the broken one"));
+			Next();
+		}
+		break;
+	case 42: // P355: a companion stands in front of the survivor
+	{
+		Pawn->SetActorLocation(Start, false, nullptr, ETeleportType::TeleportPhysics);
+		const AMAGameState* State = World->GetGameState<AMAGameState>();
+		Friend = State ? State->FindNextLiving(Pawn) : nullptr;
+		Expect(Friend != nullptr, TEXT("there is a companion to talk to"));
+		if (!Friend)
+		{
+			Step = 45; // to the end
+		}
+		else
+		{
+			FriendAt = Start + FRotator(0.f, Pawn->GetActorRotation().Yaw, 0.f).Vector() * 140.f;
+			bShotOnTheWay = false;
+		}
+		Next();
+		break;
+	}
+	case 43:
+		// a companion does not stand about (the dead are in the street by now): held in front until asked
+		Friend->SetActorLocationAndRotation(FriendAt, (Start - FriendAt).Rotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		Look(Friend->GetActorLocation() + FVector(0.f, 0.f, 30.f));
+		if (Waited > 2.0 && !bShotOnTheWay)
+		{
+			Shot(TEXT("16_talk")); // the prompt: the press waits, or the card is what gets pictured
+			bShotOnTheWay = true;
+		}
+		else if (Waited > 3.0)
+		{
+			TArray<FMAInteractionOption> Options;
+			Friend->GetInteractions(*Pawn, Options);
+			UE_LOG(LogLootProbe, Display, TEXT("LOOTPROBE note: the companion is %.0f cm off and offers %d thing(s)"),
+				FVector::Dist2D(Friend->GetActorLocation(), Pawn->GetActorLocation()), Options.Num());
+			ExpectFocus(Friend, TEXT("Talk"));
+			Press();
+			Next();
+		}
+		break;
+	case 44:
+		if (Waited > 1.5)
+		{
+			const AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(World->GetFirstPlayerController());
+			Expect(PC && PC->IsDialogueOpen() && PC->GetTalkSpeaker() == Friend, TEXT("E opens the talk card"));
+			Shot(TEXT("17_talk_card"));
+			Next();
+		}
+		break;
+	case 45:
+		if (Waited > 1.0)
+		{
+			if (AMASurvivorPlayerController* PC = Cast<AMASurvivorPlayerController>(World->GetFirstPlayerController()))
+			{
+				PC->CloseDialogue();
+			}
 			Next();
 		}
 		break;
