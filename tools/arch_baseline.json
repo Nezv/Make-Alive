@@ -33,7 +33,7 @@
   "Survivor/Character/MASurvivorCharacter.cpp": 2,
   "Survivor/Character/MASurvivorPlayerController.cpp": 1,
   "Survivor/Character/Survivor.cpp": 2,
-  "Survivor/Creation/Dice.cpp": 12,
+  "Survivor/Creation/Dice.cpp": 10,
   "Survivor/Creation/Fabric.cpp": 1,
   "Vehicles/MADrivableVehicle.cpp": 2,
   "Vehicles/MAVehicleWeathering.cpp": 2,

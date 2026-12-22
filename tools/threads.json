@@ -180,6 +180,18 @@
     }
    }
   },
+  "P363_Poses": {
+   "title": "Poses from photos",
+   "waves": {
+    "WaveOne": {
+     "what": "the pose dictionary in the game: her and him in each pose, the dice screen (P363)",
+     "sources": [
+      "work/gated/P363/game",
+      "work/gated/P363/dice"
+     ]
+    }
+   }
+  },
   "P035_ZombieLook": {
    "title": "Zombie look",
    "waves": {

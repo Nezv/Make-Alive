@@ -54,7 +54,7 @@ The older S119 list above is historical. These studies guide the new silhouettes
 
 Run `make_melee.py` in Blender for both rigs, then `sheets.py melee` with system Python and `export_melee.py` in Blender. The male rig fits the second hand to the pipe and katana and lowers the hammer and shovel to the floor. The shovel check uses its crossbar. The per-foot measurements in `report.json` use the lower of the ankle and ball displacements from rest.
 
-Run `sync_melee.py --write` with system Python to refresh the table in Dice.cpp. Omit `--write` to check for drift. The two rigs share each bone-local offset. The world positions in `attachments.json` record the Blender result for comparison. Using the local offset keeps the prop on the wrist during a wardrobe swap. Import both sets with `REPLACE=1` and compile before checking in the game.
+These ten are no longer in the game: P363's poses from photos took their place (`tools/P363_Poses_WaveOne/`, `assets/poses/FORMAT.md`). The FBX files stay for the clothes' fit test (`tools/P258_Clothes_WaveFour/garment/poses.py`).
 
 ### P323 game checks
 

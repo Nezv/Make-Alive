@@ -96,24 +96,39 @@ Open:
 | Zippered | Wave 4 | F, M | F `50,000` / M `50,000` | OuterLayer (rolled) |
 
 ## Poses
-> as of 2026-12-19
+> as of 2026-12-22
 
-Ten idle poses on the dice screen, one for each melee weapon.
+**48** poses on the dice screen, taken from photos of real people with Motion (P363). Each is a loop for her and one for him: they breathe, shift their weight, both feet stay down and the hands stay on the weapon.
 
-![Six of the ten poses](pictures/survivors_poses.jpg)
+![Four groups on the dice screen](pictures/survivors_poses.jpg)
 
-| No. | Pose | Weapon |
+| Weapon | Poses | Which |
 |---|---|---|
-| 11 | Bat on the shoulder | baseball bat |
-| 12 | Crowbar hanging | crowbar |
-| 13 | Machete held at the hip | machete |
-| 14 | Axe over the shoulder | fire axe |
-| 15 | Knife to the lips | knife |
-| 16 | Pipe in two hands | lead pipe |
-| 17 | Sledgehammer resting | sledgehammer |
-| 18 | Leaning on a shovel | shovel |
-| 19 | Katana, low guard | katana |
-| 20 | Tire iron on the belt | tire iron |
+| no weapon | 14 | Arms crossed; Boots apart; Hand at the chest; A hand at the coat; Fists up; Holding the arm; Hands taped, chin up; Hands in the pockets; Pointing; Sitting, leaning in; Out of breath; Squatting; Sitting, head down; Hand on the wound |
+| baseball bat | 5 | Bat across the body; Bat in both hands; Bat, sitting high; Bat on the shoulder; Bat trailing |
+| fire axe | 5 | Axe across the hips; Axe at the side; Axe held low; Axe on the shoulder; Axe upright |
+| katana | 3 | Katana drawn across; Katana, point down; Katana by the shoulder |
+| knife | 3 | Knife across the chest; Knife up, hand on the hip; Knife low |
+| shovel | 3 | Shovel over the shoulder; Both hands on the shovel; Shovel planted |
+| crowbar | 2 | Crowbar in both hands; Crowbar hanging |
+| machete | 2 | Machete held out; Machete, low and wide |
+| lead pipe | 2 | Pipe held out; Pipe on the shoulder |
+| sledgehammer | 2 | Sledgehammer, on one knee; Sledgehammer, sitting |
+| tire iron | 1 | Tire iron, hand on the hip |
+| AK-47 | 3 | Rifle across the chest; Rifle, low ready; Rifle muzzle up |
+| Dragunov | 1 | Rifle, on one knee |
+| P19 pistol | 1 | Gun up, hand on the hip |
+| SPAS-12 | 1 | Shotgun at the hips |
+
+| Thing | Current value |
+|---|---|
+| Who gets which | by persona (what the archetype tends to, nerves, better with a gun or in a brawl); never the same pose twice in a group, seldom the same weapon |
+| The weapon | the pose brings it: the roll gives nobody a starting weapon yet |
+| Clothes | a weapon keeps **2.5 – 5 cm** from the skin, room for the jacket and the hooded sweatshirt |
+| One pose | `assets/poses/dictionary/<name>.json`, described in `assets/poses/FORMAT.md` |
+| In the game | `DA_PoseSet` (`UMAPoseSet`), clips in `Content/Authored/Animations/MenuPoses/`; `MA.MenuPoses 0` shows the idle |
+
+Add a pose: Motion → Photos → drop the picture → drag what is wrong → tags → **Save to dictionary**. Then `python tools\P363_Poses_WaveOne\build_poses.py`, and `import_poses.py` in the editor (`tools\unreal\live.py run`).
 
 ## Health, stamina and stress
 > as of 2026-12-19

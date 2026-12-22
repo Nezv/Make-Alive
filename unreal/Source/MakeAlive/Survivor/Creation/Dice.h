@@ -204,11 +204,6 @@ namespace Dice
 	 * found in, before the survivor character is spawned from it.
 	 */
 	MAKEALIVE_API FMAPersonaRoll ApplyPersonaRoll(FRolledSurvivor& Who, int32 Seed, int32 SurvivorIndex, FName District = NAME_None);
-
-	constexpr int32 MeleePoses = 10; // SPECS 2.14: poses 11 to 20 of S119, the only ones in the game (firearm 1-10 and bare-handed 21-30 wait for wave 2)
-
-	/** Which of the ten melee poses (0 to 9, poses 11-20) each of the group stands in: all different, the same for the same roll (P011). */
-	MAKEALIVE_API TArray<int32> MeleePoseDeal(const TArray<FRolledSurvivor>& Group);
 }
 
 /** What one sex is made of: the built person, the hairstyles and beards bound to the head, the clothes sewn on the body (S104, S117). */
@@ -284,7 +279,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Fabrics; // /Game/Dice/Fabric/MI_G_<fabric>, the order of Fabric::EFabric (S118)
 };
 
-/** What one of the three holds in the pose they stand in (the weapon, and the belt loop of the tire iron). */
+/** What one of the three holds or sits on in the pose they stand in. */
 USTRUCT()
 struct FDiceHeld
 {
@@ -324,7 +319,7 @@ public:
 	/** S118 step 3: the middle survivor alone, seen as the tops' pictures want: 0 front, 1 three quarters, 2 back (the whole of them down to the knees), then
 	 *  close on 3 the collar, 4 the placket and chest, 5 the cuff, 6 the hem, 7 the back of the shoulders. */
 	void TopsView(int32 Which);
-	/** P011: the melee pose (0 to 9, S119's 11-20) the slot's person stands in, -1 when they stand in the idle (MA.MenuPoses 0, or the content is not in this build). */
+	/** The pose the slot's person stands in, an index into UMAPoseSet::Poses (P363); -1 when they stand in the idle (MA.MenuPoses 0). */
 	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Dice")
 	int32 PoseOf(int32 Slot) const { return Poses.IsValidIndex(Slot) ? Poses[Slot] : -1; }
 	/** The slot's person is a woman or a man (S117): the other sex's is put in its place. */
@@ -333,7 +328,7 @@ public:
 	void Swatch(int32 Which);
 
 private:
-	/** P011: the slot's person into the pose the deal gave them (or the idle), the weapon in their hand. Again after the body's mesh is swapped. */
+	/** The slot's person into the pose the deal gave them (or the idle), the weapon in their hand. Again after the body's mesh is swapped. */
 	void Pose(int32 Slot);
 	void Light(const FRotator& From, float Lux, const FLinearColor& Colour, bool bShadows = true, int32 Priority = 0);
 
@@ -341,7 +336,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AActor>> People;
 	TArray<bool> Men;
 	TArray<FRolledSurvivor> Shown;
-	TArray<int32> Poses;                 // per slot: 0 to 9 (poses 11-20), -1 idle
+	TArray<int32> Poses;                 // per slot: index into UMAPoseSet::Poses, -1 idle
 	UPROPERTY() TArray<FDiceHeld> Held;  // per slot
 	UPROPERTY() TObjectPtr<ACameraActor> View;
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;

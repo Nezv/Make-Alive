@@ -369,7 +369,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P361 | needs: P350 | size: S | tags: #ue5 #zombies #wave2
 ### [ ] 1.4.13 · Survivors walk without sliding; companions leave the idle pose
 > id: P362 | needs: P358 | size: M | tags: #ue5 #survivors #wave2
-### [ ] 1.4.14 · Survivor poses taken from photos with Motion: more of them, natural
+### [x] 1.4.14 · Survivor poses taken from photos with Motion: more of them, natural
 > id: P363 | needs: P010 | size: L | tags: #ue5 #survivors #wave2
 ### [ ] 1.4.15 · Camera with weight: first and third person, focus on F, close to walls and indoors
 > id: P364 | needs: P350 | size: M | tags: #ue5 #player #wave2
