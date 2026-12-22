@@ -16,12 +16,14 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
+#include "Game/MAWorldKind.h"
 #include "Game/MAGameState.h"
 #include "Survivor/Companions/MASurvivorAIController.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
@@ -31,13 +33,15 @@
 #include "PhysicsEngine/SkeletalBodySetup.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Vehicles/MAVehicleLoot.h"
+#include "Vehicles/MAVehicleWeathering.h"
+#include "TimerManager.h"
 #include "Zombies/AI/MAAcousticSubsystem.h"
 #include "Zombies/Body/MAZombieCharacter.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMADrive, Log, All);
 
 static TAutoConsoleVariable<int32> CVarDrivable(TEXT("MA.Vehicles.Drivable"), 1,
-	TEXT("P273: 1 (default) swaps placed intact cars that have a drivable version into drivable ones and parks a few on the Street map at world start; 0 leaves every car static."));
+	TEXT("P273: 1 (default) swaps placed intact cars that have a drivable version into drivable ones (the city's as players come near) and parks a few on the old street; 0 leaves every car static."));
 
 namespace
 {
@@ -105,6 +109,14 @@ namespace
 	{
 		const FString M = Model.ToString();
 		return FString::Printf(TEXT("%s/%s/SM_%s_wheel_%s.SM_%s_wheel_%s"), AssetRoot, *M, *M, Pos, *M, Pos);
+	}
+
+	/** Chaos drives along its physics body's axes, and that body stands as the root bone does. A car imported with a turned
+	 *  root (every P273 import so far) has its wheel rays pointing sideways: it sinks onto its belly and cannot drive. */
+	bool HasUprightRoot(FName Model)
+	{
+		const USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, *SkeletalPath(Model));
+		return Body && Body->GetRefSkeleton().GetNum() > 0 && Body->GetRefSkeleton().GetRefBonePose()[0].GetRotation().IsIdentity(0.01);
 	}
 
 	/** The P202 set-dressing car whose frame the loot spots use (/Game/Vehicles/<model>_intact). */
@@ -339,6 +351,15 @@ AMADrivableVehicle* AMADrivableVehicle::SpawnDrivable(UWorld* World, FName InMod
 	return Car;
 }
 
+void AMADrivableVehicle::WearLook(const UStaticMeshComponent* From)
+{
+	MAVehicleWeathering::CopyLook(From, GetMesh());
+	for (UStaticMeshComponent* Wheel : WheelMeshes)
+	{
+		MAVehicleWeathering::CopyLook(From, Wheel);
+	}
+}
+
 bool AMADrivableVehicle::ApplyProfile(FName InModel)
 {
 	const FMADrivableProfile* Found = FindProfile(InModel);
@@ -562,6 +583,7 @@ bool AMADrivableVehicle::Enter(ASurvivorCharacter* Survivor)
 		return false;
 	}
 	Driver = Survivor;
+	bWasDriven = true;
 	UCharacterMovementComponent* CM = Survivor->GetCharacterMovement();
 	CM->StopMovementImmediately();
 	CM->DisableMovement();
@@ -1018,8 +1040,7 @@ int32 UMADrivableVehicleSubsystem::PlaceDrivables(UWorld* World)
 		}
 	}
 	// 2. Barkhead: a few parked at the Central Spine's kerbs ahead of the spawn
-	const FString MapName = World->GetMapName();
-	if (MapName.Contains(TEXT("Street")))
+	if (MAWorld::KindOf(World) == EMAWorldKind::OldStreet)
 	{
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(MADrivePark), false);
 		for (const FParkSpot& Spot : StreetSpots)
@@ -1071,8 +1092,236 @@ int32 UMADrivableVehicleSubsystem::PlaceDrivables(UWorld* World)
 			++Made;
 		}
 	}
-	UE_LOG(LogMADrive, Display, TEXT("DRIVE placed %d drivable vehicles (%d swapped from placed intact cars) in %s"), Made, Swap.Num(), *MapName);
+	UE_LOG(LogMADrive, Display, TEXT("DRIVE placed %d drivable vehicles (%d swapped from placed intact cars) in %s"), Made, Swap.Num(), *World->GetMapName());
 	return Made;
+}
+
+// ------------------------------------------------------------------------------------------------------------------ the city's cars
+
+void UMADrivableVehicleSubsystem::Offer(AStaticMeshActor* StaticCar)
+{
+	UWorld* World = GetWorld();
+	const UStaticMeshComponent* Comp = StaticCar ? StaticCar->GetStaticMeshComponent() : nullptr;
+	const UStaticMesh* Mesh = Comp ? Comp->GetStaticMesh() : nullptr;
+	if (!World || World->GetNetMode() == NM_Client || CVarDrivable.GetValueOnGameThread() == 0 || !Mesh
+		|| !Mesh->GetName().EndsWith(TEXT("_intact")))
+	{
+		return;
+	}
+	const FName Model(*Mesh->GetName().LeftChop(7));
+	if (!AMADrivableVehicle::HasAssets(Model))
+	{
+		return;
+	}
+	FCityCar& Car = Offered.AddDefaulted_GetRef();
+	Car.Static = StaticCar;
+	Car.Model = Model;
+	Car.Home = StaticCar->GetActorTransform();
+	if (!RefreshTimer.IsValid())
+	{
+		World->GetTimerManager().SetTimer(RefreshTimer, this, &UMADrivableVehicleSubsystem::Refresh, 0.5f, true);
+	}
+}
+
+void UMADrivableVehicleSubsystem::CountOffered(int32& OutOffered, int32& OutDrivable) const
+{
+	OutOffered = Offered.Num();
+	OutDrivable = 0;
+	for (const FCityCar& Car : Offered)
+	{
+		OutDrivable += Car.Drivable.IsValid() ? 1 : 0;
+	}
+}
+
+bool UMADrivableVehicleSubsystem::HasRoom(const FCityCar& Car, const FTransform& At) const
+{
+	const USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, *SkeletalPath(Car.Model));
+	if (!Body)
+	{
+		return false;
+	}
+	// the body's box, drawn in at the sides and lifted off the road
+	const FBoxSphereBounds B = Body->GetBounds();
+	const FVector Half(FMath::Max(10.0, B.BoxExtent.X - 12.0), FMath::Max(10.0, B.BoxExtent.Y - 12.0), FMath::Max(10.0, B.BoxExtent.Z - 25.0));
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(MADriveRoom), false, Car.Static.Get());
+	TArray<FOverlapResult> Hits;
+	GetWorld()->OverlapMultiByChannel(Hits, At.TransformPosition(B.Origin + FVector(0.0, 0.0, 20.0)), At.GetRotation(), ECC_Vehicle,
+		FCollisionShape::MakeBox(Half), Params);
+	return !Hits.ContainsByPredicate([](const FOverlapResult& Hit) { return Hit.bBlockingHit && !Cast<ACharacter>(Hit.GetActor()); });
+}
+
+bool UMADrivableVehicleSubsystem::SwapIn(FCityCar& Car)
+{
+	AStaticMeshActor* Static = Car.Static.Get();
+	UStaticMeshComponent* Comp = Static ? Static->GetStaticMeshComponent() : nullptr;
+	if (!Comp)
+	{
+		return false;
+	}
+	if (!HasUprightRoot(Car.Model)) // a drivable car that cannot drive would only sink into the road
+	{
+		static TSet<FName> Said;
+		bool bSaid = false;
+		Said.Add(Car.Model, &bSaid);
+		UE_CLOG(!bSaid, LogMADrive, Warning, TEXT("DRIVE city: %s stays static, its skeletal mesh has a turned root bone (re-import it)"), *Car.Model.ToString());
+		return false;
+	}
+	FTransform T = Car.Home;
+	T.SetRotation(T.GetRotation() * StaticInDrivable.GetInverse().Quaternion());
+	T.SetScale3D(FVector::OneVector);
+	T.AddToTranslation(FVector(0.f, 0.f, 8.f));
+	if (!HasRoom(Car, T))
+	{
+		return false;
+	}
+	AMADrivableVehicle* Drivable = AMADrivableVehicle::SpawnDrivable(GetWorld(), Car.Model, T);
+	if (!Drivable)
+	{
+		return false;
+	}
+	Drivable->WearLook(Comp);
+	Car.CollisionProfile = Comp->GetCollisionProfileName();
+	CarryLoot(Drivable, Static);
+	Car.Drivable = Drivable;
+	Car.SwappedAt = GetWorld()->GetTimeSeconds();
+	Car.bSwapped = true;
+	Car.bRedressed = false;
+	Car.bAsleep = false;
+	return true;
+}
+
+void UMADrivableVehicleSubsystem::SwapOut(FCityCar& Car)
+{
+	if (AStaticMeshActor* Static = Car.Static.Get())
+	{
+		Static->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		Static->SetActorTransform(Car.Home);
+		Static->SetActorHiddenInGame(false);
+		Static->SetActorEnableCollision(true);
+		Static->GetStaticMeshComponent()->SetCollisionProfileName(Car.CollisionProfile);
+	}
+	if (AMADrivableVehicle* Drivable = Car.Drivable.Get())
+	{
+		Drivable->Destroy();
+	}
+	Car.Drivable.Reset();
+	Car.bSwapped = false;
+}
+
+void UMADrivableVehicleSubsystem::Refresh()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	TArray<FVector, TInlineAllocator<4>> Players;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		if (const ASurvivorCharacter* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr)
+		{
+			Players.Add(Survivor->GetActorLocation());
+		}
+	}
+	const UMAVehicleSettings* Settings = GetDefault<UMAVehicleSettings>();
+	const float RadiusCm = Settings->DrivableRadiusMeters * 100.f;
+
+	struct FNear { int32 Index; float Distance; };
+	TArray<FNear> Near;
+	for (int32 I = Offered.Num() - 1; I >= 0; --I)
+	{
+		FCityCar& Car = Offered[I];
+		AMADrivableVehicle* Drivable = Car.Drivable.Get();
+		if (!Car.Static.IsValid()) // the city was cleared
+		{
+			if (Drivable && !Car.bKept)
+			{
+				Drivable->Destroy();
+			}
+			Offered.RemoveAt(I); // from the back: the indices already in Near are above I
+			for (FNear& Each : Near)
+			{
+				--Each.Index;
+			}
+			continue;
+		}
+		if (Car.bSwapped && !Drivable) // the drivable one is gone (fell out of the world): the static one comes back
+		{
+			SwapOut(Car);
+			Car.bKept = false;
+		}
+		if (Drivable)
+		{
+			if (!Car.bRedressed && World->GetTimeSeconds() - Car.SwappedAt > 0.3)
+			{
+				Drivable->WearLook(Car.Static->GetStaticMeshComponent());
+				Car.bRedressed = true;
+			}
+			Car.bKept |= Drivable->WasDriven() || (Car.bAsleep && FVector::Dist(Drivable->GetActorLocation(), Car.Parked) > 40.f);
+			// parked: once it has settled on its springs, asleep until something touches it or a driver pulls away
+			if (!Car.bAsleep && World->GetTimeSeconds() - Car.SwappedAt > 2.0 && Drivable->GetVelocity().Size() < 10.f)
+			{
+				if (UChaosVehicleMovementComponent* Move = Drivable->GetVehicleMovementComponent())
+				{
+					Move->SetSleeping(true);
+				}
+				Car.Parked = Drivable->GetActorLocation();
+				Car.bAsleep = true;
+			}
+		}
+		const FVector At = Drivable ? Drivable->GetActorLocation() : Car.Home.GetLocation();
+		float Distance = TNumericLimits<float>::Max();
+		for (const FVector& Player : Players)
+		{
+			Distance = FMath::Min(Distance, FVector::Dist2D(At, Player));
+		}
+		if (Drivable)
+		{
+			Distance -= 300.f; // a car that is drivable already holds its place against one barely nearer
+		}
+		if (Distance < RadiusCm)
+		{
+			Near.Add({I, Distance});
+		}
+	}
+	if (Players.IsEmpty())
+	{
+		return;
+	}
+	Near.Sort([](const FNear& A, const FNear& B) { return A.Distance < B.Distance; });
+	TSet<int32> Wanted;
+	int32 SwappedIn = 0;
+	for (const FNear& Each : Near)
+	{
+		if (Wanted.Num() >= Settings->MaxDrivableNear)
+		{
+			break;
+		}
+		FCityCar& Car = Offered[Each.Index];
+		const bool bWas = Car.Drivable.IsValid();
+		if (bWas || SwapIn(Car))
+		{
+			Wanted.Add(Each.Index);
+			SwappedIn += bWas ? 0 : 1;
+		}
+	}
+	int32 SwappedOut = 0;
+	for (int32 I = 0; I < Offered.Num(); ++I)
+	{
+		if (Offered[I].Drivable.IsValid() && !Offered[I].bKept && !Wanted.Contains(I))
+		{
+			SwapOut(Offered[I]);
+			++SwappedOut;
+		}
+	}
+	if (SwappedIn || SwappedOut)
+	{
+		int32 All = 0, Now = 0;
+		CountOffered(All, Now);
+		UE_LOG(LogMADrive, Display, TEXT("DRIVE city cars: %d made drivable, %d given back; %d of %d intact cars drivable"),
+			SwappedIn, SwappedOut, Now, All);
+	}
 }
 
 // ------------------------------------------------------------------------------------------------------------------ console
@@ -1230,6 +1479,12 @@ namespace
 		TEXT("P273: logs every drivable car: model, place, speed, fuel, driver, lights."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 		{
+			if (const UMADrivableVehicleSubsystem* Drive = World ? World->GetSubsystem<UMADrivableVehicleSubsystem>() : nullptr)
+			{
+				int32 All = 0, Now = 0;
+				Drive->CountOffered(All, Now);
+				UE_LOG(LogMADrive, Display, TEXT("DRIVEINFO city: %d intact cars offered, %d drivable now"), All, Now);
+			}
 			for (TActorIterator<AMADrivableVehicle> It(World); It; ++It)
 			{
 				UE_LOG(LogMADrive, Display, TEXT("DRIVEINFO %s %s at %s yaw %.0f up %.2f speed %.1f km/h fuel %.1f L driver %s lights %d"),

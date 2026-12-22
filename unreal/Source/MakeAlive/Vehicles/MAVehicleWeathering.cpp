@@ -1,5 +1,8 @@
 #include "Vehicles/MAVehicleWeathering.h"
 
+#include "Components/MeshComponent.h"
+#include "Components/SkinnedMeshComponent.h"
+#include "Materials/Material.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -264,6 +267,27 @@ namespace
 		{0.012f, 0.032f, 0.030f}, // teal
 		{0.010f, 0.011f, 0.012f}, // charcoal
 	};
+
+	/** The kind of a vehicle mesh's material slot, as import_drivable.py's slot_key; none for tyres and the like. */
+	FName SlotKind(const FName SlotName)
+	{
+		const FString Slot = SlotName.ToString().ToLower();
+		for (const TCHAR* Kind : {TEXT("glass_far"), TEXT("paint"), TEXT("trim"), TEXT("glass"), TEXT("interior")})
+		{
+			if (Slot.StartsWith(Kind))
+			{
+				return FName(Kind);
+			}
+		}
+		return NAME_None;
+	}
+
+	/** False: on this kind of mesh the engine would draw its default material in its place. */
+	bool CanDraw(const UMaterialInterface* Material, bool bSkinned)
+	{
+		const UMaterial* Base = Material ? Material->GetMaterial() : nullptr;
+		return !bSkinned || !Base || Base->bUsedWithSkeletalMesh;
+	}
 
 	FVector LocalOnVehicle(bool bLengthIsY, double Across, double Along, double Z)
 	{
@@ -561,6 +585,36 @@ namespace MAVehicleWeathering
 				Painted.Add(Current, Mid);
 			}
 			Comp->SetMaterial(Index, Mid);
+		}
+	}
+
+	void CopyLook(const UMeshComponent* From, UMeshComponent* To)
+	{
+		if (!From || !To)
+		{
+			return;
+		}
+		TMap<FName, UMaterialInterface*> Worn;
+		for (const FName& Name : From->GetMaterialSlotNames())
+		{
+			if (const FName Kind = SlotKind(Name); !Kind.IsNone())
+			{
+				Worn.Add(Kind, From->GetMaterial(From->GetMaterialIndex(Name)));
+			}
+		}
+		const bool bSkinned = To->IsA<USkinnedMeshComponent>();
+		for (const FName& Name : To->GetMaterialSlotNames())
+		{
+			const int32 Index = To->GetMaterialIndex(Name);
+			UMaterialInterface* const* Material = Worn.Find(SlotKind(Name));
+			if (Material && CanDraw(*Material, bSkinned))
+			{
+				To->SetMaterial(Index, *Material);
+			}
+			else if (!CanDraw(To->GetMaterial(Index), bSkinned))
+			{
+				To->SetMaterial(Index, nullptr); // NightGlass's window glass is for static meshes only: the car's own
+			}
 		}
 	}
 

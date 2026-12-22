@@ -22,6 +22,7 @@
 #include "City/Runtime/MACitySubsystem.h"
 #include "City/Interactables/MABreakableWindowActor.h"
 #include "City/Interactables/MADoorActor.h"
+#include "Vehicles/MADrivableVehicle.h"
 #include "Vehicles/MAVehicleLoot.h"
 #include "Vehicles/MAVehicleWeathering.h"
 #include "City/Runtime/MACityLibrary.h"
@@ -1007,6 +1008,11 @@ void UMACityGameplaySubsystem::PlaceVehiclesAndCover()
 		if (AActor* Lightbar = MAVehicleWeathering::AddPoliceLightbar(Actor))
 		{
 			TrackActor(Lightbar);
+		}
+		// P352: an intact one with a drivable version drives when a player comes near (paint, loot spots and lights on it)
+		if (UMADrivableVehicleSubsystem* Drive = World->GetSubsystem<UMADrivableVehicleSubsystem>())
+		{
+			Drive->Offer(Actor);
 		}
 	}
 

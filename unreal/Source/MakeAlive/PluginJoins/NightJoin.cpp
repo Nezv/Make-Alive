@@ -5,6 +5,7 @@
 #include "Data/MAWeaponData.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
+#include "Game/MAWorldKind.h"
 #include "GameFramework/PlayerController.h"
 #include "GunSoundSubsystem.h"
 #include "MALightingRig.h"
@@ -30,8 +31,7 @@ static EMAAcousticKind AcousticKindForGun(FName GunId, bool bSuppressed)
 bool UNightJoin::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld() &&
-		(World->GetName().Contains(TEXT("Street")) || World->GetName().EndsWith(TEXT("RuntimeCity")));
+	return MAWorld::IsPlayable(World);
 }
 
 void UNightJoin::OnWorldBeginPlay(UWorld& World)
@@ -106,7 +106,7 @@ void UNightJoin::OnWorldBeginPlay(UWorld& World)
 		});
 	}
 	// RuntimeCity controls its own time of day. Only the old Street demo starts at night.
-	if (!World.GetName().Contains(TEXT("Street")))
+	if (MAWorld::KindOf(&World) != EMAWorldKind::OldStreet)
 	{
 		return;
 	}

@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Game/MAWorldKind.h"
 #include "EnhancedPlayerInput.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -84,7 +85,7 @@ namespace
 bool UScopeJoin::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld() && World->GetName().Contains(TEXT("Street"));
+	return MAWorld::IsPlayable(World);
 }
 
 void UScopeJoin::Join(APawn* Pawn, UNightGunsComponent* NewGuns)

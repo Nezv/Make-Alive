@@ -48,17 +48,8 @@
  "key polling (use IMAInteractable or an input action)": {
   "City/Runtime/MACityLoader.cpp": 1,
   "Game/Modes.cpp": 5,
-  "Survivor/Character/MASurvivorPlayerController.cpp": 6,
+  "Survivor/Character/MASurvivorPlayerController.cpp": 4,
   "Vehicles/MADrivableVehicle.cpp": 1
- },
- "map name check (use MAWorld::KindOf)": {
-  "City/Runtime/MACityLoader.cpp": 1,
-  "PluginJoins/AcousticsJoin.cpp": 1,
-  "PluginJoins/NightJoin.cpp": 3,
-  "PluginJoins/ScopeJoin.cpp": 1,
-  "PluginJoins/WeatherJoin.cpp": 1,
-  "Zombies/Body/MADismemberTest.cpp": 1,
-  "Zombies/Body/MAHitReactTest.cpp": 1
  },
  "world scan (register with a subsystem)": {
   "City/Runtime/MACityGameplay.cpp": 1,
@@ -71,9 +62,7 @@
   "PluginJoins/AcousticsJoin.cpp": 2,
   "PluginJoins/NightJoin.cpp": 1,
   "PluginJoins/ScopeJoin.cpp": 1,
-  "PluginJoins/WeatherJoin.cpp": 2,
-  "Survivor/Character/MASurvivorCharacter.cpp": 4,
-  "Survivor/Character/MASurvivorPlayerController.cpp": 1,
+  "Survivor/Character/MASurvivorCharacter.cpp": 3,
   "Survivor/Companions/MANPCGroupSubsystem.cpp": 2,
   "Survivor/Companions/MASurvivorAIController.cpp": 2,
   "Survivor/Condition/MAPlagueReanimationSubsystem.cpp": 1,

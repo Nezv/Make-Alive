@@ -5,6 +5,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Game/MAWorldKind.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -27,7 +28,7 @@ bool UMAHitReactTestSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 #else
 	const UWorld* World = Cast<UWorld>(Outer);
 	FString Dir;
-	return World && World->WorldType == EWorldType::Game && !World->GetMapName().Contains(TEXT("Menu"))
+	return World && World->WorldType == EWorldType::Game && MAWorld::KindOf(World) != EMAWorldKind::Menu
 		&& FParse::Value(FCommandLine::Get(), TEXT("MAHitReactTest="), Dir) && Super::ShouldCreateSubsystem(Outer);
 #endif
 }

@@ -18,14 +18,18 @@
 // 12 km/h; hurt from 35 km/h) and its capsule lets the car through for a moment. Fuel: litres that drain with the
 // engine's work; empty, the engine stops (no refuelling yet).
 //
-// Placement: UMADrivableVehicleSubsystem, at world BeginPlay on the server, with MA.Vehicles.Drivable 1 (default): every
-// placed /Game/Vehicles/<model>_intact static car whose model has a drivable version becomes one (the static actor stays,
-// hidden and attached, so P267's loot spots on it ride along); on the Street map (Barkhead) a few parked cars are added
-// at the Central Spine's kerbs near the spawn. Wrecks and burned cars stay static.
+// Placement: UMADrivableVehicleSubsystem, on the server, with MA.Vehicles.Drivable 1 (default). A /Game/Vehicles/
+// <model>_intact static car whose model has a drivable version can become one: the static actor stays, hidden and
+// attached, so P267's loot spots on it ride along, and the drivable car wears its paint (P352). Cars a map already holds
+// are swapped at world BeginPlay; on the old street a few parked ones are added at the Central Spine's kerbs near the
+// spawn. The seeded city offers each car it places (Offer): only the nearest ones are drivable at a time, parked asleep
+// (UMAVehicleSettings); a car nobody drove or moved goes back to static when the players leave. Wrecks and burned cars
+// stay static.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "ChaosVehicleWheel.h"
+#include "Engine/DeveloperSettings.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WheeledVehiclePawn.h"
@@ -33,6 +37,7 @@
 #include "MADrivableVehicle.generated.h"
 
 class APlayerController;
+class AStaticMeshActor;
 class ASurvivorCharacter;
 class UCameraComponent;
 class USpotLightComponent;
@@ -141,6 +146,10 @@ public:
 	float GetSpeedKmh() const;
 	bool AreHeadlightsOn() const { return bHeadlights; }
 	void SetHeadlights(bool bOn);
+	/** Somebody has sat at this wheel. */
+	bool WasDriven() const { return bWasDriven; }
+	/** The paint, dirt and glass of the static car it stands in for, onto the body and the wheels (P352). */
+	void WearLook(const UStaticMeshComponent* From);
 	/** Scripted driving (MA.Vehicles.TestDrive): these inputs instead of the keys while bScripted. */
 	void SetScriptedInputs(bool bOn, float Throttle, float Brake, float Steer, bool bHandbrake);
 
@@ -184,6 +193,7 @@ protected:
 	TWeakObjectPtr<AController> SuspendedBrain;
 	float FuelLitres = 0.f;
 	bool bHeadlights = false;
+	bool bWasDriven = false;
 	float NoiseClock = 0.f;
 	float SkidClock = 0.f;
 	float CrashClock = 0.f;
@@ -197,7 +207,26 @@ protected:
 	TArray<TPair<TWeakObjectPtr<UPrimitiveComponent>, double>> LetThrough;
 };
 
-/** Swaps placed intact cars to drivable ones and parks a few on the Street map (server, world BeginPlay). */
+/** P352: how many of the city's intact cars are drivable at once. DefaultGame.ini
+ *  [/Script/MakeAlive.MAVehicleSettings] and Project Settings > Game > Vehicles. */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Vehicles"))
+class MAKEALIVE_API UMAVehicleSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	/** The nearest this many cars to the players are drivable; a driven one stays drivable for good. */
+	UPROPERTY(Config, EditAnywhere, Category = "Drivable", meta = (ClampMin = "0"))
+	int32 MaxDrivableNear = 4;
+
+	/** Cars farther than this from every player stay static. */
+	UPROPERTY(Config, EditAnywhere, Category = "Drivable", meta = (ClampMin = "5"))
+	float DrivableRadiusMeters = 50.f;
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+};
+
+/** Swaps placed intact cars to drivable ones (server): a map's own at BeginPlay, the city's as players come near. */
 UCLASS()
 class MAKEALIVE_API UMADrivableVehicleSubsystem : public UWorldSubsystem
 {
@@ -209,6 +238,39 @@ public:
 
 	/** The swap and the parked cars; returns the number of drivable cars made. */
 	static int32 PlaceDrivables(UWorld* World);
+
+	/** A static car just placed (the seeded city): drivable while a player is near, if its mesh is an intact one with a
+	 *  drivable version. */
+	void Offer(AStaticMeshActor* StaticCar);
+	/** For MA.Vehicles.Info: the offered cars, and how many of them are drivable now. */
+	void CountOffered(int32& OutOffered, int32& OutDrivable) const;
+
+private:
+	/** An offered car: the static actor, and the drivable one standing in for it while it is wanted. */
+	struct FCityCar
+	{
+		TWeakObjectPtr<AStaticMeshActor> Static;
+		TWeakObjectPtr<AMADrivableVehicle> Drivable;
+		FName Model;
+		FName CollisionProfile;
+		FTransform Home;          // the static car's place
+		FVector Parked = FVector::ZeroVector; // where the drivable one came to rest
+		double SwappedAt = 0.0;
+		bool bSwapped = false;
+		bool bRedressed = false;  // the look put on again, after NightGlass dressed the new car's windows
+		bool bAsleep = false;
+		bool bKept = false;       // driven or pushed: drivable for good
+	};
+
+	/** Twice a second: rest the new cars, then make the nearest ones drivable and give the far ones back. */
+	void Refresh();
+	bool SwapIn(FCityCar& Car);
+	void SwapOut(FCityCar& Car);
+	/** Nothing but the car itself and people where its drivable body would stand. */
+	bool HasRoom(const FCityCar& Car, const FTransform& At) const;
+
+	TArray<FCityCar> Offered;
+	FTimerHandle RefreshTimer;
 };
 
 /** Editor helpers for tools/P202_Vehicles_WaveOne/vehicles_unreal/import_drivable.py. */

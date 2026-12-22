@@ -13,6 +13,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Game/Options.h"
+#include "Game/MAWorldKind.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
@@ -136,7 +137,7 @@ void UMACityLoaderSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	const UWorld* World = GetWorld();
-	bWantsRun = World && World->GetMapName().Contains(TEXT("RuntimeCity"));
+	bWantsRun = MAWorld::KindOf(World) == EMAWorldKind::City;
 }
 
 void UMACityLoaderSubsystem::Deinitialize()

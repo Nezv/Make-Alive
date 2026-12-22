@@ -29,6 +29,7 @@
 #include "NightGunsComponent.h"
 #include "NightRain.h"
 #include "Game/Options.h"
+#include "Game/MAWorldKind.h"
 #include "UObject/UObjectIterator.h"
 #include "Zombies/Body/MAZombieCharacter.h"
 #include "Zombies/Body/MAZombiePoolSubsystem.h"
@@ -1052,7 +1053,7 @@ void ADevSpaceActor::Apply(UMAOptionsSubsystem* Options, UWorld& World)
 	if (!bRainSeeded)
 	{
 		const float SavedRain = Options->DevRain();
-		if (SavedRain < 0.f || LaunchRainGiven() || !World.GetName().Contains(TEXT("Street")))
+		if (SavedRain < 0.f || LaunchRainGiven() || !MAWorld::IsPlayable(&World))
 		{
 			bRainSeeded = true;
 		}

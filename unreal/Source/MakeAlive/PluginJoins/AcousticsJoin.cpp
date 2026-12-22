@@ -1,6 +1,7 @@
 #include "PluginJoins/AcousticsJoin.h"
 
 #include "Engine/World.h"
+#include "Game/MAWorldKind.h"
 #include "HAL/IConsoleManager.h"
 
 // P012 adds "StreetAcoustics" to MakeAlive.Build.cs. Until then its header is not on the include path and this file
@@ -306,7 +307,7 @@ bool UAcousticsJoinSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 #if MA_WITH_ACOUSTICS
 	const UWorld* World = Cast<UWorld>(Outer);
 	// Every running game world except the menu (StreetAcoustics itself never builds on the menu).
-	return Super::ShouldCreateSubsystem(Outer) && World && World->IsGameWorld() && !World->GetName().Contains(TEXT("Menu"));
+	return Super::ShouldCreateSubsystem(Outer) && MAWorld::IsPlayable(World);
 #else
 	return false;
 #endif

@@ -4,10 +4,11 @@
 
 class AActor;
 class AStaticMeshActor;
+class UMeshComponent;
 
 /**
- * Visuals for the abandoned and wrecked vehicles the seeded city places (MACityGameplay::PlaceVehiclesAndCover), and
- * nothing else: no drivable vehicle goes through here. Everything is picked from a hash of the item's key, so a city
+ * Visuals for the abandoned and wrecked vehicles the seeded city places (MACityGameplay::PlaceVehiclesAndCover); a
+ * drivable car standing in for one of them copies its look (CopyLook). Everything is picked from a hash of the item's key, so a city
  * seed gives the same cars every run.
  *
  *  - PickModel: some sedans become police cruisers (about 15 % of all vehicles end up as one).
@@ -36,4 +37,7 @@ namespace MAVehicleWeathering
 
 	/** The cruiser's roof lightbar, attached to Vehicle, or nullptr when it is not a (non-burned) police car. Call after the loot attach. */
 	MAKEALIVE_API AActor* AddPoliceLightbar(AStaticMeshActor* Vehicle);
+
+	/** From's materials onto To's slots of the same kind (paint, trim, glass, far glass, interior), by slot name (P352). */
+	MAKEALIVE_API void CopyLook(const UMeshComponent* From, UMeshComponent* To);
 }
