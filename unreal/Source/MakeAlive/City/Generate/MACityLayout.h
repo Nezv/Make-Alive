@@ -128,6 +128,9 @@ struct MAKEALIVE_API FMACityBuilding
 	TArray<FMACityPhysicsDoor> PhysicsDoors;
 	TArray<FMACityPhysicsWindow> Windows;
 
+	/** P367: how looted, 0..4 (0, 25, 50, 75, 100 %). Set by MACityLooted::Assign from the seed, not saved. */
+	int32 Looted = 0;
+
 	/** The mesh id the spawner looks up under /Game/CityLib/<id>/<id>. */
 	const FString& MeshId() const { return LibraryId.IsEmpty() ? Archetype : LibraryId; }
 };
