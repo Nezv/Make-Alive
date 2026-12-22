@@ -69,10 +69,10 @@ def sample():
     accts = {}
     for a in d["accounts"]:
         f, w = a["fiveHour"], a["sevenDay"]
-        f_reset = datetime.fromisoformat(f["resetsAt"])
+        f_reset = datetime.fromisoformat(f["resetsAt"]) if f and f.get("resetsAt") else now   # no window open: empty
         accts[a["id"]] = {
             "h5": 0.0 if f_reset <= now else float(f["percent"]),   # a passed window is empty
-            "h5_reset": f["resetsAt"],
+            "h5_reset": f_reset.isoformat(),
             "wk": float(w["percent"]),
             "wk_reset": w["resetsAt"],
             "threads": a.get("activeThreads", 0),
