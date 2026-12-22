@@ -1,5 +1,14 @@
 {
  "threads": {
+  "P364_Camera": {
+   "title": "Camera",
+   "waves": {
+    "WaveOne": {
+     "what": "camera with weight, first and third person, focus, close indoors",
+     "sources": ["work/gated/P364/after", "work/gated/P364/before"]
+    }
+   }
+  },
   "P321_ZombieMotion": {
    "title": "Zombie motion",
    "waves": {

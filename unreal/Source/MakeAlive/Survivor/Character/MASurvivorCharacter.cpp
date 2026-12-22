@@ -26,7 +26,6 @@
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
-#include "GameFramework/SpringArmComponent.h"
 #include "GameplayEffect.h"
 #include "GameplayTagContainer.h"
 #include "GameplayTagsManager.h"
@@ -61,19 +60,13 @@ DEFINE_LOG_CATEGORY_STATIC(LogMASurvivor, Log, All);
 namespace
 {
 	constexpr float Radius = 40.f, HalfHeight = 90.f, CrouchedHalf = 55.f;
-	constexpr float StandEye = 165.f - HalfHeight, CrouchEye = 100.f - CrouchedHalf; // above the capsule's centre
-	constexpr float StandardEye = 165.f, EyeUnderCrown = 11.f;
 	constexpr float WalkSpeed = 500.f, SprintSpeed = 800.f, CrouchSpeed = 250.f;
 	constexpr float DegreesPerPixel = 0.126f;
 	constexpr float ClimbSpeed = 220.f;
+	constexpr float StandEye = 75.f, CrouchEye = 45.f; // above the capsule's centre, as the camera has them
 	const FName VerbTalk(TEXT("Talk"));
 	constexpr float TalkReachCm = 270.f; // to the capsule's side: within the dialogue's own 320 cm
 	constexpr float VaultSeconds = 0.6f; // over a window sill
-	constexpr float EyesAhead = 18.f; // clear of the chest and neck
-	constexpr float LeanOut = 22.f;   // further forward when looking straight down
-	struct FView { float Back, Right, Up, Fov; };
-	constexpr FView Walking = { 245.f, 45.f, -8.f, 80.f }, Aiming = { 122.f, 41.f, 8.f, 70.f };
-	constexpr float EyesFov = 105.f;
 	// W001: the melee weapons V cycles through: the DA_Weapon_<id> assets under /Game/Authored/Data/Weapons.
 	constexpr const TCHAR* MeleeWeaponIds[] = { TEXT("knife"), TEXT("machete"), TEXT("tire_iron"), TEXT("crowbar"), TEXT("katana"), TEXT("shovel"), TEXT("bat"), TEXT("fire_axe") };
 	constexpr int32 MeleeWeaponCount = static_cast<int32>(sizeof(MeleeWeaponIds) / sizeof(MeleeWeaponIds[0]));
@@ -147,18 +140,11 @@ ASurvivorCharacter::ASurvivorCharacter()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); // other survivors don't pull the camera arm in
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -HalfHeight), FRotator(0.f, -90.f, 0.f));
 
-	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
-	Arm->SetupAttachment(GetCapsuleComponent());
-	Arm->SetRelativeLocation(FVector(EyesAhead, 0.f, StandEye));
-	Arm->TargetArmLength = 0.f;
-	Arm->bUsePawnControlRotation = true;
-	Arm->bDoCollisionTest = false;
-
-	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
-	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
-	Camera->SetFieldOfView(EyesFov);
 	CameraRig = CreateDefaultSubobject<UMASurvivorCameraComponent>(TEXT("View"));
 	CameraRig->SetupAttachment(GetCapsuleComponent());
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
+	Camera->SetupAttachment(CameraRig);
 
 	Head = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Head"));
 	Head->SetupAttachment(GetMesh());
@@ -439,7 +425,6 @@ void ASurvivorCharacter::ApplyAppearance()
 
 void ASurvivorCharacter::HideOwnHead(bool bHide)
 {
-	bLastHiddenHead = bHide;
 	if (Look)
 	{
 		TInlineComponentArray<UPrimitiveComponent*> Parts(Look);
@@ -578,6 +563,7 @@ void ASurvivorCharacter::HandlePossessionLost()
 	Pushing = FVector::ZeroVector;
 	PushForward = 0.f;
 	bHeld = false;
+	CameraRig->SetFocusHeld(false);
 	if (Look)
 	{
 		FollowTarget(Look, GetMesh(), GetMesh());
@@ -586,7 +572,7 @@ void ASurvivorCharacter::HandlePossessionLost()
 	{
 		Sleeve->SetVisibility(false);
 	}
-	HideOwnHead(false);
+	CameraRig->Release(*this);
 	if (UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>())
 	{
 		Guns->SetLocallyActive(false);
@@ -733,6 +719,8 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		LightAttackAction = Action(EInputActionValueType::Boolean);
 		ShoveAction = Action(EInputActionValueType::Boolean);
 		EquipMeleeAction = Action(EInputActionValueType::Boolean);
+		ViewAction = Action(EInputActionValueType::Boolean);
+		FocusAction = Action(EInputActionValueType::Boolean);
 
 		auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
 		{
@@ -764,6 +752,8 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(ShoveAction, EKeys::MiddleMouseButton);
 		Mapping->MapKey(ShoveAction, EKeys::LeftAlt);
 		Mapping->MapKey(EquipMeleeAction, EKeys::V);
+		Mapping->MapKey(ViewAction, EKeys::T);     // P364: first person and back
+		Mapping->MapKey(FocusAction, EKeys::F);    // P364: held, a slow zoom
 	}
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
@@ -780,59 +770,17 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Input->BindAction(LightAttackAction, ETriggerEvent::Started, this, &ASurvivorCharacter::LightAttack);
 	Input->BindAction(ShoveAction, ETriggerEvent::Started, this, &ASurvivorCharacter::Shove);
 	Input->BindAction(EquipMeleeAction, ETriggerEvent::Started, this, &ASurvivorCharacter::CycleMeleeWeapon);
+	Input->BindAction(ViewAction, ETriggerEvent::Started, this, &ASurvivorCharacter::ToggleView);
+	Input->BindAction(FocusAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartFocus);
+	Input->BindAction(FocusAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopFocus);
 }
 
-void ASurvivorCharacter::ToggleView()
-{
-	bBehind = !bBehind;
-}
-
-void ASurvivorCharacter::PlaceCamera(float DeltaSeconds)
-{
-	const float Shift = (bHasProfile && Look) ? Profile.Height - EyeUnderCrown - StandardEye : 0.f;
-	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
-	const float Close = Guns ? Guns->AimAlpha() : 0.f;
-	// W001: the options page, read live (Keep writes the choice at once; the subsystem has no changed delegate
-	// to bind). ThirdPersonFov is the walking view's only: the eyes (105) and the aim zoom (70) stay as they
-	// are. A left aim shoulder flips the side offset, walking and aiming alike.
-	UMAOptionsSubsystem* Options = OptionsOf(this);
-	const float WalkFov = Options ? Options->ThirdPersonFov() : Walking.Fov;
-	const float ShoulderSign = (Options && Options->DefaultAimShoulder() == EMAAimShoulder::Left) ? -1.f : 1.f;
-	const FView View = {
-		FMath::Lerp(Walking.Back, Aiming.Back, Close),
-		FMath::Lerp(Walking.Right, Aiming.Right, Close) * ShoulderSign,
-		FMath::Lerp(Walking.Up, Aiming.Up, Close),
-		FMath::Lerp(WalkFov, Aiming.Fov, Close)
-	};
-	Behind = FMath::FInterpTo(Behind, bBehind ? 1.f : 0.f, DeltaSeconds, 10.f);
-	const float Eye = (IsCrouched() ? CrouchEye : StandEye) + EyeOffset + Shift;
-	const float Down = FMath::Max(0.f, -FRotator::NormalizeAxis(GetControlRotation().Pitch)) / 90.f;
-	Arm->SetRelativeLocation(FVector((EyesAhead + LeanOut * Down) * (1.f - Behind), 0.f, Eye));
-	Arm->TargetArmLength = View.Back * Behind;
-	Arm->bDoCollisionTest = Behind > 0.05f;
-	Arm->ProbeSize = 14.f;
-
-	const FVector Rel = Camera->GetComponentLocation() - Arm->GetComponentLocation();
-	const FVector Off = Arm->GetComponentQuat().RotateVector(Arm->SocketOffset);
-	Drawn = FMath::Clamp(-FVector::DotProduct(Rel - Off, Arm->GetForwardVector()), 0.f, Walking.Back);
-	const float Free = Arm->TargetArmLength > 1.f ? FMath::Clamp(Drawn / Arm->TargetArmLength, 0.f, 1.f) : 1.f;
-	Squeeze = FMath::FInterpTo(Squeeze, Free, DeltaSeconds, 14.f);
-	Arm->SocketOffset = FVector(0.f, View.Right, View.Up) * Behind * Squeeze;
-	Camera->SetFieldOfView(FMath::Lerp(EyesFov, View.Fov, Behind));
-
-	Camera->SetRelativeRotation(CameraRig->StepKick(DeltaSeconds));
-
-	bInHead = Drawn < 60.f || Behind < 0.2f;
-	if (bInHead != bLastHiddenHead)
-	{
-		HideOwnHead(bInHead);
-	}
-}
-
-float ASurvivorCharacter::CameraDistance() const
-{
-	return FVector::Dist(Camera->GetComponentLocation(), Arm->GetComponentLocation());
-}
+void ASurvivorCharacter::ToggleView() { CameraRig->ToggleView(); }
+void ASurvivorCharacter::StartFocus() { CameraRig->SetFocusHeld(true); }
+void ASurvivorCharacter::StopFocus() { CameraRig->SetFocusHeld(false); }
+float ASurvivorCharacter::CameraDistance() const { return CameraRig->Distance(); }
+bool ASurvivorCharacter::InOwnHead() const { return CameraRig->InOwnHead(); }
+void ASurvivorCharacter::SettleView() { CameraRig->Snap(); }
 
 bool ASurvivorCharacter::Dressed() const
 {
@@ -1045,7 +993,7 @@ void ASurvivorCharacter::LookInput(const FInputActionValue& Value)
 	{
 		return;
 	}
-	// W001: sensitivity scales the shipped step, Invert Y flips the pitch step. Read live, like PlaceCamera.
+	// W001: sensitivity scales the shipped step, Invert Y flips the pitch step. Read live, like the camera.
 	UMAOptionsSubsystem* Options = OptionsOf(this);
 	const float Sensitivity = Options ? Options->MouseSensitivity() : 1.f;
 	const FVector2D Mouse = Value.Get<FVector2D>() * DegreesPerPixel * Sensitivity;
@@ -1315,13 +1263,13 @@ void ASurvivorCharacter::HandleGunEvent(const FNightGunEvent& Event)
 void ASurvivorCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {
 	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
-	EyeOffset += ScaledHalfHeightAdjust + StandEye - CrouchEye;
+	CameraRig->ShiftEyes(ScaledHalfHeightAdjust + StandEye - CrouchEye);
 }
 
 void ASurvivorCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {
 	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
-	EyeOffset -= ScaledHalfHeightAdjust + StandEye - CrouchEye;
+	CameraRig->ShiftEyes(-(ScaledHalfHeightAdjust + StandEye - CrouchEye));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1350,6 +1298,10 @@ void ASurvivorCharacter::Landed(const FHitResult& Hit)
 	// saw, because the velocity may already be cut by the time the landing is reported.
 	const float Speed = FMath::Max(FallPeakSpeed, -GetCharacterMovement()->Velocity.Z);
 	FallPeakSpeed = 0.f;
+	if (IsLocallyControlled())
+	{
+		CameraRig->Land(Speed);
+	}
 	if (HasAuthority() && !IsClimbing() && Speed >= SafeLandingSpeed)
 	{
 		ApplyFallDamage(Speed);
@@ -1957,13 +1909,11 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 		}
 	}
 
-	EyeOffset = FMath::FInterpTo(EyeOffset, 0.f, DeltaSeconds, 14.f);
-
 	if (IsLocallyControlled())
 	{
 		TickClimb(DeltaSeconds);
-		PlaceCamera(DeltaSeconds);
 		SyncNightGunsAppearance();
+		CameraRig->Update(*this, *Camera, DeltaSeconds);
 	}
 
 	TickStamina(DeltaSeconds); // P105: authority drains and regen (after TickClimb, so a climb step this tick counts)

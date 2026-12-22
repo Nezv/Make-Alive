@@ -170,22 +170,46 @@ Four skills in stars and two traits out of 24 for each survivor.
 | Examples | Steady Hands `+1` Shooting and recoil ×0.9; Pack Mule `+1` Cardio and `+15` Stamina; Former Medic `+1` Wits, `+10` Health, search ×1.15 |
 
 ## Third-person camera
-> as of 2026-12-19
+> as of 2026-12-22
 
-The camera sits behind the right shoulder and pulls in to aim.
+One camera on springs, third and first person (**T**), a focus on **F**. Indoors it stays close behind the head and shoulder and moves in before a wall, never through it.
 
-![Walking and aiming camera, side and top](pictures/survivors_camera.jpg)
+![The same places in the game, before and now](pictures/camera_before_after.jpg)
 
-| Setting | Walking | Aiming |
+![Walking through a front door, eight frames](pictures/camera_door_walk.jpg)
+
+![First person, and F held](pictures/camera_views.jpg)
+
+| Setting | Walking | Aiming | Indoors |
+|---|---|---|---|
+| Behind the head | `245` cm | `122` cm | `75` cm |
+| To the side | `45` cm | `41` cm | `40` cm |
+| Height against the eyes | `−8` cm | `+8` cm | `+6` cm |
+| Field of view | `80` (option `75 – 100`) | `70` | `80`, wider with the back to a wall |
+
+| Thing | Current value |
+|---|---|
+| Weight | the camera trails 15 % of the eyes' speed (at most `40` cm), dips on landing, sways with the steps (`2` cm side, `1.6` cm up); the mouse aim is never delayed |
+| Narrow place | under `220` cm from wall to wall or `220` cm of ceiling; the other shoulder when the chosen one has no room |
+| Collision | swept sphere `12` cm; in at once and smoothly, out slowly; the survivor hides only with the camera inside `30` cm of them |
+| First person | **T**: field of view `95`, own body hidden, small bob and landing, level horizon |
+| Focus | hold **F**: `0.75` s, field of view `−22 %`, `12 %` closer, calmer sway; not in a car |
+| Recoil | `AddKick(pitch, yaw, strength)`, a spring on the view; aim returns where it was |
+| Options | **Camera View**, **Camera Sway** Off / Low / Full, **Shoulder** Right / Left, **Third-Person FOV** |
+| Numbers | `[/Script/MakeAlive.MACameraSettings]` in `unreal/Config/DefaultGame.ini` |
+| Speeds | walk `500`, sprint `800`, crouch `250` cm/s |
+
+| Measured in the game | Camera from the head | Before |
 |---|---|---|
-| Arm length (behind the eyes) | `245` cm | `122` cm |
-| Sideways (right shoulder) | `45` cm | `41` cm |
-| Height against the eyes | `−8` cm | `+8` cm |
-| Field of view | `80` (option `75 – 100`, step 5) | `70` |
-| Pivot height | eyes `165` cm standing, `100` cm crouched | same |
-| Collision | probe `14` cm; own head hidden when the camera is under `60` cm away | |
-| Options | **Third-Person FOV** 75 – 100; **Aim Shoulder** Right (default) or Left | |
-| Speeds | walk `500`, sprint `800`, crouch `250` cm/s | |
+| Open street | `249` cm | `249` cm |
+| Corridor, small room, stairs, crouched, aiming indoors | `81 – 84` cm | `128 – 249` cm |
+| Largest jump in one frame walking through a front door | `5.7` cm at 60 FPS, `14.6` cm at 25 FPS | `0` cm (rigid, no weight) |
+
+Open:
+- The body does not visibly crouch, so under a low ceiling the standing back fills the left of the view.
+- First person hides the whole body: arms and gun only, no legs when looking down.
+- With the back flat against a wall the camera only gets `47` cm and the head sits at the left edge.
+- Turning fast indoors beside a door can still move the camera `41` cm in one frame.
 
 ## Walking looks wrong
 > as of 2026-12-20

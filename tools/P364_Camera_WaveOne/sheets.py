@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""P364: the pictures for docs/pictures from two runs of camera_probe.py, the old camera and the new.
+
+    python tools\\P364_Camera_WaveOne\\sheets.py <before run> <after run>
+
+camera_before_after.jpg (the same places, old left, new right), camera_door_walk.jpg (8 frames through a front door)
+and camera_views.jpg (first person, F). Brightened alike on both sides: the interiors are dark at noon.
+"""
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+OUT = Path(__file__).resolve().parents[2] / "docs" / "pictures"
+W, H = 480, 270
+
+
+def shot(run, name, label):
+    picture = Image.open(run / f"{name}.png").convert("RGB").resize((W, H), Image.LANCZOS)
+    picture = picture.point([round(255 * (v / 255) ** 0.65) for v in range(256)] * 3)
+    draw = ImageDraw.Draw(picture)
+    font = ImageFont.load_default(size=16)
+    draw.rectangle([0, 0, draw.textlength(label, font=font) + 12, 22], fill=(0, 0, 0))
+    draw.text((6, 2), label, fill=(255, 220, 90), font=font)
+    return picture
+
+
+def board(tiles, columns, path):
+    rows = (len(tiles) + columns - 1) // columns
+    sheet = Image.new("RGB", (W * columns + 4 * (columns - 1), H * rows + 4 * (rows - 1)), (255, 255, 255))
+    for i, tile in enumerate(tiles):
+        sheet.paste(tile, ((W + 4) * (i % columns), (H + 4) * (i // columns)))
+    sheet.save(path, quality=82)
+    print(path)
+
+
+def main():
+    before, after = Path(sys.argv[1]), Path(sys.argv[2])
+    places = [("01_street", "open street"), ("02b_wall_back", "back to a wall"), ("03_corridor", "corridor"),
+              ("04_doorway", "doorway"), ("05_small_room", "small room"), ("06_stairs", "stairs"),
+              ("07_crouched", "crouched, low ceiling"), ("08_aim_room", "aiming indoors")]
+    board([shot(run, name, f"{label}: {age}") for name, label in places for run, age in ((before, "before"), (after, "now"))],
+          2, OUT / "camera_before_after.jpg")
+    board([shot(after, f"walk_{i}", f"through the door, {i + 1}") for i in range(8)], 4, OUT / "camera_door_walk.jpg")
+    board([shot(after, name, label) for name, label in (
+        ("09_first_person", "first person (T)"), ("09c_first_person_aim", "first person, aiming"),
+        ("09d_first_person_scope", "first person, scope"), ("09b_first_person_down", "first person, looking down"),
+        ("10_focus_off", "F not held"),
+        ("11_focus_half", "F held 0.3 s"), ("11_focus_on", "F held"))], 4, OUT / "camera_views.jpg")
+
+
+if __name__ == "__main__":
+    main()

@@ -283,7 +283,9 @@ namespace
 				FovValues.Add(Fov);
 			}
 			Out.Add(Numbers(Options, TEXT("Third-Person FOV"), TEXT("ThirdPersonFov"), FovNames, FovValues, []() { return 80.f; }));
-			Out.Add(Numbers(Options, TEXT("Aim Shoulder"), TEXT("AimShoulder"), { TEXT("Right"), TEXT("Left") }, { 0, 1 }, []() { return 0.f; }));
+			Out.Add(Numbers(Options, TEXT("Shoulder"), TEXT("AimShoulder"), { TEXT("Right"), TEXT("Left") }, { 0, 1 }, []() { return 0.f; }));
+			Out.Add(Numbers(Options, TEXT("Camera View"), TEXT("CameraView"), { TEXT("Third Person"), TEXT("First Person") }, { 0, 1 }, []() { return 0.f; }));
+			Out.Add(Numbers(Options, TEXT("Camera Sway"), TEXT("CameraSway"), { TEXT("Off"), TEXT("Low"), TEXT("Full") }, { 0, 1, 2 }, []() { return 2.f; }));
 			TArray<FString> SensitivityNames;
 			TArray<int32> SensitivityValues;
 			for (int32 Percent = 50; Percent <= 200; Percent += 25)
@@ -1087,6 +1089,12 @@ EMAAimShoulder UMAOptionsSubsystem::DefaultAimShoulder() const
 {
 	const int32* Chosen = Saved.Find(TEXT("AimShoulder"));
 	return Chosen && *Chosen != 0 ? EMAAimShoulder::Left : EMAAimShoulder::Right;
+}
+
+float UMAOptionsSubsystem::CameraSway() const
+{
+	const int32* Chosen = Saved.Find(TEXT("CameraSway"));
+	return Chosen ? FMath::Clamp(*Chosen, 0, 2) * 0.5f : 1.f;
 }
 
 float UMAOptionsSubsystem::MouseSensitivity() const

@@ -63,11 +63,13 @@ public:
 	bool ShowFps() const;
 	/** DLSS is chosen and this card has it. */
 	bool DlssOn() const;
-	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: MASurvivorCharacter::PlaceCamera reads
-	 *  this live for the walking view in place of Walking.Fov (the first-person EyesFov and the aim zoom are not this). */
+	/** Third-person (walking) field of view in degrees, 75 to 100, default 80: the camera component
+	 *  reads this live for the walking view (the first-person lens and the aim zoom are not this). */
 	float ThirdPersonFov() const;
-	/** The shoulder the aim camera starts on, default Right. PlaceCamera flips its Right offset for Left. */
+	/** The shoulder the third-person camera keeps to where there is room, default Right. */
 	EMAAimShoulder DefaultAimShoulder() const;
+	/** Camera sway with steps: 0 off, 0.5 low, 1 full (saved "CameraSway" 0, 1, 2; default full). */
+	float CameraSway() const;
 	/** Mouse look speed as a multiplier of the shipped DegreesPerPixel, 0.5 to 2, default 1 (saved %). LookInput multiplies by this. */
 	float MouseSensitivity() const;
 	/** Mouse Y is flipped, default off. LookInput negates its pitch step when this is on. */

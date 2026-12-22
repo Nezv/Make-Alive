@@ -15,7 +15,7 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **1.4** "The game is set without a location for now, no Brazilian, no French" (12-05)
 - **1.5** A very large open world, loaded piece by piece around the player. (12-04, as the agent noted it)
 - **1.6** "Map creation, not just a city." (12-05)
-- **1.7** Camera, first or third person: "Consider both." (12-05) For now third person only: 2.13.
+- **1.7** Camera, first or third person: "Consider both." (12-05) Both, since 12-22: 2.13.
 - **1.8** "60 FPS is a must" (12-05)
 - **1.9** "I wish my game to be playable at at least 60-80 FPS in my laptop." (12-04)
 - **1.10** "optimize, we need this." (12-08, with a State of Decay 2 picture of a crowd on a forest road,
@@ -52,9 +52,11 @@ left out; the full history is in git, in `PROGRESS.md` up to commit 2357c9c.
 - **2.11** "Unpause 104 and make the New Game button take us to the dice group role, let it run 3 characters, we'll have to
   think on how to balance multiplayer later." (12-07)
 - **2.12** "It doesn't need to save the group for now but it must spawn all 3." (12-07)
-- **2.13** The view: "Let's fix the game in 3rd person for now. Try to achieve this angle. The gun details must match."
-  (12-07, with a State of Decay 2 picture of a rifle aimed) And: "That's when zooming btw. Here's default" (12-07, with the
-  farther view, the gun put away). The right mouse button goes between the two; V does nothing. S112.
+- **2.13** The view: "Camera. It needs a revamp, a physics touch to it, both 1st and 3rd person so we can have broader
+  options. Clicking F could zoom a bit, like a focus mode, slowly. And it should be able to handle 3rd person when moving
+  close to walls/inside houses, close to the character, while shoulder surfing." (12-22, P364) Third person is the start;
+  **T** goes to first person and back, **F** held zooms, the right mouse button aims in both. It replaces "Let's fix the
+  game in 3rd person for now" (12-07, S112, whose two State of Decay 2 distances are still the walking and aiming ones).
 - **2.14** The poses of the new-game menu (S119, 12-09). Of the thirty drafted (firearm 1-10, melee 11-20, bare-handed 21-30): "1-10 all have hand control issues, we'll ship without the gun poses, and gate until phase 2", "21-30 look all unnatural, gate to phase 2", "We'll keep only melee weapon poses for drafting characters". So the survivors' poses come from the melee set alone; the other two sets wait for wave 2. "They must look fierce and natural." Each melee pose is built from a saved reference picture: "save the reference it used for every pose of 11-20 melee weapons" (`work/gated/S119/refs/melee/`). Repairs: 13 "can't be no reference of that holding a knife" (a real hold of the machete); 14 "falls behind the almighty reference one, that's what we should aim towards"; 15 "keep a loose pose instead with knife to the lips, like a crazy psychopath"; 18 "leaning with the shovel below their arms"; 19 "holding it in a fighter position"; 20 "wearing it on his belt, with it's hand in the holder". Poses 11, 12, 16, 17 stay. Then of 19: "Replace the hokeystick by a katana, and find a new pose" (12-09): the hockey stick is out. And of all of them: "Also, all poses shall be facing the front, not sideways." (12-09)
 
 - **2.15** Survivors and NPCs have minds (12-13): psychological archetypes and backgrounds. "include the aspects of

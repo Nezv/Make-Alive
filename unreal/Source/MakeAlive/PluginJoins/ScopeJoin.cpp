@@ -20,6 +20,7 @@
 #include "RenderTimer.h"
 #include "ScopeComponent.h"
 #include "ScopeLookModifier.h"
+#include "Survivor/Camera/MASurvivorCameraComponent.h"
 #include "UnrealClient.h"
 #include "EngineUtils.h"
 
@@ -27,7 +28,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogScopeJoin, Log, All);
 
 namespace
 {
-	constexpr float WalkerFov = 105.f; // the walker's eyes (Walker.cpp, EyesFov): the view around the eyepiece stays at it
 	constexpr int32 T5000 = 7, Dragunov = 8; // places in the guns' order (assets/guns/guns.json)
 
 	// Street data is metres, Y up, running to -Z; here (x, z, y) * 100. The player starts at (0, 320).
@@ -138,11 +138,12 @@ void UScopeJoin::Feed(UScopeComponent& Each)
 		GunNow = Id;
 		Each.SetGun(Id, nullptr);
 	}
-	// Seen from behind (the camera arm drawn out) the gun is hidden: no scope either.
+	// Seen from behind (P364: the camera tags its survivor; a wall may hold it close) there is no scope.
 	const UCameraComponent* Eyes = Each.GetOwner()->FindComponentByClass<UCameraComponent>();
 	const USceneComponent* Parent = Eyes ? Eyes->GetAttachParent() : nullptr;
-	bBehind = Parent && FVector::Dist(Eyes->GetComponentLocation(), Parent->GetComponentLocation()) > 60.f;
-	Each.NakedFov = bBehind ? 0.f : WalkerFov;
+	bBehind = OwnerPawn->ActorHasTag(TEXT("SeenFromBehind"))
+		|| (Parent && FVector::Dist(Eyes->GetComponentLocation(), Parent->GetComponentLocation()) > 60.f);
+	Each.NakedFov = bBehind ? 0.f : GetDefault<UMACameraSettings>()->FirstPersonFov; // the view around the eyepiece stays at it
 	FTransform Lens;
 	if (Guns->ScopeLens(Lens))
 	{

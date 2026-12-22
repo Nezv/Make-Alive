@@ -29,7 +29,6 @@ class UMAWeaponData;
 class UMeshComponent;
 class UPoseableMeshComponent;
 class USkeletalMeshComponent;
-class USpringArmComponent;
 struct FInputActionValue;
 struct FMATraversalResult;
 
@@ -111,7 +110,7 @@ public:
 	/** P364: the local camera; AddKick on it for recoil. */
 	UMASurvivorCameraComponent* GetSurvivorCamera() const { return CameraRig; }
 
-	/** From the eyes and from behind. The game stays behind for now (SPECS 2.13): no key does this. */
+	/** T: first person and third person (UMASurvivorCameraComponent). */
 	void ToggleView();
 	/** The movement keys, X right and Y forward: walking, or climbing when on a fire escape. */
 	void Push(const FVector2D& Wish);
@@ -124,17 +123,15 @@ public:
 	virtual void GetInteractions(const APawn& User, TArray<FMAInteractionOption>& Out) const override;
 	virtual bool ExecuteInteraction(APawn& User, FName Verb, int32 Index) override;
 	virtual bool GoThrough(AMABreakableWindowActor& Window, const FVector& Apex, const FVector& Landing) override;
-	/** For the check and picture runs: how far the camera is behind the eyes, and whether the body is on. */
+	/** For the check and picture runs: how far the camera is from the eyes (cm), and whether the body is on. */
 	float CameraDistance() const;
-	/** How far the camera really is behind the eyes (cm), with any wall in the way. */
-	float DrawnOut() const { return Drawn; }
 	bool Wearing() const;
 	bool Dressed() const;
 	FVector FootPlace() const;
 	/** The camera is in the head, so it is not drawn for you. */
-	bool InOwnHead() const { return bInHead; }
+	bool InOwnHead() const;
 	/** After a switch of survivor: the camera is where the new one's eyes are, with no gliding there. */
-	void SettleView() { EyeOffset = 0.f; }
+	void SettleView();
 
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Head;
 
@@ -268,6 +265,9 @@ public:
 
 private:
 	friend class UMALootProbeSubsystem; // P325: presses E in the loot check
+	friend class UMASurvivorCameraComponent; // P364: hides what the camera is inside
+	void StartFocus();
+	void StopFocus();
 	void ApplyAppearance();
 	void ApplyStandardFallback();
 	void DressHands();
@@ -275,7 +275,6 @@ private:
 	void SyncNightGunsAppearance();
 	void HandlePossessionLost();
 
-	void PlaceCamera(float DeltaSeconds);
 	void TickClimb(float DeltaSeconds);
 	/** Still, without collision: something else moves the body now. */
 	void HoldForMove();
@@ -444,7 +443,6 @@ private:
 	TWeakObjectPtr<UMAFootstepComponent> Footsteps;
 	float FootstepCrouchBaseCm = -1.f;
 
-	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UMASurvivorCameraComponent> CameraRig;
 
@@ -496,12 +494,6 @@ private:
 	bool bPendingAppearance = false;
 	bool bFallbackApplied = false;
 	bool bHeld = false;
-	bool bInHead = true;
-	bool bLastHiddenHead = false;
-	bool bBehind = true;
-	float Behind = 1.f;
-	float Drawn = 0.f, Squeeze = 1.f;
-	float EyeOffset = 0.f;
 
 	FVector Pushing = FVector::ZeroVector;
 	float PushForward = 0.f;
@@ -521,4 +513,6 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> LightAttackAction;
 	UPROPERTY() TObjectPtr<UInputAction> ShoveAction;
 	UPROPERTY() TObjectPtr<UInputAction> EquipMeleeAction;
+	UPROPERTY() TObjectPtr<UInputAction> ViewAction;
+	UPROPERTY() TObjectPtr<UInputAction> FocusAction;
 };
