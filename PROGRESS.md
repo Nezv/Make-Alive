@@ -8,7 +8,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history. Every item has a wave tag.
 - A new item takes the next free `P###` of the plan (`docs/prompts/WEEKLY_200_MASTER_PLAN.md`); the old `S###` ids stay as `(was S###)` and in `tools/id_aliases.json`. Ids never change.
 
-**Now:** the rework, section 1.4: clothes quality and fit (P258), performance (P360).
+**Now:** the rework, section 1.4: performance (P360).
 
 # 1 · Track A: Core Game
 
@@ -52,7 +52,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 ### [~] 1.2.10 · MetaHuman hero at the reference's level
 > id: P257 (was S099) | needs: none | size: L | tags: #survivors #ue5 #wave4
 - [ ] 1.2.10.1 · Game LODs and card hair, sheet beside the reference, GPU frame time, report of what is missing
-### [~] 1.2.11 · Clothes and apocalypse wear, sewn; `wear` on clothes, skin and hair still to do in Unreal
+### [x] 1.2.11 · Outer garments that look like their models and follow any body shape (wear and dirt: 1.2.16.4; shapes in the roll: 1.2.14)
 > id: P258 (was S100) | needs: P257 | size: L | tags: #survivors #ue5 #wave4
 ### [x] 1.2.12 · Rolling a survivor at runtime (the New Game dice)
 > id: P259 (was S104) | needs: P257 | size: M | tags: #survivors #ue5 #wave1

@@ -20,7 +20,7 @@ g, sex = sys.argv[sys.argv.index("--") + 1:][:2]
 ROOT = r"C:\Users\Nez\Desktop\GitHub\Make Alive"
 OUT = os.path.join(ROOT, "work", "gated", "characters", "M1_pilot", "fbx")
 os.makedirs(OUT, exist_ok=True)
-REACH = {"polo": 0.040, "overcoat": 0.080, "jeans": 0.040, "boots": 0.035}[g]
+REACH = {"polo": 0.040, "overcoat": 0.080, "jeans": 0.120, "boots": 0.035}[g]
 TRIM = {"polo": 0.018, "overcoat": 0.020, "jeans": 0.015, "boots": 0.012}[g]
 
 body = bpy.data.objects.get("her_skin" if sex == "F" else "his_skin")
@@ -49,6 +49,9 @@ cb.faces.ensure_lookup_table(); cb.verts.ensure_lookup_table(); bb.verts.ensure_
 bb.normal_update()
 bvh = BVHTree.FromBMesh(cb)
 edge_pts = {v.index for e in cb.edges if e.is_boundary for v in e.verts}
+if g == "jeans":  # only the waist and the two hems are open: the skin left round the pockets' edges came through the thighs in a wide stance (P258)
+    top = max(v.co.z for v in cb.verts)
+    edge_pts = {i for i in edge_pts if cb.verts[i].co.z > top - 0.05 or cb.verts[i].co.z < 0.15}
 kd = KDTree(len(edge_pts))
 for i in edge_pts:
     kd.insert(cb.verts[i].co, i)

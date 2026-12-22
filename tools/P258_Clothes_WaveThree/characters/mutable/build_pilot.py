@@ -10,10 +10,13 @@ The graph (per sex):
   (a volume, a scaled engine cube, aimed at the section tagged "Skin": body faces inside it are not drawn while the garment is on)
   cut groups (ONE_OR_NONE with the one option "On"): Cut_Head, Cut_ArmL, Cut_ArmR, Cut_LegL, Cut_LegR (Clip Morph at the joint, aimed at
   every section tagged "Cuttable": the body and the garments, so a sleeve goes with its arm)
-  float parameters: DirtAmount, BloodAmount, TearMaskStrength, BodyBuild; colour parameter FabricTint.
+  float parameters: DirtAmount, BloodAmount, TearMaskStrength; BodySlim, BodyHeavy, BodyBroad (P258: each drives the morph target of its name on
+  the body and on every garment, so one garment follows the body it is on); colour parameter FabricTint.
 P005: the garments are the Wave 3 hero set (import_wave3.py: SKM_<g>_<S> with LOD0..3, MI_W3_<g>_<S>, SM_hide_<g>_<S>); the skin under a garment goes
 with a Clip With Mesh of the garment's closed hide volume (bl_hide_proxy.py); the Cut_* switches remove a limb (and the garment's sleeve or leg) with
 engine-cube volumes oriented on the bones.
+P258: OuterLayer also offers Jacket, Sweatshirt and Zippered (Wave Four, /Game/Authored/Characters/Mutable/Wave4/); their hide volumes also clip the
+polo (its section is tagged Under) and the jeans under them.
 To add a garment: add a row to garments() (mesh, material, hide volume) and run again."""
 import os
 from pathlib import Path
@@ -24,19 +27,29 @@ G = unreal.MutableGraphLib
 ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
 DIR = "/Game/Authored/Characters/Mutable"
 HERO = "/Game/Characters/Hero/MetaHumans/MHC_Hero%s/Body/"
+SHAPED = "/Game/Characters/Hero/Shaped/SKM_Body_%s.SKM_Body_%s"  # the body with the shapes as morph targets: garment/import_shapes.py makes it
+SHAPES = ("BodySlim", "BodyHeavy", "BodyBroad")
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # slot -> options: (option name, skeletal mesh, material, hide volume static mesh)
 W3 = DIR + "/Wave3_M1/"
+# P258: Wave Four's garments, from the Tripo references (tools/P258_Clothes_WaveFour/garment: fit.py, export.py, import_skm.py).
+# Their hide volume fills everything between the skin and the garment, so it takes the polo and the jeans' waist under
+# them away too (the sections tagged Under and Jeans), not only the skin.
+W4 = DIR + "/Wave4/"
+W4_OPTIONS = ("Jacket", "Sweatshirt", "Zippered")
+UNDER_TAGS = ("Skin", "Under", "Jeans")
 
 
 def garments(sex):
     t = "F" if sex == "Female" else "M"
     def g(n):
         return (W3 + "SKM_%s_%s.SKM_%s_%s" % (n, t, n, t), W3 + "MI_W3_%s_%s.MI_W3_%s_%s" % (n, t, n, t), W3 + "SM_hide_%s_%s.SM_hide_%s_%s" % (n, t, n, t))
+    def w4(n):
+        return (W4 + "SKM_%s_%s.SKM_%s_%s" % (n, t, n, t), W4 + "MI_W4_%s.MI_W4_%s" % (n, n), W4 + "SM_hide_%s_%s.SM_hide_%s_%s" % (n, t, n, t))
     return {
         "InnerTop": [("Polo", *g("polo"))],
-        "OuterLayer": [("Overcoat", *g("overcoat"))],
+        "OuterLayer": [("Overcoat", *g("overcoat"))] + [(n, *w4(n)) for n in W4_OPTIONS],
         "Bottoms": [("Jeans", *g("jeans"))],
         "Footwear": [("Boots", *g("boots"))],
         "Headwear": [],  # no Wave 3 headwear mesh yet: the slot is wired and empty until the beanie lands
@@ -90,7 +103,7 @@ SLOTS = ["InnerTop", "OuterLayer", "Bottoms", "Footwear", "Headwear"]
 
 class Builder:
     def __init__(self, co):
-        self.co, self.n, self.errors, self.pinlog, self.skin_secs, self.cloth_secs, self.tex_nodes, self.slot, self.sec_slot = co, 0, [], False, [], [], {}, None, {}
+        self.co, self.n, self.errors, self.pinlog, self.skin_secs, self.cloth_secs, self.tex_nodes, self.slot, self.sec_slot, self.morphs = co, 0, [], False, [], [], {}, None, {}, []
 
     def err(self, e):
         if e:
@@ -130,6 +143,16 @@ class Builder:
             # the default layout cuts the UVs into grid blocks (Resizable + Rectangles); pass-through textures need the UVs left as they are
             for owner in (sm, sec):
                 unreal.log("PV layout %s" % G.set_layout_property(owner, "PackingStrategy", "Overlay"))
+        return mk
+
+    def shaped(self, mk, x, y):
+        """The part `mk` made, through one morph node per body shape. Returns the last node; build() links their factors."""
+        for i, shape in enumerate(SHAPES):
+            m = self.node("CONodeSkeletalMeshMorph", x + 200 * i, y)
+            self.err(G.set_property(m, "MorphTargetName", shape))
+            self.link(mk, "Skeletal Mesh", m, "Skeletal Mesh")
+            self.morphs.append((shape, m))
+            mk = m
         return mk
 
     def textures(self, sec, mat, x, y):
@@ -195,11 +218,10 @@ def build(sex, suffix=""):
     make = b.node("CONodeSkeletalMeshObjectMake", 1200, 200, NumLODs=LODS)  # one LOD per LOD of the body and the garments
     b.link(make, "Passthrough", comp, "Passthrough")
     b.link(b.string("BodyMesh"), "Value", make, "Name")
-    body_make = b.part(body, skin, 4, 0, 400, tags=["Skin", "Cuttable"])
-    morph = b.node("CONodeSkeletalMeshMorph", 900, 400, **{"Morph Target Name": "BodyBuild"}) if False else b.node("CONodeSkeletalMeshMorph", 900, 400)
-    b.err(G.set_property(morph, "MorphTargetName", "BodyBuild"))
-    b.link(body_make, "Skeletal Mesh", morph, "Skeletal Mesh")
-    b.link(morph, "Skeletal Mesh", make, "Skeletal Mesh")
+    shaped = SHAPED % (s, s)
+    if not unreal.EditorAssetLibrary.does_asset_exist(shaped):
+        raise RuntimeError(shaped + ": missing, run tools/P258_Clothes_WaveFour/garment/import_shapes.py first")
+    b.link(b.shaped(b.part(shaped, skin, 4, 0, 400, tags=["Skin", "Cuttable"]), 700, 600), "Skeletal Mesh", make, "Skeletal Mesh")
     y = 1000
     for slot in SLOTS:
         grp = b.group(slot, y)
@@ -209,17 +231,21 @@ def build(sex, suffix=""):
             b.link(b.string("BodyMesh"), "Value", merge, "Skeletal Mesh Name")
             b.link(merge, "Modifier", ch, "Modifiers")
             b.slot = slot
-            b.link(b.part(mesh, mat, LODS, 2400, y, tags=["Cuttable", "Jeans"] if slot == "Bottoms" else ["Cuttable"]), "Skeletal Mesh", merge, "Added")
-            # skin hiding: the garment's closed hide volume clips the section tagged Skin (the body faces whose vertices lie inside it go)
-            clip = b.node("CustomizableObjectNodeModifierClipWithMesh", 2100, y + 60)
-            sm = b.node("CustomizableObjectNodeStaticMesh", 1800, y + 60, StaticMesh=hide)
-            G.reconstruct(sm)
-            pin = [l.split(" : ")[-1] for l in G.list_pins(sm) if l.startswith("Out")]
-            if not b.pinlog:
-                b.pinlog = True; unreal.log("PILOT staticmesh pins " + " | ".join(G.list_pins(sm)))
-            b.link(sm, pin[0], clip, "Clip Mesh")
-            b.link(clip, "Modifier", ch, "Modifiers")
-            b.tags(clip, "Skin", y)
+            tags = ["Cuttable", "Jeans"] if slot == "Bottoms" else ["Cuttable", "Under"] if slot == "InnerTop" else ["Cuttable"]
+            b.link(b.shaped(b.part(mesh, mat, LODS, 2400, y, tags=tags), 3100, y), "Skeletal Mesh", merge, "Added")
+            # skin hiding: the garment's closed hide volume clips the section tagged Skin (the body faces whose vertices lie inside it go);
+            # a Wave Four garment's volume also takes the polo (Under) and the jeans (Jeans) under it
+            # (one clip per tag: a single clip given the three tags made each update several times slower, P258)
+            for k, tag in enumerate(UNDER_TAGS if opt in W4_OPTIONS else ("Skin",)):
+                clip = b.node("CustomizableObjectNodeModifierClipWithMesh", 2100, y + 60 + 30 * k)
+                sm = b.node("CustomizableObjectNodeStaticMesh", 1800, y + 60 + 30 * k, StaticMesh=hide)
+                G.reconstruct(sm)
+                pin = [l.split(" : ")[-1] for l in G.list_pins(sm) if l.startswith("Out")]
+                if not b.pinlog:
+                    b.pinlog = True; unreal.log("PILOT staticmesh pins " + " | ".join(G.list_pins(sm)))
+                b.link(sm, pin[0], clip, "Clip Mesh")
+                b.link(clip, "Modifier", ch, "Modifiers")
+                b.tags(clip, tag, y + 30 * k)
             if slot == "InnerTop":  # the jeans' waistband and belt poke through a polo worn over them: the polo's option removes the jeans' faces above its hem
                 zb = POLO_HEM[sex] + 0.5
                 tr = "(Rotation=(X=0,Y=0,Z=0,W=1),Translation=(X=0,Y=0,Z=%f),Scale3D=(X=1.2,Y=0.9,Z=%f))" % ((zb + 135.0) / 2.0, (135.0 - zb) / 100.0)
@@ -244,7 +270,7 @@ def build(sex, suffix=""):
             y += 100
         y += 200
     floats = {}
-    for par in ("DirtAmount", "BloodAmount", "TearMaskStrength", "BodyBuild"):
+    for par in ("DirtAmount", "BloodAmount", "TearMaskStrength") + SHAPES:
         fp = b.node("CustomizableObjectNodeFloatParameter", 900, y, DefaultValue="0.0")
         b.link(b.string(par, 600, y), "Value", fp, "Name")
         floats[par] = fp
@@ -268,7 +294,8 @@ def build(sex, suffix=""):
         cp = cps.get(b.sec_slot.get(sec))
         if cp is not None:
             b.link(cp, out(cp), sec, "Colour")
-    b.link(floats["BodyBuild"], out(floats["BodyBuild"]), morph, "Factor")
+    for shape, m in b.morphs:
+        b.link(floats[shape], out(floats[shape]), m, "Factor")
     unreal.EditorAssetLibrary.save_loaded_asset(co)
     return co, b
 

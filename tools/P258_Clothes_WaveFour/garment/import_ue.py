@@ -1,9 +1,9 @@
-"""Unreal editor: the garment as one static mesh with its five LODs, /Game/Authored/Clothes/<Item>/SM_<Item> (P258, Wave Four).
+"""Unreal editor: the garment as one static mesh with its four LODs, /Game/Authored/Clothes/<Item>/SM_<Item> (P258, Wave Four).
 
     python tools/unreal/live.py run tools/P258_Clothes_WaveFour/garment/import_ue.py [P258_ITEM=sweatshirt]
 
 Imports work/gated/P258_<item>/cache/gltf/<item>_LOD0.gltf through the glTF Interchange pipeline (its material instance, two-sided
-because the glTF material is, and the three textures), then LOD1-LOD4 into a scratch folder, copies each into the
+because the glTF material is, and the three textures), then LOD1-LOD3 into a scratch folder, copies each into the
 LOD0 mesh as its LOD n and deletes the scratch folder. Nanite, collision, distance fields and lightmap UVs stay off: a
 garment is drawn on a body, never collided with or lit by baked light. Sets the LOD screen sizes and makes the material
 instance two-sided.
@@ -20,10 +20,10 @@ from items import CACHE, NAME, UE_DIR, UE_MATERIAL, UE_MESH  # noqa: E402
 SRC = CACHE / "gltf"
 DEST = UE_DIR
 SCRATCH = DEST + "/Scratch"
-LODS = 5
-# where each LOD takes over (share of the screen's height): Unreal's auto distances (0.75, 0.56, 0.42, 0.32) put LOD4 on a
-# survivor a few metres off; these keep LOD0 close up and LOD3-4 for the far crowd
-SCREEN = [1.0, 0.4, 0.2, 0.1, 0.05]
+LODS = 4
+# where each LOD takes over (share of the screen's height): Unreal's auto distances (0.75, 0.56, 0.42, 0.32) put the last LOD on a
+# survivor a few metres off; these keep LOD0 close up and LOD3 for the far crowd
+SCREEN = [1.0, 0.4, 0.18, 0.08]
 
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()

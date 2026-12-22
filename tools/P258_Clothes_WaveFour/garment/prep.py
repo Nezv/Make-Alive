@@ -1,4 +1,4 @@
-"""Background Blender: the Tripo garment read once, for segment.py and shell.py (P258, Wave Four).
+"""Background Blender: the Tripo garment read once, for segment.py and reduce.py (P258, Wave Four).
 
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
         --python tools/P258_Clothes_WaveFour/garment/prep.py          (P258_ITEM picks the garment: items.py)

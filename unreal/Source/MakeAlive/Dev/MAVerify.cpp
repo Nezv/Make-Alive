@@ -148,6 +148,11 @@ void UMAVerifySubsystem::TickMenu(double Waited)
 		}
 		return;
 	}
+	if (bGarments)
+	{
+		TickGarments(*Menu, Waited);
+		return;
+	}
 	// The waits let the three survivors' meshes and textures stream in before each picture.
 	switch (Phase)
 	{
@@ -167,10 +172,12 @@ void UMAVerifySubsystem::TickMenu(double Waited)
 		}
 		break;
 	case 2:
-		if (Waited > 8.0)
+		// P258: and until the Mutable wardrobes have built (the map roll builds its city meanwhile, and Mutable shares the CPU with it).
+		if (WardrobesSettled(Waited))
 		{
 			Shot(TEXT("1_group"), true);
 			Next();
+			bGarments = ReadGarmentRounds();
 		}
 		break;
 	case 3:

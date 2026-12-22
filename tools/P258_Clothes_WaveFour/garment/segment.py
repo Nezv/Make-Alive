@@ -20,8 +20,13 @@ SPECK is turned over. Insides nothing outside sees into (the kangaroo pocket's t
 stay: cutting them would leave slits to close. The outside is the largest piece left; everything else goes (the inside
 and the cuff cups).
 
-Reads cache/mesh.npz (prep.py) and, for a shell, cache/sides.npz. Writes cache/keep.npy: one flag per source triangle,
-True where it stays.
+A shell's vote alone misread parts of the hem (a torn-looking edge in the game), so it is corrected by how much of each
+face really shows from outside (162 directions, a depth buffer each), and the border between outside and inside is evened
+out. The visible mesh then also keeps BAND of the inside behind every opening: the cut is up inside the hem, the cuffs and
+the hood, and the edge that shows is Tripo's own turned cloth, with its thickness.
+
+Reads cache/mesh.npz (prep.py) and, for a shell, cache/sides.npz. Writes cache/keep.npy and cache/band.npy: one flag per
+source triangle each, True for the outside (fit.py's grid is made of it) and for what the visible mesh keeps.
 """
 import sys
 from pathlib import Path
@@ -39,6 +44,9 @@ DECIDE = 0.5                # shell: summed vote a region needs to decide its si
 SHUT = 0.07                 # shell: an inside piece less open than this on average (a pocket) is kept: nothing sees in
 ALONE_OUT, ALONE_IN, ALONE_WEIGHT = 0.6, 0.1, 0.3   # of two walls; a face with none behind it votes ALONE_WEIGHT when
                                                     # at least ALONE_OUT or under ALONE_IN of it is open)
+SHOWS = 0.45                # shell: the share of a face's outward directions it is seen from that makes it outside
+EVEN = 0.006                # m: the border between outside and inside is evened out over about this
+BAND = 0.06                 # m of the inside kept behind the openings
 SPECK = 0.002               # shell: source units², pieces smaller than this are turned over
 
 d = np.load(CACHE / 'mesh.npz')
@@ -80,6 +88,53 @@ size = np.bincount(label, weights=area)
 up = np.bincount(label, weights=N[:, 2] * area) / np.maximum(size, 1e-20)
 flat = np.linalg.norm(np.stack([np.bincount(label, weights=N[:, k] * area) for k in range(3)], 1), axis=1) / np.maximum(size, 1e-20)
 mid = np.stack([np.bincount(label, weights=centre[:, k] * area) for k in range(3)], 1) / np.maximum(size, 1e-20)[:, None]
+
+
+def shows(px=0.0015):
+    """Per live face, the share of its outward directions (weighted by how squarely they meet it) it is seen from."""
+    k = np.arange(162) + 0.5
+    ph, th = np.arccos(1 - 2 * k / len(k)), np.pi * (1 + 5 ** 0.5) * k
+    M, Nf = (centre * ITEM['scale']).astype(np.float32), N.astype(np.float32)
+    seen, whole = np.zeros(F, np.float32), np.zeros(F, np.float32)
+    for v in np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1).astype(np.float32):
+        u = np.cross(v, [0, 0, 1] if abs(v[2]) < 0.9 else [1, 0, 0])
+        u /= np.linalg.norm(u)
+        x, y = ((M @ u) / px).astype(np.int32), ((M @ np.cross(v, u)) / px).astype(np.int32)
+        x, y, z, facing = x - x.min(), y - y.min(), M @ v, np.maximum(Nf @ v, 0)
+        at = y * (int(x.max()) + 1) + x
+        front = np.full(int(at.max()) + 1, -9.0, np.float32)
+        np.maximum.at(front, at, z)
+        seen += facing * (z > front[at] - 0.004)
+        whole += facing
+    return seen / np.maximum(whole, 1e-6)
+
+
+def even(flag):
+    """The flag's border evened out: averaged over the surface about EVEN far, and cut at a half again."""
+    step = np.linalg.norm(centre[f1] - centre[f2], axis=1).mean() * ITEM['scale']
+    x = flag.astype(np.float64)
+    near = np.maximum(np.bincount(f1, minlength=F) + np.bincount(f2, minlength=F), 1)
+    for _ in range(int((EVEN / step) ** 2)):
+        x = 0.5 * x + 0.5 * (np.bincount(f1, x[f2], F) + np.bincount(f2, x[f1], F)) / near
+    return x > 0.5
+
+
+def main_piece(flag, hole):
+    """The largest piece of the flag, with the pieces of the rest smaller than `hole` (source units²) filled in."""
+    piece = regions(flag[f1] == flag[f2])
+    size = np.bincount(piece, weights=area)
+    flag = flag | (size[piece] < hole)
+    piece = regions(flag[f1] == flag[f2])
+    return flag & (piece == np.argmax(np.bincount(piece, weights=area * flag)))
+
+
+def with_band(out):
+    """`out` and the inside within BAND of it, walking over the surface."""
+    far = np.linalg.norm(centre[f1] - centre[f2], axis=1) * ITEM['scale'] + 1e-9
+    g = sp.coo_matrix((np.r_[far, far], (np.r_[f1, f2], np.r_[f2, f1])), shape=(F, F)).tocsr()
+    border = np.unique(np.r_[f1[out[f1] != out[f2]], f2[out[f1] != out[f2]]])
+    d = cg.dijkstra(g, indices=border, min_only=True, limit=BAND)
+    return main_piece(out | (d < BAND), 0.002)
 
 
 def form_keep():
@@ -154,11 +209,18 @@ def shell_keep():
     return out & (piece == main)
 
 
-keep = np.zeros(len(T_all), bool)
-keep[live] = form_keep() if ITEM['segment'] == 'form' else shell_keep()
+if ITEM['segment'] == 'form':
+    keep = band = main_piece(even(form_keep()), 0.0005)
+else:
+    keep = shell_keep()
+    keep = main_piece(even(keep | (shows() > SHOWS)), 0.0012 / ITEM['scale'] ** 2)     # smaller than a cuff's cup
+    band = with_band(keep)
 kept_corner = np.zeros(n, bool)
-kept_corner[T_all[keep].ravel()] = True
-keep[flat_tri] = kept_corner[T_all[flat_tri]].all(1)
-print(f'SEGMENT keep {keep.sum()} of {len(T_all)} triangles ({area[keep[live]].sum():.4f} source units²; '
-      f'{flat_tri.sum()} zero-area triangles follow their corners)')
-np.save(CACHE / 'keep.npy', keep)
+for name, flag in (('keep', keep), ('band', band)):
+    whole = np.zeros(len(T_all), bool)
+    whole[live] = flag
+    kept_corner[:] = False
+    kept_corner[T_all[whole].ravel()] = True
+    whole[flat_tri] = kept_corner[T_all[flat_tri]].all(1)
+    print(f'SEGMENT {name}: {whole.sum()} of {len(T_all)} triangles, {area[flag].sum() * ITEM["scale"] ** 2:.3f} m²')
+    np.save(CACHE / f'{name}.npy', whole)

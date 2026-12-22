@@ -8,6 +8,7 @@
 #include "MAVerify.generated.h"
 
 class ACameraActor;
+class AMenuMode;
 
 UCLASS()
 class MAKEALIVE_API UMAVerifySubsystem : public UTickableWorldSubsystem
@@ -36,6 +37,11 @@ private:
 
 	void TickMenu(double Waited);
 	void TickCity(double Waited);
+	/** P258: the three on the new-game stage have built: 8 s at least, then 3 s with no wardrobe updating, at most 120 s. */
+	bool WardrobesSettled(double Waited);
+	/** P258: -MAVerifyGarments=<F or M>/<OuterLayer>/<Build+Build+Build>;...: pictures of each round's three, one at a time, instead of the city (MAVerifyGarments.cpp). */
+	bool ReadGarmentRounds();
+	void TickGarments(AMenuMode& Menu, double Waited);
 	bool WriteLayout() const;
 	bool ReadViews();
 	void Aim(const FView& View);
@@ -55,4 +61,11 @@ private:
 	bool bAimed = false;
 	bool bShot = false;
 	bool bFinished = false;
+	TArray<FString> GarmentRounds;
+	double LastBusy = 0.0;
+	int32 Round = -1;
+	int32 GarmentShot = -1;
+	double GpuSum = 0.0; // ms, over the frames of the picture being taken
+	int32 GpuFrames = 0;
+	bool bGarments = false;
 };

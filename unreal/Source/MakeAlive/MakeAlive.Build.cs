@@ -21,7 +21,7 @@ public class MakeAlive : ModuleRules
 		// S118's cloth test: the editor makes the coat into Chaos Cloth (ClothCompare.cpp). The packaged game needs none of it.
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "ClothingSystemEditor", "ClothingSystemEditorInterface", "ClothingSystemRuntimeCommon", "ClothingSystemRuntimeInterface", "CustomizableObjectEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "ClothingSystemEditor", "ClothingSystemEditorInterface", "ClothingSystemRuntimeCommon", "ClothingSystemRuntimeInterface", "CustomizableObjectEditor", "MeshDescription", "SkeletalMeshDescription" });
 			// S127: Mutable's editor headers include its Internal folder (the graph calls in MutableWardrobe.cpp)
 			string MutableSource = System.IO.Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source");
 			PrivateIncludePaths.AddRange(new string[] { System.IO.Path.Combine(MutableSource, "CustomizableObject", "Internal"), System.IO.Path.Combine(MutableSource, "MutableRuntime", "Internal"), System.IO.Path.Combine(MutableSource, "CustomizableObjectEditor", "Internal") });

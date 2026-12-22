@@ -33,6 +33,10 @@ namespace MutableWardrobeNames
 	inline const TCHAR* Tear = TEXT("TearMaskStrength");
 	inline const TCHAR* Tint = TEXT("FabricTint");
 	inline const TCHAR* BodyBuild = TEXT("BodyBuild");
+	/** P258: the survivors' three body shapes, 0..1 each; the body and every garment carry the same three morph targets. */
+	inline const TCHAR* BodySlim = TEXT("BodySlim");
+	inline const TCHAR* BodyHeavy = TEXT("BodyHeavy");
+	inline const TCHAR* BodyBroad = TEXT("BodyBroad");
 }
 
 /** What one survivor wears and how worn it is: the whole input of the wardrobe. */
@@ -56,8 +60,10 @@ struct FMutableWardrobeLook
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe") FLinearColor TintOuterLayer = FLinearColor(0.62f, 0.60f, 0.56f, 1.f);
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe") FLinearColor TintBottoms = FLinearColor(0.06f, 0.06f, 0.065f, 1.f);
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe") FLinearColor TintFootwear = FLinearColor(0.045f, 0.036f, 0.03f, 1.f);
-	/** 0..1 across the build presets (slim to heavy); the hook for S108. */
+	/** 0 slim, 0.5 the MetaHuman's own body, 1 heavy: the garments follow it (P258). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe", meta = (ClampMin = "0", ClampMax = "1")) float BodyBuild = 0.5f;
+	/** 0 the MetaHuman's own shoulders and chest, 1 broad ones: added to BodyBuild (P258). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe", meta = (ClampMin = "0", ClampMax = "1")) float BodyBroad = 0.f;
 
 	/** Dismemberment cut zones: a cut limb takes its sleeve or trouser leg with it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wardrobe") bool CutHead = false;
@@ -164,6 +170,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "MutableGraph") static void BeginUpdate(UCustomizableObjectInstance* Instance);
 	/** True once the update BeginUpdate started has ended; Result is "Success", "Error"... and Seconds how long it took. */
 	UFUNCTION(BlueprintCallable, Category = "MutableGraph") static bool UpdateStatus(UCustomizableObjectInstance* Instance, FString& Result, float& Seconds);
+	/**
+	 * P258: gives the mesh one morph target per name, on every LOD. Points are places on the body's skin (component cm) and Deltas
+	 * how far each moves (Names.Num() blocks of Points.Num()); a vertex moves as the smooth average of the points round it, so a
+	 * garment lying over the skin takes the body's new shape without folding. Saved in the mesh's own source data. Returns a report.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "MutableGraph") static FString AddShapeMorphs(USkeletalMesh* Mesh, const TArray<FName>& Names, const TArray<FVector>& Points, const TArray<FVector>& Deltas);
 	/** Triangles per LOD of a built skeletal mesh (what the GPU draws), and its section count per LOD in SectionCounts. */
 	UFUNCTION(BlueprintCallable, Category = "MutableGraph") static TArray<int32> TriangleCounts(USkeletalMesh* Mesh);
 };

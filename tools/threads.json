@@ -87,11 +87,12 @@
      ]
     },
     "WaveFour": {
-     "what": "Tripo garments: insides off, retopo, LOD0-4; the bomber jacket, the hooded sweatshirt and the zippered jacket (P258)",
+     "what": "Tripo garments: insides off, reduced to 50k triangles, LOD0-3, fitted and skinned, body shapes; the bomber jacket, the hooded sweatshirt and the zippered jacket (P258)",
      "sources": [
       "work/gated/P258_jacket",
       "work/gated/P258_sweatshirt",
-      "work/gated/P258_zippered"
+      "work/gated/P258_zippered",
+      "work/gated/P258_fit"
      ]
     }
    }

@@ -40,11 +40,11 @@ The dice change hair style, hair tone, eyes, beard, age and name.
 | Names | **4** cultures (French, English, Japanese, Chinese) in `Authored/Data/Names/names.json`, written in each culture's order |
 
 ## Clothes worn
-> as of 2026-12-19
+> as of 2026-12-22
 
-One Mutable object per sex, with a slot per layer. Everyone gets the polo, jeans and boots, and the roll may add an outer layer. The three outer garments are being rebuilt (P258).
+One Mutable object per sex, with a slot per layer. Everyone gets the polo, jeans and boots, and the roll may add an outer layer. The jacket, sweatshirt and zippered jacket are their 3D source models themselves, reduced to 50,000 triangles near (20,000 / 8,000 / 3,000 further off), one per sex.
 
-![Five survivors in the wardrobe layers](pictures/survivors_clothes.jpg)
+![In the game: the three outer garments, and each on a slim, a heavy and a broad body](pictures/survivors_clothes.jpg)
 
 | Slot | Options now |
 |---|---|
@@ -53,7 +53,10 @@ One Mutable object per sex, with a slot per layer. Everyone gets the polo, jeans
 | Bottoms | `Jeans` |
 | Footwear | `Boots` |
 | Headwear | slot exists, **no mesh yet** (always `None`) |
-| Other controls | `DirtAmount`, `BloodAmount`, `TearMaskStrength`, per-slot tints (`FabricTint`, `TintOuterLayer`, `TintBottoms`, `TintFootwear`), `BodyBuild` morph 0 – 1 |
+| Other controls | `DirtAmount`, `BloodAmount`, `TearMaskStrength`, per-slot tints (`FabricTint`, `TintOuterLayer`, `TintBottoms`, `TintFootwear`), `BodySlim`, `BodyHeavy`, `BodyBroad` 0 – 1 |
+| Any body | the body and every garment share the three shapes, so the cloth follows any mix at run time. **Rolled survivors do not use them yet**: they differ by sex and height only (try it: console `MA.Build Slim+Heavy+Broad`) |
+| Build time | `0.1` – `0.7` s per survivor |
+| Cost of an outer garment | on the dice stage, one survivor on screen, against polo only: `+1.5` – `3` ms GPU close up, `+0.4` – `1.3` ms at play distance (overcoat `+1.4` / `+0.4`); three 2048 px textures each, about `11` MB |
 | Damage | the dismemberment cut zones (head, arms, legs) remove the sleeve or trouser leg |
 | Content | `Authored/Characters/Mutable/Wave3_M1/` (polo, jeans, boots, overcoat), `Wave4/` (jacket, sweatshirt, zippered) |
 
@@ -61,12 +64,13 @@ Open:
 
 - The hat slot has no mesh.
 - Everyone wears the same jeans and boots.
-- The sweatshirt's hood sits over the face.
+- The hood is always up, and hides the hair.
+- The jacket's cloth stretches under a raised arm and can open in small slits there.
 
 ## Wardrobe models
-> as of 2026-12-20
+> as of 2026-12-22
 
-18 garments exist as models and 7 are worn in the game. Picture and counts are the Blender models, from before the P258 rebuild.
+18 garments exist as models and 7 are worn in the game. The picture is of the Blender models, from before the three Wave 4 garments were rebuilt.
 
 ![All 34 garment meshes, women and men (Blender)](pictures/survivors_wardrobe.jpg)
 
@@ -87,9 +91,9 @@ Open:
 | Boots | Wave 3 | F, M | F `8,312` / M `8,164` | Footwear (always drawn) |
 | Sneakers | Wave 3 | F, M | F `7,832` / M `7,812` | none yet |
 | Beanie | Wave 3 | F, M | F `7,320` / M `7,320` | Headwear slot, **no mesh wired** |
-| Jacket | Wave 4 | F, M | F `23,771` / M `23,771` | OuterLayer (rolled) |
-| Sweatshirt | Wave 4 | F, M | F `23,813` / M `23,813` | OuterLayer (rolled) |
-| Zippered | Wave 4 | F, M | F `23,824` / M `23,824` | OuterLayer (rolled) |
+| Jacket | Wave 4 | F, M | F `50,000` / M `50,000` | OuterLayer (rolled) |
+| Sweatshirt | Wave 4 | F, M | F `50,000` / M `50,000` | OuterLayer (rolled) |
+| Zippered | Wave 4 | F, M | F `50,000` / M `50,000` | OuterLayer (rolled) |
 
 ## Poses
 > as of 2026-12-19

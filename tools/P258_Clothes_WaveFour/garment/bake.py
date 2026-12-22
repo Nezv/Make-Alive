@@ -3,11 +3,14 @@
     python tools/night/turn.py -- <blender> -b --factory-startup --python-exit-code 1
         --python tools/P258_Clothes_WaveFour/garment/bake.py -- [size=2048]          (P258_ITEM: items.py)
 
-Reads cache/cut.blend. Unwraps `lod0` (every LOD shares these UVs and textures), then bakes with Cycles from
+Reads cache/reduce.blend. Unwraps `lod0` (every LOD shares these UVs and textures), then bakes with Cycles from
 `closed` (the full source with its 1024 px Tripo textures; closed, so rays near the cut edges still land on an
 outside): base colour, roughness and metallic as they are (sent out as emission), and a
 tangent-space normal map carrying the folds, seams, zipper teeth and knit LOD0 does not have.
-The source colour already holds its own shading, so occlusion stays white. Writes work/gated/P258_<item>/textures/:
+Tripo painted the light into its base colour (white streaks along the folds: the silver look, whatever the roughness), so
+that is taken out: the colour's brightness averaged over DELIGHT_OVER of cloth is evened towards the garment's own middle
+(the item's `delight`, 1 = all of it) and what is left of a glint is capped; stitches, knit and seams stay. The normal map
+and the game's lights make the folds instead. Occlusion stays white. Writes work/gated/P258_<item>/textures/:
 <item>_basecolor.png (sRGB), <item>_normal.png (OpenGL, +Y), <item>_orm.png (R occlusion, G roughness, B metallic,
 the glTF and Unreal packing), and cache/bake.blend with `lod0` wearing them.
 """
@@ -25,7 +28,7 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SIZE = int(args[0]) if args else 2048
 TEX.mkdir(parents=True, exist_ok=True)
 
-bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'cut.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(CACHE / 'reduce.blend'))
 scene = bpy.context.scene
 high, low = bpy.data.objects['closed'], bpy.data.objects['lod0']   # the bake source: closed, textured
 
@@ -48,7 +51,7 @@ bm.faces.ensure_lookup_table()
 normal = np.array([f.normal[:] for f in bm.faces])
 around = [[g.index for e in f.edges for g in e.link_faces if g is not f] for f in bm.faces]
 label = np.argmax(normal @ AXES.T, axis=1)
-for _ in range(40):
+for _ in range(90):
     label = np.array([Counter([label[i], label[i]] + [label[j] for j in around[i]]).most_common(1)[0][0]
                       for i in range(len(label))])
 
@@ -72,7 +75,7 @@ def charts():
 
 
 for _ in range(10):
-    small = [c for c in charts() if len(c) < 150]
+    small = [c for c in charts() if len(c) < 350]
     if not small:
         break
     for c in small:
@@ -177,6 +180,66 @@ src_bsdf = next(n for n in src_nodes if n.type == 'BSDF_PRINCIPLED')
 emit = src_nodes.new('ShaderNodeEmission')
 FILL = {'basecolor': (0.03, 0.03, 0.03, 1), 'roughness': (0.6, 0.6, 0.6, 1), 'metallic': (0, 0, 0, 1),
         'normal': (0.5, 0.5, 1.0, 1)}         # where a ray finds nothing
+DELIGHT_OVER, GLINT = 0.012, 1.3              # m; how much brighter than its surroundings a spot may stay
+
+
+def delight():
+    """The local brightness of the source's colour as a vertex attribute, and the emission strength that evens it out."""
+    me = high.data
+    link = src_bsdf.inputs['Base Color'].links[0].from_socket
+    img = link.node.image
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    rgb = px.reshape(h, w, 4)[..., :3]
+    if img.colorspace_settings.name == 'sRGB':
+        rgb = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    uv = np.empty(len(me.loops) * 2, np.float32)
+    me.uv_layers.active.data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2) % 1.0
+    corner = np.empty(len(me.loops), np.int64)
+    me.loops.foreach_get('vertex_index', corner)
+    n = len(me.vertices)
+    at = lum[np.minimum((uv[:, 1] * h).astype(int), h - 1), np.minimum((uv[:, 0] * w).astype(int), w - 1)]
+    L = np.bincount(corner, at, n) / np.maximum(np.bincount(corner, minlength=n), 1)
+    ev = np.empty(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get('vertices', ev)
+    ev = ev.reshape(-1, 2)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    step = float(np.sqrt((np.linalg.norm(co[ev[:, 0]] - co[ev[:, 1]], axis=1) ** 2).mean()))
+    near = np.maximum(np.bincount(ev.ravel(), minlength=n), 1)
+    for _ in range(int(min((DELIGHT_OVER / step) ** 2, 400))):
+        L = 0.5 * L + 0.5 * (np.bincount(ev[:, 0], L[ev[:, 1]], n) + np.bincount(ev[:, 1], L[ev[:, 0]], n)) / near
+    L = np.maximum(L, 0.004)
+    flag = np.empty(len(me.polygons), np.int32)
+    me.attributes['keep'].data.foreach_get('value', flag)
+    middle = float(np.median(L[corner.reshape(-1, 3)[flag > 0]]))
+    me.attributes.new('lum', 'FLOAT', 'POINT').data.foreach_set('value', L.astype(np.float32))
+    a = src_nodes.new('ShaderNodeAttribute')
+    a.attribute_name = 'lum'
+    grey = src_nodes.new('ShaderNodeRGBToBW')
+    src_links.new(link, grey.inputs[0])
+
+    def math(op, x, y):
+        m = src_nodes.new('ShaderNodeMath')
+        m.operation = op
+        for k, v in enumerate((x, y)):
+            if isinstance(v, (int, float)):
+                m.inputs[k].default_value = v
+            else:
+                src_links.new(v, m.inputs[k])
+        return m.outputs[0]
+
+    lum_here = math('MAXIMUM', grey.outputs[0], 0.002)
+    spot = math('MINIMUM', math('DIVIDE', lum_here, a.outputs['Fac']), GLINT)
+    ground = math('MULTIPLY', math('POWER', math('DIVIDE', a.outputs['Fac'], middle), 1 - ITEM['delight']),
+                  ITEM.get('albedo', middle))
+    print(f'BAKE the colour\'s middle brightness {middle:.3f}, 5th to 95th percentile '
+          f'{np.percentile(L, 5):.3f}-{np.percentile(L, 95):.3f}: evened by {ITEM["delight"]}')
+    return math('DIVIDE', math('MULTIPLY', ground, spot), lum_here)
 
 
 def image(name, colour):
@@ -186,7 +249,7 @@ def image(name, colour):
     return img
 
 
-def bake(name, kind, socket=None):
+def bake(name, kind, socket=None, strength=None):
     img = image(name, FILL[name])
     slot.image = img
     nodes.active = slot
@@ -196,9 +259,14 @@ def bake(name, kind, socket=None):
             links_to = src_links.new(inp.links[0].from_socket, emit.inputs['Color'])
         else:
             emit.inputs['Color'].default_value = (inp.default_value,) * 3 + (1,)
+        for old in list(emit.inputs['Strength'].links):
+            src_links.remove(old)
+        emit.inputs['Strength'].default_value = 1.0
+        if strength is not None:
+            src_links.new(strength, emit.inputs['Strength'])
         src_links.new(emit.outputs[0], src_out.inputs['Surface'])
     select(low, high)
-    bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=0.008, max_ray_distance=0.02,
+    bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=0.004, max_ray_distance=0.012,
                         normal_space='TANGENT', use_clear=False, margin=8)
     src_links.new(src_bsdf.outputs[0], src_out.inputs['Surface'])
     print('BAKE baked', name)
@@ -206,7 +274,7 @@ def bake(name, kind, socket=None):
 
 
 images = {
-    'basecolor': bake('basecolor', 'EMIT', 'Base Color'),
+    'basecolor': bake('basecolor', 'EMIT', 'Base Color', delight()),
     'roughness': bake('roughness', 'EMIT', 'Roughness'),
     'metallic': bake('metallic', 'EMIT', 'Metallic'),
     'normal': bake('normal', 'NORMAL'),

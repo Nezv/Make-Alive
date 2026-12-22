@@ -20,6 +20,9 @@
 #include "UObject/UnrealType.h"
 #include "MuCOE/CustomizableObjectEditorFunctionLibrary.h"
 #include "MuCOE/Nodes/CustomizableObjectNode.h"
+#include "Async/ParallelFor.h"
+#include "MeshDescription.h"
+#include "SkeletalMeshAttributes.h"
 #endif
 
 DEFINE_LOG_CATEGORY_STATIC(LogMutableWardrobe, Log, All);
@@ -92,7 +95,9 @@ void UMutableWardrobeComponent::Apply(const FMutableWardrobeLook& InLook)
 	Amount(N::Dirt, Look.Dirt);
 	Amount(N::Blood, Look.Blood);
 	Amount(N::Tear, Look.TearMaskStrength);
-	Amount(N::BodyBuild, Look.BodyBuild);
+	Amount(N::BodySlim, FMath::Clamp(1.f - 2.f * Look.BodyBuild, 0.f, 1.f));
+	Amount(N::BodyHeavy, FMath::Clamp(2.f * Look.BodyBuild - 1.f, 0.f, 1.f));
+	Amount(N::BodyBroad, Look.BodyBroad);
 	if (Instance->GetCustomizableObject()->ContainsParameter(N::Tint))
 	{
 		Instance->SetColorParameterSelectedOption(N::Tint, Look.FabricTint);
@@ -128,6 +133,8 @@ void UMutableWardrobeComponent::Updated(const FUpdateContext& Result)
 	LastUpdateSec = float(FPlatformTime::Seconds() - UpdateStarted);
 	const bool bOk = Result.UpdateResult == EUpdateResult::Success || Result.UpdateResult == EUpdateResult::Warning;
 	bHasMesh = bHasMesh || bOk;
+	UE_LOG(LogMutableWardrobe, Display, TEXT("Wardrobe: %s outer %s updated in %.1f s, result %d"), GetOwner() ? *GetOwner()->GetName() : TEXT("?"),
+		*Look.OuterLayer, LastUpdateSec, int32(Result.UpdateResult)); // P258: how long each look takes, and whether it failed
 	// The merged mesh is a new skeletal mesh: the body's leader (a walking pawn) and the parts that follow the body must bind to it again.
 	if (bOk && Target)
 	{
@@ -499,8 +506,94 @@ bool UMutableGraphLib::UpdateStatus(UCustomizableObjectInstance* Instance, FStri
 	return (*Run)->bDone;
 }
 
+FString UMutableGraphLib::AddShapeMorphs(USkeletalMesh* Mesh, const TArray<FName>& Names, const TArray<FVector>& Points, const TArray<FVector>& Deltas)
+{
+	if (!Mesh || Names.IsEmpty() || Points.IsEmpty() || Deltas.Num() != Names.Num() * Points.Num())
+	{
+		return TEXT("ERROR: no mesh, or not one delta per name and point");
+	}
+	FString Report;
+	Mesh->PreEditChange(nullptr);
+	for (int32 LOD = 0; LOD < Mesh->GetLODNum(); ++LOD)
+	{
+		if (!Mesh->HasMeshDescription(LOD)) // made by reduction from an earlier LOD: the reduction carries the morphs along
+		{
+			Mesh->GetLODInfo(LOD)->ReductionSettings.bRemapMorphTargets = true;
+			Report += FString::Printf(TEXT("LOD%d reduced; "), LOD);
+			continue;
+		}
+		Mesh->ModifyMeshDescription(LOD);
+		FMeshDescription* Description = Mesh->GetMeshDescription(LOD);
+		FSkeletalMeshAttributes Attributes(*Description);
+		for (const FName Old : Attributes.GetMorphTargetNames())
+		{
+			if (Names.Contains(Old))
+			{
+				Attributes.UnregisterMorphTargetAttribute(Old);
+			}
+		}
+		const TVertexAttributesConstRef<FVector3f> Places = Attributes.GetVertexPositions();
+		TArray<FVertexID> Vertices;
+		for (const FVertexID Vertex : Description->Vertices().GetElementIDs())
+		{
+			Vertices.Add(Vertex);
+		}
+		TArray<FVector3f> Moves;
+		Moves.SetNumZeroed(Vertices.Num() * Names.Num());
+		ParallelFor(Vertices.Num(), [&](int32 V)
+		{
+			const FVector Place(Places[Vertices[V]]);
+			double Nearest = TNumericLimits<double>::Max();
+			for (const FVector& Point : Points)
+			{
+				Nearest = FMath::Min(Nearest, FVector::DistSquared(Place, Point));
+			}
+			const double Reach = FMath::Max(2.5, 0.4 * FMath::Sqrt(Nearest)); // cm: the field stays smooth where the cloth stands off
+			TArray<FVector, TInlineAllocator<8>> Sum;
+			Sum.Init(FVector::ZeroVector, Names.Num());
+			double Total = 0.0;
+			for (int32 P = 0; P < Points.Num(); ++P)
+			{
+				const double Far = (FVector::DistSquared(Place, Points[P]) - Nearest) / (2.0 * Reach * Reach);
+				if (Far < 12.0)
+				{
+					const double Weight = FMath::Exp(-Far);
+					Total += Weight;
+					for (int32 N = 0; N < Names.Num(); ++N)
+					{
+						Sum[N] += Weight * Deltas[N * Points.Num() + P];
+					}
+				}
+			}
+			for (int32 N = 0; N < Names.Num(); ++N)
+			{
+				Moves[V * Names.Num() + N] = FVector3f(Sum[N] / Total);
+			}
+		});
+		Report += FString::Printf(TEXT("LOD%d %d vertices, most cm"), LOD, Vertices.Num());
+		for (int32 N = 0; N < Names.Num(); ++N)
+		{
+			Attributes.RegisterMorphTargetAttribute(Names[N], false);
+			TVertexAttributesRef<FVector3f> Morph = Attributes.GetVertexMorphPositionDelta(Names[N]);
+			float Most = 0.f;
+			for (int32 V = 0; V < Vertices.Num(); ++V)
+			{
+				Morph[Vertices[V]] = Moves[V * Names.Num() + N];
+				Most = FMath::Max(Most, Moves[V * Names.Num() + N].Size());
+			}
+			Report += FString::Printf(TEXT(" %.1f"), Most);
+		}
+		Report += TEXT("; ");
+		Mesh->CommitMeshDescription(LOD);
+	}
+	Mesh->PostEditChange();
+	Mesh->MarkPackageDirty();
+	return Report + FString::Printf(TEXT("%d morph targets on the mesh"), Mesh->GetMorphTargets().Num());
+}
+
 #else
 
+FString UMutableGraphLib::AddShapeMorphs(USkeletalMesh*, const TArray<FName>&, const TArray<FVector>&, const TArray<FVector>&) { return TEXT("editor only"); }
 UEdGraphNode* UMutableGraphLib::AddNode(UCustomizableObject*, const FString&, int32, int32) { return nullptr; }
 TArray<UEdGraphNode*> UMutableGraphLib::GetNodes(UCustomizableObject*) { return {}; }
 void UMutableGraphLib::RemoveNode(UCustomizableObject*, UEdGraphNode*) {}

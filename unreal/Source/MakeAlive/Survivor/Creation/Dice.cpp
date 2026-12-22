@@ -95,6 +95,11 @@ namespace
 	/** MA.BodyW2: ARCHIVED (Nez, 12-17). The MetaHuman body is the default again, with Astra's parametric hair; wave 2's simplified body stays, off, with its welded head and its skins: see tools/P256_SurvivorBodies_WaveFour/characters/body_wave2/ARCHIVE.md. */
 	TAutoConsoleVariable<int32> CVarBodyW2(TEXT("MA.BodyW2"), 0, TEXT("0 (default): the MetaHuman body and face, wave 3's wardrobe; 1: archived, survivors wear wave 2's simplified body (SKM_W2, Astra), welded head and painted skin included, under the sewn clothes."), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarMenuPoses(TEXT("MA.MenuPoses"), 1, TEXT("0: the new-game survivors idle; 1: each stands in one of the ten melee poses with their weapon (S119)."), ECVF_Default);
+	/** P258: MA.Outer forces the wardrobe's outer layer on the rolled group (for pictures): one name for all, or several joined by "+" for survivor 1, 2, 3, ... */
+	TAutoConsoleVariable<FString> CVarOuter(TEXT("MA.Outer"), TEXT(""), TEXT("P258: empty (default) the roll picks each survivor's outer layer; else an OuterLayer option (None, Overcoat, Jacket, Sweatshirt, Zippered) for everybody, or several joined by + for the survivors in turn. Read when a group is rolled."), ECVF_Default);
+
+	/** P258: MA.Build forces the rolled group's body shapes (for pictures), as MA.Outer does the outer layer. No roll picks a shape yet: everybody has the MetaHuman's own. */
+	TAutoConsoleVariable<FString> CVarBuild(TEXT("MA.Build"), TEXT(""), TEXT("P258: empty (default) every survivor has the MetaHuman's own body; else Own, Slim, Heavy or Broad for everybody, or several joined by + for the survivors in turn. Read when a group is rolled."), ECVF_Default);
 
 	/** P270: MA.Names.Sample [count]: logs the first survivor's rolled name for seeds 1..count (default 10). */
 	void NamesSample(const TArray<FString>& Args, UWorld* /*World*/)
@@ -172,7 +177,12 @@ FMutableWardrobeLook Dice::WardrobeFor(const FRolledSurvivor& Who)
 {
 	FMutableWardrobeLook Look;
 	Look.InnerTop = TEXT("Polo"); // the one top of wave 3 so far
-	Look.OuterLayer = Who.Top >= Fabric::WorkJacket ? TEXT("Overcoat") : TEXT("None"); // the jackets' wearers (wave 1's tops 3 and 4)
+	// The roll's top (wave 1's five): the hoodie's wearers get Wave Four's hooded sweatshirt, the long jacket's the overcoat, the short
+	// jacket's the bomber or the zippered jacket (half each, by the top's dye); the tee's and the shirt's only the polo (P258).
+	Look.OuterLayer = Who.Top == Fabric::Hoodie ? TEXT("Sweatshirt")
+		: Who.Top == Fabric::WorkJacket ? TEXT("Overcoat")
+		: Who.Top >= Fabric::LeatherJacket ? (Who.TopColour % 2 == 0 ? TEXT("Jacket") : TEXT("Zippered"))
+		: TEXT("None");
 	Look.Bottoms = TEXT("Jeans");
 	Look.Footwear = TEXT("Boots");
 	Look.Headwear = TEXT("None");
@@ -307,6 +317,19 @@ TArray<FRolledSurvivor> Dice::RollGroup(int32 Seed)
 		One.UnderLook = Fabric::Roll(UnderOf[One.Under], Dyes);
 		One.Wardrobe = WardrobeFor(One);
 		One.bHasWardrobe = true;
+		TArray<FString> Forced;
+		CVarOuter.GetValueOnGameThread().ParseIntoArray(Forced, TEXT("+"));
+		if (Forced.Num() > 0)
+		{
+			One.Wardrobe.OuterLayer = Forced[I % Forced.Num()].TrimStartAndEnd(); // P258: MA.Outer, for pictures of each garment
+		}
+		CVarBuild.GetValueOnGameThread().ParseIntoArray(Forced, TEXT("+"));
+		if (Forced.Num() > 0)
+		{
+			const FString Build = Forced[I % Forced.Num()].TrimStartAndEnd();
+			One.Wardrobe.BodyBuild = Build == TEXT("Slim") ? 0.f : Build == TEXT("Heavy") ? 1.f : 0.5f;
+			One.Wardrobe.BodyBroad = Build == TEXT("Broad") ? 1.f : 0.f;
+		}
 		Group.Add(One);
 	}
 	return Group;
@@ -1031,7 +1054,7 @@ bool UDiceWardrobe::PrepareMutable(AActor* Person, const FRolledSurvivor& Who) c
 #if WITH_EDITOR
 	if (CO && !CO->IsCompiled())
 	{
-		UMutableGraphLib::CompileNow(CO, false);	// an editor session has the COs uncompiled; a cooked game carries them compiled
+		UMutableGraphLib::CompileNow(CO, true);	// an editor session has the COs uncompiled; a cooked game carries them compiled, optimised as here (without it each update took 3-10 s, P258)
 	}
 #endif
 	if (!CO || !CO->IsCompiled())
@@ -1276,6 +1299,12 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 	{
 		HairMesh->SetVisibility(false); // this person's roll has no mesh hair (the groom fallback): the hair mesh of a previous roll goes
 	}
+	// P258: the hooded sweatshirt is worn with its hood up: the hair is under it (it would come through the hood's cloth).
+	const bool bHood = bMutable && (Who.bHasWardrobe ? Who.Wardrobe : Dice::WardrobeFor(Who)).OuterLayer == TEXT("Sweatshirt");
+	if (bHood && HairMesh)
+	{
+		HairMesh->SetVisibility(false);
+	}
 	TInlineComponentArray<UGroomComponent*> Hairs(Person);
 	for (UGroomComponent* Hair : Hairs)
 	{
@@ -1293,9 +1322,9 @@ void UDiceWardrobe::Dress(AActor* Person, const FRolledSurvivor& Who, bool bClos
 		{
 			continue;
 		}
-		if (bHead && bHairMesh && HairBody)
+		if (bHead && ((bHairMesh && HairBody) || bHood))
 		{
-			Hair->SetVisibility(false); // HS01: the mesh hair is worn instead
+			Hair->SetVisibility(false); // HS01: the mesh hair is worn instead (P258: or it is under a hood)
 			continue;
 		}
 		if (bHead)
