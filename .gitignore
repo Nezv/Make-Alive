@@ -50,3 +50,6 @@ __pycache__/
 # Scratch output of the tools, and the agent briefs (moved out of library/, 12-16)
 /work/
 /docs/prompts/
+
+# Built by tools/page.py from PROGRESS.md and docs/facts.md, pictures inside
+/Make-Alive.html

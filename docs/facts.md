@@ -1,0 +1,449 @@
+<!-- What the game is now, one `#` page per area, `##` sections with a `> as of` line. tools/page.py puts it into Make-Alive.html.
+Rewrite a section in place when it changes: no history, evidence or run folders. What is left to do goes in PROGRESS.md.
+Pictures: JPEG, at most 1400 px wide, in docs/pictures/. -->
+
+# Survivors
+
+## Bodies
+> as of 2026-12-19
+
+Every survivor is a MetaHuman, a woman or a man, scaled to the height the dice rolled. A new game rolls three.
+
+![Three survivors on the dice screen](pictures/survivors_dice.jpg)
+
+| Thing | Current value |
+|---|---|
+| Female body | `/Game/Characters/Hero/MetaHumans/MHC_HeroFemale/Body/SKM_MHC_HeroFemale_BodyMesh`, built height **169.8 cm** |
+| Male body | `.../MHC_HeroMale/Body/SKM_MHC_HeroMale_BodyMesh`, built height **178.9 cm** |
+| Rolled height | **162 – 168 cm**, both sexes (set by Nez: 165 ± 3); the body is scaled by rolled height ÷ built height |
+| Age | **18 – 45** |
+| Skin | **6** skin tones |
+| Group | **3** survivors per roll; the sex of each is random |
+| Capsule | radius **40**, half-height **90** cm (crouched **55**) |
+| Presets | `DA_Survivor_Female`, `DA_Survivor_Male` in `Content/Authored/Data/Survivors/` |
+
+## Faces and hair
+> as of 2026-12-19
+
+The dice change hair style, hair tone, eyes, beard, age and name.
+
+![Ten faces from the dice screen](pictures/survivors_faces.jpg)
+
+| Thing | Current value |
+|---|---|
+| Hair styles | **10** per sex, parametric meshes from `assets/hair/hair_roster.json` |
+| Women's styles | spirals, loose, side pony, round bob, wolf, straight, short, braids, twin tails, buzz |
+| Men's styles | quiff, ember, side sweep, curtains, razor shag, mullet, topknot, half tail, tide, locs |
+| Hair tones | **8**: black, dark brown, brown, auburn, ginger, dark blonde, blonde, grey (black and dark brown are the most common) |
+| Eyes | **5** colours (iris textures `/Game/Dice/Eyes/T_Iris...`) |
+| Beards | men **55%** chance, **6** groomings; women none |
+| Names | **4** cultures (French, English, Japanese, Chinese) in `Authored/Data/Names/names.json`, written in each culture's order |
+
+## Clothes worn
+> as of 2026-12-19
+
+One Mutable object per sex, with a slot per layer. Everyone gets the polo, jeans and boots, and the roll may add an outer layer. The three outer garments are being rebuilt (P258).
+
+![Five survivors in the wardrobe layers](pictures/survivors_clothes.jpg)
+
+| Slot | Options now |
+|---|---|
+| InnerTop | `Polo` |
+| OuterLayer | `None`, `Overcoat`, `Sweatshirt`, `Jacket`, `Zippered` (hoodie roll → Sweatshirt, work-jacket roll → Overcoat, leather-jacket roll → Jacket or Zippered by dye) |
+| Bottoms | `Jeans` |
+| Footwear | `Boots` |
+| Headwear | slot exists, **no mesh yet** (always `None`) |
+| Other controls | `DirtAmount`, `BloodAmount`, `TearMaskStrength`, per-slot tints (`FabricTint`, `TintOuterLayer`, `TintBottoms`, `TintFootwear`), `BodyBuild` morph 0 – 1 |
+| Damage | the dismemberment cut zones (head, arms, legs) remove the sleeve or trouser leg |
+| Content | `Authored/Characters/Mutable/Wave3_M1/` (polo, jeans, boots, overcoat), `Wave4/` (jacket, sweatshirt, zippered) |
+
+Open:
+
+- The hat slot has no mesh.
+- Everyone wears the same jeans and boots.
+- The sweatshirt's hood sits over the face.
+
+## Wardrobe models
+> as of 2026-12-20
+
+18 garments exist as models and 7 are worn in the game. Picture and counts are the Blender models, from before the P258 rebuild.
+
+![All 34 garment meshes, women and men (Blender)](pictures/survivors_wardrobe.jpg)
+
+| Item | Wave | Sexes | LOD0 triangles | Slot in the game |
+|---|---|---|---|---|
+| Tee | Wave 3 | F, M | F `6,114` / M `7,349` | none yet |
+| Polo | Wave 3 | F, M | F `9,675` / M `10,441` | InnerTop (always drawn) |
+| Henley | Wave 3 | F, M | F `6,638` / M `7,463` | none yet |
+| Flannel | Wave 3 | F, M | F `10,153` / M `10,628` | none yet |
+| Hoodie | Wave 3 | F, M | F `12,734` / M `14,048` | none yet (a hoodie roll draws the Sweatshirt) |
+| Leather jacket | Wave 3 | F, M | F `11,992` / M `11,281` | none (a leather-jacket roll draws Jacket or Zippered) |
+| Work jacket | Wave 3 | F, M | F `10,786` / M `10,342` | none (a work-jacket roll draws the Overcoat) |
+| Overcoat | Wave 3 | F, M | F `13,496` / M `13,496` | OuterLayer (rolled) |
+| Jeans | Wave 3 | F, M | F `9,228` / M `9,488` | Bottoms (always drawn) |
+| Cargo trousers | Wave 3 | F, M | F `7,622` / M `7,784` | none yet |
+| Leggings | Wave 3 | F only | F `5,636` | none yet |
+| Skirt | Wave 3 | F only | F `6,080` | none yet |
+| Boots | Wave 3 | F, M | F `8,312` / M `8,164` | Footwear (always drawn) |
+| Sneakers | Wave 3 | F, M | F `7,832` / M `7,812` | none yet |
+| Beanie | Wave 3 | F, M | F `7,320` / M `7,320` | Headwear slot, **no mesh wired** |
+| Jacket | Wave 4 | F, M | F `23,771` / M `23,771` | OuterLayer (rolled) |
+| Sweatshirt | Wave 4 | F, M | F `23,813` / M `23,813` | OuterLayer (rolled) |
+| Zippered | Wave 4 | F, M | F `23,824` / M `23,824` | OuterLayer (rolled) |
+
+## Poses
+> as of 2026-12-19
+
+Ten idle poses on the dice screen, one for each melee weapon.
+
+![Six of the ten poses](pictures/survivors_poses.jpg)
+
+| No. | Pose | Weapon |
+|---|---|---|
+| 11 | Bat on the shoulder | baseball bat |
+| 12 | Crowbar hanging | crowbar |
+| 13 | Machete held at the hip | machete |
+| 14 | Axe over the shoulder | fire axe |
+| 15 | Knife to the lips | knife |
+| 16 | Pipe in two hands | lead pipe |
+| 17 | Sledgehammer resting | sledgehammer |
+| 18 | Leaning on a shovel | shovel |
+| 19 | Katana, low guard | katana |
+| 20 | Tire iron on the belt | tire iron |
+
+## Health, stamina and stress
+> as of 2026-12-19
+
+Health and Stamina have ceilings that Trauma and Fatigue lower. Infection is lethal at 100.
+
+![Health and Stamina ceilings, Infection and Bleeding](pictures/survivors_vitals.jpg)
+
+![What raises and drains stress](pictures/survivors_stress.jpg)
+
+| Vital | Current value |
+|---|---|
+| Health, Stamina | **100** each before skills; skills add `+6` per star (Fighting → Health, Cardio → Stamina) |
+| Health ceiling | `max(Max − Trauma, Max × 0.10)` |
+| Stamina ceiling | `max(Max − Fatigue, Max × 0.25)` |
+| Trauma share of a wound | Claw `0.25` (only a hit ≥ 25% of Max), Bite `0.40`, Fall `0.50`, Explosion `0.60`, Bile `0` |
+| Stamina cost | sprint `11`/s, ladder `8`/s, scope breath `10`/s, deep swimming `7.5`/s; regen `22`/s; exhausted `2.8` s |
+| Infection | bite `+25`, bile `+10`, then `+0.05`/s; **100** lethal; symptoms from `50` |
+| Bleeding | `1.5` Health/s, drip every `0.75` s; claws open a wound **30%** of the time, bites always |
+| Stress | **0 – 100**; peak at `80`, re-arms below `55`, cooldown `15` s; bitten `+30`, near miss `+12`, companion dies `+35` |
+| Persona | **20** base personas and **12** archetypes shown on the dice screen under each name |
+
+## Skills and traits
+> as of 2026-12-19
+
+Four skills in stars and two traits out of 24 for each survivor.
+
+![XP per star, effects per star, and the 24 traits](pictures/survivors_skills.jpg)
+
+| Thing | Current value |
+|---|---|
+| Cardio, per star | `+6` max Stamina, `−4%` sprint and swim cost |
+| Wits, per star | `+12%` search speed, `−6%` crash risk when searching fast, `−5%` crouch noise |
+| Fighting, per star | `+6` max Health, `−5%` melee stamina cost, `+6%` melee power |
+| Shooting, per star | `−7%` recoil, `−6%` reload time, `−8%` scope sway |
+| XP per star | 1→2 `100` · 2→3 `200` · 3→4 `350` · 4→5 `550` · 5→6 `800` · 6→7 `1200` (**3,200** in all) |
+| XP awards | sprint `2`/s, climb `3`/s, swim `2`/s, search `10`, fast search `12`, stealth kill `25`, melee hit `6`, headshot `12` |
+| Traits | **24**: 8 positive, 8 neutral, 8 flaws; each survivor rolls **2** that do not conflict |
+| Examples | Steady Hands `+1` Shooting and recoil ×0.9; Pack Mule `+1` Cardio and `+15` Stamina; Former Medic `+1` Wits, `+10` Health, search ×1.15 |
+
+## Third-person camera
+> as of 2026-12-19
+
+The camera sits behind the right shoulder and pulls in to aim.
+
+![Walking and aiming camera, side and top](pictures/survivors_camera.jpg)
+
+| Setting | Walking | Aiming |
+|---|---|---|
+| Arm length (behind the eyes) | `245` cm | `122` cm |
+| Sideways (right shoulder) | `45` cm | `41` cm |
+| Height against the eyes | `−8` cm | `+8` cm |
+| Field of view | `80` (option `75 – 100`, step 5) | `70` |
+| Pivot height | eyes `165` cm standing, `100` cm crouched | same |
+| Collision | probe `14` cm; own head hidden when the camera is under `60` cm away | |
+| Options | **Third-Person FOV** 75 – 100; **Aim Shoulder** Right (default) or Left | |
+| Speeds | walk `500`, sprint `800`, crouch `250` cm/s | |
+
+## Walking looks wrong
+> as of 2026-12-20
+
+Survivors slide, because the speeds in the code do not match the animation clips, and AI survivors never leave the idle pose (P362).
+
+| Thing | Value |
+|---|---|
+| Speeds the code asks for | walk 500, sprint 800, crouch 250, companion catching up 1000 cm/s |
+| Clips there are | walk 300 and jog 600 cm/s; no sprint and no crouch clip |
+| Clips sped up to match | no: the blend space stops at 600 cm/s |
+| Companions | the animation needs an acceleration, and path following gives none, so they glide in the idle pose |
+| Foot lock | off on every MetaHuman body, which has no IK foot bones |
+
+# Zombies
+
+## Models
+> as of 2026-12-19
+
+Every zombie is the same "SlowWalker" mesh with four levels of detail.
+
+![A group at 4 m in the game](pictures/zombies_group.jpg)
+
+| Thing | Current value |
+|---|---|
+| Mesh | `SK_SlowWalker` (+ `SK_SlowWalker_Skeleton`, `SK_SlowWalker_PhysicsAsset`) |
+| Materials | `M_Walker`, `M_Boots`; textures `T_WalkerColor`, `T_WalkerLower`, `T_WalkerNormal` |
+| LOD triangles | 29,590 · 14,792 · 7,396 · 2,958 |
+| LOD screen sizes | 1.0 · 0.3 · 0.15 · 0.07 |
+| Pool | 56 actors (`MA.Zombie.PoolSize`, clamp 0 – 128) |
+| Capsule | radius 36 cm, half-height 88 cm standing, 38 cm crawling |
+| Gear and parts | helmet and vest slots, severed-limb actors, gore (`MA.Gore` = 1) |
+
+## Animations
+> as of 2026-12-21
+
+Five clips move the body, picked by state and speed. Attack, hit, notice, get-up and death clips were added on 12-21.
+
+| Clip | Plays when | Rate |
+|---|---|---|
+| `AS_Idle` | speed at or under 5 cm/s (12 to leave Roaming) | 0.88 + 0.025 × (seed mod 10) |
+| `AS_Roaming` | moving, not chasing | speed / 40, clamped 0.55 – 1.65 |
+| `AS_Chasing` | chasing | speed / 90, clamped 0.64 – 1.55 |
+| `AS_GettingUp` | after knockdown, or an ambient zombie lying | clip length / 6.5 s |
+| `AS_GettingUpSit` | getting up from seated | clip length / 4.1 s |
+
+## What they notice
+> as of 2026-12-19
+
+By sight, in a forward cone and a short ring all round, and by sound, with a radius for each sound. A closed wall cuts a sound to 45% of its radius.
+
+![Sight cone and hearing radii](pictures/zombies_senses.jpg)
+
+| Sight | Value |
+|---|---|
+| Cone | 18 m, 110° wide |
+| All-round ring | 5 m |
+| Flashlight on | ×2.2 → 39.6 m |
+| Crouching | ×0.55 → 9.9 m |
+| Torch and crouched | 21.8 m |
+| Line of sight | needed (`ZombieSight` trace); 5 checks/s, at most 12 traces a frame |
+| Flashlight in face | beam within 8° of the face, closer than 22 m: +25 anger at once |
+
+| Sound | Radius |
+|---|---|
+| Explosion | 180 m |
+| Shotgun / sniper | 145 m |
+| Assault rifle | 125 m |
+| Pistol | 90 m |
+| Breaking glass | 55 m |
+| Thrown bottle | 42 m |
+| Door barge | 35 m |
+| Suppressed shot | 20 m |
+| Melee hit | 16 m |
+| Sprint step / hard sprint | 14 m / 22 m |
+| Walk step | 6 m |
+| Crouch step | 2.5 m |
+
+Open:
+
+- Bushes do not hide anyone yet.
+
+## Anger and behaviour
+> as of 2026-12-19
+
+Anger from 0 to 100 picks the state, and the state picks what the zombie does.
+
+![The four anger states](pictures/zombies_anger.jpg)
+
+| Thing | Current value |
+|---|---|
+| Thresholds | Suspicious 15 · Hunting 45 · Frenzied 80 (2 points of hysteresis going down) |
+| Sound gain | 20 × energy × sensitivity / (1 + (d / R0)²), R0 = ¼ of the sound's radius |
+| Sight gain | 14 anger/s; decay stops while the target is seen |
+| Half-life | 18 s (scaled by archetype half-life / 12) |
+| Forgetting | under 10 anger for 5 s drops the target |
+| Groan | every 4 s while frenzied, 18 m, rallies others up to anger 60 |
+| Activities | idle twitch 2–4 s · feeding 3–6 s · wander (1500 cm) · investigate · look around 8–12 s · pursue · bash door · attack |
+| Move speed | wander ½ walk · suspicious walk · hunting chase · frenzied ×1.1 (defaults walk 90, chase 180 cm/s; Shambler actor caps 65 walk / 95 chase) |
+| Crowd around a target | ring slots 95–220 cm, engage at 1500 cm, disengage at 1800 cm, separation 66 cm |
+
+## Attacks
+> as of 2026-12-19
+
+A claw swipe, an ankle bite from crawlers and a bite that holds the survivor.
+
+![Attack reach and the bite hold](pictures/zombies_attacks.jpg)
+
+| Attack | Value |
+|---|---|
+| Claw | range 165 cm, cooldown 1.1 s, needs an arm |
+| Attack trigger | within 155 cm |
+| Ankle bite | range 125 cm, 0.8 × bite damage, victim slowed ×0.55 for 3 s |
+| Front lunge | 115 cm, within 60° of facing |
+| Bite grapple | lock 1.8 s, cooldown 8 s; frenzied (anger ≥ 80) or a close lunge |
+| Grapple outcome | break free: shove 480 cm/s, 45 poise, 12 s immunity; or neck bite 2.2 × bite damage |
+| Default damage | bite 15, claw 10, infection 10 per bite (default; each class has its own) |
+
+## Damage and dismemberment
+> as of 2026-12-20
+
+Damage goes to a body zone, and the head, arms and legs can come off. Seen in the game in the editor build.
+
+![Severing points and damage rules](pictures/zombies_damage.jpg)
+
+| Thing | Current value |
+|---|---|
+| Health (default; each class has its own) | 100 |
+| Headshot | ×3.5 |
+| Head pop | one round ≥ 70, or ≥ 90 accumulated; the head comes off and kills |
+| Limb threshold | 50 each (default; each class has its own) |
+| Helmet | takes 0.15 × damage, 120 durability, then flies off |
+| Vest | bullets 35 %, melee 65 % of the damage |
+| Stagger / knockdown | stagger at 30 poise; knockdown at 2.5× that or a 30-damage blast; poise recovers 25/s |
+| Knockdown time | ragdoll 2 s, get-up 6.5 s (4.1 s from sitting), 2.5 s before the next |
+| Legs lost | one leg: speed ×0.3 and crawling; both: ×0.2; fall 1.1 s |
+
+Open:
+
+- Not checked over the network.
+
+## Hordes
+> as of 2026-12-19
+
+Distant zombies are light crowd entities, and the near ones become full actors.
+
+![Crowd rings around the player](pictures/zombies_horde.jpg)
+
+| Thing | Current value |
+|---|---|
+| High (full actor) | under 40 m, leaves at 45 m, max 24 |
+| Medium (pooled actor) | under 85 m, leaves at 90 m, max 24, 15 Hz, forced LOD3 |
+| Low | Mass entity only |
+| Classifying | 5 Hz, 4 promotions per pass; swaps keep limbs, health, armour, anger |
+| Ambient seeding | up to 18 per explored area, 14–36 m from the player, ≥ 12.5 m from players, 2.6 m apart |
+| Tracked / awake | 160 seeded (`SeedPopulationCount`) · 20 awake (`MA.Zombie.ActiveCap`) |
+| Heat grid | 50 m cells; rifle 1.0, suppressed 0.15, melee 0.06, sprint step 0.025, explosion 1.6; half-life 20 s |
+| Heat ≥ 3 | nearby zombies go to the loudest origin (anger 30) |
+| Heat ≥ 6 | reinforcements (anger 55), one per 1.5 s, 35–90 m out of view and ≥ 35 m from the camera |
+
+## Classes
+> as of 2026-12-20
+
+Six classes are loaded in the game, and the city rolls a mix of them. They all share one mesh for now.
+
+![Values for each class](pictures/zombies_classes.jpg)
+
+| Class | Health | Walk / chase (cm/s) | Hearing | Notes |
+|---|---|---|---|---|
+| Shambler | 100 | 90 / 150 | ×1.0 | limbs 40 / 45 / 45 / 55 / 55, stagger 25 |
+| Fresh Runner | 70 | 130 / 480 | ×1.4 | |
+| Crawler | 60 | 45 / 110 | ×0.8 | 85 % spawn pre-severed |
+| Heavy Bloated | 300 | 70 / 140 | ×0.9 | bile rupture |
+| Armored Security | 180 | 85 / 220 | ×1.1 | helmet and vest |
+| Screamer | 65 | 100 / 200 | ×2.0 | shriek |
+
+# World
+
+## Cities
+> as of 2026-12-19
+
+A city is generated from its seed when a new game starts: streets, buildings, river, farms and forest.
+
+![Ten generated cities](pictures/world_seeds.jpg)
+
+| Seed | City | Pattern | Wedge Angle | Farm Roads | Plots | Crop / Pasture / Orchard | Steads | Buildings | `CITYVALIDATE` |
+|---:|---|---|---:|---:|---:|---|---:|---:|---|
+| `4242` | Haleford | `#09 farmstead_estates` | 180° | 3 | **39** | 22 / 12 / 5 | 5 | 3,182 | `errors=0 warnings=1` |
+| `710684` | Maribrook | `#09 farmstead_estates` | 0° | 3 | **31** | 18 / 7 / 6 | 6 | 2,610 | `errors=0 warnings=1` |
+| `1001` | Ashormouth | `#09 farmstead_estates` | 210° | 3 | **35** | 18 / 10 / 7 | 7 | 2,934 | `errors=0 warnings=1` |
+| `88888` | Valilmere | `#09 farmstead_estates` | 210° | 3 | **36** | 20 / 11 / 5 | 5 | 3,176 | `errors=0 warnings=1` |
+| `123456` | Valiaby | `#09 farmstead_estates` | 150° | 3 | **36** | 17 / 12 / 7 | 7 | 1,947 | `errors=0 warnings=1` |
+| `2026` | Garurmere | `#01 road_voronoi` | 300° | 4 | **33** | 24 / 9 / 0 | 8 | 3,688 | `errors=0 warnings=1` |
+| `55555` | Ashershaw | `#01 road_voronoi` | 210° | 5 | **35** | 25 / 10 / 0 | 8 | 2,788 | `errors=0 warnings=1` |
+| `31415` | Selenton | `#01 road_voronoi` | 270° | 2 | **27** | 20 / 7 / 0 | 6 | 3,009 | `errors=0 warnings=1` |
+| `77777` | Halanham | `#01 road_voronoi` | 0° | 3 | **10** | 6 / 4 / 0 | 4 | 1,400 | `errors=0 warnings=1` |
+| `99999` | Wenenholme | `#01 road_voronoi` | 0° | 2 | **8** | 8 / 0 / 0 | 1 | 2,238 | `errors=0 warnings=1` |
+
+Open:
+
+- Where a river pinches the farmland, few fields fit (seeds 77777 and 99999).
+
+## In the game
+> as of 2026-12-19
+
+Maribrook, seed 710684: 2,678 buildings, 1,743 roads and 373 fenced fields.
+
+![Maribrook in the game: downtown, river, farms, from above](pictures/world_maribrook.jpg)
+
+![Its map](pictures/world_maribrook_map.jpg)
+
+Open:
+
+- Courtyards inside tight blocks show bare yellowish ground.
+- On the right bank a strip of dirt shows between the quay wall and the water.
+
+## Farms
+> as of 2026-12-19
+
+Two of ten designs are in the game: #01 and #09, half of the seeds each.
+
+![The ten farm designs over Haleford](pictures/world_farms.jpg)
+
+| # | Style | Plots | Rural Roads | Character / Best For |
+| :-: | :--- | ---: | ---: | :--- |
+| **`01`** | **Road-First Voronoi** | `101` | `5` | Barkhead-style jittered Voronoi quilt cleanly sliced by curving exit lanes & highway |
+| **`02`** | **Strip Furlongs** | `73` | `3` | `ref_city_distribution.jpg` parallel strip blocks with alternating angles & hedgerow trees |
+| **`03`** | **Contour Ribbons** | `74` | `5` | Flowing curved bands hugging Haleford's NW flank with contour-following crop rows |
+| **`04`** | **Midwest Section Grid** | `36` | `20` | Clean aligned rural road grid & large bold rectangular fields (`12k–30k m²`) |
+| **`05`** | **Radial Spokes & Rings** | `28` | `7` | 5 real street exits extended radially, tied by 2 curving rural ring roads |
+| **`06`** | **Bocage Sunken Lanes** | `32` | `43` | Organic 5–6 sided cells; lanes follow edges ONLY (zero cuts through fields) + thick tree hedges |
+| **`07`** | **Hierarchical BSP Roads** | `23` | `8` | Top BSP cuts become roads, lower cuts become zero-sliver fenced fields |
+| **`08`** | **Dual-Spine Valleys** | `53` | `2` | 2 sweeping S-curve valley roads with bold 2-tier interlocking plots on both sides |
+| **`09`** | **Farmstead Estates** | `47` | `3` | 6 distinct homestead barn compounds, mixed crop/pasture & dotted orchard grids |
+| **`10`** | **Barkhead Carpet** | `120` | `5` | Unbroken tight-seam agricultural belt wrapping Haleford's entire dry NW+N rim |
+
+## What E does
+> as of 2026-12-21
+
+Every interaction goes through one system, and the prompt says what E will do.
+
+| Thing | Prompt |
+|---|---|
+| Containers and furniture | search, over time |
+| Items and guns | take |
+| Doors and cars | open, close, get in |
+| A fallen survivor's pack | Take pack |
+| Fire escapes | Climb up, Climb down |
+| Windows | Climb through: breaks the pane first, and the shards can cut |
+| Companions and strangers | Talk |
+
+# Performance
+
+## Frame time
+> as of 2026-12-21
+
+The game is limited by the graphics card, at 21 to 27 FPS with the best lighting on. The goal is 60 FPS, 16.7 ms per frame. Installed game, 1920 x 1080, city 2611. P360 is measuring again.
+
+| View | FPS | Graphics card | Game code | Draw calls |
+|---|---|---|---|---|
+| Close-up, front | 23.4 | 39.7 ms | 12.3 ms | 3,999 |
+| Close-up, full | 23.8 | 41.0 ms | 13.6 ms | 4,937 |
+| Close-up, back | 27.2 | 35.8 ms | 13.0 ms | 5,149 |
+| Street | 21.0 | 46.5 ms | 15.3 ms | 5,899 |
+
+## Where the time goes
+> as of 2026-12-21
+
+The street view, by step. Lumen's light runs beside the other steps, so the rows do not add up to the frame.
+
+| Step | Time |
+|---|---|
+| Lumen light (runs in parallel) | 22.0 ms |
+| Drawing surfaces | 11.7 ms |
+| Lights and reflections | 10.2 ms |
+| Depth pass | 7.9 ms |
+| Lumen scene (runs in parallel) | 7.0 ms |
+| Shadows | 5.2 ms |
+| Clouds | 2.7 ms |
+| See-through surfaces | 2.0 ms |
