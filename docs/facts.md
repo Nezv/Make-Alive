@@ -172,7 +172,7 @@ Four skills in stars and two traits out of 24 for each survivor.
 ## Third-person camera
 > as of 2026-12-22
 
-One camera on springs, third and first person (**T**), a focus on **F**. Indoors it stays close behind the head and shoulder and moves in before a wall, never through it.
+One camera on springs, third and first person (**T**), a focus on **G**. Indoors it stays close behind the head and shoulder and moves in before a wall, never through it.
 
 ![The same places in the game, before and now](pictures/camera_before_after.jpg)
 
@@ -193,7 +193,7 @@ One camera on springs, third and first person (**T**), a focus on **F**. Indoors
 | Narrow place | under `220` cm from wall to wall or `220` cm of ceiling; the other shoulder when the chosen one has no room |
 | Collision | swept sphere `12` cm; in at once and smoothly, out slowly; the survivor hides only with the camera inside `30` cm of them |
 | First person | **T**: field of view `95`, own body hidden, small bob and landing, level horizon |
-| Focus | hold **F**: `0.75` s, field of view `−22 %`, `12 %` closer, calmer sway; not in a car |
+| Focus | hold **G**: `0.75` s, field of view `−22 %`, `12 %` closer, calmer sway; not in a car |
 | Recoil | `AddKick(pitch, yaw, strength)`, a spring on the view; aim returns where it was |
 | Options | **Camera View**, **Camera Sway** Off / Low / Full, **Shoulder** Right / Left, **Third-Person FOV** |
 | Numbers | `[/Script/MakeAlive.MACameraSettings]` in `unreal/Config/DefaultGame.ini` |

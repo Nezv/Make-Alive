@@ -753,7 +753,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(ShoveAction, EKeys::LeftAlt);
 		Mapping->MapKey(EquipMeleeAction, EKeys::V);
 		Mapping->MapKey(ViewAction, EKeys::T);     // P364: first person and back
-		Mapping->MapKey(FocusAction, EKeys::F);    // P364: held, a slow zoom
+		Mapping->MapKey(FocusAction, EKeys::G);    // P364: held, a slow zoom (F is the flashlight)
 	}
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);

@@ -371,10 +371,20 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P362 | needs: P358 | size: M | tags: #ue5 #survivors #wave2
 ### [x] 1.4.14 · Survivor poses taken from photos with Motion: more of them, natural
 > id: P363 | needs: P010 | size: L | tags: #ue5 #survivors #wave2
-### [x] 1.4.15 · Camera with weight: first and third person, focus on F, close to walls and indoors
+### [x] 1.4.15 · Camera with weight: first and third person, focus on G, close to walls and indoors
 > id: P364 | needs: P350 | size: M | tags: #ue5 #player #wave2
 ### [x] 1.4.16 · Reload animations for the nine guns, and recoil that feels real
 > id: P365 | needs: P253 | size: L | tags: #ue5 #guns #wave2
+### [ ] 1.4.17 · The camera reads the situation: framings for sprint, crouch, crowds, tight rooms
+> id: P366 | needs: P364 | size: M | tags: #ue5 #player #wave2
+### [ ] 1.4.18 · Interiors: clean and wrecked surfaces, litter, five seeded looted levels
+> id: P367 | needs: none | size: L | tags: #ue5 #world #wave2
+### [ ] 1.4.19 · Pictures of the hills and the farms
+> id: P368 | needs: none | size: S | tags: #world #wave2
+### [ ] 1.4.20 · Farm plots: ploughed fields with dense corn, wheat and other crops
+> id: P369 | needs: none | size: L | tags: #ue5 #world #wave2
+### [ ] 1.4.21 · City buildings, wave three: every height, more types, natural skylines, list of missing props
+> id: P370 | needs: none | size: L | tags: #ue5 #world #buildings #wave2
 
 # 2 · Track B: R&D Lab
 

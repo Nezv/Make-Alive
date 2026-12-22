@@ -102,7 +102,7 @@ public:
 	/** First person and back, smoothly; the choice is kept in the options. */
 	void ToggleView();
 	bool IsFirstPerson() const { return bFirstPerson; }
-	/** F: a slow zoom while held. */
+	/** G: a slow zoom while held. */
 	void SetFocusHeld(bool bHeld) { bFocusHeld = bHeld; }
 	/** A landing at this downward speed (cm/s): a soft dip. */
 	void Land(float SpeedCmS);

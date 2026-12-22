@@ -45,8 +45,8 @@ def main():
     board([shot(after, name, label) for name, label in (
         ("09_first_person", "first person (T)"), ("09c_first_person_aim", "first person, aiming"),
         ("09d_first_person_scope", "first person, scope"), ("09b_first_person_down", "first person, looking down"),
-        ("10_focus_off", "F not held"),
-        ("11_focus_half", "F held 0.3 s"), ("11_focus_on", "F held"))], 4, OUT / "camera_views.jpg")
+        ("10_focus_off", "G not held"),
+        ("11_focus_half", "G held 0.3 s"), ("11_focus_on", "G held"))], 4, OUT / "camera_views.jpg")
 
 
 if __name__ == "__main__":

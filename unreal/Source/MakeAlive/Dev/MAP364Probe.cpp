@@ -432,7 +432,7 @@ void UMAP364ProbeSubsystem::Plan()
 	Add(0.5f, [this]() { Key(EKeys::T, true); });
 	Add(1.f, [this]() { Key(EKeys::T, false); });
 	Still(TEXT("10_focus_off"), Home, HomeYaw);
-	Add(0.3f, [this]() { Key(EKeys::F, true); }, TEXT("11_focus_half"));
+	Add(0.3f, [this]() { Key(EKeys::G, true); }, TEXT("11_focus_half"));
 	Add(1.2f, nullptr, TEXT("11_focus_on"));
-	Add(1.2f, [this]() { Key(EKeys::F, false); }, TEXT("12_focus_released"));
+	Add(1.2f, [this]() { Key(EKeys::G, false); }, TEXT("12_focus_released"));
 }
