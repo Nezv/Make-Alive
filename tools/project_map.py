@@ -1,6 +1,7 @@
 """Build tools/project_map.html: the weekly plan as one 1920x1080 mind map.
 
     python tools/project_map.py                              redraw
+    python tools/project_map.py --progress                   the same map drawn from PROGRESS.md: tools/progress_map.html
     python tools/project_map.py --set P197 partial "note"    an agent delivering its task (then it redraws)
 
 Reads the phases, titles and `Owner:` lines from docs/prompts/WEEKLY_200_MASTER_PLAN.md and each task's
@@ -95,7 +96,7 @@ def plan():
         elif line.startswith("> **Owner:** `Astra`") and tasks:
             tasks[-1]["astra"], tasks[-1]["owner"] = True, "Astra"
         elif line.startswith("> **Slot:**") and tasks and "**Owner:**" in line:
-            owner = re.search(r"\*\*Owner:\*\* `([^`]*)`", line).group(1)
+            owner = re.search(r"\*\*Owner:\*\* `?([^`]*)`?", line).group(1).strip()
             tasks[-1]["owner"] = owner
             tasks[-1]["astra"] = "Astra" in owner
     return tasks
@@ -110,7 +111,7 @@ def ember():
         return {}
     found = {}
     for line in out.splitlines():
-        m = re.search(r"#(\d+)\s+\[\w+\s*\]\s+(\w+)\s+\S+\s+/\S+\s+(?:S\d+\s+(?=P\d{3}))?(\S+)\s(.*?)(?:\| report=(\w+))?$", line)
+        m = re.search(r"#(\d+)\s+\[\w+\s*\]\s+(\w+)\s+\S+?\s*/\S+\s+(?:S\d+\s+(?=P\d{3}))?(\S+)\s(.*?)(?:\| report=(\w+))?$", line)
         if not m:
             continue
         tok, part = m.group(3), None
@@ -316,7 +317,100 @@ def set_status(pid, state, note):
     print(f"map: {pid} {state}")
 
 
+# ---- the map of PROGRESS.md (--progress) ----------------------------------------------------------------------------
+# Its sections are too long to be nodes, so its items are grouped by subject here. Left side first, then the right.
+PROGRESS = ROOT / "PROGRESS.md"
+PROGRESS_OUT = ROOT / "tools/progress_map.html"
+SUBJECTS = [
+    ("left", "Foundations", "#9aa5b8", "1.1.1-7 1.2.1 1.3.23"),
+    ("left", "Core play & menus", "#4cc38a", "1.2.6-8 1.2.35 1.2.38-42 1.3.6"),
+    ("left", "Survivors & clothes", "#f08fb8", "1.2.9-17 1.3.1"),
+    ("left", "Companions & minds", "#e07ad0", "1.3.9 1.3.18 1.3.21 1.3.22 1.3.24"),
+    ("left", "Zombies", "#ef6a4c", "1.3.2-5 1.3.7 1.3.8 1.3.25"),
+    ("left", "Weapons", "#5b9cf0", "1.2.19-21 1.2.24 1.2.28 1.2.29"),
+    ("right", "Rework (now)", "#e8d36a", "1.4.1-12"),
+    ("right", "City & buildings", "#d9a066", "1.2.2-5 1.2.18 1.2.37 1.3.17"),
+    ("right", "Runtime city", "#b48cf2", "1.3.16 1.3.26-34"),
+    ("right", "Nature & outskirts", "#9bd05a", "1.3.10-15"),
+    ("right", "Light, rain & sound", "#3cc6d6", "1.2.22 1.2.23 1.2.25-27 1.2.30-32"),
+    ("right", "Performance", "#f2b134", "1.2.33 1.2.34 1.2.36"),
+    ("right", "Vehicles", "#e98f4c", "1.3.19 1.3.20"),
+    ("right", "Research lab", "#7fd1c0", "2.1.1-3"),
+]
+
+
+def numbers(spec):
+    """'1.1.1-3 1.2.1' -> {'1.1.1', '1.1.2', '1.1.3', '1.2.1'}"""
+    got = set()
+    for part in spec.split():
+        head, last = part.rsplit(".", 1)
+        first, _, end = last.partition("-")
+        got |= {f"{head}.{n}" for n in range(int(first), int(end or first) + 1)}
+    return got
+
+
+def progress_items():
+    text = PROGRESS.read_text("utf-8-sig").replace("\r\n", "\n").replace("\u00c2\u00b7", "\u00b7")
+    where = {n: i for i, (_, _, _, spec) in enumerate(SUBJECTS) for n in numbers(spec)}
+    items = []
+    for line in text.split("\n"):
+        m = re.match(r"### \[(.)\] ([\d.]+) \S+ (.*)", line)
+        if m:
+            title = m.group(3).replace("`", "").strip()
+            short = re.sub(r"\s*\([^)]*\)", "", title)
+            items.append({"id": m.group(2), "area": where.get(m.group(2), -1), "tag": "", "title": title, "short": short,
+                          "gate": False, "astra": False, "owner": "", "note": "", "sub": [],
+                          "status": {"x": "done", "~": "partial"}.get(m.group(1), "todo")})
+        elif items and line.startswith("> id:"):
+            pid = re.search(r"P\d{3}", line)
+            items[-1]["tag"] = pid.group(0) if pid else ""
+        elif items and re.match(r"- \[.\] ", line):
+            items[-1]["sub"].append(line[3] == "x")
+        elif line.startswith("#"):
+            items.append({"id": None, "sub": []})        # a section: the lines under it belong to no item
+    items = [t for t in items if t["id"]]
+    lost = [t["id"] for t in items if t["area"] < 0]
+    if lost:
+        raise SystemExit(f"not in SUBJECTS yet: {', '.join(lost)}")
+    return items
+
+
+def progress_main():
+    items, live = progress_items(), ember()
+    for t in items:
+        sub = t.pop("sub")
+        if sub:
+            t["note"] = f"{sum(sub)} of {len(sub)} parts ticked"
+            if t["status"] == "todo" and any(sub):
+                t["status"] = "partial"
+        if live.get(t["tag"], ("",))[0] == "running" and t["status"] != "done":
+            t["status"], t["note"] = "running", live[t["tag"]][1]
+    left = sum(side == "left" for side, *_ in SUBJECTS)
+    data = {"areas": [{"name": n, "color": c} for _, n, c, _ in SUBJECTS], "tasks": items}
+    html = TEMPLATE
+    for old, new in [
+        ("/*DATA*/null", json.dumps(data, ensure_ascii=False)),
+        ("COLS=4,BW=168", "COLS=3,BW=225"),
+        ("list:areas.slice(4,12)", f"list:areas.slice(0,{left})"),
+        ("list:[...areas.slice(0,4),...areas.slice(12)]", f"list:areas.slice({left})"),
+        ("Math.min(34,", "Math.min(46,"),
+        ("padding:3px 7px;font-size:10.5px;line-height:12px", "padding:4px 8px;font-size:13px;line-height:16px"),
+        (".box b{font-size:10.5px", ".box b{font-size:13px"),
+        ("${t.id.slice(1)}", "${t.id}"),
+        ("`Make Alive · ${total}-task plan`", "`Make Alive · PROGRESS.md, ${total} items`"),
+        ("const items=[['status'", "const items=[['status'"),        ("run=DATA.tasks.filter(t=>t.status==='running').map(t=>t.id)", "run=DATA.tasks.filter(t=>t.status==='running').map(t=>t.tag)"),
+    ]:
+        assert old in html, old
+        html = html.replace(old, new)
+    html = re.sub(r",\['status','skipped'.*?\]\]\n", "]\n", html, count=1)
+    PROGRESS_OUT.write_text(html, "utf-8", newline="\n")
+    print(PROGRESS_OUT, {s: sum(t["status"] == s for t in items) for s in STATES})
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--progress"]:
+        progress_main()
+        raise SystemExit
     if len(sys.argv) > 1 and sys.argv[1] == "--set":
         set_status(sys.argv[2], sys.argv[3], " ".join(sys.argv[4:]))
     main()
