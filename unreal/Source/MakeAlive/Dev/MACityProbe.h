@@ -46,6 +46,7 @@ private:
 	float StairBestZ = 0.f;
 	// climb
 	float ClimbTime = 0.f;
+	bool bClimbStarted = false;
 	float ClimbBestZ = 0.f;
 	float ClimbRouteTopZ = 0.f;
 	TWeakObjectPtr<class AClimbRoute> ClimbRoute;

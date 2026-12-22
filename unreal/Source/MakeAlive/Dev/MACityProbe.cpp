@@ -16,6 +16,7 @@
 #include "UnrealClient.h"
 
 #include "City/Interactables/ClimbRoute.h"
+#include "Interaction/MAInteractionComponent.h"
 #include "Items/Loot.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Zombies/Body/MAZombieCharacter.h"
@@ -246,7 +247,7 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		}
 		break;
 	}
-	case 5: // a fire escape: stand at the foot and push into the wall
+	case 5: // a fire escape: stand at the foot, press E, climb
 	{
 		AClimbRoute* Best = nullptr;
 		double BestD = 1e18;
@@ -268,7 +269,8 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		ClimbRouteTopZ = Best->At(Best->Length()).Z;
 		ClimbBestZ = Foot.Z;
 		ClimbTime = 0.f;
-		Teleport(Pawn, Foot + Best->Out * 30.f, (-Best->Out).Rotation().Yaw);
+		bClimbStarted = false;
+		Teleport(Pawn, Foot + Best->Out * 60.f, (-Best->Out).Rotation().Yaw);
 		Pawn->ConsumeMovementInputVector(); // no stair-walk input left over
 		UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: route %s, %d points, foot z=%.0f top z=%.0f, length %.0f"), *Best->GetName(), Best->Points.Num(), Foot.Z, ClimbRouteTopZ, Best->Length());
 		++Phase;
@@ -280,18 +282,25 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		ClimbTime += DeltaTime;
 		const FVector Feet = Pawn->GetActorLocation() - FVector(0, 0, HalfH);
 		ClimbBestZ = FMath::Max(ClimbBestZ, Feet.Z);
-		if (ClimbRoute.IsValid() && !Pawn->IsClimbing() && ClimbTime < 3.f && FVector::Dist2D(Feet, ClimbRoute->At(0.f)) > 70.f)
+		// P355: E gets on (walking into the ladder does not), forward climbs. Look at it and press what the player would.
+		if (ClimbRoute.IsValid() && !Pawn->IsClimbing() && !bClimbStarted)
 		{
-			// A slow frame (streaming, a busy PC) can carry the pawn out of the ladder's 90 cm reach before the first
-			// push: stand it at the foot again.
-			Teleport(Pawn, ClimbRoute->At(0.f) + ClimbRoute->Out * 30.f, (-ClimbRoute->Out).Rotation().Yaw);
-			Pawn->ConsumeMovementInputVector();
-			UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: pawn drifted %.0f cm from the ladder foot, stood at it again"), FVector::Dist2D(Feet, ClimbRoute->At(0.f)));
-		}
-		if (ClimbRoute.IsValid() && !Pawn->IsClimbing() && ClimbTime < 3.f)
-		{
-			if (PC) PC->SetControlRotation(FRotator(0.0, (-ClimbRoute->Out).Rotation().Yaw, 0.0));
-			Pawn->Push(FVector2D(0.f, 1.f)); // forward, into the drop ladder
+			if (FVector::Dist2D(Feet, ClimbRoute->At(0.f)) > 130.f)
+			{
+				// a slow frame (streaming, a busy PC) can carry the pawn off: stand it at the foot again
+				Teleport(Pawn, ClimbRoute->At(0.f) + ClimbRoute->Out * 60.f, (-ClimbRoute->Out).Rotation().Yaw);
+				Pawn->ConsumeMovementInputVector();
+			}
+			if (PC && PC->PlayerCameraManager)
+			{
+				PC->SetControlRotation((ClimbRoute->At(0.f) + FVector(0.f, 0.f, 90.f) - PC->PlayerCameraManager->GetCameraLocation()).Rotation());
+			}
+			if (ClimbTime > 2.f && Pawn->GetInteraction() && Pawn->GetInteraction()->GetFocusedActor() == ClimbRoute.Get())
+			{
+				Pawn->GetInteraction()->InteractFocused(); // what E does
+				bClimbStarted = Pawn->IsClimbing();
+				UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: E after %.1f s, %s"), ClimbTime, bClimbStarted ? TEXT("on the ladder") : TEXT("refused"));
+			}
 		}
 		else if (Pawn->IsClimbing())
 		{
@@ -301,7 +310,7 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		{
 			Shot(TEXT("4_climb"));
 		}
-		if (ClimbTime > 25.f || (!Pawn->IsClimbing() && ClimbTime > 4.f))
+		if (ClimbTime > 45.f || (!Pawn->IsClimbing() && (bClimbStarted || ClimbTime > 10.f)))
 		{
 			UE_LOG(LogTemp, Display, TEXT("CITYPROBE climb: %.1f s, best foot z=%.0f of route top %.0f => %s"), ClimbTime, ClimbBestZ, ClimbRouteTopZ,
 				ClimbBestZ > ClimbRouteTopZ - 120.f ? TEXT("REACHED THE ROOF") : TEXT("STARTED/PARTIAL (see z)"));
