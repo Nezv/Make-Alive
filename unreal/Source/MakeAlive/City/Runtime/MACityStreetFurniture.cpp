@@ -1,5 +1,6 @@
 // Visuals 4: gritty facades and street furniture (MACityStreetFurniture.h).
 #include "City/Runtime/MACityStreetFurniture.h"
+#include "City/Runtime/MACityInteriorLook.h"
 #include "City/Runtime/MACityRuntimeParts.h"
 
 #include "City/Generate/MACityLayout.h"
@@ -235,6 +236,10 @@ namespace
 				bFirst = false;
 				for (int32 S = 0; S < Slots.Num(); ++S)
 				{
+					if (MACityInteriorLook::IsInteriorSlot(Slots[S]))
+					{
+						continue; // P367: rooms keep their own look, not the facade's palette and grime
+					}
 					const ERole Role = SfRoleOf(Slots[S]);
 					UMaterialInterface* Parent = Slots[S].MaterialInterface;
 					const FLook Look = LookFor(Role, V);
