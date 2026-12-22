@@ -22,6 +22,7 @@ class UMAInteractionComponent;
 class UMAInventoryComponent;
 class UMAMeleeCombatComponent;
 class UMARagdollComponent;
+class UMASurvivorCameraComponent;
 class UMASurvivorAttributeSet;
 class UMASurvivorSkillsComponent;
 class UMAWeaponData;
@@ -107,6 +108,8 @@ public:
 	 */
 	void EquipMeleeWeapon(const UMAWeaponData* Weapon, UMeshComponent* WeaponMesh = nullptr);
 	AActor* GetLookActor() const { return Look; }
+	/** P364: the local camera; AddKick on it for recoil. */
+	UMASurvivorCameraComponent* GetSurvivorCamera() const { return CameraRig; }
 
 	/** From the eyes and from behind. The game stays behind for now (SPECS 2.13): no key does this. */
 	void ToggleView();
@@ -443,6 +446,7 @@ private:
 
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<UMASurvivorCameraComponent> CameraRig;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Profile)
 	FRolledSurvivor Profile;

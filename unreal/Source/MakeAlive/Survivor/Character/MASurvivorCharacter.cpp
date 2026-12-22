@@ -42,6 +42,7 @@
 #include "Items/MAInventoryComponent.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorPlayerController.h"
+#include "Survivor/Camera/MASurvivorCameraComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "Perception/AISense_Hearing.h"
 #include "Physics/MAFootstepComponent.h"
@@ -156,6 +157,8 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
 	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
 	Camera->SetFieldOfView(EyesFov);
+	CameraRig = CreateDefaultSubobject<UMASurvivorCameraComponent>(TEXT("View"));
+	CameraRig->SetupAttachment(GetCapsuleComponent());
 
 	Head = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Head"));
 	Head->SetupAttachment(GetMesh());
@@ -816,6 +819,8 @@ void ASurvivorCharacter::PlaceCamera(float DeltaSeconds)
 	Squeeze = FMath::FInterpTo(Squeeze, Free, DeltaSeconds, 14.f);
 	Arm->SocketOffset = FVector(0.f, View.Right, View.Up) * Behind * Squeeze;
 	Camera->SetFieldOfView(FMath::Lerp(EyesFov, View.Fov, Behind));
+
+	Camera->SetRelativeRotation(CameraRig->StepKick(DeltaSeconds));
 
 	bInHead = Drawn < 60.f || Behind < 0.2f;
 	if (bInHead != bLastHiddenHead)
