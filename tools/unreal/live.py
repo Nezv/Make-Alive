@@ -136,7 +136,7 @@ def run_editor(owner_pid=None, show=False):
         BUSY.unlink(missing_ok=True)
 
 
-def start(timeout_min=15, show=False):
+def start(timeout_min=90, show=False):   # the wait for the slot is part of it
     if editor_pid():
         return
     BOX.mkdir(parents=True, exist_ok=True)
@@ -202,9 +202,10 @@ def _log_shows_shutdown_hung(quiet_sec=15):
 def stop(force=False):
     BOX.mkdir(parents=True, exist_ok=True)
     YIELD.write_text(str(os.getpid()), encoding="utf-8")
-    # Cancel any queued _editor holders so they don't immediately steal the UE slot after this editor closes.
-    for hpid in queued_holders():
-        _kill_tree(hpid)
+    # Queued _editor holders stay: turn.py gives the slot in order, so they cannot jump ahead of the run that asked.
+    if force:
+        for hpid in queued_holders():
+            _kill_tree(hpid)
     pids = live_editor_pids()
     if not pids:
         ALIVE.unlink(missing_ok=True)

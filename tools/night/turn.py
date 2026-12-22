@@ -1,6 +1,6 @@
 """Run a command when a slot is free: python tools/night/turn.py [--ue] [--stall MIN | --no-watch] -- <exe> <args>
 --wait-only waits without asking a live editor to close.
-Three slots for Blender; --ue is the single Unreal slot.
+Three slots for Blender; --ue is the single Unreal slot, given in the order the runs asked for it (.ws/turns/queue).
 
 Nobody sits at the PC, so nothing may wait for a click (Nez · 2026-12-07):
   --ue  moves the autosaves a killed editor leaves aside before starting (else the editor opens "Restore Packages?"
@@ -100,8 +100,52 @@ def run_watched(stall_kill=True):
             subprocess.call(["taskkill", "/F", "/T", "/PID", str(p.pid)])   # /T: the crash reporter too
             return 124
 
+def take_ticket():
+    """A place in the Unreal queue: a file this process keeps locked. Windows frees the lock if the process dies."""
+    folder = slots / "queue"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{time.time_ns():020d}_{os.getpid()}"
+    f = open(path, "w")
+    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    return path, f
+
+
+def is_next(mine):
+    """No older ticket is still held. The tickets of dead runs are cleared on the way."""
+    for path in sorted(mine.parent.iterdir()):
+        if path.name >= mine.name:
+            return True
+        try:
+            with open(path, "r+") as f:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            path.unlink()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False       # still locked: that run is waiting ahead of us
+    return True
+
+
+def live_editor_holds():
+    """The folder whose live editor (tools/unreal/live.py) has the slot now, or None."""
+    try:
+        text = (slots / "ue0.info").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    found = re.search(r"(\S:.*?|\S*)[\\/]tools[\\/]unreal[\\/]live\.py _editor", text)
+    if not found:
+        return None
+    home = re.split(r"python\S*\s+", found[1])[-1]
+    return pathlib.Path(home) if home else root
+
+
+ticket, ticket_file = take_ticket() if name == "ue" else (None, None)
 last_ask = 0.0
 while True:
+    if ticket and not is_next(ticket):
+        time.sleep(1)
+        continue
     for i in range(count):
         f = open(slots / f"{name}{i}", "a+")
         try:
@@ -110,6 +154,9 @@ while True:
         except OSError:
             f.close()
             continue
+        if ticket:
+            ticket_file.close()
+            ticket.unlink(missing_ok=True)
         info = slots / f"{name}{i}.info"
         try:
             info.write_text(f"pid={os.getpid()} started={time.strftime('%Y-%m-%d %H:%M:%S')} cmd={' '.join(cmd)}\n", encoding="utf-8")
@@ -121,9 +168,9 @@ while True:
             info.unlink(missing_ok=True)
         sys.exit(code)
     if name == "ue" and "--wait-only" not in flags and not is_live_editor and time.time() - last_ask >= 30:
-        # an editor kept open (tools/unreal/live.py) gives way to a non-live run that waits; re-check periodically
+        # an editor kept open (tools/unreal/live.py) gives way to the run that is next; re-check periodically
         last_ask = time.time()
-        for home in [root, *root.glob(".worktrees/*")]:   # the editor may have been opened from the tree
-            if (home / "tools/unreal/live.py").exists():
-                subprocess.call([sys.executable, str(home / "tools/unreal/live.py"), "stop"])
-    time.sleep(3)
+        home = live_editor_holds()
+        if home:
+            subprocess.call([sys.executable, str(home / "tools/unreal/live.py"), "stop"])
+    time.sleep(1)
