@@ -1,0 +1,29 @@
+{
+ "T_Crop_Atlas.png": {
+  "from": [
+   "https://ambientcg.com/view?id=Foliage001",
+   "https://ambientcg.com/view?id=Foliage002",
+   "https://ambientcg.com/view?id=Foliage004",
+   "https://ambientcg.com/view?id=Foliage008",
+   "https://ambientcg.com/view?id=LeafSet006",
+   "https://ambientcg.com/view?id=LeafSet009",
+   "https://ambientcg.com/view?id=LeafSet014",
+   "https://ambientcg.com/view?id=LeafSet022",
+   "https://ambientcg.com/view?id=LeafSet023",
+   "https://ambientcg.com/view?id=LeafSet025"
+  ],
+  "author": "ambientCG (Lennart Demes)",
+  "licence": "CC0 1.0",
+  "note": "cut out, recoloured and packed by tools/P369_Fields_WaveOne/atlas.py"
+ },
+ "soil_colour.jpg, soil_normal.jpg": {
+  "from": "https://polyhaven.com/a/brown_mud_02",
+  "author": "Poly Haven",
+  "licence": "CC0 1.0"
+ },
+ "crust_colour.jpg, crust_normal.jpg": {
+  "from": "https://polyhaven.com/a/farm_soil",
+  "author": "Poly Haven",
+  "licence": "CC0 1.0"
+ }
+}

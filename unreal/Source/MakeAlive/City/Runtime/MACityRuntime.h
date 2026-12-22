@@ -54,7 +54,6 @@ struct MAKEALIVE_API FMACitySpawnStats
 	int32 LotPads = 0;
 	int32 Plazas = 0;
 	int32 Farms = 0;
-	int32 FarmRows = 0;
 	int32 Trees = 0;
 	int32 TreeFallbacks = 0;
 	int32 Lamps = 0;

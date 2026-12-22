@@ -390,6 +390,12 @@ void UMAVerifySubsystem::Aim(const FView& View)
 		Player->SetControlRotation(Facing);
 	}
 	Player->SetViewTarget(Camera);
+	TArray<FString> Commands;
+	View.Cmd.ParseIntoArray(Commands, TEXT(";"));
+	for (const FString& Command : Commands)
+	{
+		Player->ConsoleCommand(Command.TrimStartAndEnd());
+	}
 	UE_LOG(LogVerify, Display, TEXT("VERIFY view %s: camera (%.1f, %.1f, %.1f) looking at (%.1f, %.1f, %.1f)"), *View.Name,
 		View.Cam.X, View.Cam.Y, View.Cam.Z, View.Look.X, View.Look.Y, View.Look.Z);
 }
@@ -432,6 +438,7 @@ bool UMAVerifySubsystem::ReadViews()
 			View.Fov = static_cast<float>(Fov);
 		}
 		Object->TryGetBoolField(TEXT("walkers"), View.bWalkers);
+		Object->TryGetStringField(TEXT("cmd"), View.Cmd);
 		Views.Add(View);
 	}
 	return Views.Num() > 0;

@@ -1,5 +1,6 @@
 #include "City/Runtime/MACityRuntime.h"
 #include "City/Runtime/MACityCorridorProps.h"
+#include "City/Runtime/MACityCrops.h"
 #include "City/Runtime/MACityGrass.h"
 #include "City/Runtime/MACityLoader.h"
 #include "City/Runtime/MACityPropSpawner.h"
@@ -544,10 +545,10 @@ void UMACityRuntimeSubsystem::SpawnGrass()
 void UMACityRuntimeSubsystem::LogSummary() const
 {
 	UE_LOG(LogTemp, Display,
-		TEXT("CITYRUNTIME summary seed=%d name=%s buildings=%d library_mesh=%d collision_mesh=%d grey_box=%d doors=%d roads=%d pavements=%d lot_pads=%d plazas=%d farms=%d farm_rows=%d trees=%d tree_fallback=%d lamps=%d barricades=%d props=%d nav_bounds=%d total=%.1f ms"),
+		TEXT("CITYRUNTIME summary seed=%d name=%s buildings=%d library_mesh=%d collision_mesh=%d grey_box=%d doors=%d roads=%d pavements=%d lot_pads=%d plazas=%d farms=%d trees=%d tree_fallback=%d lamps=%d barricades=%d props=%d nav_bounds=%d total=%.1f ms"),
 		Layout.Seed, *Layout.Name, Stats.Buildings, Stats.BuildLibraryMeshes, Stats.BuildCollisionMeshes,
 		Stats.BuildGreyBoxes, Stats.Doors, Stats.Roads, Stats.Pavements, Stats.LotPads, Stats.Plazas,
-		Stats.Farms, Stats.FarmRows, Stats.Trees, Stats.TreeFallbacks, Stats.Lamps, Stats.Barricades,
+		Stats.Farms, Stats.Trees, Stats.TreeFallbacks, Stats.Lamps, Stats.Barricades,
 		Stats.Props, Stats.NavBounds, Stats.TotalMs);
 }
 
@@ -1161,10 +1162,12 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 	const double T0 = FPlatformTime::Seconds();
 	TArray<FTransform> FieldTransforms;
 	TArray<FTransform> PastureTransforms;
-	TArray<FTransform> RowTransforms;
-	const double RowSpacing = 4.0;
-	const double RowWidth = 0.6;
-	const double RowThick = 0.06;
+	// P369: the soil, the crops, the fruit trees and the bales. With them the crop fields' slabs only carry weight.
+	AMACityCrops* Crops = AMACityCrops::Spawn(GetWorld(), Layout);
+	if (Crops)
+	{
+		TrackActor(Crops);
+	}
 	FieldTransforms.Reserve(Layout.Farms.Num() * 24);
 	// P322: a field is its polygon, not its box: slabs in strips along the rows, each cut where the polygon's edges are
 	const double StripWidth = 1.0;
@@ -1229,33 +1232,8 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 					FVector(U1 - U0, StripWidth + 0.02, FieldThick)));
 			}
 		}
-		if (!bCrop)
-		{
-			continue;
-		}
-		const double FirstV = std::ceil(VMin / RowSpacing) * RowSpacing;
-		for (double RowV = FirstV; RowV < VMax; RowV += RowSpacing)
-		{
-			Crossings(RowV, Cross);
-			for (int32 K = 0; K + 1 < Cross.Num(); K += 2)
-			{
-				const double U0 = Cross[K];
-				const double U1 = Cross[K + 1];
-				if (U1 - U0 < 0.5)
-				{
-					continue;
-				}
-				const double Uc = (U0 + U1) * 0.5;
-				const double Xc = Uc * Along.X + RowV * Perp.X;
-				const double Zc = Uc * Along.Y + RowV * Perp.Y;
-				RowTransforms.Add(FTransform(FRotator(0.0, F.RowAngleDeg, 0.0),
-					FVector(Xc * 100.0, Zc * 100.0, (F.YM + RowThick) * 100.0),
-					FVector(U1 - U0, RowWidth, RowThick)));
-				++Stats.FarmRows;
-			}
-		}
 	}
-	if (FieldTransforms.Num() > 0 || PastureTransforms.Num() > 0 || RowTransforms.Num() > 0)
+	if (FieldTransforms.Num() > 0 || PastureTransforms.Num() > 0)
 	{
 		if (AActor* Actor = SpawnStageActor(GetWorld()))
 		{
@@ -1264,7 +1242,7 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 			{
 				if (FieldTransforms.Num() > 0)
 				{
-					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Farms"), Cube, TEXT("MA_SimpleWorld"), true, true))
+					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("Farms"), Cube, TEXT("MA_SimpleWorld"), !Crops, true))
 					{
 						Dress(Comp, TEXT("Crop"));
 						Comp->AddInstances(FieldTransforms, false, false, true);
@@ -1278,19 +1256,11 @@ void UMACityRuntimeSubsystem::SpawnFarms()
 						Comp->AddInstances(PastureTransforms, false, false, true);
 					}
 				}
-				if (RowTransforms.Num() > 0)
-				{
-					if (UHierarchicalInstancedStaticMeshComponent* Comp = MakeHism(Actor, TEXT("FarmRows"), Cube, TEXT("NoCollision"), true, true))
-					{
-						Dress(Comp, TEXT("CropRow"));
-						Comp->AddInstances(RowTransforms, false, false, true);
-					}
-				}
 			}
 		}
 	}
 	Stats.FarmsMs = (FPlatformTime::Seconds() - T0) * 1000.0;
-	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Farms: fields=%d rows=%d %.1f ms"), Stats.Farms, Stats.FarmRows, Stats.FarmsMs);
+	UE_LOG(LogTemp, Display, TEXT("CITYRUNTIME stage Farms: fields=%d %.1f ms"), Stats.Farms, Stats.FarmsMs);
 }
 
 void UMACityRuntimeSubsystem::SpawnBuildings()
@@ -1416,8 +1386,14 @@ void UMACityRuntimeSubsystem::SpawnForest()
 	const double T0 = FPlatformTime::Seconds();
 	TArray<FNamedGroup> Groups;
 	TMap<FString, int32> Lookup;
+	// P369: the crops plant the orchards' own rows of fruit trees
+	const bool bOrchardsPlanted = AMACityCrops::Of(GetWorld()) != nullptr;
 	for (const FMACityTree& Tree : Layout.Forest)
 	{
+		if (bOrchardsPlanted && Tree.Park == TEXT("orchard"))
+		{
+			continue;
+		}
 		if (Water.IsWet(FVector2D(Tree.AtM.X, Tree.AtM.Z)))
 		{
 			++Stats.WetTrees;
@@ -2110,8 +2086,8 @@ int32 UMACitySpawnCheckCommandlet::Main(const FString& Params)
 	{
 		const FMACitySpawnStats& S = Runtime->GetStats();
 		UE_LOG(LogTemp, Display,
-			TEXT("CITYRUNTIME OK buildings=%d roads=%d pavements=%d trees=%d lamps=%d farms=%d rows=%d barricades=%d navbounds=%d total=%.1f ms"),
-			S.Buildings, S.Roads, S.Pavements, S.Trees, S.Lamps, S.Farms, S.FarmRows, S.Barricades, S.NavBounds, S.TotalMs);
+			TEXT("CITYRUNTIME OK buildings=%d roads=%d pavements=%d trees=%d lamps=%d farms=%d barricades=%d navbounds=%d total=%.1f ms"),
+			S.Buildings, S.Roads, S.Pavements, S.Trees, S.Lamps, S.Farms, S.Barricades, S.NavBounds, S.TotalMs);
 		World->Tick(LEVELTICK_All, 0.05f);
 		Result = Runtime->CheckWater() ? 0 : 1;
 

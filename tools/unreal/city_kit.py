@@ -144,7 +144,6 @@ GROUNDS = {
     "Plaza":    ((0.168, 0.165, 0.156), (0.202, 0.198, 0.188), (0.142, 0.139, 0.132), (0.130, 0.128, 0.122), 800, 5, 0.32, 0.48, 100, 0.78),
     "Lot":      ((0.130, 0.125, 0.110), (0.185, 0.176, 0.155), (0.100, 0.105, 0.070), (0.100, 0.095, 0.085), 420, 6, 0.80, 0.55, 0, 0.93),
     "Crop":     ((0.085, 0.052, 0.030), (0.125, 0.080, 0.048), (0.100, 0.075, 0.045), EARTH, 1500, 12, 0.45, 0.70, 0, 0.95),
-    "CropRow":  ((0.100, 0.130, 0.030), (0.240, 0.190, 0.060), (0.120, 0.090, 0.040), (0.09, 0.09, 0.03), 900, 10, 0.70, 0.68, 0, 0.95),
     "Pasture":  ((0.065, 0.110, 0.028), (0.120, 0.135, 0.042), (0.110, 0.085, 0.045), EARTH, 1800, 12, 0.40, 0.70, 0, 0.95),
     "Concrete": ((0.176, 0.173, 0.165), (0.214, 0.210, 0.199), (0.148, 0.145, 0.138), (0.132, 0.130, 0.124), 700, 5, 0.34, 0.45, 200, 0.80),
     "Bed":      ((0.028, 0.030, 0.022), (0.050, 0.048, 0.032), (0.020, 0.022, 0.018), EARTH, 900, 20, 0.30, 0.60, 0, 0.90),
@@ -452,6 +451,8 @@ def main():
     counts = trees(), cover(), barricade_materials(), water(), ground()
     # after ground(): the land, lawn, pasture and dirt instances move to the photo ground (P320)
     runpy.run_path(str(TOOLS / "unreal/city_land.py"))["build"]()
+    # the farm plots' crops and soil (P369)
+    runpy.run_path(str(TOOLS / "P369_Fields_WaveOne/import_farms.py"))["build"]()
     # the rooms' surfaces and the looters' litter (P367), after the tools above
     runpy.run_path(str(TOOLS / "P367_Interiors_WaveOne/make_kit.py"))["build"]()
     unreal.log("CITYKIT built: %d tree species, %d cover meshes, %d barricade materials, %d water material, "

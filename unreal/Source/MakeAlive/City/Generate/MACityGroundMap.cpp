@@ -158,6 +158,10 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	}
 	for (const FMACityTree& Tree : Layout.Forest)
 	{
+		if (Tree.Park == TEXT("orchard"))
+		{
+			continue;   // P369: an orchard is mown grass with bare strips (below), not forest floor
+		}
 		const FVector2D C(Tree.AtM.X, Tree.AtM.Z);
 		Paint(C - FVector2D(CrownM, CrownM), C + FVector2D(CrownM, CrownM), EMACityCover::Forest,
 			[&C](const FVector2D& P, EMACityCover) { return FVector2D::DistSquared(P, C) < CrownM * CrownM; });
@@ -185,13 +189,26 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 			continue;
 		}
 		const bool bCrop = Farm.Kind == TEXT("crop");
+		// P369: no grass at all in a crop field; an orchard is mown, bare in a strip under each row of trees (rows
+		// every 6 m, in step with MACityCropsGround.cpp)
+		const bool bOrchard = Farm.Kind == TEXT("orchard");
+		const double Rows = FMath::DegreesToRadians(Farm.RowAngleDeg);
+		const FVector2D Across(-FMath::Sin(Rows), FMath::Cos(Rows));
 		PastureY = bCrop ? PastureY : FMath::Max(PastureY, Farm.YM);
 		// the slabs drawn follow the polygon (P322)
 		// P326: never over wet cells, which the shore pass already cleared
 		{
 			const FBox2D FarmBox(Farm.Polygon);
-			Paint(FarmBox.Min, FarmBox.Max, bCrop ? EMACityCover::None : EMACityCover::Pasture,
+			Paint(FarmBox.Min, FarmBox.Max, bCrop ? EMACityCover::None : bOrchard ? EMACityCover::Lawn : EMACityCover::Pasture,
 				[&Farm, &Water](const FVector2D& P, EMACityCover Was) { return Was != EMACityCover::None && !Water.IsWet(P) && Inside(Farm.Polygon, P); });
+			if (bOrchard)
+			{
+				Paint(FarmBox.Min, FarmBox.Max, EMACityCover::None, [&Farm, &Across](const FVector2D& P, EMACityCover)
+				{
+					const double V = FVector2D::DotProduct(P, Across);
+					return FMath::Abs(V - FMath::RoundToDouble(V / 6.0) * 6.0) <= 0.9 && Inside(Farm.Polygon, P);
+				});
+			}
 		}
 	}
 	for (const FMACityPlaza& Plaza : Layout.Plazas)
@@ -372,6 +389,10 @@ void FMACityGroundMap::Init(const FMACityLayout& Layout, const FMACityWater& Wat
 	}
 	for (const FMACityTree& Tree : Layout.Forest)
 	{
+		if (Tree.Park == TEXT("orchard"))
+		{
+			continue;
+		}
 		const FVector2D C(Tree.AtM.X, Tree.AtM.Z);
 		// P339: the forest floor spreads a little further from each tree in the wood so it reads clearly
 		Stamp(Forest, C, C, CrownM * 2.4, [&C](const FVector2D& P, float& V)

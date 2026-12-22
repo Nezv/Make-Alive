@@ -1,4 +1,5 @@
 #include "Zombies/AI/MAZombiePerception.h"
+#include "City/Runtime/MACityCrops.h"
 
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
@@ -267,7 +268,9 @@ void UMAZombiePerceptionProcessor::GatherSurvivors(UWorld* World)
 		Info.BeamRangeCm = Rig ? Rig->FlashlightRadius : BeamRangeCm;
 		Info.bCrouched = Survivor->IsCrouched();
 		Info.bFlashlightOn = ReadFlashlightOn(Survivor);
-		Info.BushScale = GetBushStealthScale(Survivor);
+		// P369: standing crops are cover too: the tall ones always, the low ones for somebody crouched
+		Info.BushScale = FMath::Min(GetBushStealthScale(Survivor),
+			AMACityCrops::StealthScale(World, Survivor->GetActorLocation(), Info.bCrouched));
 	}
 	LastSurvivorGather = SimTime;
 }

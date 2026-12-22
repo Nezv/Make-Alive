@@ -33,6 +33,8 @@ private:
 		bool bStand = false;
 		float Fov = 75.f;
 		bool bWalkers = false;
+		/** P369: console commands run when the view is taken up, ";" between them. */
+		FString Cmd;
 	};
 
 	void TickMenu(double Waited);
