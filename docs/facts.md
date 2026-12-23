@@ -503,7 +503,7 @@ Open:
 - Where a river pinches the farmland, few fields fit (seeds 77777 and 99999).
 - Some rooms use stand-ins (benches as church pews, chairs as cinema seats): see Missing props.
 - The decks of the parking garage have no cars: a car cannot stand indoors yet.
-- The packaged game's street check writes only the frame time, not the card's clock, so it cannot tell a slower game from a hot laptop. That is the likeliest cause of 24.5 ms against 18.8 ms on 12-22: the same street swings between 14.6 and 20.4 ms within one run.
+- The packaged game's street check has become slower and nobody knows why yet: 18.8 ms (12-22 09:50, 2,033 buildings), 24.5 ms (12-22 23:01, 1,386 buildings), 28.9 ms (12-23 04:01, 2,023 buildings), then 36.2 and 32.6 ms in two repeats. Heat does not explain the repeats: the card was at about 60 degrees, about half busy, often below its full clock. The editor build's same-evening comparison above does not show the slowdown.
 
 ## In the game
 > as of 2026-12-23
