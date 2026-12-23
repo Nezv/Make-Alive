@@ -14,7 +14,8 @@
 Pictures: work\\gated\\verify\\<run>\\ 1_group, 2_map, 3_.. to 6_.., sheet.png. Exit 0 when all six are there.
 
 views.json: {"views": [{"name": "plaza", "cam": [x, z, height], "look": [x, z, height], "fov": 75, "stand": [x, z]}]}
-Metres, x east, z south, as in layout.json (whose own points are [x, up, z] or [x, z]). "stand" puts the survivor there.
+Metres, x east, z south, as in layout.json (whose own points are [x, up, z] or [x, z]). "stand" puts the survivor there; "stand_up": the height of
+the floor, for a room upstairs.
 """
 import argparse
 import json

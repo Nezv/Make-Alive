@@ -822,7 +822,11 @@ namespace MACityValidator
 						continue;
 					}
 					const FVector2D P(B.AtM.X, B.AtM.Z);
-					if (P.SizeSquared() <= 145.0 * 145.0)
+					// P370: an army checkpoint on its own street may well be near the middle of the map
+					const FMACityRoad* Street = B.Road.IsEmpty() ? nullptr
+						: Layout.Roads.FindByPredicate([&B](const FMACityRoad& R) { return R.Id == B.Road; });
+					const bool bOnStreet = Street && PointSegDist(P, Street->A, Street->B) < Street->RoadWidthM * 0.5 + Street->CurbWidthM + 2.0;
+					if (!bOnStreet && P.SizeSquared() <= 145.0 * 145.0)
 					{
 						++Report.MilitaryOrigin;
 						LogSample(TEXT("mil_origin"), MilSamples,

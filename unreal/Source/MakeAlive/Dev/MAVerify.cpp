@@ -378,11 +378,12 @@ void UMAVerifySubsystem::Aim(const FView& View)
 	Camera->GetCameraComponent()->SetFieldOfView(View.Fov);
 	if (ASurvivorCharacter* Pawn = Cast<ASurvivorCharacter>(Player->GetPawn()); Pawn && View.bStand)
 	{
-		const FVector Above(View.Stand.X * 100.0, View.Stand.Y * 100.0, 300.0);
+		const FVector Above(View.Stand.X * 100.0, View.Stand.Y * 100.0, View.StandUp > 1.0 ? View.StandUp * 100.0 + 150.0 : 300.0);
 		FHitResult Hit;
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(MAVerify), false, Pawn);
 		const bool bHit = World->LineTraceSingleByChannel(Hit, Above, Above - FVector(0, 0, 600), ECC_Visibility, Query);
 		const FVector Feet(Above.X, Above.Y, bHit ? Hit.Location.Z : 0.0);
+		UE_LOG(LogVerify, Display, TEXT("VERIFY stand %s: floor at %.2f m, on %s"), *View.Name, Feet.Z / 100.0, *GetNameSafe(Hit.GetComponent()));
 		const float Half = Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 		const FRotator Facing(0.0, (CamCm - Feet).Rotation().Yaw, 0.0);
 		Pawn->SetActorLocationAndRotation(Feet + FVector(0, 0, Half + 4.f), Facing, false, nullptr, ETeleportType::TeleportPhysics);
@@ -431,6 +432,7 @@ bool UMAVerifySubsystem::ReadViews()
 		{
 			View.Stand = FVector2D(Stand[0], Stand[1]);
 			View.bStand = true;
+			Object->TryGetNumberField(TEXT("stand_up"), View.StandUp);
 		}
 		double Fov = 0.0;
 		if (Object->TryGetNumberField(TEXT("fov"), Fov))

@@ -4,7 +4,7 @@
     python tools/P370_City_WaveFive/interior_views.py <layout.json> <views.json> [--want church:nave gym:gym_floor ...]
     python tools/verify.py --city-seed 4242 --group-seed 7 --views <views.json> --out <run folder>
 
-Each picture: the ground floor room of that program nearest the town's centre, from the corner with the most room, the
+--want <program or lib_id>:<room kind>[@floor]. Each picture: the room of that program (ground floor) nearest the town's centre, from the corner with the most room, the
 survivor behind the camera with the flashlight on (the same view as P367's pictures)."""
 import argparse
 import json
@@ -37,13 +37,18 @@ def main():
     views = []
     for want in a.want:
         kind_of, kind = want.split(":")
+        kind, _, level = kind.partition("@")
         for b in near:
-            if program[b["mesh"]] != kind_of:
+            if kind_of not in (program[b["mesh"]], b["mesh"]):
                 continue
-            rooms = [r for r in shoot.sidecar(b["mesh"])["rooms"]["rooms"] if r["kind"] == kind and r["floor"] == 0]
+            data = shoot.sidecar(b["mesh"])
+            rooms = [r for r in data["rooms"]["rooms"] if r["kind"] == kind and r["floor"] == int(level or 0)]
             if rooms:
                 room = max(rooms, key=lambda r: r["area"])
-                views.append(shoot.view_of(layout, b, room, f"{kind_of}_{kind}"))
+                view = shoot.view_of(layout, b, room, f"{kind_of}_{kind}" + (f"_{level}" if level else ""))
+                if level:
+                    view["stand_up"] = round(b["origin"][1] + shoot.floor_height(data["spec"], int(level)), 2)
+                views.append(view)
                 print(f"{want}: {b['id']} {b['mesh']} {room['id']} {room['area']:.0f} m2")
                 break
         else:

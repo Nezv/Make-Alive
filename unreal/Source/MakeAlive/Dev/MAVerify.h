@@ -31,6 +31,7 @@ private:
 		FVector Look = FVector::ZeroVector;
 		FVector2D Stand = FVector2D::ZeroVector;
 		bool bStand = false;
+		double StandUp = 0.0; // metres: the height of the floor to stand on, for a room upstairs
 		float Fov = 75.f;
 		bool bWalkers = false;
 		/** P369: console commands run when the view is taken up, ";" between them. */

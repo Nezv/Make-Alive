@@ -71,19 +71,25 @@ namespace
 
 	double SfUnit(uint32 H) { return (double)(H & 0xffffff) / (double)0x1000000; }
 
+	/** The game's picture grading raises the colours' strength a lot (a muted ochre came out mustard): half of it goes. */
+	FLinearColor SfWeathered(const TCHAR* Hex)
+	{
+		return Srgb(Hex).Desaturate(0.5f);
+	}
+
 	FLook LookFor(ERole Role, int32 Variant, bool bLow)
 	{
 		const MACityFacade::FLook& P = MACityFacade::Looks()[Variant];
-		const FLinearColor Wall = Srgb(P.WallHex);
+		const FLinearColor Wall = SfWeathered(P.WallHex);
 		FLook L;
 		L.Grime = P.Grime;
 		switch (Role)
 		{
 		case ERole::Wall:    L.Color = Wall; L.Rough = P.Rough; L.Pattern = P.Pattern; break;
 		case ERole::WallAlt: L.Color = SfScaled(Wall, 1.12f); L.Rough = FMath::Max(0.60f, P.Rough - 0.03f); break;
-		case ERole::Trim:    L.Color = Srgb(P.TrimHex); L.Rough = FMath::Min(0.92f, P.Rough + 0.04f); L.Grime = FMath::Min(1.f, P.Grime + 0.2f); break; // grimy base and trim
+		case ERole::Trim:    L.Color = SfWeathered(P.TrimHex); L.Rough = FMath::Min(0.92f, P.Rough + 0.04f); L.Grime = FMath::Min(1.f, P.Grime + 0.2f); break; // grimy base and trim
 		case ERole::Roof:    // the pattern only shows on a pitch; what is tall has a flat roof
-			L.Color = Srgb(bLow ? P.RoofHex : TEXT("383b3c")); L.Rough = 0.90f; L.Grime = 0.4f; L.Pattern = MACityFacade::Shingles; break;
+			L.Color = SfWeathered(bLow ? P.RoofHex : TEXT("383b3c")); L.Rough = 0.90f; L.Grime = 0.4f; L.Pattern = MACityFacade::Shingles; break;
 		case ERole::Far:     L.Color = Wall; L.Rough = P.Rough; break;
 		case ERole::Metal:   L.Color = Srgb(TEXT("1b1d1f")); L.Rough = 0.50f; L.Metal = 0.6f; L.Grime = 0.5f; break;
 		case ERole::Ground:  L.Color = Srgb(TEXT("454849")); L.Rough = 0.92f; L.Grime = 0.95f; break; // plinth / pad: dark weathered concrete
