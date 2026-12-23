@@ -45,7 +45,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Litter") FString PropFolder;
 	/** A building's litter is made when the view is this near, metres, and dropped 15 m farther. */
 	UPROPERTY(Config, EditAnywhere, Category = "Litter") float NearM = 40.f;
-	UPROPERTY(Config, EditAnywhere, Category = "Litter") int32 MaxPerBuilding = 700;
+	UPROPERTY(Config, EditAnywhere, Category = "Litter") int32 MaxPerBuilding = 1200;
+	/** The most one room gets: a hall of 300 m2 is still littered all over. */
+	UPROPERTY(Config, EditAnywhere, Category = "Litter") int32 MaxPerRoom = 250;
 };
 
 UCLASS()

@@ -64,7 +64,7 @@ def view_of(layout, building, room, name):
     look = world(building, far[0], far[1])
     # The survivor stands behind the camera, so their flashlight points into the room and they are not in the picture.
     stand = world(building, cx + sx * ix * 0.4, cy + sy * iy * 0.4)
-    return {"name": name, "cam": cam + [base + 1.7], "look": look + [base + 0.8], "fov": 80, "stand": stand,
+    return {"name": name, "cam": cam + [base + 1.7], "look": look + [base + 0.45], "fov": 80, "stand": stand,
             "cmd": "MA.Flashlight 1"}
 
 
@@ -86,8 +86,10 @@ def rooms(layout):
             for room in found:
                 if room["kind"] not in kinds:
                     continue
-                # Ground floor first (the survivor can stand there), then the preferred kind, then the nearest.
-                key = (room["floor"] > 0, kinds.index(room["kind"]), index, room["id"])
+                # Ground floor first (the survivor can stand there), then the preferred kind, a real supermarket for
+                # the market, then the nearest.
+                corner_shop = name == "market" and data["spec"].get("program") != "supermarket"
+                key = (room["floor"] > 0, kinds.index(room["kind"]), corner_shop, index, room["id"])
                 if best is None or key < best[0]:
                     best = (key, building, room)
         if best:

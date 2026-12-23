@@ -180,6 +180,9 @@ float2 UV = At / Repeat;
 float3 C = Colour.SampleGrad(ColourSampler, float3(UV, Layer), Ax / Repeat, Ay / Repeat).rgb * Look.rgb;
 float2 Bump = Bumps.SampleGrad(BumpsSampler, float3(UV, Layer), Ax / Repeat, Ay / Repeat).rg * 2.0 - 1.0;
 float R = Rougher.SampleGrad(RougherSampler, float3(UV, Layer), Ax / Repeat, Ay / Repeat).r;
+// painted and papered walls are near smooth: the photos' bumps read as blotches under the flashlight
+if (Layer <= 3)
+    Bump *= 0.3;
 if (TrimSlot > 0.5)
 {
     C = float3(0.56, 0.54, 0.50);
@@ -194,11 +197,37 @@ if (W > 0.0)
     float2 Shift = float2((M.Mix(Seed + Index) & 1023u) / 1024.0, (M.Mix(Seed * 3u + Index) & 1023u) / 1024.0);
     float3 Big = Wear.SampleGrad(WearSampler, At / 370.0 + Shift, Ax / 370.0, Ay / 370.0).rgb;
     float3 Small = Wear.SampleGrad(WearSampler, At / 140.0 + Shift.yx, Ax / 140.0, Ay / 140.0).rgb;
-    // peeled paint and torn paper, from 75 %
-    if (!IsFloor && !Lower && TrimSlot < 0.5 && Level >= 3 && Layer <= 3)
+    // How near a corner (on a wall) or a wall (on the floor) this is: is the room's own map still there a step away?
+    float Near = 0.0;
+    if (!IsCeiling)
     {
-        // small torn patches: a few at 75 %, more at 100 %, never half the wall
-        float Peel = smoothstep(0.93, 1.0, Big.b) * (Level >= 4 ? 1.0 : smoothstep(0.3, 0.6, Small.r));
+        const float Steps[2] = { 22.0, 48.0 };
+        for (int s = 0; s < 2; ++s)
+        {
+            float Hit = 0.0;
+            for (int d = 0; d < (IsFloor ? 4 : 2); ++d)
+            {
+                float2 Dir = IsFloor ? (d == 0 ? float2(1.0, 0.0) : d == 1 ? float2(-1.0, 0.0)
+                    : d == 2 ? float2(0.0, 1.0) : float2(0.0, -1.0)) : (d == 0 ? T.xy : -T.xy);
+                float2 Step = floor((q.xy + Dir * (Steps[s] + (Small.r - 0.5) * 24.0) - MapOrigin.xy) / max(MapOrigin.z, 1.0));
+                float4 Other = float4(0.0, 0.0, 0.0, 0.0);
+                if (Step.x >= 0.0 && Step.y >= 0.0 && Step.x < MapSize.x && Step.y < MapSize.y)
+                    Other = RoomMap.Load(int3(int2(Tile * MapSize.xy + Step), 0));
+                if ((int)round(Other.r * 255.0) != Class || (uint)round(Other.g * 255.0) != Index)
+                    Hit = 1.0;
+            }
+            Near += Hit * 0.5;
+        }
+    }
+    // 25 %: a light line of dirt at the floor and in the corners. Scuffs from 50 %. Stains and torn patches are
+    // few at 75 % and only spread at 100 %, so the paint's own colour always shows.
+    float Patch = Level >= 4 ? 1.0 : (Level == 3 ? 0.35 : 0.0);
+    float Dirt = smoothstep(0.6, 1.0, Big.r) * Patch;
+    float Worn = max(W - 0.25, 0.0);
+    if (!IsFloor && !IsCeiling && !Lower && TrimSlot < 0.5 && Level >= 3 && Layer <= 3)
+    {
+        float Peel = Level >= 4 ? smoothstep(0.88, 0.97, Big.b)
+            : smoothstep(0.95, 1.0, Big.b) * smoothstep(0.3, 0.6, Small.r);
         if (Peel > 0.0)
         {
             float2 Pu = At / RepeatCm[18];
@@ -207,30 +236,31 @@ if (W > 0.0)
             R = lerp(R, 0.92, Peel);
         }
     }
-    float Dirt = smoothstep(0.8 - 0.45 * W, 1.0, Big.r) * W;
-    C *= lerp(float3(1.0, 1.0, 1.0), float3(0.66, 0.60, 0.50), saturate(Dirt * 0.85));
+    C *= lerp(float3(1.0, 1.0, 1.0), float3(0.72, 0.66, 0.56), saturate(Dirt * (IsCeiling ? 0.4 : 0.8)));
     if (IsFloor)
     {
-        float Dust = saturate(W * (0.25 + 0.9 * Small.r));
-        C = lerp(C, float3(0.28, 0.25, 0.20), Dust * 0.32);
-        C = lerp(C, float3(0.40, 0.37, 0.32), saturate(Small.g * W) * 0.4);
+        float Edge = saturate(Near * (0.25 + 0.55 * W) * (0.5 + Small.r));
+        float Dust = saturate(Worn * (0.3 + 0.9 * Small.r));
+        C = lerp(C, float3(0.28, 0.25, 0.20), saturate(Edge * 0.6 + Dust * 0.35));
+        C = lerp(C, float3(0.40, 0.37, 0.32), saturate(Small.g * Worn) * 0.5);
         R = lerp(R, 0.9, Dust);
     }
     else if (IsCeiling)
     {
         float Ring = saturate(1.0 - abs(Big.r - 0.55) * 14.0) * 0.6 + smoothstep(0.55, 0.62, Big.r) * 0.3;
-        C *= lerp(float3(1.0, 1.0, 1.0), float3(0.70, 0.60, 0.42), saturate(Ring * (W - 0.25) * 1.2));
+        C *= lerp(float3(1.0, 1.0, 1.0), float3(0.70, 0.60, 0.42), saturate(Ring * (W - 0.5) * 2.0));
     }
     else
     {
-        float Low = saturate(1.0 - Up / 90.0);
-        C *= lerp(float3(1.0, 1.0, 1.0), float3(0.50, 0.45, 0.37), saturate(Low * W * (0.35 + Small.r)));
+        float Low = saturate(1.0 - Up / (25.0 + 50.0 * W));
+        float Edge = max(Low, Near * 0.8);
+        C *= lerp(float3(1.0, 1.0, 1.0), float3(0.58, 0.51, 0.40), saturate(Edge * (0.3 + 0.35 * W) * (0.4 + Small.r)));
         float Band = saturate(1.0 - abs(Up - 95.0) / 75.0);
-        C *= 1.0 - saturate(Small.g * W * (0.35 + Band)) * 0.55;
+        C *= 1.0 - saturate(Small.g * Worn * (0.5 + Band)) * 0.6;
         if (Level >= 4)
         {
-            float Splash = smoothstep(0.62, 0.8, Small.r) * saturate(1.0 - abs(Up - 120.0) / 110.0);
-            C *= lerp(float3(1.0, 1.0, 1.0), float3(0.45, 0.30, 0.22), Splash * 0.8);
+            float Splash = smoothstep(0.66, 0.84, Small.r) * saturate(1.0 - abs(Up - 120.0) / 110.0);
+            C *= lerp(float3(1.0, 1.0, 1.0), float3(0.50, 0.36, 0.28), Splash * 0.7);
         }
     }
     R = saturate(R + Dirt * 0.2);
@@ -335,6 +365,8 @@ def shell(maps):
     if not colour or not rough:
         raise RuntimeError("the facade material has no colour or roughness node")
     mat.set_editor_property("tangent_space_normal", False)
+    # some library buildings may still be Nanite (P370 turns it off): without the flag they draw as the default grey
+    mat.set_editor_property("used_with_nanite", True)
     row = [-600]
 
     def node(kind, x=-200, **values):

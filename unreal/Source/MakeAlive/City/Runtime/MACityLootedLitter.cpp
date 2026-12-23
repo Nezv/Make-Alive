@@ -226,6 +226,25 @@ AActor* UMACityLitterSubsystem::Make(const FMACityBuilding& B, const FMACityLibr
 	const double Storey = Entry.FloorHeightM > 0.f ? Entry.FloorHeightM * 100.0 : 330.0;
 	const double Ground = Entry.GroundHeightM > 0.f ? Entry.GroundHeightM * 100.0 : Storey;
 	TMap<UStaticMesh*, TArray<FTransform>> Placed;
+	const auto WantedIn = [&](int32 R) -> int32
+	{
+		const FMACityLibraryRoom& Room = Entry.Rooms[R];
+		if (Room.Polygon.Num() < 3 || Room.Kind == TEXT("stair") || Room.Floor < 0)
+		{
+			return 0;
+		}
+		const int32 Level = MACityLooted::RoomLevel(B.Looted, RoomSeed, R);
+		const float Per = Settings->Density.IsValidIndex(Level) ? Settings->Density[Level] : 0.f;
+		const TCHAR* Place = PlaceOf(MACityInteriorLook::ClassOf(Room.Kind, Entry.Program), Entry.Program);
+		return FMath::Min(FMath::RoundToInt(Per * MuchOf(Place) * AreaM2(Room.Polygon)), Settings->MaxPerRoom);
+	};
+	// A building over its limit is thinned alike everywhere, so its upper floors are not left bare.
+	int32 All = 0;
+	for (int32 R = 0; R < Entry.Rooms.Num(); ++R)
+	{
+		All += WantedIn(R);
+	}
+	const float Thin = All > Settings->MaxPerBuilding ? float(Settings->MaxPerBuilding) / All : 1.f;
 	for (int32 R = 0; R < Entry.Rooms.Num() && OutCount < Settings->MaxPerBuilding; ++R)
 	{
 		const FMACityLibraryRoom& Room = Entry.Rooms[R];
@@ -247,8 +266,7 @@ AActor* UMACityLitterSubsystem::Make(const FMACityBuilding& B, const FMACityLibr
 				Total += Item.Weight;
 			}
 		}
-		const float Per = Settings->Density.IsValidIndex(Level) ? Settings->Density[Level] : 0.f;
-		const int32 Want = FMath::Min(FMath::RoundToInt(Per * MuchOf(Place) * AreaM2(Room.Polygon)), 60);
+		const int32 Want = FMath::RoundToInt(WantedIn(R) * Thin);
 		if (Want <= 0 || Total <= 0.f)
 		{
 			continue;
