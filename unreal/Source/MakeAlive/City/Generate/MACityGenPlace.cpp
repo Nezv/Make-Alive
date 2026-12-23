@@ -26,11 +26,11 @@ namespace MACityGenDetail
 				return {{TEXT("shop_house"), 3}, {TEXT("shop"), 2.5}, {TEXT("row_house"), 2.5}, {TEXT("walkup"), 2}, {TEXT("walkup_a"), 3},
 					{TEXT("walkup_b"), 2.5}, {TEXT("walkup_c"), 0.6}, {TEXT("midrise"), 0.6}, {TEXT("corner"), 3}, {TEXT("corner_r"), 3}};
 			if (District == TEXT("residential"))
-				return {{TEXT("walkup_d"), 2.5}, {TEXT("row_house"), 3}, {TEXT("walkup"), 2}, {TEXT("walkup_b"), 2}, {TEXT("walkup_a"), 1.2},
+				return {{TEXT("walkup_d"), 2.5}, {TEXT("row_house"), 2}, {TEXT("walkup"), 2}, {TEXT("walkup_b"), 2}, {TEXT("walkup_a"), 1.2},
 					{TEXT("house"), 1.6}, {TEXT("house_c"), 0.8}, {TEXT("flats"), 2.5}, {TEXT("midrise"), 1}, {TEXT("shop_house"), 0.5},
 					{TEXT("corner"), 1.5}, {TEXT("corner_r"), 1.5}};
 			if (District == TEXT("suburbs"))
-				return {{TEXT("house"), 8}, {TEXT("house_c"), 2.5}, {TEXT("row_house"), 0.3}};
+				return {{TEXT("house"), 8}, {TEXT("house_c"), 2.5}};
 			if (District == TEXT("industrial"))
 				return {{TEXT("depot"), 4}, {TEXT("fire_station"), 2.5}, {TEXT("warehouse"), 2}, {TEXT("barn"), 1.6}, {TEXT("factory"), 1.6},
 					{TEXT("walkup_d"), 0.3}, {TEXT("midrise"), 0.3}};
@@ -171,6 +171,7 @@ namespace MACityGenDetail
 		FVector2D Heart = FVector2D::ZeroVector;
 		double Reach = 300.0; // the heart's sigma
 		int32 Size = 0;       // 0 village, 1 town, 2 city
+		int32 Plots = 0;      // the town plan's slots inside this city
 		uint32 Salt = 0;
 		TArray<FFront> Fronts;
 		TMap<FString, int32> Placed;
@@ -222,11 +223,12 @@ namespace MACityGenDetail
 		void SetCentres()
 		{
 			const FSettlementOut& Town = C.Settlements[C.TargetIdx];
-			Size = SizeOf(Town.Type);
+			Size = Plots >= 1200 ? 2 : FMath::Max(SizeOf(Town.Type), Plots >= 400 ? 1 : 0);
 			Heart = C.Heart();
 			Reach = FMath::Clamp(0.22 * (Town.RadiusM > 0.0 ? Town.RadiusM : 600.0), 150.0, 330.0);
-			static const double Peak[3] = {3.2, 11.0, 38.0};
-			Centres.Add({Heart, Peak[Size], Reach});
+			// the bigger the city the higher its middle: 1,500 plots go up to about 22 floors, 3,700 to 40
+			const double Peak = Size == 0 ? 3.2 : Size == 1 ? 11.0 : FMath::Clamp(10.0 + 0.0085 * Plots, 20.0, 42.0) * Rng.Uniform(0.9, 1.1);
+			Centres.Add({Heart, Peak, Reach});
 			for (int32 I : C.Included)
 			{
 				if (I == C.TargetIdx) continue;
@@ -278,7 +280,7 @@ namespace MACityGenDetail
 				Cap = 19.0;
 			}
 			F.Storeys = FMath::Clamp(T, 1.0, Cap);
-			F.Fabric = F.Storeys >= TowerFloors ? FMath::Clamp(F.Storeys * 0.42, 3.4, 7.6) * std::exp(0.22 * Noise(F.Mid, 33.0, Salt ^ 13u)) : F.Storeys;
+			F.Fabric = F.Storeys >= TowerFloors ? FMath::Clamp(F.Storeys * 0.5, 4.0, 7.4) * std::exp(0.22 * Noise(F.Mid, 33.0, Salt ^ 13u)) : F.Storeys;
 		}
 
 		// ---------------------------------------------------------------- one building
@@ -294,7 +296,7 @@ namespace MACityGenDetail
 		bool StreetPast(const FFront& F, int32 End) const
 		{
 			const double U = End < 0 ? F.U0 : F.U1;
-			for (double D : {2.5, 5.0, 8.0})
+			for (double D : {2.5, 5.0, 8.0, 11.0})
 			{
 				const int32 R = C.InCorridor(F.Mid + F.Along * (U + End * D) + F.In * 6.0);
 				if (R >= 0 && C.Roads[R].Street != F.Street) return true;
@@ -426,14 +428,14 @@ namespace MACityGenDetail
 		}
 
 		/** The units to try at a spot, a weighted pick first. Room is what is left of the front. */
-		TArray<int32> Choose(const FFront& F, double U, double Room, double Storeys, bool bAfterParty, int32 Corner, bool bTowers, int32 Most)
+		TArray<int32> Choose(const FFront& F, double U, double Room, double Storeys, int32 PartyRun, int32 Corner, bool bTowers, int32 Most)
 		{
 			TArray<int32> Out;
 			TArray<double> Weights;
 			const int32 Cl = ClassOf(F.District);
 			const FVector2D P = F.Mid + F.Along * U + F.In * 9.0;
 			double Total = 0.0;
-			const double Spread = bTowers ? 0.30 : 0.40;
+			const double Spread = bTowers ? 0.30 : 0.33;
 			for (const FRoleWeight& R : FabricOf(F.District))
 			{
 				const TArray<int32>* List = ByRole.Find(R.Role);
@@ -447,7 +449,8 @@ namespace MACityGenDetail
 					double W = R.Weight / std::sqrt((double)N.Count) * std::exp(-0.5 * Off * Off);
 					if (W < 1e-4) continue;
 					W *= Fresh(N, P, F.Street);
-					if (bAfterParty && N.bParty) W *= 7.0;
+					if (!bTowers) W *= FMath::Clamp(N.Span[Cl] / 15.0, 0.4, 1.6); // by length of street, not by number
+					if (PartyRun > 0 && N.bParty) W *= PartyRun < 6 ? 5.0 : 0.5; // a terrace goes on for a while
 					if (W <= 0.0) continue;
 					Out.Add(K);
 					Weights.Add(W);
@@ -603,7 +606,7 @@ namespace MACityGenDetail
 				const TArray<int32>* List = ByRole.Find(W.Role);
 				if (!List) continue;
 				const int32 Least = Size == 2 ? W.City : Size == 1 ? W.Town : W.Village;
-				int32 Want = FMath::Max(Least, FMath::RoundToInt32(W.Rate * Fronts.Num() / 1000.0));
+				int32 Want = FMath::Max(Least, FMath::RoundToInt32(W.Rate * Plots / 1000.0));
 				const bool bLandmark = FCString::Strcmp(W.Role, TEXT("landmark")) == 0;
 				Want -= RoleAt.FindOrAdd(W.Role).Num();
 				if (Size == 0 && Least == 0) continue;
@@ -668,28 +671,31 @@ namespace MACityGenDetail
 			{
 				FFront& F = Fronts[I];
 				const double Chance = F.bEstate ? 0.8 : FMath::Clamp(0.28 + F.Storeys / 60.0, 0.3, 0.75);
-				if (Rng.Random() > Chance) continue;
 				const double Wide = F.U1 - F.U0;
-				const double Storeys = F.Storeys * std::exp(Rng.Gauss(0.0, 0.16));
-				for (int32 K : Choose(F, 0.0, Wide + 6.0, FMath::Max(Storeys, 8.0), false, 0, true, 5))
+				for (int32 Turn = 0; Turn < 1 + FMath::FloorToInt32(Wide / 45.0); ++Turn)
 				{
-					const double Span = Units[K].Span[ClassOf(F.District)];
-					const double Free = FMath::Max(0.0, Wide - Span);
-					FLot G;
-					bool bDone = false;
-					for (double T : {Rng.Random() < 0.5 ? 0.0 : 1.0, 0.5, 1.0, 0.0})
+					if (Rng.Random() > Chance) continue;
+					const double Storeys = F.Storeys * std::exp(Rng.Gauss(0.0, 0.16));
+					for (int32 K : Choose(F, 0.0, Wide + 6.0, FMath::Max(Storeys, 8.0), 0, 0, true, 5))
 					{
-						if (Stand(K, F, F.U0 + Span / 2.0 + Free * T - (Wide < Span ? (Span - Wide) / 2.0 : 0.0), G))
+						const double Span = Units[K].Span[ClassOf(F.District)];
+						const double Free = FMath::Max(0.0, Wide - Span);
+						FLot G;
+						bool bDone = false;
+						for (double T : {Rng.Random() < 0.5 ? 0.0 : 1.0, 0.5, 1.0, 0.0})
 						{
-							bDone = true;
+							if (Stand(K, F, F.U0 + Span / 2.0 + Free * T - (Wide < Span ? (Span - Wide) / 2.0 : 0.0), G))
+							{
+								bDone = true;
+								break;
+							}
+							if (Free < 1.0) break;
+						}
+						if (bDone)
+						{
+							Commit(K, F, G);
 							break;
 						}
-						if (Free < 1.0) break;
-					}
-					if (bDone)
-					{
-						Commit(K, F, G);
-						break;
 					}
 				}
 			}
@@ -711,20 +717,27 @@ namespace MACityGenDetail
 				{
 					if (!StreetPast(F, End) || Rng.Random() > 0.7) continue;
 					const int32 Side = FVector2D::DotProduct(F.Tl, F.Along) * End > 0.0 ? 1 : -1;
-					for (int32 K : Choose(F, End < 0 ? U0 + 8.0 : U1 - 8.0, U1 - U0, F.Fabric * 1.15, false, Side, false, 3))
+					bool bDone = false;
+					for (int32 K : Choose(F, End < 0 ? U0 + 8.0 : U1 - 8.0, U1 - U0, F.Fabric * 1.15, 0, Side, false, 3))
 					{
 						const double Span = Units[K].Span[Cl];
-						FLot G;
-						if (!Stand(K, F, End < 0 ? U0 + Span / 2.0 : U1 - Span / 2.0, G)) continue;
-						Commit(K, F, G);
-						(End < 0 ? U0 : U1) += End < 0 ? Span : -Span;
-						break;
+						// as near the crossing as the pavements let it
+						for (double Out : {6.0, 4.0, 2.0, 0.0})
+						{
+							FLot G;
+							if (!Stand(K, F, End < 0 ? U0 - Out + Span / 2.0 : U1 + Out - Span / 2.0, G)) continue;
+							Commit(K, F, G);
+							(End < 0 ? U0 : U1) += End < 0 ? Span - Out : Out - Span;
+							bDone = true;
+							break;
+						}
+						if (bDone) break;
 					}
 				}
 			}
 
 			double U = U0;
-			bool bParty = false;
+			int32 PartyRun = 0; // terraced houses since the last gap
 			int32 Last = INDEX_NONE; // the building that ends at U
 			// a house stands anywhere along its garden
 			if (bSuburb) U += Rng.Uniform(0.0, 5.0);
@@ -741,15 +754,15 @@ namespace MACityGenDetail
 				{
 					U += 2.0;
 					Last = INDEX_NONE;
-					bParty = false;
+					PartyRun = 0;
 					continue;
 				}
 				int32 Got = INDEX_NONE;
-				const double Storeys = F.Fabric * std::exp(Rng.Gauss(0.0, bParty ? 0.08 : 0.16));
-				for (int32 K : Choose(F, U + 6.0, U1 - U, Storeys, bParty, 0, false, Most))
+				const double Storeys = F.Fabric * std::exp(Rng.Gauss(0.0, PartyRun > 0 ? 0.08 : 0.16));
+				for (int32 K : Choose(F, U + 6.0, U1 - U, Storeys, PartyRun, 0, false, Most))
 				{
 					FLot G;
-					const bool bTouch = bParty && Units[K].bParty;
+					const bool bTouch = PartyRun > 0 && Units[K].bParty;
 					const double Air = Last == INDEX_NONE || bTouch ? 0.0 : FMath::Max(0.0, 0.97 - Units[Last].Side[Cl] - Units[K].Side[Cl]);
 					if (U + Air + Units[K].Span[Cl] > U1 + 0.01 || !Stand(K, F, U + Air + Units[K].Span[Cl] / 2.0, G)) continue;
 					Commit(K, F, G);
@@ -761,13 +774,13 @@ namespace MACityGenDetail
 				{
 					U += bInfill ? 2.5 : 1.5;
 					Last = INDEX_NONE;
-					bParty = false;
+					PartyRun = 0;
 					continue;
 				}
 				U += Units[Got].Span[Cl];
-				bParty = Units[Got].bParty;
+				PartyRun = Units[Got].bParty ? PartyRun + 1 : 0;
 				Last = Got;
-				if (bParty) continue;
+				if (PartyRun > 0) continue;
 				// the air between: alleys downtown, side gardens in the suburbs, yards round the works
 				const double Roll = Rng.Random();
 				const double Before = U;
@@ -789,7 +802,7 @@ namespace MACityGenDetail
 				const FString& D = F.District;
 				const double Chance = D == TEXT("downtown") ? 0.05 : D == TEXT("commercial_strip") ? 0.12 : D == TEXT("industrial") ? 0.08
 					: D == TEXT("harbour") ? 0.07 : D == TEXT("suburbs") ? 0.03 : D == TEXT("old_town") ? 0.03 : 0.045;
-				if (Rng.Random() > (F.bEstate ? 0.35 : Chance)) continue;
+				if (Rng.Random() > (F.bEstate ? 0.35 : Chance * (F.U1 - F.U0) / 30.0)) continue;
 				const double Wide = F.U1 - F.U0;
 				const double W = FMath::Min(Wide, Rng.Uniform(16.0, 30.0));
 				const bool bLeft = Rng.Random() < 0.5;
@@ -875,6 +888,52 @@ namespace MACityGenDetail
 			}
 		}
 
+		/** Slots side by side on one straight stretch of street become one front, so wide buildings find room. */
+		void Join(const TArray<int32>& Order, const TArray<uint8>& Taken)
+		{
+			const TArray<MACityStreets::FSlot>& Slots = C.Town.Slots;
+			TArray<uint8> Free;
+			Free.SetNumZeroed(Slots.Num());
+			for (int32 I : Order) Free[I] = Taken[I] == 0;
+			// the plan lays the slots of one side of a street one after the other
+			auto Follows = [&](int32 I)
+			{
+				if (I < 0 || I + 1 >= Slots.Num() || !Free[I] || !Free[I + 1]) return false;
+				const MACityStreets::FSlot &A = Slots[I], &B = Slots[I + 1];
+				if (A.Street != B.Street || A.District != B.District) return false;
+				if (FVector2D::DotProduct(A.Along, B.Along) < 0.9995 || FVector2D::DotProduct(A.Inward, B.Inward) < 0.99) return false;
+				const FVector2D To = B.Corners[0] - A.Corners[1];
+				const double Gap = FVector2D::DotProduct(To, A.Along);
+				return Gap > -0.5 && Gap < 7.0 && std::abs(FVector2D::DotProduct(To, A.Inward)) < 0.35; // a side street is wider
+			};
+			for (int32 I : Order)
+			{
+				if (!Free[I]) continue;
+				int32 From = I, To = I;
+				auto Long = [&]() { return Dist(Slots[From].Corners[0], Slots[To].Corners[1]) > 62.0; };
+				while (!Long() && Follows(To)) ++To;
+				while (!Long() && Follows(From - 1)) --From;
+				FFront F = FrontOf(Slots[I]);
+				if (From != To)
+				{
+					const FVector2D A = C.WorldToLocal(Slots[From].Corners[0]), B = C.WorldToLocal(Slots[To].Corners[1]);
+					const double Len = Dist(A, B);
+					F.Mid = (A + B) * 0.5;
+					F.Along = (B - A) / Len;
+					const FVector2D Across(-F.Along.Y, F.Along.X);
+					F.In = FVector2D::DotProduct(Across, F.In) > 0.0 ? Across : -Across;
+					F.U1 = Len * 0.5;
+					F.U0 = -F.U1;
+					for (int32 K = From; K <= To; ++K) F.Depth = FMath::Max(F.Depth, Slots[K].DepthM);
+					Orient(F);
+				}
+				for (int32 K = From; K <= To; ++K) Free[K] = 0;
+				// the plan's rows are thin: the yards behind them are free too (Stand looks at what is there)
+				F.Depth += F.District == TEXT("suburbs") ? 2.0 : F.District == TEXT("old_town") ? 4.0 : F.District == TEXT("industrial") ? 0.0 : 7.0;
+				Fronts.Add(F);
+			}
+		}
+
 		void Run(const TArray<int32>& Order)
 		{
 			TArray<uint8> Taken;
@@ -882,10 +941,8 @@ namespace MACityGenDetail
 			// the ground of the world's places first: nothing else may stand there
 			Places(Order, Taken);
 			const int32 Rows = Fronts.Num(); // the malls' rows
-			for (int32 I : Order)
-			{
-				if (!Taken[I]) Fronts.Add(FrontOf(C.Town.Slots[I]));
-			}
+			Plots = Order.Num();
+			Join(Order, Taken);
 			SetCentres();
 			for (int32 I = Rows; I < Fronts.Num(); ++I) SetHeights(Fronts[I]);
 			Few();
