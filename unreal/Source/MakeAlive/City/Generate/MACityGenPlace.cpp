@@ -331,9 +331,10 @@ namespace MACityGenDetail
 				const FLot& O = C.Lots[LI];
 				if (Overlaps(Limit, O.LimitBox, 0.02)) return false;
 				const bool bBothParty = N.bParty && IsPartyWalled(C.Arch(O.Arch));
-				// a terrace touches the next one; anything else leaves a gap a body fits through (CITYVALIDATE: 0.95 m)
+				// a terrace touches the next one; anything else leaves a gap a body fits through (CITYVALIDATE: 0.95 m, and
+				// touching is under 0.09 m; the places are rounded afterwards, which moves a wall by up to 1.5 cm)
 				const double Gap = PolyPolyDist(Fp, O.FpPoly);
-				if (Gap < 0.955 && !(bBothParty && Gap > 0.005 && Gap < 0.09)) return false;
+				if (Gap < 0.975 && !(bBothParty && Gap > 0.02 && Gap < 0.07)) return false;
 			}
 			for (int32 RI : C.RoadIndex.Near(BBoxOf(Fp, 8.0)))
 			{
