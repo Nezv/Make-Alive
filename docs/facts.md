@@ -438,35 +438,79 @@ Six classes are loaded in the game, and the city rolls a mix of them. They all s
 # World
 
 ## Cities
-> as of 2026-12-19
+> as of 2026-12-23
 
-A city is generated from its seed when a new game starts: streets, buildings, river, farms and forest.
+A city is generated from its seed when a new game starts: streets, buildings, river, farms and forest. The same seed gives the same city on every computer.
+
+![Skylines of three cities](pictures/city_skylines.jpg)
+
+**The buildings: 137 models, from 1 to 40 floors** (before: 66, none of 8, 9 or above 10 floors).
+
+![All 137 models side by side](pictures/city_library.jpg)
+
+![Buildings by number of floors, before and after](pictures/city_floors.png)
+
+| | Before | Now |
+|---|---:|---:|
+| Models | 66 | 137 |
+| Tallest building, floors | 10 | 40 |
+| Models used in one city | 40 – 42 | 115 – 122 |
+| The same model among a building's 3 nearest | 37 – 41 % | 4 – 6 % |
+| The same model within 70 m | 84 – 86 % | 52 – 55 % |
+
+- **New kinds:** office and flat towers, a hotel, stepped towers, an unfinished tower, a parking garage, houses in several styles, row houses, a farmhouse and barns, a motel, bank, church, library, cinema, gym, diner, bar, laundromat, clothes, hardware and gun shops, pharmacy, garage, petrol station, warehouses, factory, fire station and town hall.
+- **Heights** follow the distance to the centre, the street's rank and the district, with chance on top. The size of the city sets how high its middle may go. Towers stand apart, with middling buildings between them.
+- **Neighbours:** no two equal models next to each other, except row houses, which repeat along their own side of the street but never next door. Corners get corner buildings, gaps become yards and car parks.
+- **Facades:** 28 looks in real materials' weathered colours.
+- **What you can enter:** every building's ground floor, every stair up to the roof, and every floor of buildings up to 7 floors. Two of ten floors are open too. In the other 25 of 8 and more floors these are the lobby, one to three floors above it, often one in the middle and the top one; in the unfinished tower 18 of 24. The other floors are shut: a locked steel door on the stair, a dead lift in the lobby, blinds in the windows.
+- **From far away** each building has two lighter versions; the lightest is never hidden, so the skyline stays.
+
+![A street before and after, from the same place](pictures/city_streets.jpg)
+
+![Rooms in the new buildings](pictures/city_interiors.jpg)
+
+![Three rooms and a shop, untouched and fully looted](pictures/city_looted.jpg)
+
+**Speed**, the same street in Valanstead (seed 2611), start look, measured the same evening (editor build). The laptop's card changes its clock with heat, so the card's work is also given as time × clock:
+
+| | Frame | Card's work | Triangles in view | Video memory |
+|---|---:|---:|---:|---:|
+| Old city, 2,011 buildings | 18.7 ms | 22.2 M cycles | 490,000 | 2,642 MB |
+| New placement, still the old models, 1,437 buildings | 19.4 ms | 23.0 M cycles | 708,000 | 2,675 MB |
+| Now, 1,996 buildings | 17.5 ms | 18.7 M cycles | 588,000 | 2,934 MB |
+
+New Game gives control after 28 – 34 s instead of 45 – 61 s (editor build, three seeds).
+
+200 cities in a row were generated and checked: no crash, no `CITYVALIDATE` error.
 
 ![Ten generated cities](pictures/world_seeds.jpg)
 
 | Seed | City | Pattern | Wedge Angle | Farm Roads | Plots | Crop / Pasture / Orchard | Steads | Buildings | `CITYVALIDATE` |
 |---:|---|---|---:|---:|---:|---|---:|---:|---|
-| `4242` | Haleford | `#09 farmstead_estates` | 180° | 3 | **39** | 22 / 12 / 5 | 5 | 3,182 | `errors=0 warnings=1` |
-| `710684` | Maribrook | `#09 farmstead_estates` | 0° | 3 | **31** | 18 / 7 / 6 | 6 | 2,610 | `errors=0 warnings=1` |
-| `1001` | Ashormouth | `#09 farmstead_estates` | 210° | 3 | **35** | 18 / 10 / 7 | 7 | 2,934 | `errors=0 warnings=1` |
-| `88888` | Valilmere | `#09 farmstead_estates` | 210° | 3 | **36** | 20 / 11 / 5 | 5 | 3,176 | `errors=0 warnings=1` |
-| `123456` | Valiaby | `#09 farmstead_estates` | 150° | 3 | **36** | 17 / 12 / 7 | 7 | 1,947 | `errors=0 warnings=1` |
-| `2026` | Garurmere | `#01 road_voronoi` | 300° | 4 | **33** | 24 / 9 / 0 | 8 | 3,688 | `errors=0 warnings=1` |
-| `55555` | Ashershaw | `#01 road_voronoi` | 210° | 5 | **35** | 25 / 10 / 0 | 8 | 2,788 | `errors=0 warnings=1` |
-| `31415` | Selenton | `#01 road_voronoi` | 270° | 2 | **27** | 20 / 7 / 0 | 6 | 3,009 | `errors=0 warnings=1` |
-| `77777` | Halanham | `#01 road_voronoi` | 0° | 3 | **10** | 6 / 4 / 0 | 4 | 1,400 | `errors=0 warnings=1` |
-| `99999` | Wenenholme | `#01 road_voronoi` | 0° | 2 | **8** | 8 / 0 / 0 | 1 | 2,238 | `errors=0 warnings=1` |
+| `4242` | Haleford | `#09 farmstead_estates` | 180° | 3 | **39** | 22 / 12 / 5 | 5 | 2,976 | `errors=0 warnings=0` |
+| `710684` | Maribrook | `#09 farmstead_estates` | 0° | 3 | **31** | 18 / 7 / 6 | 6 | 2,576 | `errors=0 warnings=0` |
+| `1001` | Ashormouth | `#09 farmstead_estates` | 210° | 3 | **35** | 18 / 10 / 7 | 7 | 2,645 | `errors=0 warnings=0` |
+| `88888` | Valilmere | `#09 farmstead_estates` | 210° | 3 | **36** | 20 / 11 / 5 | 5 | 2,810 | `errors=0 warnings=0` |
+| `123456` | Valiaby | `#09 farmstead_estates` | 150° | 3 | **36** | 17 / 12 / 7 | 7 | 1,570 | `errors=0 warnings=0` |
+| `2026` | Garurmere | `#01 road_voronoi` | 300° | 4 | **33** | 24 / 9 / 0 | 8 | 3,730 | `errors=0 warnings=0` |
+| `55555` | Ashershaw | `#01 road_voronoi` | 210° | 5 | **35** | 25 / 10 / 0 | 8 | 2,789 | `errors=0 warnings=0` |
+| `31415` | Selenton | `#01 road_voronoi` | 270° | 2 | **27** | 20 / 7 / 0 | 6 | 3,088 | `errors=0 warnings=0` |
+| `77777` | Halanham | `#01 road_voronoi` | 0° | 3 | **10** | 6 / 4 / 0 | 4 | 1,385 | `errors=0 warnings=0` |
+| `99999` | Wenenholme | `#01 road_voronoi` | 0° | 2 | **8** | 8 / 0 / 0 | 1 | 2,354 | `errors=0 warnings=0` |
 
 Open:
 
 - Where a river pinches the farmland, few fields fit (seeds 77777 and 99999).
+- Some rooms use stand-ins (benches as church pews, chairs as cinema seats): see Missing props.
+- The decks of the parking garage have no cars: a car cannot stand indoors yet.
+- The packaged game's street check writes only the frame time, not the card's clock, so it cannot tell a slower game from a hot laptop. That is the likeliest cause of 24.5 ms against 18.8 ms on 12-22: the same street swings between 14.6 and 20.4 ms within one run.
 
 ## In the game
-> as of 2026-12-19
+> as of 2026-12-23
 
-Maribrook, seed 710684: 2,678 buildings, 1,743 roads and 373 fenced fields.
+Maribrook, seed 710684: 2,576 buildings, 1,743 roads.
 
-![Maribrook in the game: downtown, river, farms, from above](pictures/world_maribrook.jpg)
+![Maribrook in the game: skyline, centre, streets](pictures/world_maribrook.jpg)
 
 ![Its map](pictures/world_maribrook_map.jpg)
 
@@ -488,8 +532,8 @@ The walls that looked burnt wore the outside walls' colours and grime: on screen
 
 | Buildings at | 0 % | 25 % | 50 % | 75 % | 100 % | All |
 |---|---:|---:|---:|---:|---:|---:|
-| Seed 7 | 350 | 463 | 491 | 368 | 274 | 1,946 |
-| Seed 710684 | 400 | 430 | 446 | 285 | 222 | 1,783 |
+| Seed 4242 | 620 | 728 | 729 | 539 | 360 | 2,976 |
+| Seed 710684 | 581 | 656 | 610 | 421 | 308 | 2,576 |
 
 In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted one runs at 30.0 FPS (GPU 31.9 ms). The new surfaces by themselves cost nothing (GPU 27.1 ms at 0 %). `-MALootedForce=4` shows every building at one level.
 
@@ -497,6 +541,80 @@ Open:
 
 - Rooms are still dim: lighting is on hold.
 - The mess costs about 4 ms of GPU time in a supermarket.
+
+## Missing props
+> as of 2026-12-22
+
+What the rooms ask for and we do not have (163 room types, 34 programs). **Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it. **Free model**: the name on Poly Haven (CC0); `-` = none there, so to be modelled.
+
+| Prop | Building: room | Missed | Free model |
+|---|---|---|---|
+| Church pew | church: nave | needed | - |
+| Altar, wall cross, font | church: nave, narthex | needed | - |
+| Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | `projector_screen` (small) |
+| Popcorn machine, ticket booth | cinema: foyer | needed | - |
+| Fire engine | fire station: engine bay | needed | - |
+| Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | - |
+| Car lift | garage: repair bay | needed | - |
+| Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | `old_tyre` |
+| Treadmill, exercise bike, rowing machine | gym: floor | needed | - |
+| Cable machine, barbell rack, punching bag | gym: floor | needed | - |
+| Beer tap, bottle shelf | bar: bar room | needed | `wine_bottles_01` |
+| Pool table | bar: bar room | needed | - |
+| Parked cars that can stand indoors | parking garage: decks | needed | `covered_car` |
+| Double-sided library shelf | library: stacks | needed | `wooden_bookshelf_worn` |
+| Teller window glass | bank: hall | needed | - |
+| Wall of deposit boxes | bank: vault | needed | - |
+| Mannequin | clothes shop: floor, stock | needed | - |
+| Fitting cubicle | clothes shop: fitting room | needed | - |
+| Stacked tumble dryers | laundromat: floor | needed | - |
+| Tall pallet rack, forklift | warehouse: floor | needed | - |
+| Lathe, machine press, drill press | factory: floor, machine shop | needed | `drill_press_01`, `old_drill_press` |
+| Horse stall, tractor | barn: floor | needed | - |
+| Scaffold, steel beam, rebar bundle | unfinished tower: open floors | needed | - |
+| Luggage cart, suitcase | hotel: lobby, corridor, rooms; motel | needed | `vintage_suitcase` |
+| Water cooler | offices, police, hospital, warehouse, bank: 10 rooms | needed | - |
+| Towel rail, towel | homes, gym, barracks, police: wet rooms | needed | - |
+| Pan, gas range, plate stack | diner: kitchen, floor | needed | `brass_pan_01` |
+| Kettle, toaster, coffee machine | staff rooms, homes, barracks | needed | `vintage_electric_kettle` |
+| Curtains, rug (made; no way to hang or lay them yet) | homes, school hall, barracks | needed | made |
+| Council bench | town hall: council chamber | nice | - |
+| Chandelier | town hall, hotel: lobby | nice | `Chandelier_01` to `_03` |
+| Flag on a pole, marble statue | town hall: hall, chamber | nice | `marble_bust_01` |
+| Card catalogue, globe, book pile | library: hall, reading room | nice | `book_encyclopedia_set_01` |
+| Organ, candle stand, hymn books, robe rack, donation box | church | nice | `brass_candleholders` |
+| Arcade cabinet, film posters | cinema: foyer | nice | - |
+| Film projector, reel cans, wall speaker | cinema: projection, auditorium | nice | `filmstrip_projector_8mm` |
+| Jukebox, neon sign | bar, diner | nice | - |
+| Dart board | bar: bar room | nice | `dartboard` |
+| Beer keg, bottle crate | bar: keg room | nice | `wine_barrel_01` |
+| Turnstile, large potted palm | office towers, gym, hotel: lobby | nice | `pachira_aquatica_01` |
+| Bed linen stack, towel stack, luggage rack | hotel, motel | nice | - |
+| Ice machine, wall air conditioner | hotel, motel | nice | `exterior_aircon_unit` |
+| Large wall mirror, gym bag | gym; changing rooms | nice | `ornate_mirror_01` |
+| Breathing apparatus, fire axe, fire pole | fire station | nice | `wooden_axe` |
+| Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | `old_military_compressor`, `Barrel_01` |
+| Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | `small_oil_can_01`, `metal_jerrycan` |
+| Propane cage | hardware shop, petrol station | nice | `propane_tank` |
+| Timber rack, paint shelf, tool stand, power tools | hardware shop | nice | `tool_cart` |
+| Cement mixer, cement bags, brick pallet, plastic sheet | unfinished tower | nice | `cement_bag` |
+| Hard hat, hi-vis vest, wheelbarrow | unfinished tower: office, floors | nice | - |
+| Overhead crane, robot arm, steel vat, steel bar rack | factory | nice | `overhead_crane` |
+| Welding set | factory: machine shop | nice | `portable_welding_cart` |
+| Strapping roll, shipping container indoors | warehouse | nice | made (container) |
+| Ticket barrier, wheel stop, traffic cone | parking garage | nice | - |
+| Greeting card rack, blood pressure machine, pill bottle shelf | pharmacy | nice | - |
+| Folded clothes table, shoe rack, handbag shelf, hat stand | clothes shop | nice | - |
+| Reloading press, crossbow, antlers, hunting clothes, target posters | gun shop | nice | `bull_head` |
+| Coin changer, clothes pile | laundromat | nice | - |
+| Cash tray, cash bundles, coin bags, writing desk | bank | nice | - |
+| Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | `wooden_bucket_01` |
+| Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | - |
+| Time clock | shops: staff rooms | nice | - |
+| Bicycle, pram, parcels | homes: lobby, garage | nice | `cardboard_box_01` |
+| Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | - |
+| Doors, grilles, hatches and strip curtains of shops, cells and vaults (made; doorways take only the standard doors) | supermarket, convenience, pizza, burger, police, military, school | nice | made |
+| Handrail, stair edge, floor number (made; stairs take no props yet) | stairs of shops | nice | made |
 
 ## Farms
 > as of 2026-12-22
@@ -618,7 +736,7 @@ The laptop slows down as it heats up (the same quiet street went from 7.9 to 13.
 | Clouds | 2.1 ms street, 4.3 ms farm | Sampled more finely than the picture shows |
 | Lumen, best look | 5 – 8 ms | Full quality; the light version looks the same here |
 | Virtual shadows, best look | 0.7 – 1.7 ms card, 3 – 6 ms processor, 600 MB | Drawing calls and page upkeep |
-| Nanite on buildings | 0.6 – 0.8 ms, 460 MB; best look 3 ms of processor | Switched on in `5e9b4b24`; it saves nothing in either look |
+| Nanite on buildings | 0.6 – 0.8 ms, 460 MB; best look 3 ms of processor | It saved nothing in either look: off since P370 (12-23), with two lighter far versions instead |
 
 ## What to fix first
 > as of 2026-12-22
@@ -634,7 +752,6 @@ Measured, each alone against the unchanged game before and after it; noise 0.4 �
 | 4 | Light Lumen: `sg.GlobalIlluminationQuality 1` (best look) | card: street 7.6, overview 4.9, farm 3.7, supermarket 8.3 ms; 370 – 420 MB | none seen | `Options.cpp:1209` |
 | 5 | Old shadows instead of virtual ones (best look) | 2.5 – 6 ms of frame, 600 MB | shaded walls a little lighter | `Options.cpp:1209` |
 | 6 | Clouds: `r.VolumetricCloud.DistanceToSampleMaxCount 45`; `r.AmbientOcclusionMaxQuality 20` | card: 1.8 ms | none seen | `Speed.cpp:21` |
-| 7 | Nanite off on the buildings | card 0.7 ms, best look 3 ms of frame, 460 MB | none | the building import |
 
 Not worth it: DLSS below "Performance" (it costs 2.7 – 3.2 ms itself; "Quality" and "Balanced" are slower than now), TSR (+3.5 ms), shorter view distance (0 ms), grass, hair, decals, mesh detail (0 ms). Cutting distant buildings saves 3.3 ms but removes the skyline.
 
@@ -678,4 +795,4 @@ Read from the function times, not measured; do not add them up.
 
 Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, of 6 GB; the installed game never reported "Video memory has been exhausted".
 
-New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that is no longer in the list. Likely cause, from reading: `MACityGenCity2.cpp:266-271` takes back a refused swap by removing the other type's entry. The same city does not crash in the editor build.
+New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that was no longer in the list, because a refused swap removed the entry of a type still in use. The code that swapped types is gone (P370), and 200 cities in a row were generated without a crash.

@@ -31,7 +31,7 @@ SUBJECTS = [
     ("left", "Companions & minds", "#e07ad0", "1.3.9 1.3.18 1.3.21 1.3.22 1.3.24"),
     ("left", "Zombies", "#ef6a4c", "1.3.2-5 1.3.7 1.3.8 1.3.25"),
     ("left", "Weapons", "#5b9cf0", "1.2.19-21 1.2.24 1.2.28 1.2.29"),
-    ("right", "Rework (now)", "#e8d36a", "1.4.1-16"),
+    ("right", "Rework (now)", "#e8d36a", "1.4.1-21"),
     ("right", "City & buildings", "#d9a066", "1.2.2-5 1.2.18 1.2.37 1.3.17"),
     ("right", "Runtime city", "#b48cf2", "1.3.16 1.3.26-34"),
     ("right", "Nature & outskirts", "#9bd05a", "1.3.10-15"),
