@@ -1,4 +1,4 @@
-"""P369: the two sheets of docs/facts.md from the pictures views.py took: the fields, and the hiding pairs.
+"""P369: the two sheets of reports/D02_city.md (Farms) from the pictures views.py took: the fields, and the hiding pairs.
 
     python tools\\P369_Fields_WaveOne\\sheets.py <fields run>[,<more runs>] <hiding run>
 
@@ -50,7 +50,7 @@ def grid(cells, columns, out):
 
 def main():
     fields, hiding = [[Path(run).resolve() for run in arg.split(",")] for arg in sys.argv[1:3]]
-    pictures = ROOT / "docs/pictures"
+    pictures = ROOT / "reports/pictures"
     missing = [n for n, _ in FIELDS if picture(fields, n) is None]
     missing += [f"{n}_{kind}" for n, _ in HIDING for kind in ("with", "hidden") if picture(hiding, f"{n}_{kind}") is None]
     if missing:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P370: the ten seeds of docs\\facts.md as one picture, from a MACityMapPreview run, and their table row values.
+"""P370: the ten seeds of reports/D02_city.md as one picture, from a MACityMapPreview run, and their table row values.
 
     python tools/P370_City_WaveFive/seeds_sheet.py <run folder> <out.jpg> <values.json>"""
 import json

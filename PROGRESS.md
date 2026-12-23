@@ -1,8 +1,8 @@
 ﻿# Make Alive · Progress
 
-A checklist, nothing else. `Make-Alive.html` shows it as the map: run `python tools/page.py` after a change. What the game
-is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's words in `SPECS.md`, how the code works in
-`docs/ARCHITECTURE.md`, raw data and pictures in `work/gated/<item>/`. There are no report files.
+A checklist, nothing else. Ember's Map shows it. What the game
+is now goes in `reports/` (one file per division, a section per theme), decisions and Nez's words in `SPECS.md`, how the code works in
+`docs/ARCHITECTURE.md`, raw data and pictures in `work/gated/<item>/`. There are no other report files.
 
 - Update this file on every task. Item: `### [ ] N.M.K · name` (`[~]` started, `[x]` done), then `> id | needs | size | tags`.
 - Detail: `- [ ] N.M.K.D · text`. No notes, quotes or history. Every item has a wave tag.

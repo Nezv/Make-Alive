@@ -9,6 +9,6 @@ Early work in progress.
 | `tools/` | The scripts that build the buildings, guns, characters and the packaged game |
 | `assets/` | Gun and body models, sound licences (`assets/sounds/CREDITS.md`) |
 
-Commands and how the code works: `CLAUDE.md`. The plan and what the game is now: `Make-Alive.html` (from `PROGRESS.md` and `docs/facts.md`).
+Commands and how the code works: `CLAUDE.md`. What the game is now: `reports/`, one file per division (Ember shows them). The plan: `PROGRESS.md`.
 
 Generated files (`models/`, `unreal/Content/`) and the reference pictures are not in this repository.

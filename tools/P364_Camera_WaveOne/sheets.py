@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P364, P366: the pictures for docs/pictures from two runs of camera_probe.py, the old camera and the new.
+"""P364, P366: the pictures for reports/pictures from two runs of camera_probe.py, the old camera and the new.
 
     python tools\\P364_Camera_WaveOne\\sheets.py <before run> <after run>
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = Path(__file__).resolve().parents[2] / "docs" / "pictures"
+OUT = Path(__file__).resolve().parents[2] / "reports" / "pictures"
 W, H = 480, 270
 
 

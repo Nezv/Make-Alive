@@ -1,7 +1,7 @@
 # P360: where a frame's time goes
 
 Measures the installed game (or the editor's build) without changing it: private profile, console variables, the engine's CSV profiler.
-The results are in `docs/facts.md`, heading Performance; raw data in `work/gated/P360/<session>/`.
+The results are in `reports/D06_performance.md`; raw data in `work/gated/P360/<session>/`.
 
 | Script | What |
 |---|---|

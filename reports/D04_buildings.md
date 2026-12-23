@@ -1,0 +1,139 @@
+# D04 · Buildings & Looting
+
+## S01 · City Buildings
+> 2026-12-23 · #200
+
+The city has **137** building models, from 1 to 40 floors (before: 66, none of 8, 9 or above 10 floors).
+
+![All 137 models side by side](pictures/city_library.jpg)
+
+![Buildings by number of floors, before and after](pictures/city_floors.png)
+
+![A street before and after, from the same place](pictures/city_streets.jpg)
+
+![Rooms in the new buildings](pictures/city_interiors.jpg)
+
+![Three rooms and a shop, untouched and fully looted](pictures/city_looted.jpg)
+
+### Details
+
+| | Before | Now |
+|---|---:|---:|
+| Models | 66 | 137 |
+| Tallest building, floors | 10 | 40 |
+| Models used in one city | 40 – 42 | 115 – 122 |
+| The same model among a building's 3 nearest | 37 – 41 % | 4 – 6 % |
+| The same model within 70 m | 84 – 86 % | 52 – 55 % |
+
+- **New kinds:** office and flat towers, a hotel, stepped towers, an unfinished tower, a parking garage, houses in several styles, row houses, a farmhouse and barns, a motel, bank, church, library, cinema, gym, diner, bar, laundromat, clothes, hardware and gun shops, pharmacy, garage, petrol station, warehouses, factory, fire station and town hall.
+- **Heights** follow the distance to the centre, the street's rank and the district, with chance on top. The size of the city sets how high its middle may go. Towers stand apart, with middling buildings between them.
+- **Neighbours:** no two equal models next to each other, except row houses, which repeat along their own side of the street but never next door. Corners get corner buildings, gaps become yards and car parks.
+- **Facades:** 28 looks in real materials' weathered colours.
+- **What you can enter:** every building's ground floor, every stair up to the roof, and every floor of buildings up to 7 floors. Two of ten floors are open too. In the other 25 of 8 and more floors these are the lobby, one to three floors above it, often one in the middle and the top one; in the unfinished tower 18 of 24. The other floors are shut: a locked steel door on the stair, a dead lift in the lobby, blinds in the windows.
+- **From far away** each building has two lighter versions; the lightest is never hidden, so the skyline stays.
+
+### Open
+
+- Some rooms use stand-ins (benches as church pews, chairs as cinema seats): see Missing props.
+- The decks of the parking garage have no cars: a car cannot stand indoors yet.
+
+## S02 · Interiors & Looted Levels
+> 2026-12-22 · #201
+
+Rooms have their own walls, floors and ceilings (paint, wallpaper, tiles, brick, wood, carpet), and every building has a looted level from its seed: 0, 25, 50, 75 or 100 %. The level decides which containers are already searched, how much is left in the rest, whether furniture is shoved or tipped, how worn the surfaces are and what lies on the floor. Markets, pharmacies and gun shops are usually stripped, homes and schools less so (`[MACityLootedSettings]` in `DefaultGame.ini`).
+
+![The same home, supermarket and office at 0, 25, 50, 75 and 100 % looted](pictures/interiors_levels.jpg)
+
+![The same office before and after](pictures/interiors_before_after.jpg)
+
+### Details
+
+The walls that looked burnt wore the outside walls' colours and grime: on screen they measured 4 to 7 of 255, the furniture 14 to 51. A clean wall now measures 39 to 49.
+
+| Buildings at | 0 % | 25 % | 50 % | 75 % | 100 % | All |
+|---|---:|---:|---:|---:|---:|---:|
+| Seed 4242 | 620 | 728 | 729 | 539 | 360 | 2,976 |
+| Seed 710684 | 581 | 656 | 610 | 421 | 308 | 2,576 |
+
+In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted one runs at 30.0 FPS (GPU 31.9 ms). The new surfaces by themselves cost nothing (GPU 27.1 ms at 0 %). `-MALootedForce=4` shows every building at one level.
+
+### Open
+
+- Rooms are still dim: lighting is on hold.
+- The mess costs about 4 ms of GPU time in a supermarket.
+
+## S03 · Missing Props
+> 2026-12-22 · #201
+
+What the rooms ask for and we do not have (163 room types, 34 programs). **Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it. **Free model**: the name on Poly Haven (CC0); `-` = none there, so to be modelled.
+
+### Details
+
+| Prop | Building: room | Missed | Free model |
+|---|---|---|---|
+| Church pew | church: nave | needed | - |
+| Altar, wall cross, font | church: nave, narthex | needed | - |
+| Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | `projector_screen` (small) |
+| Popcorn machine, ticket booth | cinema: foyer | needed | - |
+| Fire engine | fire station: engine bay | needed | - |
+| Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | - |
+| Car lift | garage: repair bay | needed | - |
+| Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | `old_tyre` |
+| Treadmill, exercise bike, rowing machine | gym: floor | needed | - |
+| Cable machine, barbell rack, punching bag | gym: floor | needed | - |
+| Beer tap, bottle shelf | bar: bar room | needed | `wine_bottles_01` |
+| Pool table | bar: bar room | needed | - |
+| Parked cars that can stand indoors | parking garage: decks | needed | `covered_car` |
+| Double-sided library shelf | library: stacks | needed | `wooden_bookshelf_worn` |
+| Teller window glass | bank: hall | needed | - |
+| Wall of deposit boxes | bank: vault | needed | - |
+| Mannequin | clothes shop: floor, stock | needed | - |
+| Fitting cubicle | clothes shop: fitting room | needed | - |
+| Stacked tumble dryers | laundromat: floor | needed | - |
+| Tall pallet rack, forklift | warehouse: floor | needed | - |
+| Lathe, machine press, drill press | factory: floor, machine shop | needed | `drill_press_01`, `old_drill_press` |
+| Horse stall, tractor | barn: floor | needed | - |
+| Scaffold, steel beam, rebar bundle | unfinished tower: open floors | needed | - |
+| Luggage cart, suitcase | hotel: lobby, corridor, rooms; motel | needed | `vintage_suitcase` |
+| Water cooler | offices, police, hospital, warehouse, bank: 10 rooms | needed | - |
+| Towel rail, towel | homes, gym, barracks, police: wet rooms | needed | - |
+| Pan, gas range, plate stack | diner: kitchen, floor | needed | `brass_pan_01` |
+| Kettle, toaster, coffee machine | staff rooms, homes, barracks | needed | `vintage_electric_kettle` |
+| Curtains, rug (made; no way to hang or lay them yet) | homes, school hall, barracks | needed | made |
+| Council bench | town hall: council chamber | nice | - |
+| Chandelier | town hall, hotel: lobby | nice | `Chandelier_01` to `_03` |
+| Flag on a pole, marble statue | town hall: hall, chamber | nice | `marble_bust_01` |
+| Card catalogue, globe, book pile | library: hall, reading room | nice | `book_encyclopedia_set_01` |
+| Organ, candle stand, hymn books, robe rack, donation box | church | nice | `brass_candleholders` |
+| Arcade cabinet, film posters | cinema: foyer | nice | - |
+| Film projector, reel cans, wall speaker | cinema: projection, auditorium | nice | `filmstrip_projector_8mm` |
+| Jukebox, neon sign | bar, diner | nice | - |
+| Dart board | bar: bar room | nice | `dartboard` |
+| Beer keg, bottle crate | bar: keg room | nice | `wine_barrel_01` |
+| Turnstile, large potted palm | office towers, gym, hotel: lobby | nice | `pachira_aquatica_01` |
+| Bed linen stack, towel stack, luggage rack | hotel, motel | nice | - |
+| Ice machine, wall air conditioner | hotel, motel | nice | `exterior_aircon_unit` |
+| Large wall mirror, gym bag | gym; changing rooms | nice | `ornate_mirror_01` |
+| Breathing apparatus, fire axe, fire pole | fire station | nice | `wooden_axe` |
+| Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | `old_military_compressor`, `Barrel_01` |
+| Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | `small_oil_can_01`, `metal_jerrycan` |
+| Propane cage | hardware shop, petrol station | nice | `propane_tank` |
+| Timber rack, paint shelf, tool stand, power tools | hardware shop | nice | `tool_cart` |
+| Cement mixer, cement bags, brick pallet, plastic sheet | unfinished tower | nice | `cement_bag` |
+| Hard hat, hi-vis vest, wheelbarrow | unfinished tower: office, floors | nice | - |
+| Overhead crane, robot arm, steel vat, steel bar rack | factory | nice | `overhead_crane` |
+| Welding set | factory: machine shop | nice | `portable_welding_cart` |
+| Strapping roll, shipping container indoors | warehouse | nice | made (container) |
+| Ticket barrier, wheel stop, traffic cone | parking garage | nice | - |
+| Greeting card rack, blood pressure machine, pill bottle shelf | pharmacy | nice | - |
+| Folded clothes table, shoe rack, handbag shelf, hat stand | clothes shop | nice | - |
+| Reloading press, crossbow, antlers, hunting clothes, target posters | gun shop | nice | `bull_head` |
+| Coin changer, clothes pile | laundromat | nice | - |
+| Cash tray, cash bundles, coin bags, writing desk | bank | nice | - |
+| Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | `wooden_bucket_01` |
+| Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | - |
+| Time clock | shops: staff rooms | nice | - |
+| Bicycle, pram, parcels | homes: lobby, garage | nice | `cardboard_box_01` |
+| Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | - |
+| Doors, grilles, hatches and strip curtains of shops, cells and vaults (made; doorways take only the standard doors) | supermarket, convenience, pizza, burger, police, military, school | nice | made |
+| Handrail, stair edge, floor number (made; stairs take no props yet) | stairs of shops | nice | made |
