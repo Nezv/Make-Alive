@@ -1,6 +1,6 @@
 """Reads each .glb and counts its nodes and collision meshes (the generator's `-colonly` nodes).
     python tools/P242_City_WaveFour/buildings/glb_load.py [--collision] <glb...>
---collision: each file must carry walls, slabs, stairs and steps."""
+--collision: each file must carry walls, slabs and steps (library.py check asks for the stairs)."""
 import json
 import struct
 import sys
@@ -43,7 +43,7 @@ def main(args):
         found = list(colliders(doc))
         groups = [g for g, _ in found]
         print(f"LOADED {name} nodes={len(doc.get('nodes', []))} collision={','.join(groups)} ({sum(f for _, f in found)} triangles)")
-        if need and not {"walls", "slabs", "stairs", "steps"} <= set(groups):
+        if need and not {"walls", "slabs", "steps"} <= set(groups):
             print("FAIL", name, "has no full collision")
             failed += 1
     print(f"GLB ok {len(files) - failed} of {len(files)}")

@@ -30,3 +30,25 @@ never block the walk. `kitchen_wall_closed` and `bathroom_shelves_closed` hang b
 Names in `missing` that stand for a catalog model by another name (`grab_bar` = `grab_rail`) leave `missing` once
 the room holds that model; `work/gated/P301/apply_p301.py` holds the table and the rules.
 Stair rooms are never furnished (populate.py skips them), so their `missing` stays as it was.
+
+## Pieces in order (P370)
+
+Three placements for rooms whose furniture stands in order. They run first, in the order they are written:
+
+    {"model": "bench_seating", "count": [36, 36], "against": "rows", "need": true, "face": "back", "block": 2, "aisle": 1.7}
+    {"model": "washing_machine_closed", "count": [8, 14], "against": "wall-row", "gap": 0.02}   // side by side along the longest free wall
+    {"model": "stage", "count": [1, 1], "against": "wall-mid", "face": "street", "off": 0.6}      // middle of the wall it backs on
+
+`rows` fills the room up to `count`. `face`: where the pieces look, `street`, `back`, `left` or `right` (default `back`); `gap`: between
+two pieces of a row (0.02 m); `block`: pieces before an aisle (4); `aisle`: its width (1.2 m); `margin`: free along the walls (0.9 m);
+`pitch`: from one row to the next (the piece's depth + 1.1 m); `pair`: rows back to back; `lost`: the share left out (0.05);
+`seat`: a chair pulled up to each piece; `face` as a list: one of them, by the building's seed.
+`wall-mid` also takes `height`: the piece hangs that high over whatever stands there.
+
+A big floor holds more: `"per": 15, "from": 110, "most": 26` adds one piece per 15 m2, at most 26, in rooms of 110 m2 and up. It works
+with every `against` and adds to `count` (which is then often `[0, 0]`):
+
+    {"model": "teacher_desk", "count": [0, 0], "per": 15, "from": 110, "most": 26, "against": "rows", "seat": "visitor_chair"}
+Every program of the third city wave (`tools/P242_City_WaveFour/buildings/wave5.py`) has its own file here: hotel, motel, bank, church, library, cinema,
+gym, diner, bar, laundromat, clothes, hardware, pharmacy, gun_shop, garage, petrol, warehouse, factory, fire_station, town_hall,
+construction, parking, barn. A room kind the file lacks is looked up under the building's use, as before.

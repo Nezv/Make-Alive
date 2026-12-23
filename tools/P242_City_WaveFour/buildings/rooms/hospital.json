@@ -220,11 +220,12 @@
       {"model": "electrical_panel", "count": [1, 1], "against": "wall", "need": true},
       {"model": "fuse_box", "count": [0, 1], "against": "hung", "height": 1.2},
       {"model": "pipe_manifold", "count": [0, 1], "against": "wall"},
-      {"model": "workbench", "count": [0, 1], "against": "wall"}
+      {"model": "workbench", "count": [0, 1], "against": "wall"},
+      {"model": "toolbox_closed", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["water_heater", "toolbox"]
+    "missing": ["water_heater"]
   },
   "morgue": {
     "props": [

@@ -1,0 +1,69 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "motel_office": {
+    "props": [
+      {"model": "reception_counter", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 0.9},
+      {"model": "key_cabinet_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "brochure_rack", "count": [0, 1], "against": "wall"},
+      {"model": "waiting_chair", "count": [1, 2], "against": "floor"},
+      {"model": "vending_machine", "count": [0, 1], "against": "wall"},
+      {"model": "service_bell", "count": [1, 1], "against": "on", "on": ["reception_counter"]},
+      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["reception_counter"]},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.0},
+      {"model": "wall_map", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "plant_stand", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Office",
+    "missing": ["ice_machine", "suitcase"]
+  },
+  "motel_room": {
+    "props": [
+      {"model": "bed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "nightstand_closed", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "wardrobe_closed", "count": [0, 1], "against": "wall"},
+      {"model": "drawers_closed", "count": [1, 1], "against": "wall"},
+      {"model": "armchair", "count": [0, 1], "against": "floor"},
+      {"model": "tv", "count": [1, 1], "against": "on", "on": ["drawers"]},
+      {"model": "bedside_lamp", "count": [0, 2], "against": "on", "on": ["nightstand"]},
+      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["nightstand"]},
+      {"model": "picture_frame", "count": [0, 1], "against": "hung", "height": 1.5},
+      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6},
+      {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
+      {"model": "rug", "count": [0, 1], "against": "floor"}
+    ],
+    "clutter": ["clothes_hamper"],
+    "loot": "Bedroom",
+    "missing": ["suitcase", "wall_air_conditioner"]
+  },
+  "bathroom": {
+    "props": [
+      {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "washbasin_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "bathtub", "count": [0, 1], "against": "wall"},
+      {"model": "shower_stall", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [1, 1], "against": "hung", "height": 1.2},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": []
+  },
+  "storage": {
+    "props": [
+      {"model": "washing_machine_closed", "count": [1, 2], "against": "wall-row", "need": true},
+      {"model": "metal_shelving", "count": [1, 2], "against": "wall-row", "need": true},
+      {"model": "linen_cart", "count": [0, 1], "against": "wall"},
+      {"model": "boiler", "count": [0, 1], "against": "wall"},
+      {"model": "laundry_basket", "count": [0, 2], "against": "floor"},
+      {"model": "cleaning_cart", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["towel_stack"]
+  }
+}

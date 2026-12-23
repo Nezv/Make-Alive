@@ -38,6 +38,8 @@ except ImportError:  # the manifest is plain Python; only the objects need Blend
     bpy = None
 
 import interior as I
+import extras
+import tall
 
 SUFFIX = "-colonly"
 GROUPS = ("walls", "roof", "slabs", "inner", "stairs", "steps")
@@ -141,6 +143,9 @@ def _door_steps(spec, openings, emit):
             continue
         if op["edge"] not in street and op["kind"] == "garage":
             continue
+        if any(e == op["edge"] and u0 - 0.1 <= op["u"] and op["u"] + op["w"] <= u1 + 0.1
+               for e, u0, u1, _ in extras.porches(spec)):
+            continue                                              # P370: it opens onto a porch, which has its own steps
         a, b = poly[op["edge"]], poly[(op["edge"] + 1) % len(poly)]
         L = math.dist(a, b)
         dx, dy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
@@ -271,7 +276,23 @@ class _Hulls:
         return self.column(group, kind, level, I.box_points(r), z0, z1, walk=walk)
 
 
-def _outer_walls(spec, openings, H, doors):
+def _tall_walls(spec, openings, H, doors):
+    """P370: the base and the open shaft floors as any storey, the shut runs and the decks' parapets as one piece
+    an edge."""
+    shaft = tall.first(spec)
+    _outer_walls(spec, openings, H, doors, range(shaft))
+    for r in tall.runs(spec):
+        if r["kind"] == "open":
+            _outer_walls(tall.at(spec, r["from"]), openings, H, doors, range(r["from"], r["to"]))
+    for poly, z0, z1, kind in tall.shut_walls(spec):
+        H.column("walls", "pier" if kind == "shut" else "parapet", None, poly, z0, z1)
+    for level in range(shaft, spec["floors"]):
+        if tall.deck(spec, level):
+            for r in tall.columns(spec, level):
+                H.rect("walls", "pier", level, r, I.floor_base(spec, level), I.floor_base(spec, level + 1) - I.SLAB)
+
+
+def _outer_walls(spec, openings, H, doors, levels=None):
     """The outer shell, edge by edge and storey by storey: piers, the wall under every sill, the lintel over every
     opening. Openings are holes (glass and leaves are not collision)."""
     poly = [tuple(p) for p in spec["footprint"]]
@@ -279,9 +300,10 @@ def _outer_walls(spec, openings, H, doors):
     t = spec["wall_t"]
     inner = I.inset(poly, t)
     floors = spec["floors"]
+    levels = range(floors) if levels is None else levels
     roof_z = I.floor_base(spec, floors)
     roof = spec.get("roof") or {}
-    if roof.get("kind") == "hip":
+    if roof.get("kind") in ("hip", "gable"):
         top_z = roof_z + 0.07
     else:
         top_z = roof_z + max(0.35, float(roof.get("parapet_h") or 0.9))
@@ -305,7 +327,7 @@ def _outer_walls(spec, openings, H, doors):
             if u1 - u0 > 1e-4 and z1 - z0 > 1e-4:
                 H.column("walls", kind, level, [out_pt(u0), out_pt(u1), in_pt(u1), in_pt(u0)], z0, z1)
 
-        for k in range(floors):
+        for k in levels:
             zb = Z_BOTTOM if k == 0 else I.floor_base(spec, k)
             zt = top_z if k == floors - 1 else I.floor_base(spec, k + 1)
             base = I.floor_base(spec, k)
@@ -351,14 +373,17 @@ def _slabs(spec, graph, shell, H):
     """Every floor slab (the ground one deep, the roof one as the roof deck), holed over the stairs."""
     st = graph["stair"]
     floors = spec["floors"]
+    shells = {}
     for level in range(floors + 1):
         z = I.floor_base(spec, level)
         holes = []
-        if level > 0:
+        shell = I.shell_at(spec, max(0, level - 1), shells)
+        if level > 0 and st:
             rid = f"r{min(level, floors - 1)}_stair"
             room = next(r for r in graph["rooms"] if r["id"] == rid)
             holes = [I.hole_rect(st, [tuple(r) for r in room["rects"]])]
-        solid = I.reg_sub(shell.region, holes) if holes else list(shell.region)
+        whole = [tuple(st["core"])] if tall.slab_rects(spec, level) == "core" else list(shell.region)
+        solid = I.reg_sub(whole, holes) if holes else whole
         roof = level == floors
         for rect in solid:
             for piece in shell.pieces(rect):
@@ -445,8 +470,9 @@ def roof_structures(spec, openings, graph):
     floors = spec["floors"]
     roof_z = I.floor_base(spec, floors)
     roof = spec.get("roof") or {}
-    if roof.get("kind") == "hip":
+    if roof.get("kind") in ("hip", "gable") or not spec.get("core"):
         return [], "none (hip roof: no way up)"
+    spec, openings = tall.top_spec(spec), [] if tall.is_tall(spec) else openings
     try:
         import exterior as X
         b = X.Building(spec, openings)
@@ -500,7 +526,10 @@ def plan_boxes(spec, openings, graph=None):
     shell = I.Shell(spec["footprint"], spec["wall_t"])
     H = _Hulls(bid)
     doors, stairs = [], []
-    _outer_walls(spec, openings, H, doors)
+    if tall.is_tall(spec):
+        _tall_walls(spec, openings, H, doors)
+    else:
+        _outer_walls(spec, openings, H, doors)
     _slabs(spec, graph, shell, H)
     _inner_walls(spec, graph, H)
     _door_records(spec, graph, doors)
@@ -511,12 +540,17 @@ def plan_boxes(spec, openings, graph=None):
 
     _stairs(spec, graph, emit)
     _door_steps(spec, openings, emit)
+    for low, high in extras.ramps(spec, openings):                # P370: porches, canopies, silos
+        H.add("steps", "step", 0, low, high, walk=True, top=high)
+    for x0, y0, x1, y1, z0, z1 in extras.solids(spec):
+        H.rect("steps" if z1 <= 0.01 else "walls", "step" if z1 <= 0.01 else "pier", 0, (x0, y0, x1, y1), z0, z1, walk=z1 <= 0.01)
     structs, source = roof_structures(spec, openings, graph)
     for i, sct in enumerate(structs):
         _box_shell(H, doors, sct["kind"], sct["rect"], sct["wt"], sct["z0"], sct["z1"], sct["top"], sct["side"],
                    sct["gap"], sct["gap_h"], f"{bid}_{sct['kind']}")
     st = graph["stair"]
-    stairs.append({"axis": st["axis"], "end": st["end"], "core": list(st["core"]), "box": list(st["box"]),
+    if st:
+        stairs.append({"axis": st["axis"], "end": st["end"], "core": list(st["core"]), "box": list(st["box"]),
                    "zone": list(st["zone"]), "lane": st["lane"], "landing": st["landing"], "length": st["length"],
                    "levels": len(st["floors"]), "min_headroom": 2.2})
     by_group = {}
@@ -574,6 +608,18 @@ def add_collision(building):
             soups["inner"].add_mesh(ob)
     _stairs(spec, building.get("rooms") or {}, lambda kind, level, low, high, top: soups["stairs"].prism(low, high))
     _door_steps(spec, building["openings"], lambda kind, level, low, high, top: soups["steps"].prism(low, high))
+    for low, high in extras.ramps(spec, building["openings"]):
+        soups["steps"].prism(low, high)
+    for x0, y0, x1, y1, z0, z1 in extras.solids(spec):
+        ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        soups["steps" if z1 <= 0.01 else "walls"].prism([(x, y, z0) for x, y in ring], [(x, y, z1) for x, y in ring])
+    for poly, z0, z1, _ in tall.shut_walls(spec) if tall.is_tall(spec) else ():       # P370: the shaft's plain walls
+        soups["walls"].prism([(x, y, z0) for x, y in poly], [(x, y, z1) for x, y in poly])
+    for level in range(spec["floors"]):
+        for x0, y0, x1, y1 in tall.columns(spec, level) if tall.deck(spec, level) else ():
+            z0, z1 = I.floor_base(spec, level), I.floor_base(spec, level + 1) - I.SLAB
+            ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            soups["walls"].prism([(x, y, z0) for x, y in ring], [(x, y, z1) for x, y in ring])
     out = {}
     for g in GROUPS:
         ob = soups[g].make(f"{bid}_col_{g}{SUFFIX}", sub)
@@ -599,8 +645,10 @@ def roof_exit(spec, openings):
     """Where the stairs come out onto the roof: the doorway of the roof stair box (or the penthouse's way out),
     lot space: {"door": [x, y, z], "out": [nx, ny], "inside": [x, y, z]} or None (a hip roof: no way up)."""
     import exterior as X
-    b = X.Building(spec, openings)
-    if b.rk == "hip":
+    if not spec.get("core"):
+        return None
+    b = X.Building(tall.top_spec(spec), [] if tall.is_tall(spec) else openings)
+    if b.rk in ("hip", "gable"):
         return None
     core = X._core_rect(b)
     rect = X._penthouse_rect(b, core) if b.rk == "setback" else None

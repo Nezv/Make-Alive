@@ -10,7 +10,7 @@
 
     python tools/P242_City_WaveFour/buildings/library.py finish --work DIR --dest models/library
         copies the built glbs and street_build.json out of the Blender stage and checks the budget
-        (3 x street_cache.CITY_BUDGET).
+        (LIBRARY_BUDGET).
 
     blender -b --factory-startup --python tools/P242_City_WaveFour/buildings/library.py -- sidecars --dest models/library
         writes <id>.json beside each <id>.glb: the spec, openings, room graph, stairs, fire escape,
@@ -43,11 +43,13 @@ import interior as I  # noqa: E402
 import city_layout as CL  # noqa: E402
 import collision  # noqa: E402
 import populate  # noqa: E402
-from street_cache import CITY_BUDGET  # noqa: E402
+import wave5  # noqa: E402
 
 LIBRARY_DIR = ROOT / "models" / "library"
 LIBRARY_JSON = LIBRARY_DIR / "library.json"
-LIBRARY_BUDGET = {k: v * 3 for k, v in CITY_BUDGET.items()}
+# P370: the 66 rolled entries kept inside 3 x CITY_BUDGET; the towers, houses and shops of wave5.py came on top.
+LIBRARY_BUDGET = {"triangles": 9_000_000, "collision": 2_600_000}
+ENTRIES = (100, 160)
 
 # Synthesized storefront shells, the same eligibility storefronts.assign uses (tools/P242_City_WaveFour/buildings/storefronts.py).
 STORE_GROUPS = ("shop", "walkup_a", "walkup_c", "slab", "tower_b", "tower_a")
@@ -205,6 +207,40 @@ def _pick(plan, lib_id):
     raise RuntimeError(f"library {lib_id}: no valid member for {plan['program']} {plan['sort']} (last {last})")
 
 
+def _entry(sp, ops, role, cluster):
+    """One line of library.json: what the city generator reads of a building."""
+    fw, fd = _dims(sp)
+    fronts = S.street_fronts(sp, ops)
+    door_kinds = {}
+    for d in fronts["doors"]:
+        door_kinds[d["kind"]] = door_kinds.get(d["kind"], 0) + 1
+    return {
+        "id": sp["id"],
+        "spec": sp,
+        "style": sp["sector"],
+        "use": sp["use"],
+        "size": sp["size"],
+        "shape": sp["shape"],
+        "program": sp.get("program"),
+        "role": role,
+        "floors": sp["floors"],
+        "height": _r(S.height(sp)),
+        "footprint": [_r(fw), _r(fd)],
+        "lot": [_r(sp["lot"]["w"]), _r(sp["lot"]["d"])],
+        "roof": sp["roof"]["kind"],
+        "wall": sp["style"].get("wall"),
+        "ground": sp["style"].get("ground"),
+        "shopfront": sp["style"].get("shopfront"),
+        "sign": sp["style"].get("sign"),
+        "doors": fronts["doors"],
+        "shopfronts": fronts["shopfronts"],
+        "sign_blanks": fronts["sign_blanks"],
+        "door_kinds": door_kinds,
+        "seed": sp["seed"],
+        "cluster": cluster,
+    }
+
+
 def make_library(seeds=range(1, 41), out=LIBRARY_JSON):
     base, business = collect(seeds)
     plans = _descriptors(base, business)
@@ -214,39 +250,23 @@ def make_library(seeds=range(1, 41), out=LIBRARY_JSON):
             continue
         lib_id = f"lib_{n:03d}"
         sp, ops, rec = _pick(plan, lib_id)
-        fw, fd = _dims(sp)
-        fronts = S.street_fronts(sp, ops)
         dims = [_dims(r["spec"]) for r in plan["members"]]
-        door_kinds = {}
-        for d in fronts["doors"]:
-            door_kinds[d["kind"]] = door_kinds.get(d["kind"], 0) + 1
-        entries.append({
-            "id": lib_id,
-            "spec": sp,
-            "style": sp["sector"],
-            "use": sp["use"],
-            "size": sp["size"],
-            "shape": sp["shape"],
-            "program": sp.get("program"),
-            "role": rec["role"],
-            "floors": sp["floors"],
-            "height": _r(S.height(sp)),
-            "footprint": [_r(fw), _r(fd)],
-            "lot": [_r(sp["lot"]["w"]), _r(sp["lot"]["d"])],
-            "roof": sp["roof"]["kind"],
-            "wall": sp["style"].get("wall"),
-            "ground": sp["style"].get("ground"),
-            "shopfront": sp["style"].get("shopfront"),
-            "sign": sp["style"].get("sign"),
-            "doors": fronts["doors"],
-            "shopfronts": fronts["shopfronts"],
-            "sign_blanks": fronts["sign_blanks"],
-            "door_kinds": door_kinds,
-            "seed": sp["seed"],
-            "cluster": {"members": len(plan["members"]),
-                        "w": [_r(min(d[0] for d in dims)), _r(max(d[0] for d in dims))],
-                        "d": [_r(min(d[1] for d in dims)), _r(max(d[1] for d in dims))]},
-        })
+        entries.append(_entry(sp, ops, rec["role"],
+                              {"members": len(plan["members"]),
+                               "w": [_r(min(d[0] for d in dims)), _r(max(d[0] for d in dims))],
+                               "d": [_r(min(d[1] for d in dims)), _r(max(d[1] for d in dims))]}))
+    for item in wave5.entries():
+        sp = item["spec"]
+        ops = O.plan_openings(sp)
+        I.plan_rooms(sp, ops)  # raises when the plan does not work
+        w, d = (_r(v) for v in _dims(sp))
+        entry = _entry(sp, ops, item["role"], {"members": 1, "w": [w, w], "d": [d, d]})
+        if not any(door["front"] for door in entry["doors"]):
+            raise RuntimeError(f"library {sp['id']}: no front door")
+        entry["name"] = item["name"]
+        entries.append(entry)
+    if len({e["id"] for e in entries}) != len(entries):
+        raise RuntimeError("two library entries with one id")
     doc = {
         "version": 1,
         "generator": "tools/P242_City_WaveFour/buildings/library.py",
@@ -439,8 +459,8 @@ def finish(work, library_path, dest):
     coll = sum(b["info"]["collision_triangles"] for b in build.values())
     over = tris > LIBRARY_BUDGET["triangles"] or coll > LIBRARY_BUDGET["collision"]
     print(f"BUDGET library ({len(build)} entries): {tris} triangles of {LIBRARY_BUDGET['triangles']} "
-          f"(3x {CITY_BUDGET['triangles']}), {coll} collision triangles of {LIBRARY_BUDGET['collision']} "
-          f"(3x {CITY_BUDGET['collision']}): {'OVER' if over else 'within'}")
+          f", {coll} collision triangles of {LIBRARY_BUDGET['collision']} "
+          f"{'OVER' if over else 'within'}")
     if over:
         return 1
     ordered = [build[e["id"]] for e in lib.entries]
@@ -587,8 +607,8 @@ def check(library_path, seed=None):
     lib = load_library(library_path)
     dest = Path(library_path).parent
     bad = 0
-    if not 60 <= len(lib.entries) <= 80:
-        print(f"FAIL {len(lib.entries)} entries, not 60-80")
+    if not ENTRIES[0] <= len(lib.entries) <= ENTRIES[1]:
+        print(f"FAIL {len(lib.entries)} entries, not {ENTRIES[0]}-{ENTRIES[1]}")
         bad += 1
     for e in lib.entries:
         for name in (f"{e['id']}.glb", f"{e['id']}.json"):
@@ -600,6 +620,8 @@ def check(library_path, seed=None):
             doc = _load_glb(glb)
             names = [n.get("name", "") for n in doc.get("nodes", [])]
             for group in ("walls", "slabs", "stairs", "steps"):
+                if group == "stairs" and not e["spec"].get("core"):
+                    continue
                 if not any(n.endswith("-colonly") and f"_col_{group}" in n for n in names):
                     print(f"FAIL {e['id']}.glb has no {group} collision")
                     bad += 1

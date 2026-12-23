@@ -14,6 +14,8 @@ Only build_opening imports bpy.
 import math
 import random
 
+import tall
+
 SLAB = 0.30          # the floor slab's zone under the next floor level: no hole reaches into it
 CORNER = 0.60        # no hole closer than this to a corner
 EDGE_TRIM = 0.10     # trim (shutters, surrounds) stays this far from a corner
@@ -48,6 +50,7 @@ WINDOWS = {
     "industrial_grid": dict(w=(1.50, 3.20), h=(1.60, 2.30), sill=0.65, trim=(0.10, 0.09, 0.22), pier=0.55),
     "bathroom":   dict(w=(0.55, 0.70), h=(0.55, 0.70), sill=1.50, trim=(0.07, 0.07, 0.11), pier=0.40),
     # not counted among the twelve: the shop display pane and the louvred vent
+    "tower_pane": dict(w=(0.50, 6.00), h=(1.00, 4.00), sill=0.85, trim=(0.00, 0.00, 0.00), pier=0.10),   # P370: tall.py
     "display":    dict(w=(0.80, 3.60), h=(1.80, 2.40), sill=0.45, trim=(0.07, 0.45, 0.11), pier=0.30),
     "vent_louvre": dict(w=(0.55, 0.90), h=(0.35, 0.50), sill=2.00, trim=(0.06, 0.07, 0.09), pier=0.40),
 }
@@ -68,7 +71,7 @@ DOORS = {  # S106: door and balcony_door widths +12% (SPECS 6.15)
 }
 
 FAMILIES = {**WINDOWS, **DOORS}
-WINDOW_FAMILIES = [f for f in WINDOWS if f not in ("display", "vent_louvre")]
+WINDOW_FAMILIES = [f for f in WINDOWS if f not in ("display", "vent_louvre", "tower_pane")]
 DOOR_FAMILIES = list(DOORS)
 
 
@@ -703,12 +706,12 @@ class _Planner:
 
         # garage and service door first, they need the room
         garage_chance = 0.45 if self.house else (0.55 if self.industrial and self.shops else 0.0)
-        if rng.random() < garage_chance and not any(o["style"] == "garage" for o in self.out):
+        if rng.random() < garage_chance and not self.spec.get("doors") and not any(o["style"] == "garage" for o in self.out):
             for e in order:
                 if e not in party and self.clear[e] >= 2.5 and self.garage_at(e, rng.random() < 0.5):
                     break
         want_service = 0.55 if self.industrial else (0.34 if self.shops else (0.18 if self.house else 0.25))
-        if rng.random() < want_service:
+        if rng.random() < want_service and not self.spec.get("doors"):
             for e in sorted(order, key=lambda e: e in party):
                 if self.clear[e] < 0.9:
                     continue
@@ -753,6 +756,8 @@ class _Planner:
             bath_col = rng.randrange(len(cols)) if e == bathroom_edge else None
             balconies = self.balcony_columns(e, len(cols))
             for floor in range(self.floors):
+                if self.fill_of(e) == "none" or (floor == 0 and self.fill_of(e) in ("display", "tall", "high")):
+                    continue
                 for i, (centre, bay) in enumerate(cols):
                     if e in party and i not in returns:
                         continue
@@ -781,8 +786,41 @@ class _Planner:
             for centre, bay in self.columns(e, self.bay_target):
                 self.window(e, 0, centre, bay, self.base_family if self.base_floors else "curtain")
 
+    def authored(self):
+        """P370: the ground floor doors the spec writes out, `doors`: [[edge, centre, family, width or None], ...] with the
+        centre in metres along the edge, the street's main door first; then each street wall is filled as `fill` says."""
+        for e, centre, family, width in self.spec["doors"]:
+            if self.door(e, centre, family, width=width, slide=True) is None:
+                raise ValueError(f"{self.spec.get('id')}: no room for the {family} at {centre} of edge {e}")
+        for e, centre, bay, family in self.spec.get("windows") or ():          # ground floor windows with a place of their own
+            self.window(e, 0, centre, bay, family)
+        for e in range(self.n):
+            how = self.fill_of(e)
+            if e in self.street or how in ("display", "tall", "high"):
+                self.fill(e, how or ("display" if self.shops else "windows"))
+
+    def fill_of(self, e):
+        return (self.spec.get("fill") or {}).get(str(e))
+
+    def fill(self, e, how):
+        if how == "display":
+            for x0, x1 in self.unit_spans(e, 3.0):
+                self.display(e, x0, x1)
+        elif how == "windows":
+            family = self.ground_family if self.ground_family not in ("ribbon", "curtain", "bathroom") else "casement"
+            self.ground_windows(e, family if self.house or self.shops else self.main, odd=False)
+        elif how in ("tall", "high"):
+            height, family = floor_height(self.spec, 0), "arched" if how == "tall" else self.main
+            for centre, bay in self.columns(e, 3.4 if how == "tall" else 3.0):
+                w = 1.3 if how == "tall" else min(2.4, bay - 0.8)
+                sill, h = (1.5, min(4.2, height - 2.6)) if how == "tall" else (height - 1.75, 1.05)
+                self.add(self.walls[e].try_place(0, centre - w / 2, w, sill, h, family))
+
     def run(self):
-        self.ground_street()
+        if self.spec.get("doors"):
+            self.authored()
+        else:
+            self.ground_street()
         self.upper_street()
         self.other_walls()
         if self.tower and (self.base_floors or not self.shops):
@@ -798,7 +836,7 @@ class _Planner:
 
 def plan_openings(spec: dict) -> list[dict]:
     """Every hole in the outer wall, in the contract's format. The first entry is the main street door."""
-    return _Planner(spec).run()
+    return tall.plan_openings(spec, lambda s: _Planner(s).run())
 
 
 # ------------------------------------------------------------------------------------------ meshes
@@ -1561,7 +1599,21 @@ def _d_french(m, w, h, wall_t, v):
     m.box(0.0, w, -0.06, 0.0, 0.0, 0.03, LIGHT)
 
 
+def _w_tower(m, w, h, wall_t, v):
+    """P370: the plain window of a tall building's shaft, the twin of the strips tall.skin() draws on shut floors."""
+    y = 0.18
+    ix0, ix1, iz0, iz1 = _frame(m, w, h, y - 0.05, fw=0.04, fd=0.07, z0=0.0, mat=STEEL)
+    m.box(ix0, ix1, y, y + 0.012, iz0, iz1, "glass", "glass")
+    n = 1 if w < 2.6 else (2 if w < 4.2 else 3)
+    for i in range(1, n + 1):
+        x = ix0 + (ix1 - ix0) * i / (n + 1)
+        m.box(x - 0.025, x + 0.025, y - 0.04, y + 0.03, iz0, iz1, STEEL)
+    if v:
+        m.box(ix0, ix1, y + 0.03, y + 0.036, iz1 - (0.4 if v == 1 else 0.75) * (iz1 - iz0), iz1, LIGHT)     # a blind
+
+
 _BUILDERS = {
+    "tower_pane": lambda m, w, h, t, v, sill: _w_tower(m, w, h, t, v),
     "sash_1x1": lambda m, w, h, t, v, sill: _w_sash(m, w, h, t, v, 1),
     "sash_2x2": lambda m, w, h, t, v, sill: _w_sash(m, w, h, t, v, 2),
     "casement": lambda m, w, h, t, v, sill: _w_casement(m, w, h, t, v),
@@ -1710,6 +1762,7 @@ def placement_of(opening: dict, spec: dict):
 def build_opening(opening: dict, spec: dict, collection) -> list:
     """Adds '<building>_<opening>_frame' (and '_glass') to the collection, in lot space."""
     import bpy
+    spec = tall.at(spec, opening["floor"])
     v = variant_of(opening, spec)
     parts = opening_parts(opening, spec, v)
     loc, angle = placement_of(opening, spec)

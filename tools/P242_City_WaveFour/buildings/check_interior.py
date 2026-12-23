@@ -96,7 +96,8 @@ def check_building(spec, openings, graph, res, who, strict_stair, walk):
     for a, b, _ in graph["links"]:
         near[a].append(b)
         near[b].append(a)
-    seen, todo = {entry["id"]}, [entry["id"]]
+    seen = {entry["id"]} | {r["id"] for r in graph["rooms"] if r["kind"] == "motel_room"}      # each has its own way in
+    todo = list(seen)
     while todo:
         for n in near[todo.pop()]:
             if n not in seen:
@@ -105,10 +106,10 @@ def check_building(spec, openings, graph, res, who, strict_stair, walk):
     if len(seen) != len(rooms):
         lost = sorted(set(rooms) - seen)
         res.fail(who, "unreachable", f"{len(lost)} rooms, e.g. {lost[:3]}")
-    if f"r{floors}_stair" not in seen:
+    if st is not None and f"r{floors}_stair" not in seen:
         res.fail(who, "unreachable", "the stair does not reach the roof")
     stairs = {frozenset((f"r{k}_stair", f"r{k + 1}_stair")) for k in range(floors)}
-    if stairs != {frozenset((a, b)) for a, b, k in graph["links"] if k == "stair"}:
+    if st is not None and stairs != {frozenset((a, b)) for a, b, k in graph["links"] if k == "stair"}:
         res.fail(who, "links", "stair links are not one per storey")
 
     # heights
@@ -118,18 +119,20 @@ def check_building(spec, openings, graph, res, who, strict_stair, walk):
             res.fail(who, "clear height", f"floor {level}: {clear:.2f} m")
 
     # the stair
-    box_run = st["length"]
-    for level, f in enumerate(st["floors"]):
+    box_run = st["length"] if st is not None else 0.0          # P370: a house of one floor has no stair
+    for level, f in enumerate(st["floors"] if st is not None else ()):
         if f["rise"] > 0.1901 or f["going"] < 0.2499:
             res.fail(who, "stair", f"floor {level}: rise {f['rise']:.3f} going {f['going']:.3f}")
         if box_run - st["landing"] - (f["up"] - 1) * f["going"] < 0.899:
             res.fail(who, "stair", f"floor {level}: half landing under 0.9 m")
         if abs(f["rise"] * f["risers"] - I.storey(spec, level)) > 1e-3:
             res.fail(who, "stair", f"floor {level}: the steps miss the floor above")
-    if st["landing"] < 0.899 or st["lane"] < 0.899:
-        res.fail(who, "stair", f"landing {st['landing']:.2f} lane {st['lane']:.2f}")
-    width = st["zone"][2 if st["axis"] == "y" else 3] - st["zone"][0 if st["axis"] == "y" else 1]
-    flights = I.stair_local(st, st["landing"] + 0.12, st["length"], 0.0, width)
+    flights = None
+    if st is not None:
+        if st["landing"] < 0.899 or st["lane"] < 0.899:
+            res.fail(who, "stair", f"landing {st['landing']:.2f} lane {st['lane']:.2f}")
+        width = st["zone"][2 if st["axis"] == "y" else 3] - st["zone"][0 if st["axis"] == "y" else 1]
+        flights = I.stair_local(st, st["landing"] + 0.12, st["length"], 0.0, width)
 
     for level in range(floors):
         here = [r for r in graph["rooms"] if r["floor"] == level]

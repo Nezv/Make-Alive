@@ -45,6 +45,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import interior as I  # noqa: E402
+import tall  # noqa: E402
 
 try:
     from openings import plan_openings  # noqa: E402
@@ -59,7 +60,7 @@ ITEM_GAP = 0.02           # minimum gap between two pieces
 DOOR_CLEAR = 0.90         # walk path in front of an inner door
 KEEP_PAD = 0.02           # extra pad around an outer opening keep box
 STAIR_CLEAR = 0.12        # clearance around the stair core / stair rooms
-WALK_RADIUS = 0.18        # body radius for the door path check
+WALK_RADIUS = 0.32        # body radius for the door path check: the survivor's capsule (P370; was 0.18)
 WALK_STEP = 0.20          # grid step of the door path check
 FLAT_TOP = 0.08           # pieces lower than this (door mats, gym mats) do not block the walk
 
@@ -519,6 +520,8 @@ def _floor_context(level, graph, openings, spec, shell):
             core = None
     if core is not None:
         stair_rects.append(core)
+    if tall.is_tall(spec) and tall.deck(spec, level):          # P370: the columns of an open floor
+        stair_rects.extend(tuple(float(v) for v in c[:4]) for c in tall.columns(spec, level))
     # unique sorted stair rects so subtraction order is deterministic
     stair_rects = sorted(set(tuple(round(v, 4) for v in r) for r in stair_rects))
     keepouts = []
@@ -675,6 +678,31 @@ def _wall_backed_in(context, cx, cy, front, width, depth):
         elif context["shell"].has(context["shell"].region, p):
             return False
     return True
+
+
+def _whole_rects(rects, blockers):
+    """P370: every largest free rectangle of a room, overlapping. reg_sub cuts the free floor into strips at each door
+    and corner, and a bed that fits the room fits no strip."""
+    if not rects:
+        return []
+    x0, y0 = min(r[0] for r in rects), min(r[1] for r in rects)
+    x1, y1 = max(r[2] for r in rects), max(r[3] for r in rects)
+    free = [(x0, y0, x1, y1)]
+    outside = I.reg_sub(free, rects) if len(rects) > 1 else []
+    for b in list(outside) + list(blockers):
+        cut = []
+        for r in free:
+            if b[0] >= r[2] - 1e-6 or b[2] <= r[0] + 1e-6 or b[1] >= r[3] - 1e-6 or b[3] <= r[1] + 1e-6:
+                cut.append(r)
+                continue
+            cut += [p for p in ((r[0], r[1], b[0], r[3]), (b[2], r[1], r[2], r[3]), (r[0], r[1], r[2], b[1]), (r[0], b[3], r[2], r[3]))
+                    if p[2] - p[0] > 0.1 and p[3] - p[1] > 0.1]
+        cut = sorted(set(cut), key=lambda r: (-(r[2] - r[0]) * (r[3] - r[1]), r))
+        free = []
+        for r in cut:
+            if not any(o[0] <= r[0] + 1e-6 and o[1] <= r[1] + 1e-6 and o[2] >= r[2] - 1e-6 and o[3] >= r[3] - 1e-6 for o in free):
+                free.append(r)
+    return free
 
 
 def _wall_candidates(valid_rects, width, depth, rng, corner_only=False):
@@ -949,7 +977,7 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
     if not rects:
         return []
     holes = _hole_boxes(room)
-    valid_rects = I.reg_sub(rects, context["blockers_place"] + holes)
+    valid_rects = _whole_rects(rects, context["blockers_place"] + holes)
     walk_rects = I.reg_sub(rects, context["blockers_walk"] + holes)
     if not valid_rects:
         return []
@@ -987,6 +1015,127 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         placed_boxes.append(cand["box"])
         placed_tops.append(size[1])
         return True
+
+    def put(model, box, cx, cy, front, phi, top, loot, need, z0=0.0):
+        placed.append({"model": model, "box": box, "x": cx, "y": cy, "local_yaw": phi, "front": front, "z0": z0,
+                       "top": top, "loot": loot, "need": need, "clutter": False, "order": len(placed), "on_count": 0})
+        if z0 == 0.0:
+            placed_boxes.append(box)
+            placed_tops.append(top)
+
+    def fits(box):
+        return not I.reg_sub([box], valid_rects) and _rect_in_polygon(room, box, geom) \
+            and not any(_box_hit(box, b, 0.0) for b in placed_boxes)
+
+    def do_rows(entry, model, n, loot, need):
+        """P370: ordered rows with aisles (pews, cinema seats, racks), see rooms/README.md. Returns how many stand."""
+        width, top, depth = _model_size(catalog.get(model))
+        face = entry.get("face", "back")
+        face = rng.choice(face) if isinstance(face, list) else face
+        front = {"street": (0.0, -1.0), "back": (0.0, 1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}[face]
+        gap, block = float(entry.get("gap", 0.02)), max(1, int(entry.get("block", 4)))
+        seat = _resolve_model(entry["seat"], catalog) if entry.get("seat") else None       # a chair pulled up to each piece
+        aisle, margin = float(entry.get("aisle", 1.2)), float(entry.get("margin", 0.9))
+        pair = bool(entry.get("pair"))
+        pitch = max(float(entry.get("pitch", depth + 1.1)), depth + 0.02)
+        phi, sx, sy = _orient_for_front(front, width, depth)
+        x0, y0, x1, y1 = I.reg_bbox(rects)
+        along_x = abs(front[0]) < 0.5                         # the row runs across the way the pieces face
+        a0, a1, b0, b1 = (x0, x1, y0, y1) if along_x else (y0, y1, x0, x1)
+        a0, a1, b0, b1 = a0 + margin, a1 - margin, b0 + margin, b1 - margin
+        spots, a, k = [], 0.0, 0
+        while a + width <= a1 - a0 + 1e-6:
+            spots.append(a + width / 2)
+            k += 1
+            a += width + (aisle if k % block == 0 else gap)
+        if not spots:
+            return 0
+        shift = a0 + ((a1 - a0) - (spots[-1] + width / 2)) / 2          # the whole pattern in the middle of the room
+        lines, b, sign = [], b0 + depth / 2, front[1] if along_x else front[0]
+        while b + depth / 2 <= b1 + 1e-6:
+            if pair and b + depth * 1.5 <= b1 + 1e-6:         # back to back
+                lines += [(b, -1.0), (b + depth + 0.01, 1.0)]
+                b += depth + pitch
+            else:
+                lines.append((b, sign))
+                b += pitch
+        rows = max(1, math.ceil(n / (0.8 * len(spots))))
+        if entry.get("per") and rows < len(lines):            # fewer rows than would fit: over the whole room, not in one end
+            lines = [lines[round((k + 0.5) * len(lines) / rows - 0.5)] for k in range(rows)]
+        made = 0
+        for c, way in lines:
+            fr = ((0.0, way) if along_x else (way, 0.0))
+            turn, sx, sy = _orient_for_front(fr, width, depth)
+            for s in spots:
+                if made >= n:
+                    return made
+                if rng.random() < float(entry.get("lost", 0.05)):
+                    continue
+                cx, cy = (shift + s, c) if along_x else (c, shift + s)
+                box = (cx - sx / 2, cy - sy / 2, cx + sx / 2, cy + sy / 2)
+                if fits(box):
+                    put(model, box, cx, cy, fr, turn, top, loot, need)
+                    made += 1
+                    if seat and rng.random() < 0.85:
+                        sw, stop, sd = _model_size(catalog.get(seat))
+                        back = (-fr[0], -fr[1])               # it looks at the piece
+                        sturn, tx, ty = _orient_for_front(back, sw, sd)
+                        out, slip = depth / 2 + sd / 2 + 0.04 + 0.3 * rng.random(), (rng.random() - 0.5) * 0.5
+                        px, py = cx + fr[0] * out + abs(fr[1]) * slip, cy + fr[1] * out + abs(fr[0]) * slip
+                        sbox = (px - tx / 2, py - ty / 2, px + tx / 2, py + ty / 2)
+                        if fits(sbox):
+                            put(seat, sbox, px, py, back, sturn, stop, None, False)
+        return made
+
+    def do_wall_mid(entry, model, n, loot, need):
+        """P370: near the middle of the wall the piece turns its back to (`face`: where it looks): an altar, a screen."""
+        width, top, depth = _model_size(catalog.get(model))
+        front = {"street": (0.0, -1.0), "back": (0.0, 1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}[entry.get("face", "street")]
+        turn, sx, sy = _orient_for_front(front, width, depth)
+        off = float(entry.get("off", 0.0))                    # metres out from the wall
+        lift = float(entry.get("height", 0.0))                # hung over whatever stands there
+        x0, y0, x1, y1 = I.reg_bbox(rects)
+        across = 0 if abs(front[0]) < 0.5 else 1
+        mid, wall = ((x0 + x1) / 2, y1 if front[1] < 0 else y0) if across == 0 else ((y0 + y1) / 2, x1 if front[0] < 0 else x0)
+        sign = front[1] if across == 0 else front[0]
+        made = 0
+        for deep in range(1 if lift else 50):
+            c = wall + sign * (depth / 2 + WALL_GAP + off + deep * 0.1)
+            for k in range(0, 60):
+                u = mid + (1 if k % 2 else -1) * ((k + 1) // 2) * 0.15
+                cx, cy = (u, c) if across == 0 else (c, u)
+                box = (cx - sx / 2, cy - sy / 2, cx + sx / 2, cy + sy / 2)
+                if made < n and (_rect_in_polygon(room, box, geom) if lift else fits(box)):
+                    put(model, box, cx, cy, front, turn, top, loot, need, lift)
+                    made += 1
+            if made:
+                break
+        return made
+
+    def do_wall_row(entry, model, n, loot, need):
+        """P370: pieces side by side along the wall with the most room for them (washing machines, lockers)."""
+        width, top, depth = _model_size(catalog.get(model))
+        step, best = width + float(entry.get("gap", 0.03)), []
+        for r in sorted(valid_rects, key=lambda r: -(max(r[2] - r[0], r[3] - r[1])))[:14]:
+            for axis, face, lo, hi, inward in (("x", r[0], r[1], r[3], 1), ("x", r[2], r[1], r[3], -1),
+                                               ("y", r[1], r[0], r[2], 1), ("y", r[3], r[0], r[2], -1)):
+                fr = (float(inward), 0.0) if axis == "x" else (0.0, float(inward))
+                turn, sx, sy = _orient_for_front(fr, width, depth)
+                line, u = [], lo + width / 2 + WALL_GAP
+                while u + width / 2 <= hi and len(line) < n:
+                    c = face + inward * (depth / 2 + WALL_GAP)
+                    cx, cy = (c, u) if axis == "x" else (u, c)
+                    box = (cx - sx / 2, cy - sy / 2, cx + sx / 2, cy + sy / 2)
+                    if fits(box) and _wall_backed_in(context, cx, cy, fr, width, depth):
+                        line.append((box, cx, cy, fr, turn))
+                        u += step
+                    else:
+                        u += 0.15
+                if len(line) > len(best):
+                    best = line
+        for box, cx, cy, fr, turn in best:
+            put(model, box, cx, cy, fr, turn, top, loot, need)
+        return len(best)
 
     def _lifted_free(box, z0, z1, ignore=None):
         for it in lifted:
@@ -1059,6 +1208,7 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
                     return True
         return False
 
+    room_area = sum((r[2] - r[0]) * (r[3] - r[1]) for r in walk_rects)
     props = room_def.get("props") if isinstance(room_def, dict) else []
     if not isinstance(props, list):
         props = []
@@ -1072,6 +1222,8 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
             continue
         lo, hi = _count_range(entry.get("count", [1, 1]))
         n = rng.randint(lo, hi)
+        if entry.get("per") and room_area >= float(entry.get("from", 100)):      # P370: a big floor holds more
+            n += min(int(entry.get("most", 99)), int(room_area / float(entry["per"])))
         if n <= 0:
             continue
         against = str(entry.get("against") or "floor").strip().lower()
@@ -1087,9 +1239,12 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         elif against in ("hung", "wall-hung", "wall_hung"):    # P301: on a wall, `height` m up
             lifted_requests.append((idx, model, ("hung", float(entry.get("height", 1.4))), n, loot))
         else:
-            requests.append((0 if need else 1, idx, model, against, n, loot, need))
+            requests.append((0 if need else 1, idx, model, against, n, loot, need, entry))
     requests.sort(key=lambda r: (r[0], r[1]))
-    for _prio, _idx, model, against, n, loot, need in requests:
+    for _prio, _idx, model, against, n, loot, need, entry in requests:
+        if against in ("rows", "wall-row", "wall-mid"):
+            {"rows": do_rows, "wall-row": do_wall_row, "wall-mid": do_wall_mid}[against](entry, model, n, loot, need)
+            continue
         for _ in range(n):
             if not do_place(model, against, loot, need, False):
                 break
@@ -1739,13 +1894,15 @@ def populate_city(city, *, rooms_dir=None, catalog=None):
             if not room_def.get("props") and not room_def.get("clutter"):
                 continue
             fkey = (plan_key, floor)
+            spec_here = tall.at(spec, floor)          # P370: a tall building steps in on its way up
             if fkey not in floor_ctx_cache:
-                floor_ctx_cache[fkey] = _floor_context(floor, graph, openings, spec, shell)
+                here = shell if spec_here["footprint"] == spec["footprint"] else I.Shell(spec_here["footprint"], spec["wall_t"])
+                floor_ctx_cache[fkey] = _floor_context(floor, graph, openings, spec_here, here)
             context = floor_ctx_cache[fkey]
             seed_text = f"{spec.get('seed', 0)}:{bid}:{rid}:{kind}"
             seed_int = int.from_bytes(hashlib.sha256(seed_text.encode("utf-8")).digest()[:8], "big")
             rng = random.Random(seed_int)
-            placed = _place_room(spec, building, room, graph, openings, context, room_def, cat, rng, floor)
+            placed = _place_room(spec_here, building, room, graph, openings, context, room_def, cat, rng, floor)
             if not placed:
                 continue
             y_base_floor = base_y + I.floor_base(spec, floor)

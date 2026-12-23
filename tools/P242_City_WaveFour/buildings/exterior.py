@@ -34,6 +34,10 @@ from pathlib import Path
 import bpy
 from mathutils.geometry import tessellate_polygon
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import extras  # noqa: E402
+import tall  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
@@ -570,7 +574,7 @@ class Building:
         if self.rk == "hip" and not self.hips:
             self.rk = "parapet"
             self.roof["parapet_h"] = 0.6
-        if self.rk == "hip":
+        if self.rk in ("hip", "gable"):
             self.wall_top = self.roof_z + 0.07
         else:
             self.wall_top = self.roof_z + max(0.35, float(self.roof.get("parapet_h") or 0.9))
@@ -881,7 +885,7 @@ def string_courses(b, G):
 
 def cornice(b, G):
     kind = b.style.get("cornice", "simple")
-    if b.rk == "hip" or kind in ("eaves", "none") or b.curtain:
+    if b.rk in ("hip", "gable") or kind in ("eaves", "none") or b.curtain:
         return
     prof = PROFILES.get(kind, PROFILES["simple"])
     h = max(z for o, z in prof)
@@ -926,7 +930,7 @@ def cornice(b, G):
 
 
 def coping(b, G):
-    if b.rk == "hip":
+    if b.rk in ("hip", "gable"):
         return
     wt = b.wt
     c = 0.07
@@ -1256,12 +1260,16 @@ def roof(b: Building, G):
     if b.rk == "hip":
         _hip_roof(b, G)
         return
+    if b.rk == "gable":                           # P370
+        extras.gable(b, G, sys.modules[__name__])
+        return
     core = _core_rect(b)
+    bare = not b.spec.get("core")                 # P370: one floor, no stair: nothing comes out on the roof
     pent = None
     if b.rk == "setback":
         pent = _penthouse_rect(b, core)
     # the stair box over the core: walls outside the core where there is room
-    box = _stair_box_rect(b, core) if pent is None else None
+    box = _stair_box_rect(b, core) if pent is None and not bare else None
     # the deck, with the stair box or penthouse cut out of it. Cut triangle by triangle: a hole handed to the
     # triangulation with the outline is lost when it nearly touches the outline (the deck then covered the
     # stairs, S014)
@@ -1996,7 +2004,7 @@ def _loggia_frame(b, G, e, cols):
 
 
 def drain_pipes(b, G):
-    if b.rk == "hip":
+    if b.rk in ("hip", "gable"):
         return
     count = int(b.style.get("drain_pipes", 1) or 0)
     if count <= 0:
@@ -2163,7 +2171,30 @@ def _lot_sides(b):
     return list(dict.fromkeys(sides))
 
 
+def lawn(b: Building, G):
+    """P370: a house in its garden: no slab, the game's own grass comes up to the wall; a path to every door."""
+    g = G["lot"]
+    base = ROAD_Z - 0.25
+    for fr in b.frames:                                               # the footing under the plinth
+        G["trim"].ebox(fr, -0.04, fr.L + 0.04, -0.1, 0.04, base, PAVEMENT_Z + 0.02, "ground", skip=("back", "bottom"))
+    _steps(b, G)
+    porches = extras.porches(b.spec)
+    for e in b.street:
+        fr = b.frames[e]
+        for o in b.ops[e]:
+            if o["floor"] or o["kind"] not in ("door", "shopfront", "garage") or o["z0"] > 0.05:
+                continue
+            a, c = o["u0"] - 0.15, o["u1"] + 0.15
+            start = max([d for pe, u0, u1, d in porches if pe == e and u0 <= o["u0"] and o["u1"] <= u1] + [0.0])
+            far = min(b.clear[e], 30.0)
+            g.ebox(fr, a, c, start, min(start + 1.1, far), base, PAVEMENT_Z, "ground", skip=("back", "bottom"))
+            if far > start + 1.1:
+                g.ebox(fr, a, c, start + 1.1, far, base, ROAD_Z + 0.07, "ground", skip=("back", "bottom"))
+
+
 def lot(b: Building, G):
+    if b.spec["lot"].get("lawn"):
+        return lawn(b, G)
     gl, gp = G["lot"], G["street"]
     w, d = b.lot_w, b.lot_d
     sides = _lot_sides(b)
@@ -2220,6 +2251,7 @@ def _paving(b, gl, sides):
 
 def _steps(b, G):
     g = G["lot"]
+    porches = extras.porches(b.spec)
     for e in range(b.n):
         fr = b.frames[e]
         for o in b.ops[e]:
@@ -2228,6 +2260,8 @@ def _steps(b, G):
             if o["kind"] not in ("door", "shopfront", "garage", "balcony_door") and o["z0"] > 0.02:
                 continue
             a, c = o["u0"] - 0.2, o["u1"] + 0.2
+            if any(pe == e and u0 <= o["u0"] and o["u1"] <= u1 for pe, u0, u1, _d in porches):
+                continue                                              # its steps are the porch's
             if b.clear[e] < 0.75:
                 b.warnings.append(f"no room for the steps of {o['op'].get('id')}")
                 continue
@@ -2496,36 +2530,82 @@ def _object(geo, name, coll, spec, place):
     return ob
 
 
+def _build_tower(spec, openings, G):
+    """P370: a tall building: its first floors as an ordinary building, the shaft (tall.py), then the roof."""
+    first = tall.first(spec)
+    b = Building(tall.base_spec(spec), [o for o in openings if o["floor"] < first])
+    b.wall_top = b.roof_z                                 # the shaft stands on it: no parapet of its own
+    shell(b, G)
+    plinth(b, G)
+    string_courses(b, G)
+    curtain(b, G)
+    if spec["tower"].get("base_cornice", True):
+        cornice(b, G)
+    quoins(b, G)
+    pilasters(b, G)
+    if b.program:
+        _module("civic").build(b, G)
+    extras.build(b, G, sys.modules[__name__])
+    lot(b, G)
+    awnings_and_signs(b, G)
+    relief(b, G)
+    top = Building(tall.top_spec(spec), [])
+    if spec["tower"].get("deck") == "site":               # a building site has no roof yet: a bare deck, the stair box
+        box = _stair_box_rect(top, _core_rect(top))
+        _fill_minus_rect(G["roof"], [tuple(p) for p in top.poly], box, top.roof_z + 0.004, "ground")
+        _stair_box(top, G, box, _core_rect(top))
+        spot = _place_on_roof(top, 2.4, 2.4, margin=0.6, tries=80)
+        if spot:
+            top.roof_taken.append(spot)
+            tall.crane(G, (spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2, top.roof_z, 24.0, top.rng)
+        for x0, y0, x1, y1 in tall.columns(spec, spec["floors"] - 1):       # the next floor's columns, begun
+            for dx in (0.06, 0.44):
+                for dy in (0.06, 0.44):
+                    G["metal"].wbox(x0 + dx - 0.015, x0 + dx + 0.015, y0 + dy - 0.015, y0 + dy + 0.015, top.roof_z,
+                                    top.roof_z + top.rng.uniform(0.7, 1.3), "metal", skip=("-z",))
+    else:
+        cornice(top, G)
+        roof(top, G)
+    tall.build(spec, openings, G, sys.modules[__name__], b, top)
+    b.warnings += top.warnings
+    b.wall_top, b.roof_z = top.wall_top, top.roof_z
+    return b
+
+
 def build_exterior(spec, openings, collection, place=True):
     """Make the exterior of one building. openings: plan_openings(spec) (S008) or the stub's list.
 
     collection: the building's collection (its `exterior` and `props` children are found or made), or its
     `exterior` collection itself. place: give the objects the spec's placement as their transform.
     Returns {"objects", "tris", "holes", "warnings", "pavement_z", "road_z"}."""
-    b = Building(spec, openings)
-    G = {k: Geo() for k in ("walls", "trim", "roof", "metal", "glass", "lot", "street", "civic", "signs")}
-    shell(b, G)
-    plinth(b, G)
-    string_courses(b, G)
-    curtain(b, G)
-    cornice(b, G)
-    roof(b, G)
-    quoins(b, G)
-    pilasters(b, G)
-    # extras claim their wall space before the relief is laid between them
-    fire_escapes(b, G)
-    balconies(b, G)
-    if b.program:
-        _module("civic").build(b, G)      # P293: the program's canopy, fences, sign blanks (before the lot's furniture)
-    lot(b, G)
-    awnings_and_signs(b, G)
-    drain_pipes(b, G)
-    wall_ac(b, G)
-    relief(b, G)
+    G = {k: Geo() for k in ("walls", "trim", "roof", "metal", "glass", "lot", "street", "civic", "signs", "shaft", "far")}
+    b = _build_tower(spec, openings, G) if tall.is_tall(spec) else Building(spec, openings)
+    if not tall.is_tall(spec):
+        shell(b, G)
+        plinth(b, G)
+        string_courses(b, G)
+        curtain(b, G)
+        cornice(b, G)
+        roof(b, G)
+        quoins(b, G)
+        pilasters(b, G)
+        # extras claim their wall space before the relief is laid between them
+        fire_escapes(b, G)
+        balconies(b, G)
+        if b.program:
+            _module("civic").build(b, G)      # P293: the program's canopy, fences, sign blanks (before the lot's furniture)
+        extras.build(b, G, sys.modules[__name__])
+        lot(b, G)
+        awnings_and_signs(b, G)
+        drain_pipes(b, G)
+        wall_ac(b, G)
+        relief(b, G)
+    if b.id.startswith("lib_"):                  # P370: the library's far version, the engine's last level of detail
+        _module("far").build(spec, openings, b, sys.modules[__name__], G)
     ext, props = _collections(collection, b.id)
     objs = {}
     for key, coll in (("walls", ext), ("trim", ext), ("roof", ext), ("metal", ext), ("glass", ext),
-                      ("civic", ext), ("signs", ext), ("lot", props), ("street", props)):
+                      ("civic", ext), ("signs", ext), ("shaft", ext), ("far", ext), ("lot", props), ("street", props)):
         ob = _object(G[key], f"{b.id}_{key}", coll, spec, place)
         if ob is not None:
             objs[key] = ob

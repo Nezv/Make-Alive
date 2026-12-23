@@ -28,7 +28,9 @@
 #   tools\buildings.ps1 -Library              P285: writes models\library\library.json (library.py), bakes every
 #                                              library entry into models\library\<id>.glb with its <id>.json sidecar
 #                                              (collision, rooms, stairs, fire escape, furniture), cached like -Street.
-#                                              -Check only checks what is there; -Fresh builds all again.
+#                                              -Check only checks what is there; -Fresh builds all again;
+#                                              -Dest work\gated\P370\library bakes into that folder (P370: the game
+#                                              reads models\library the moment it is written)
 param(
     [int]$Seed = 1,
     [int]$Count = 0,
@@ -43,6 +45,8 @@ param(
     # -Library builds models\library (P285).
     [switch]$Library,
     [string]$Only = '',
+    # -Library: another folder than models\library (a new library is baked beside the one the game reads, then swapped in)
+    [string]$Dest = '',
     [switch]$Fresh,
     [string[]]$Views = @()
 )
@@ -82,7 +86,7 @@ function Test-GlbLoads([string[]]$Files, [switch]$Collision) {
 
 if ($Library) {
     if ($Street -or $City) { throw '-Library builds models\library only: leave -Street and -City out.' }
-    $libDir = Join-Path $root 'models\library'
+    $libDir = $(if ($Dest) { [IO.Path]::GetFullPath((Join-Path $root $Dest)) } else { Join-Path $root 'models\library' })
     $libJson = Join-Path $libDir 'library.json'
     $libScript = Join-Path $PSScriptRoot 'P242_City_WaveFour\buildings\library.py'
     $turn = Join-Path $PSScriptRoot 'night\turn.py'

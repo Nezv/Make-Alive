@@ -181,8 +181,15 @@ def height(spec: dict) -> float:
 def top_height(spec: dict) -> float:
     """The highest point of the building itself: parapet, hip ridge or penthouse roof."""
     roof = spec["roof"]
-    if roof["kind"] == "hip":
+    if spec.get("tower"):                                      # P370: with its crown
+        import tall
+        return tall.top_height(spec)
+    if roof["kind"] in ("hip", "gable"):
         xs, ys = [p[0] for p in spec["footprint"]], [p[1] for p in spec["footprint"]]
+        if roof.get("ridge") == "x":
+            xs = [0.0, 1e6]
+        elif roof.get("ridge") == "y":
+            ys = [0.0, 1e6]
         run = min(max(xs) - min(xs), max(ys) - min(ys)) / 2
         return height(spec) + math.tan(math.radians(roof["pitch"])) * run
     return height(spec) + roof.get("penthouse", {}).get("h", roof["parapet_h"])

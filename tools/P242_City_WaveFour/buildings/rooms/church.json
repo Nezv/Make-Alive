@@ -1,0 +1,66 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "nave": {
+    "props": [
+      {"model": "stage", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 0.6},
+      {"model": "lectern", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "bench_seating", "count": [36, 36], "against": "rows", "need": true, "face": "back", "block": 2, "aisle": 1.7, "gap": 0.06, "margin": 1.05, "pitch": 1.15, "lost": 0.08},
+      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
+      {"model": "side_table", "count": [0, 2], "against": "wall"},
+      {"model": "plant_stand", "count": [0, 2], "against": "wall"},
+      {"model": "folding_chair", "count": [0, 3], "against": "floor"},
+      {"model": "picture_frame", "count": [0, 4], "against": "hung", "height": 1.8}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["church_pew", "altar", "wall_cross", "candle_stand", "organ", "font", "hymn_book"]
+  },
+  "narthex": {
+    "props": [
+      {"model": "brochure_rack", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "side_table", "count": [1, 2], "against": "wall"},
+      {"model": "bench", "count": [1, 2], "against": "wall"},
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "notice_board", "count": [1, 1], "against": "hung", "height": 1.2},
+      {"model": "plant_stand", "count": [0, 1], "against": "wall"},
+      {"model": "cardboard_box_closed", "count": [0, 2], "against": "floor"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["font", "donation_box"]
+  },
+  "vestry": {
+    "props": [
+      {"model": "desk_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [1, 1], "against": "floor"},
+      {"model": "wardrobe_closed", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "safe_closed", "count": [0, 1], "against": "wall"},
+      {"model": "filing_cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "shelf_full", "count": [1, 1], "against": "wall"},
+      {"model": "desk_lamp", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "cabinet_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Office",
+    "missing": ["robe_rack"]
+  },
+  "storage": {
+    "props": [
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall-row", "need": true},
+      {"model": "shelf_full", "count": [0, 2], "against": "wall"},
+      {"model": "cardboard_box_closed", "count": [1, 4], "against": "floor"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "floor"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "janitor_cart", "count": [0, 1], "against": "wall"},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "plastic_tote"],
+    "loot": "Default",
+    "missing": []
+  }
+}

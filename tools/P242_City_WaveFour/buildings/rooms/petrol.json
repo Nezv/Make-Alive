@@ -1,0 +1,78 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "fuel_shop": {
+    "props": [
+      {"model": "checkout_counter_closed", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "gondola_closed", "count": [4, 4], "against": "rows", "need": true, "face": "left", "block": 2, "aisle": 1.1, "margin": 1.3, "pitch": 2.1, "gap": 0.0, "lost": 0.0},
+      {"model": "drink_cooler_closed", "count": [1, 3], "against": "wall-row", "need": true},
+      {"model": "cigarette_rack", "count": [1, 1], "against": "wall"},
+      {"model": "magazine_rack", "count": [1, 1], "against": "wall"},
+      {"model": "ice_chest_closed", "count": [0, 1], "against": "wall"},
+      {"model": "atm", "count": [0, 1], "against": "wall"},
+      {"model": "self_serve_counter", "count": [0, 1], "against": "wall"},
+      {"model": "cash_register_closed", "count": [1, 1], "against": "on", "on": ["checkout_counter"]},
+      {"model": "lottery_terminal", "count": [0, 1], "against": "on", "on": ["checkout_counter"]},
+      {"model": "espresso_machine", "count": [0, 1], "against": "on", "on": ["self_serve_counter"]},
+      {"model": "security_camera", "count": [1, 2], "against": "hung", "height": 2.6}
+    ],
+    "clutter": ["grocery_bag_closed"],
+    "loot": "Kitchen",
+    "missing": ["jerry_can", "motor_oil_shelf", "windscreen_bucket", "propane_cage"]
+  },
+  "storage": {
+    "props": [
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall-row", "need": true},
+      {"model": "shelf_full", "count": [0, 2], "against": "wall"},
+      {"model": "cardboard_box_closed", "count": [1, 4], "against": "floor"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "floor"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "janitor_cart", "count": [0, 1], "against": "wall"},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "plastic_tote"],
+    "loot": "Default",
+    "missing": []
+  },
+  "bathroom": {
+    "props": [
+      {"model": "toilet_stall", "count": [1, 2], "against": "wall-row"},
+      {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "washbasin_closed", "count": [1, 3], "against": "wall-row", "need": true},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [1, 2], "against": "hung", "height": 1.2},
+      {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
+      {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"},
+      {"model": "wet_floor_sign", "count": [0, 1], "against": "floor"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": []
+  },
+  "office": {
+    "props": [
+      {"model": "desk_closed", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "filing_cabinet_closed", "count": [1, 4], "against": "wall-row", "need": true},
+      {"model": "shelf_full", "count": [0, 1], "against": "wall"},
+      {"model": "safe_closed", "count": [0, 1], "against": "wall"},
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "visitor_chair", "count": [0, 2], "against": "floor"},
+      {"model": "computer_monitor", "count": [1, 2], "against": "on", "on": ["desk"]},
+      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "desk_lamp", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.0},
+      {"model": "noticeboard", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["file_box_closed"],
+    "loot": "Office",
+    "missing": []
+  }
+}

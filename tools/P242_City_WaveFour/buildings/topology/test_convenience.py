@@ -35,6 +35,7 @@ sys.dont_write_bytecode = True
 
 import city_layout as C  # noqa: E402
 import interior as I  # noqa: E402
+from topology.test_dictionary import AGAINST, NO_PLACE  # noqa: E402
 import check_interior as CI  # noqa: E402
 
 ROOMS_JSON = BUILDINGS / "rooms" / "convenience.json"
@@ -264,7 +265,7 @@ def check_dictionary(seen_kinds, fails):
             if not (isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) for v in c)
                     and 0 <= c[0] <= c[1]):
                 fails.append(f"dictionary {kind} {model}: bad count {c!r}")
-            if "against" in p and p["against"] not in ("wall", "floor"):
+            if "against" in p and p["against"] not in AGAINST:
                 fails.append(f"dictionary {kind} {model}: bad against {p['against']!r}")
             if "need" in p and not isinstance(p["need"], bool):
                 fails.append(f"dictionary {kind} {model}: need is not bool")
@@ -274,7 +275,7 @@ def check_dictionary(seen_kinds, fails):
         for m in entry.get("missing", ()):
             if not isinstance(m, str) or not m:
                 fails.append(f"dictionary {kind}: bad missing entry {m!r}")
-            elif m in ids:
+            elif m in ids and m not in NO_PLACE:
                 fails.append(f"dictionary {kind}: missing lists existing model {m!r}")
 
 

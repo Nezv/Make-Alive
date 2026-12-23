@@ -1,0 +1,73 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "warehouse_floor": {
+    "props": [
+      {"model": "cold_storage_rack_closed", "count": [26, 26], "against": "rows", "need": true, "face": "left", "pair": true, "block": 4, "aisle": 2.2, "gap": 0.0, "margin": 2.2, "pitch": 3.2, "lost": 0.06},
+      {"model": "pallet_load_closed", "count": [2, 6], "against": "floor", "need": true},
+      {"model": "pallet_jack", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "pallet", "count": [1, 4], "against": "floor"},
+      {"model": "crate_wheels_closed", "count": [1, 3], "against": "floor"},
+      {"model": "sealed_crate_closed", "count": [0, 3], "against": "floor"},
+      {"model": "hand_truck", "count": [0, 2], "against": "wall"},
+      {"model": "packing_table", "count": [0, 1], "against": "wall"},
+      {"model": "fire_extinguisher", "count": [1, 2], "against": "hung", "height": 0.9},
+      {"model": "electrical_panel", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "crate_legs_closed"],
+    "loot": "Default",
+    "missing": ["pallet_rack_tall", "forklift", "shipping_container", "oil_drum", "strapping_roll"]
+  },
+  "loading_office": {
+    "props": [
+      {"model": "desk_closed", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "office_chair", "count": [1, 2], "against": "floor"},
+      {"model": "filing_cabinet_closed", "count": [1, 2], "against": "wall"},
+      {"model": "staff_lockers_closed", "count": [1, 3], "against": "wall"},
+      {"model": "key_cabinet_closed", "count": [0, 1], "against": "wall"},
+      {"model": "computer_monitor", "count": [1, 1], "against": "on", "on": ["desk"]},
+      {"model": "label_printer", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "whiteboard", "count": [0, 1], "against": "hung", "height": 0.9},
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.0},
+      {"model": "water_dispenser", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["file_box_closed"],
+    "loot": "Office",
+    "missing": []
+  },
+  "bathroom": {
+    "props": [
+      {"model": "toilet_stall", "count": [1, 2], "against": "wall-row"},
+      {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "washbasin_closed", "count": [1, 3], "against": "wall-row", "need": true},
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [1, 2], "against": "hung", "height": 1.2},
+      {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
+      {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
+      {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"},
+      {"model": "wet_floor_sign", "count": [0, 1], "against": "floor"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": []
+  },
+  "storage": {
+    "props": [
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall-row", "need": true},
+      {"model": "shelf_full", "count": [0, 2], "against": "wall"},
+      {"model": "cardboard_box_closed", "count": [1, 4], "against": "floor"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "floor"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "janitor_cart", "count": [0, 1], "against": "wall"},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "plastic_tote"],
+    "loot": "Default",
+    "missing": []
+  }
+}

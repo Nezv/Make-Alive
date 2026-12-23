@@ -33,6 +33,7 @@ sys.dont_write_bytecode = True
 
 import city_layout  # noqa: E402
 import interior as I  # noqa: E402
+from topology.test_dictionary import AGAINST, NO_PLACE  # noqa: E402
 import check_interior as C  # noqa: E402
 
 GROUND_REQ = ("entry", "counter", "dining", "corridor", "kitchen", "prep",
@@ -186,7 +187,7 @@ def check_dictionary(seen_kinds, fails):
             if not (isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) for v in c)
                     and 0 <= c[0] <= c[1]):
                 fails.append(f"rooms/pizza.json: {kind}.props[{i}] bad count {c!r}")
-            if item.get("against", "floor") not in ("wall", "floor", "corner"):
+            if item.get("against", "floor") not in AGAINST:
                 fails.append(f"rooms/pizza.json: {kind}.props[{i}] bad against {item.get('against')!r}")
             if "need" in item and not isinstance(item["need"], bool):
                 fails.append(f"rooms/pizza.json: {kind}.props[{i}].need is not bool")
@@ -204,8 +205,6 @@ def check_dictionary(seen_kinds, fails):
         missing = spec.get("missing")
         if not isinstance(missing, list) or not all(isinstance(x, str) and x for x in missing):
             fails.append(f"rooms/pizza.json: {kind}.missing is not a list of names")
-        elif not missing:
-            fails.append(f"rooms/pizza.json: {kind}.missing is empty")
 
 
 def main(argv):

@@ -33,11 +33,13 @@
       {"model": "magazine_rack", "count": [0, 1], "against": "wall"},
       {"model": "wall_sign", "count": [0, 2], "against": "hung", "height": 1.8},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
-      {"model": "doormat", "count": [0, 1], "against": "wall"}
+      {"model": "doormat", "count": [0, 1], "against": "wall"},
+      {"model": "promo_banner", "count": [0, 2], "against": "floor"},
+      {"model": "atm", "count": [0, 1], "against": "wall"}
     ],
     "clutter": ["grocery_bag_closed", "shopping_basket_closed"],
     "loot": "Default",
-    "missing": ["shelf_price_rail", "promo_banner", "atm"]
+    "missing": ["shelf_price_rail"]
   },
   "checkout": {
     "props": [
@@ -48,11 +50,14 @@
       {"model": "cash_register_closed", "count": [1, 1], "against": "on", "on": ["checkout_counter"]},
       {"model": "security_camera", "count": [0, 1], "against": "hung", "height": 2.3},
       {"model": "wall_sign", "count": [0, 1], "against": "hung", "height": 1.7},
-      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1}
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
+      {"model": "card_reader", "count": [1, 1], "against": "on", "on": ["checkout_counter_closed"]},
+      {"model": "lottery_terminal", "count": [0, 1], "against": "on", "on": ["checkout_counter_closed", "bin_counter_closed"]},
+      {"model": "cigarette_rack", "count": [1, 1], "against": "hung", "height": 1.1}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["card_reader", "lottery_terminal", "cigarette_rack"]
+    "missing": []
   },
   "coffee_station": {
     "props": [
@@ -62,11 +67,16 @@
       {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
       {"model": "bin_counter_closed", "count": [0, 1], "against": "wall"},
       {"model": "towel_dispenser", "count": [1, 1], "against": "hung", "height": 1.2},
-      {"model": "wall_sign", "count": [0, 1], "against": "hung", "height": 1.8}
+      {"model": "wall_sign", "count": [0, 1], "against": "hung", "height": 1.8},
+      {"model": "self_serve_counter", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "espresso_machine", "count": [1, 1], "against": "on", "on": ["kitchen_base_closed"]},
+      {"model": "slushie_machine", "count": [0, 1], "against": "on", "on": ["self_serve_counter", "kitchen_base_closed"]},
+      {"model": "hot_food_warmer", "count": [0, 1], "against": "on", "on": ["kitchen_base_closed"]},
+      {"model": "cup_dispenser", "count": [0, 1], "against": "hung", "height": 1.2}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Kitchen",
-    "missing": ["espresso_machine", "slushie_machine", "hot_food_warmer", "cup_dispenser", "self_serve_counter"]
+    "missing": []
   },
   "seating": {
     "props": [
@@ -79,11 +89,15 @@
       {"model": "bar_stool", "count": [0, 4], "against": "floor"},
       {"model": "table_round", "count": [0, 2], "against": "floor"},
       {"model": "plant_stand", "count": [0, 1], "against": "wall"},
-      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1}
+      {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
+      {"model": "window_bar", "count": [0, 1], "against": "wall"},
+      {"model": "booth_seat", "count": [1, 3], "against": "wall"},
+      {"model": "charging_outlet", "count": [0, 2], "against": "hung", "height": 0.4},
+      {"model": "high_chair", "count": [0, 1], "against": "floor"}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["window_bar", "booth_seat", "charging_outlet", "high_chair"]
+    "missing": []
   },
   "cold_storage": {
     "props": [
@@ -93,11 +107,12 @@
       {"model": "ice_chest_closed", "count": [0, 1], "against": "wall"},
       {"model": "crate_legs_closed", "count": [0, 2]},
       {"model": "plastic_tote", "count": [0, 2], "against": "wall"},
-      {"model": "metal_shelving", "count": [1, 2], "against": "wall", "need": true}
+      {"model": "metal_shelving", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "thermometer", "count": [1, 1], "against": "hung", "height": 1.4}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["walk_in_cooler_door", "thermometer"]
+    "missing": ["walk_in_cooler_door"]
   },
   "stockroom": {
     "props": [
@@ -110,11 +125,12 @@
       {"model": "stepladder", "count": [0, 1], "against": "wall"},
       {"model": "hand_truck", "count": [0, 1], "against": "wall"},
       {"model": "plastic_tote", "count": [0, 3], "against": "wall"},
-      {"model": "metal_shelving", "count": [2, 4], "against": "wall", "need": true}
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall", "need": true},
+      {"model": "barcode_scanner", "count": [0, 1], "against": "on", "on": ["cabinet_closed", "pallet_load_closed"]}
     ],
     "clutter": ["cardboard_box_closed", "grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["barcode_scanner"]
+    "missing": []
   },
   "storage": {
     "props": [
@@ -180,10 +196,11 @@
       {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
       {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
-      {"model": "toilet_brush", "count": [0, 1], "against": "wall"}
+      {"model": "toilet_brush", "count": [0, 1], "against": "wall"},
+      {"model": "baby_changing_station", "count": [0, 1], "against": "hung", "height": 0.8}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["baby_changing_station"]
+    "missing": []
   }
 }

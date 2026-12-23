@@ -40,6 +40,7 @@ sys.dont_write_bytecode = True
 
 import city_layout as C  # noqa: E402
 import interior as I  # noqa: E402
+from topology.test_dictionary import AGAINST, NO_PLACE  # noqa: E402
 import check_interior as CI  # noqa: E402
 
 ROOMS_JSON = BUILDINGS / "rooms" / "supermarket.json"
@@ -182,7 +183,7 @@ def check_dictionary(emitted_kinds):
             if not (isinstance(count, list) and len(count) == 2 and
                     all(isinstance(v, int) for v in count) and 0 <= count[0] <= count[1]):
                 bad.append(f"dictionary {kind}: bad count for {model}: {count!r}")
-            if "against" in prop and prop["against"] not in ("wall", "floor"):
+            if "against" in prop and prop["against"] not in AGAINST:
                 bad.append(f"dictionary {kind}: bad against {prop['against']!r} for {model}")
             if "need" in prop and not isinstance(prop["need"], bool):
                 bad.append(f"dictionary {kind}: need not bool for {model}")
@@ -198,11 +199,11 @@ def check_dictionary(emitted_kinds):
         if not isinstance(loot, str) or loot not in ALLOWED_LOOT:
             bad.append(f"dictionary {kind}: bad loot {loot!r}")
         missing = entry.get("missing")
-        if not isinstance(missing, list) or not missing or not all(isinstance(m, str) and m for m in missing):
-            bad.append(f"dictionary {kind}: missing must be a non-empty list of names")
+        if not isinstance(missing, list) or not all(isinstance(m, str) and m for m in missing):
+            bad.append(f"dictionary {kind}: missing must be a list of names")
         else:
             for name in missing:
-                if name in catalog:
+                if name in catalog and name not in NO_PLACE:
                     bad.append(f"dictionary {kind}: missing name {name!r} is actually a prop model")
     return bad
 

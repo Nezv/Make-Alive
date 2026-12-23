@@ -51,8 +51,9 @@ from street_cache import BUDGET as STREET_BUDGET, CITY_BUDGET  # noqa: E402
 SLOTS = ("wall", "wall_alt", "trim", "frame", "glass", "roof", "metal", "ground", "interior_wall", "floor")
 # P345 draw calls: slots that the runtime maps to the same facade role (MACityStreetFurniture.cpp SfRoleOf) and
 # gives the same material, merged onto one slot name at export: 10 slots -> 7 sections per building, same look.
-#   interior_wall -> wall (Wall role), frame -> metal (Metal role), floor -> ground (Ground role)
-SLOT_ALIAS = {"interior_wall": "wall", "frame": "metal", "floor": "ground"}
+#   frame -> metal (Metal role)
+# P370: interior_wall and floor keep their names again: P367 dresses the rooms by them.
+SLOT_ALIAS = {"frame": "metal"}
 ROLES = ("exterior", "openings", "interior", "props")
 
 # The sheet: every sector with every use once, sizes 1-5 spread; three streets, tall at the back.
@@ -294,7 +295,7 @@ def inspect(building) -> dict:
     """Counts and contract slips, for the run's summary."""
     bid = building["spec"]["id"]
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    tris = zero = 0
+    tris = zero = far = 0
     names, slots = [], set()
     for obj in all_objects(building):
         if not obj.name.startswith(bid):
@@ -304,6 +305,9 @@ def inspect(building) -> dict:
         ev = obj.evaluated_get(depsgraph)
         mesh = ev.to_mesh()
         for poly in mesh.polygons:
+            if obj.name.endswith("_far"):
+                far += len(poly.vertices) - 2
+                continue
             tris += len(poly.vertices) - 2
             if poly.area < 1e-9:
                 zero += 1
@@ -312,7 +316,7 @@ def inspect(building) -> dict:
         slots.update(s.material.name if s.material else "(none)" for s in obj.material_slots)
         ev.to_mesh_clear()
     coll = list((building.get("collision") or {}).values())
-    return {"triangles": tris, "collision_triangles": sum(len(p.vertices) - 2 for o in coll for p in o.data.polygons),
+    return {"triangles": tris, "far_triangles": far, "collision_triangles": sum(len(p.vertices) - 2 for o in coll for p in o.data.polygons),
             "collision": sorted(building.get("collision") or {}), "zero_area_faces": zero,
             "objects": sum(len(v) for v in building["objects"].values()),
             "badly_named": names[:5], "other_materials": sorted(slots - set(SLOTS))[:8],
@@ -408,7 +412,7 @@ def main(argv):
         i = b["info"]
         print(f"BUILT {spec['id']} {spec['sector']} {spec['use']} size {spec['size']}: {spec['floors']} floors, "
               f"{len(b['openings'])} openings, {len(b['rooms'].get('rooms', []))} rooms, "
-              f"{i['objects']} objects, {i['triangles']} triangles"
+              f"{i['objects']} objects, {i['triangles']} triangles, far {i['far_triangles']}"
               + (f", collision {i['collision_triangles']} triangles in {len(i['collision'])} meshes" if b.get("collision") else ""))
         for key in ("zero_area_faces", "badly_named", "other_materials", "empty_roles"):
             if i[key]:
@@ -418,7 +422,8 @@ def main(argv):
         tris = sum(b["info"]["triangles"] for b in buildings)
         coll = sum(b["info"]["collision_triangles"] for b in buildings)
         missing = [b["spec"]["id"] for b in buildings
-                   if not {"walls", "slabs", "stairs", "steps"} <= set(b["info"]["collision"])]
+                   if not {"walls", "slabs", "steps"} | ({"stairs"} if b["spec"].get("core") else set())
+                   <= set(b["info"]["collision"])]
         budget = CITY_BUDGET if what == "city" else STREET_BUDGET
         over = tris > budget["triangles"] or coll > budget["collision"]
         if not args.only:

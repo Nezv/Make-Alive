@@ -42,6 +42,7 @@ sys.dont_write_bytecode = True
 import interior as I  # noqa: E402
 import city_layout  # noqa: E402
 import check_interior as C  # noqa: E402
+from topology.test_dictionary import AGAINST, NO_PLACE  # noqa: E402
 import topology.burger as B  # noqa: E402
 
 ROOM_JSON = BUILDINGS / "rooms" / "burger.json"
@@ -175,7 +176,7 @@ def check_dictionary(fails):
             if not (isinstance(cnt, list) and len(cnt) == 2 and all(isinstance(v, int) for v in cnt)
                     and 0 <= cnt[0] <= cnt[1]):
                 fails.append(f"dictionary {kind} {m}: bad count {cnt!r}")
-            if "against" in p and p["against"] not in ("wall", "floor"):
+            if "against" in p and p["against"] not in AGAINST:
                 fails.append(f"dictionary {kind} {m}: bad against {p['against']!r}")
             if "need" in p and not isinstance(p["need"], bool):
                 fails.append(f"dictionary {kind} {m}: need is not bool")
@@ -198,12 +199,10 @@ def check_dictionary(fails):
             fails.append(f"dictionary {kind}: bad missing list {missing!r}")
         else:
             for m in missing:
-                if m in catalog:
+                if m in catalog and m not in NO_PLACE:
                     fails.append(f"dictionary {kind}: missing {m} is actually in props.json")
             if len(set(missing)) != len(missing):
                 fails.append(f"dictionary {kind}: duplicate missing names")
-        if kind in ("kitchen", "counter", "dining", "storage") and not entry.get("missing"):
-            fails.append(f"dictionary {kind}: expected a missing list of burger-specific props")
     emitted = set()
     return {"data": data, "emitted": emitted}
 

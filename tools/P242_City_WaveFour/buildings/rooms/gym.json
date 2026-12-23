@@ -1,0 +1,95 @@
+{
+  "stair": {
+    "props": [],
+    "clutter": [],
+    "missing": []
+  },
+  "gym_floor": {
+    "props": [
+      {"model": "dumbbell_rack_closed", "count": [2, 4], "against": "wall-row", "need": true},
+      {"model": "weight_bench", "count": [8, 8], "against": "rows", "need": true, "face": "back", "block": 4, "aisle": 1.4, "gap": 0.9, "margin": 1.6, "pitch": 2.9, "lost": 0.1},
+      {"model": "kettlebell_rack_closed", "count": [1, 2], "against": "wall"},
+      {"model": "exercise_bench", "count": [1, 3], "against": "floor"},
+      {"model": "gym_mat", "count": [2, 5], "against": "floor"},
+      {"model": "exercise_ball", "count": [1, 4], "against": "floor"},
+      {"model": "plyo_box", "count": [1, 3], "against": "wall"},
+      {"model": "ball_cart", "count": [0, 1], "against": "wall"},
+      {"model": "water_fountain", "count": [0, 1], "against": "wall"},
+      {"model": "vending_machine", "count": [0, 1], "against": "wall"},
+      {"model": "wall_clock", "count": [1, 1], "against": "hung", "height": 2.4},
+      {"model": "bench", "count": [1, 2], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": ["treadmill", "exercise_bike", "rowing_machine", "cable_machine", "wall_mirror_large", "punching_bag", "barbell_rack"]
+  },
+  "reception": {
+    "props": [
+      {"model": "reception_counter", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "office_chair", "count": [1, 1], "against": "floor"},
+      {"model": "drink_cooler_closed", "count": [1, 1], "against": "wall"},
+      {"model": "waiting_bench", "count": [0, 1], "against": "wall"},
+      {"model": "brochure_rack", "count": [0, 1], "against": "wall"},
+      {"model": "computer_monitor", "count": [1, 1], "against": "on", "on": ["reception_counter"]},
+      {"model": "schedule_board", "count": [1, 1], "against": "hung", "height": 1.2},
+      {"model": "plant_stand", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Office",
+    "missing": ["turnstile"]
+  },
+  "changing_room": {
+    "props": [
+      {"model": "locker_closed", "count": [3, 6], "against": "wall-row", "need": true},
+      {"model": "changing_bench", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "washbasin_closed", "count": [0, 2], "against": "wall-row"},
+      {"model": "shower_stall", "count": [0, 2], "against": "wall"},
+      {"model": "laundry_bin", "count": [0, 1], "against": "wall"},
+      {"model": "mirror_cabinet_closed", "count": [0, 1], "against": "hung", "height": 1.2},
+      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6}
+    ],
+    "clutter": ["cardboard_box_closed"],
+    "loot": "Bedroom",
+    "missing": ["gym_bag", "towel"]
+  },
+  "bathroom": {
+    "props": [
+      {"model": "shower_stall", "count": [1, 3], "against": "wall-row", "need": true},
+      {"model": "toilet", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "washbasin_closed", "count": [1, 2], "against": "wall-row", "need": true},
+      {"model": "mirror_cabinet_closed", "count": [1, 2], "against": "hung", "height": 1.2},
+      {"model": "bench", "count": [0, 1], "against": "wall"},
+      {"model": "wet_floor_sign", "count": [0, 1], "against": "floor"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": []
+  },
+  "storage": {
+    "props": [
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall-row", "need": true},
+      {"model": "shelf_full", "count": [0, 2], "against": "wall"},
+      {"model": "cardboard_box_closed", "count": [1, 4], "against": "floor"},
+      {"model": "plastic_tote", "count": [0, 2], "against": "floor"},
+      {"model": "hand_truck", "count": [0, 1], "against": "wall"},
+      {"model": "stepladder", "count": [0, 1], "against": "wall"},
+      {"model": "janitor_cart", "count": [0, 1], "against": "wall"},
+      {"model": "mop_bucket", "count": [0, 1], "against": "wall"}
+    ],
+    "clutter": ["cardboard_box_closed", "plastic_tote"],
+    "loot": "Default",
+    "missing": []
+  },
+  "hall": {
+    "props": [
+      {"model": "coat_rack", "count": [0, 1], "against": "wall"},
+      {"model": "side_table", "count": [0, 1], "against": "wall"},
+      {"model": "picture_frame", "count": [0, 2], "against": "hung", "height": 1.4},
+      {"model": "fire_extinguisher", "count": [0, 1], "against": "hung", "height": 0.9},
+      {"model": "cardboard_box_closed", "count": [0, 2], "against": "wall"}
+    ],
+    "clutter": [],
+    "loot": "Default",
+    "missing": []
+  }
+}

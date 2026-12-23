@@ -23,6 +23,7 @@ import heapq
 import math
 import random
 
+import tall
 import topology
 
 TP = 0.12            # partition thickness
@@ -532,8 +533,10 @@ def stair_layout(spec, shell=None):
     wide core, or None. length, landing, lane: run of the box, floor landing depth, flight width.
     floors[k]: {risers, rise, going, up (risers of the first flight), headroom}
     """
+    c = spec.get("core")
+    if not c:                                 # P370: a one-floor building without a stair
+        return None
     shell = shell or Shell(spec["footprint"], spec["wall_t"])
-    c = spec["core"]
     core = (r4(c["x"]), r4(c["y"]), r4(c["x"] + c["w"]), r4(c["y"] + c["d"]))
     axis = "y" if c["d"] >= c["w"] else "x"
     k, o = (1, 0) if axis == "y" else (0, 1)
@@ -1206,7 +1209,10 @@ def shop_floor(floor, free, st, stair_room, rng, entry, side_door):
         front, back = floor.halves(rest, "y", cut)
         rooms += [Room("shop", c) for c in shell.components(front)]
         for comp in shell.components(back):
-            parts = split_rooms(floor, comp, rng.uniform(18.0, 34.0), 2.0, rng)
+            largest = rng.uniform(18.0, 34.0)
+            if tall.is_tall(floor.spec):         # P370: not twenty storerooms under a tower
+                largest = max(largest, shell.reg_area(back) / 6)
+            parts = split_rooms(floor, comp, largest, 2.0, rng)
             rooms += [Room("storage", p) for p in parts]
     behind = [r for r in rooms if r.kind == "storage"]
     if behind:
@@ -1483,6 +1489,8 @@ def wall_rects(floor, rooms):
 
 def lobby_wall(st):
     """The wall between the flights and the lobby of a wide core, open at the floor landing."""
+    if st is None:
+        return []
     zone, lobby = st["zone"], st["lobby"]
     if not lobby:
         return []
@@ -1572,10 +1580,11 @@ def room_at(shell, rooms, p):
 def plan_floor(spec, shell, st, openings, level, rng, warnings):
     """One floor: rooms, links by index, doors and the walls' footprints."""
     floor = Floor(spec, shell, openings)
-    core = core_room(floor, st)
-    stair_room = Room("stair", reg_merge(shell.tidy(reg_inter(shell.region, core))))
-    free = reg_sub(shell.region, stair_room.region)
-    free = shell.tidy(free)
+    stair_room, free = None, list(shell.region)
+    if st is not None:
+        core = core_room(floor, st)
+        stair_room = Room("stair", reg_merge(shell.tidy(reg_inter(shell.region, core))))
+        free = shell.tidy(reg_sub(shell.region, stair_room.region))
 
     entries = []
     if level == 0:
@@ -1589,7 +1598,15 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
         plain = [o for o in entries if o["kind"] == "door"]
         entry = (plain or entries)[0]
 
-    if level == 0 and use in ("commercial", "mixed") and topology.planner(spec.get("program")) is None:
+    if tall.deck(spec, level):                 # P370: an open floor of a building site or a parking garage
+        rooms = [Room(comp_kind, comp) for comp_kind, comp in
+                 zip([spec["tower"].get("deck_room", "site_floor")] * 9, shell.components(free))]
+    elif (spec.get("plan") or {}).get(str(level)):   # P370: a floor written out room by room
+        rooms = topology.authored(floor, free, spec["plan"][str(level)])
+    elif level == 0 and tall.is_tall(spec) and spec["style"].get("ground") == "lobby" and spec.get("program") is None:
+        from topology.hotel import ground      # P370: a tower's lobby
+        rooms = ground(floor, free, stair_room, rng, "lobby")
+    elif level == 0 and use in ("commercial", "mixed") and topology.planner(spec.get("program")) is None:
         side = None
         if use == "mixed":
             plain = [o for o in entries if o["kind"] == "door"]
@@ -1609,11 +1626,12 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
             for r in rooms:                       # a house sleeps upstairs
                 if r.kind in ("living", "kitchen"):
                     r.kind = "bedroom"
-    rooms = [stair_room] + rooms
+    if stair_room is not None:
+        rooms = [stair_room] + rooms
 
     # anything the use plan did not take belongs to its neighbour
     left = free
-    for r in rooms[1:]:
+    for r in rooms[1 if stair_room is not None else 0:]:
         left = reg_sub(left, r.region)
     for comp in shell.components(left):
         if shell.reg_area(comp) > 0.005:
@@ -1627,10 +1645,13 @@ def plan_floor(spec, shell, st, openings, level, rng, warnings):
         repair(floor, rooms)
         shave(floor, rooms)
         repair(floor, rooms)
-        stair_i = next(i for i, r in enumerate(rooms) if r.kind == "stair")
+        stair_i = next((i for i, r in enumerate(rooms) if r.kind == "stair"), 0)
         if level == 0 and entry is not None:
             at = room_at(shell, rooms, inner_point(spec, entry))
             starts = [stair_i if at is None else at]
+            if (spec.get("plan") or {}).get("0"):          # a motel's rooms each have their own way in from outside
+                more = [room_at(shell, rooms, inner_point(spec, o)) for o in entries]
+                starts += [i for i in dict.fromkeys(more) if i is not None and i not in starts and rooms[i].kind == "motel_room"]
         else:
             starts = [stair_i]
         pairs, doors, lost = connect(floor, st, rooms, starts)
@@ -1708,11 +1729,20 @@ def plan_rooms(spec, openings):
              "warnings": warnings}
     cache = {}
     stairs = []
+    shells = {}
     for level in range(spec["floors"]):
+        if tall.shut(spec, level):             # P370: behind the locked door there is nothing
+            rid = f"r{level}_stair"
+            graph["rooms"].append(room_record(shell, rid, level, Room("stair", [tuple(st["core"])])))
+            stairs.append(rid)
+            graph["walls"].append([list(w) for w in tall.shut_plan(spec, st, TC) + lobby_wall(st)])
+            continue
+        whole, whole_shell = spec, shell
+        spec, shell = tall.at(spec, level), shell_at(spec, level, shells)
         here = sorted(by_floor.get(level, []), key=lambda o: (o["edge"], o["u"]))
         # Programmed floors can serve different functions behind identical windows.
-        floor_key = level if spec.get("program") in ("hospital", "police", "military") else level == 0
-        key = (floor_key, tuple((o["kind"], o["edge"], round(o["u"], 2), round(o["w"], 2)) for o in here))
+        floor_key = level if spec.get("program") in topology.PER_LEVEL else level == 0
+        key = (floor_key if not spec.get("plan") else level, tall.deck(spec, level), id(shell), tuple((o["kind"], o["edge"], round(o["u"], 2), round(o["w"], 2)) for o in here))
         if key not in cache:
             # Standard upper floors reuse plans so their walls stack.
             rng = random.Random(f"interior:{spec['seed']}:{'ground' if level == 0 else 'upper'}")
@@ -1753,8 +1783,11 @@ def plan_rooms(spec, openings):
                 at = room_at(shell, plan["rooms"], inner_point(spec, entry))
                 graph["entry"] = ids[at] if at is not None else None
             if graph["entry"] is None:
-                graph["entry"] = stairs[0]
+                graph["entry"] = stairs[0] if stairs else ids[0]
                 warnings.append("no street door: the entry is the stair")
+        spec, shell = whole, whole_shell
+    if st is None:
+        return graph
     # the stair carries on to the roof
     top = next(r for r in graph["rooms"] if r["id"] == stairs[-1])
     roof = dict(top, id=f"r{spec['floors']}_stair", floor=spec["floors"])
@@ -1762,6 +1795,16 @@ def plan_rooms(spec, openings):
     stairs.append(roof["id"])
     graph["links"] += [[a, b, "stair"] for a, b in zip(stairs, stairs[1:])]
     return graph
+
+
+def shell_at(spec, level, cache=None):
+    """The Shell of one floor: a tall building steps in on its way up (tall.py). The same object per outline."""
+    poly = tall.footprint_at(spec, level)
+    key = tuple(tuple(p) for p in poly)
+    cache = {} if cache is None else cache
+    if key not in cache:
+        cache[key] = Shell(poly, spec["wall_t"])
+    return cache[key]
 
 
 def room_record(shell, rid, level, room):
@@ -1928,12 +1971,15 @@ def build_slab(shell, graph, level, spec, collection):
     thick = min(SLAB, max(0.1, storey(spec, max(0, level - 1)) - 2.6))
     rects = list(shell.region)
     holes = []
-    if level > 0:
+    if tall.slab_rects(spec, level) == "core":           # P370: between two shut floors only the stair has a floor
+        rects = [tuple(st["core"])]
+        shell = None
+    if level > 0 and st is not None:
         rid = f"r{min(level, spec['floors'] - 1)}_stair"
         room = next(r for r in graph["rooms"] if r["id"] == rid)
         holes = [hole_rect(st, [tuple(r) for r in room["rects"]])]
     mesh = Mesh()
-    solid = reg_sub(shell.region, holes) if holes else rects
+    solid = reg_sub(rects, holes) if holes else rects
     mesh.prism(shell, solid + holes, [z - thick, z], lambda k, x, y: covered(solid, x, y),
                ("floor", "interior_wall", "interior_wall"))
     mesh.make(f"{spec['id']}_int_floor_{level}", collection)
@@ -1959,6 +2005,8 @@ def build_walls(shell, graph, level, spec, collection):
     mesh.make(f"{spec['id']}_int_walls_{level}", collection)
 
     frames = Mesh()
+    if tall.is_tall(spec):
+        shut_doors(frames, graph["stair"], spec, level, z0)
     for d in doors:
         c, u, t = d["c"], d["u"], d["t"]
         w, hh = d["hole_w"] / 2, d["hole_h"]
@@ -1976,6 +2024,41 @@ def build_walls(shell, graph, level, spec, collection):
             frames.box(rect(u + w - 0.04, u + w + SIDE, v0, v1), z0, z0 + hh - 0.02, "trim")
             frames.box(rect(u - w - SIDE, u + w + SIDE, v0, v1), z0 + hh - 0.02, z0 + hh + 0.08, "trim")
     frames.make(f"{spec['id']}_int_frames_{level}", collection)
+
+
+def shut_doors(frames, st, spec, level, z0):
+    """P370: a tall building's dead lift doors in the stair lobby, and the locked steel door of a shut floor."""
+    k, c, u, way = tall.shut_door(st, TC)
+
+    def slab(a0, a1, c0, c1, z1, z2, slot):
+        c0, c1 = sorted((c0, c1))
+        frames.box((a0, c0, a1, c1) if k == 1 else (c0, a0, c1, a1), z1, z2, slot)
+
+    if tall.shut(spec, level):
+        for a0, a1, h0, h1 in ((u - 0.58, u - 0.48, 0.0, 2.18), (u + 0.48, u + 0.58, 0.0, 2.18), (u - 0.48, u + 0.48, 2.08, 2.18)):
+            slab(a0, a1, c, c + way * 0.05, z0 + h0, z0 + h1, "trim")
+        slab(u - 0.48, u + 0.48, c, c + way * 0.03, z0 + 0.01, z0 + 2.08, "metal")
+        slab(u + 0.32, u + 0.40, c + way * 0.03, c + way * 0.09, z0 + 1.02, z0 + 1.08, "wall_alt")
+        slab(u - 0.40, u + 0.40, c + way * 0.03, c + way * 0.036, z0 + 0.10, z0 + 0.42, "trim")
+    for w in lobby_wall(st):
+        o = 1 - k
+        zone, lobby = st["zone"], st["lobby"]
+        side = 1 if lobby[o] > zone[o] else -1             # the lobby side of the wall between it and the flights
+        face = w[o + 2] if side > 0 else w[o]
+        mid = (w[k] + w[k + 2]) / 2
+
+        def leaf(a0, a1, d0, d1, z1, z2, slot):
+            c0, c1 = sorted((face + side * d0, face + side * d1))
+            frames.box((c0, a0, c1, a1) if k == 1 else (a0, c0, a1, c1), z1, z2, slot)
+
+        if w[k + 2] - w[k] < 1.6:
+            continue
+        leaf(mid - 0.66, mid - 0.55, 0.0, 0.04, z0, z0 + 2.26, "trim")
+        leaf(mid + 0.55, mid + 0.66, 0.0, 0.04, z0, z0 + 2.26, "trim")
+        leaf(mid - 0.55, mid + 0.55, 0.0, 0.04, z0 + 2.15, z0 + 2.26, "trim")
+        leaf(mid - 0.55, mid - 0.006, 0.0, 0.022, z0 + 0.01, z0 + 2.15, "metal")
+        leaf(mid + 0.006, mid + 0.55, 0.0, 0.022, z0 + 0.01, z0 + 2.15, "metal")
+        leaf(mid + 0.78, mid + 0.88, 0.0, 0.02, z0 + 1.0, z0 + 1.2, "metal")
 
 
 def build_stair(shell, graph, level, spec, collection):
@@ -2089,13 +2172,14 @@ def build_stair(shell, graph, level, spec, collection):
 
     # balustrades on the well side of both flights
     w_a, w_b = lane - 0.04, width - lane + 0.04
+    few = 4 if tall.shut(spec, level) else 1      # P370: a shut floor's stair keeps every fourth post
     bar((land, w_a, z0 + 0.98 + rise * 0.5), (s1, w_a, zh + 0.98), 0.055)
-    for i in range(0, up):
+    for i in range(0, up, few):
         s = land + i * go + go * 0.4
         if s < s1 - 0.02:
             post(s, w_a, z0 + (i + 1) * rise, 0.98 - rise * 0.1)
     bar((s2, w_b, zh + 0.98 + rise * 0.5), (land, w_b, z1 + 0.98), 0.055)
-    for j in range(0, down):
+    for j in range(0, down, few):
         s = s2 - j * go - go * 0.4
         if s > land + 0.02:
             post(s, w_b, zh + (j + 1) * rise, 0.98 - rise * 0.1)
@@ -2137,9 +2221,12 @@ def build_interior(spec, openings, collection):
     """Make the floors, walls, frames and stairs of one building in `collection` (lot space); the room graph."""
     shell = Shell(spec["footprint"], spec["wall_t"])
     graph = plan_rooms(spec, openings)
+    shells = {}
     for level in range(spec["floors"] + 1):
-        build_slab(shell, graph, level, spec, collection)
+        # a slab is as wide as the floor under it: where a tall building steps in it carries the terrace
+        build_slab(shell_at(spec, max(0, level - 1), shells), graph, level, spec, collection)
     for level in range(spec["floors"]):
-        build_walls(shell, graph, level, spec, collection)
-        build_stair(shell, graph, level, spec, collection)
+        build_walls(None if tall.shut(spec, level) else shell_at(spec, level, shells), graph, level, spec, collection)
+        if graph["stair"] is not None:
+            build_stair(shell, graph, level, spec, collection)
     return graph
