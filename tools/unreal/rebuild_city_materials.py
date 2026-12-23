@@ -1,30 +1,30 @@
-"""Unreal editor: rebuild /Game/CityLib/Materials/M_Building and M_Glass in place (Pass 2B).
+"""Unreal editor: rebuild the city buildings' three materials in place (/Game/CityLib/Materials).
 
     python tools\\unreal\\live.py run tools\\unreal\\rebuild_city_materials.py
 
-No GLB is imported: the 76 library meshes already point at these two materials, so replacing the graphs inside the
-existing assets is all it takes (seconds). tools\\unreal\\city_library.py imports build_all() from here for a fresh
-library, so a full -CityLib and this script make the same two materials.
+No GLB is imported: the library meshes already point at these materials, so replacing the graphs inside the existing
+assets is all it takes (seconds). tools\\unreal\\city_library.py imports build_all() from here for a fresh library.
 
-M_Building  (opaque, two-sided, UsedWithInstancedStaticMeshes)
-    params   BaseColor (vector), Roughness, Metallic, GrimeStrength, GroundZ (scalars; GroundZ is the ground's
-             height in Unreal cm, the foot of the grime band)
-    graph    WorldPosition feeds four MaterialExpressionNoise nodes (macro stains ~3 m, mid patches ~0.5 m, micro
-             grain ~5 cm, and a vertically stretched rain-streak noise). Two Custom (HLSL) nodes combine them:
-             colour = BaseColor x macro/mid/micro breakup x warm-cool tint, rain streaks, grime that is darkest at
-             the foot of the wall (GrimeStrength, fading over ~5 m), and faint salt patches; roughness =
-             Roughness +-0.14 mid-scale variation, +-0.04 grain, a little more where the grime is.
-M_Glass     (opaque, two-sided, UsedWithInstancedStaticMeshes)
-    params   BaseColor (default #0c1115), Roughness (0.14), Metallic (0.15), GrimeStrength (dust), GroundZ
-    graph    two noise nodes, one Custom colour (dust film that lightens the tint a little, more near the ground)
-             and one Custom roughness (0.08-0.22 around Roughness).
+M_Building     (opaque, two-sided, UsedWithInstancedStaticMeshes)
+    params   BaseColor (vector), Roughness, Metallic, GrimeStrength, GroundZ (GroundZ is the ground's height in Unreal
+             cm, the foot of the grime band), Pattern (P370: 0 plain, 1 brick, 2 cut stone, 3 concrete panels, 4 boards,
+             5 corrugated sheet, 6 shingles; MACityStreetFurniture sets it with the colour)
+    graph    one Custom node turns the world position into metres along and up the wall; four samples of T_FacadeNoise
+             (stains ~3 m, patches ~0.5 m, grain ~4 cm, rain streaks) and one of T_FacadePattern go into two Custom
+             nodes: colour = BaseColor x pattern x breakup x warm-cool tint, rain streaks, grime that is darkest at the
+             foot of the wall, faint salt patches; roughness = Roughness with a little of the same. Before P370 the
+             noise was twelve octaves computed per pixel.
+M_Glass        the same foot, glossier: dust film, params BaseColor, Roughness, Metallic, GrimeStrength (dust), GroundZ
+M_BuildingFar  P370: the far mesh's one material. UV u says which part a face is (wall, second wall, trim, roof, metal,
+             ground, glass: city_library.py FAR_ROLES), BaseColor is the wall's colour. No texture.
 
-Both Custom nodes are float3 / float1 HLSL with named inputs, the same API tools\\P258_Clothes_WaveThree\\characters\\
-dice\\setup.py (M_Dirt) already uses in this engine build; the noise nodes use the same properties as M_Dirt too.
+The two textures are assets/textures/facade (tools/P370_City_WaveFive/facade_textures.py), imported into <pkg>/Textures.
 Nothing here needs a recompile of C++. Log lines start with CITYMAT.
 """
 import time
+from pathlib import Path
 
+TEXTURES = Path(__file__).resolve().parents[2] / "assets" / "textures" / "facade"
 PKG = "/Game/CityLib"
 MATERIAL_DIR = PKG + "/Materials"
 
@@ -42,8 +42,26 @@ def _linear(unreal, hex_colour):
 
 
 # ------------------------------------------------------------------------------------------------ HLSL
+# Metres along the wall and down it; z is 1 on a level surface (which takes no pattern), else 0.
+WALL_UV_CODE = """
+float level = abs(N.z) > 0.995 ? 1.0 : 0.0;
+float3 t = level > 0.5 ? float3(1.0, 0.0, 0.0) : normalize(float3(-N.y, N.x, 0.0));
+float3 down = level > 0.5 ? float3(0.0, 1.0, 0.0) : -normalize(cross(N, t));
+return float3(dot(Pos, t) * 0.01, dot(Pos, down) * 0.01, level);
+"""
+
+# Which channel of T_FacadePattern and how many metres its square covers. Returns the uv.
+PATTERN_UV_CODE = """
+float p = floor(Pattern + 0.5);
+float2 uv = p > 4.5 && p < 5.5 ? Wall.yx : Wall.xy;
+float tile = p < 1.5 ? 2.0 : p < 2.5 ? 4.0 : p < 3.5 ? 6.0 : p < 4.5 ? 1.6 : p < 5.5 ? 0.9 : 3.2;
+return uv / tile;
+"""
+
 BUILDING_COLOR_CODE = """
-float3 b = Base.rgb;
+float p = floor(Pattern + 0.5);
+float v = p < 0.5 ? 0.5 : (p < 1.5 || p > 5.5) ? Pat.r : p < 2.5 ? Pat.g : p < 3.5 ? Pat.b : Pat.a;
+float3 b = Base.rgb * (Wall.z > 0.5 ? 1.0 : 0.38 + 1.24 * v);
 float m1 = saturate(Macro);
 float m2 = saturate(Mid);
 float m3 = saturate(Micro);
@@ -94,6 +112,20 @@ return clamp(Rough + dust * 0.05 + (m2 - 0.5) * 0.04, 0.08, 0.22);
 """
 
 
+FAR_COLOR_CODE = """
+float r = UV.x * 8.0;
+float3 w = Base.rgb;
+float3 c = r < 1.0 ? w : r < 2.0 ? w * 1.10 : r < 3.0 ? w * 0.60 : r < 4.0 ? float3(0.040, 0.044, 0.045)
+         : r < 5.0 ? float3(0.011, 0.012, 0.014) : r < 6.0 ? float3(0.059, 0.064, 0.066) : float3(0.0040, 0.0060, 0.0085);
+float h = max(0.0, Pos.z - GroundZ);
+return c * lerp(1.0 - 0.45 * Grime, 0.96, saturate(h / 700.0));
+"""
+
+FAR_ROUGH_CODE = """
+return UV.x * 8.0 >= 6.0 ? 0.16 : Rough;
+"""
+
+
 class _Graph:
     def __init__(self, unreal, mat):
         self.unreal = unreal
@@ -108,18 +140,29 @@ class _Graph:
         return n
 
     def link(self, src, dst, dst_input):
-        self.lib.connect_material_expressions(src, "", dst, dst_input)
+        """`src` is a node, or (node, "R") for one of its outputs."""
+        src, out = src if isinstance(src, tuple) else (src, "")
+        if not self.lib.connect_material_expressions(src, out, dst, dst_input):
+            raise RuntimeError(f"cannot connect {src.get_name()}.{out} to {dst.get_name()}.{dst_input}")
 
-    def noise(self, x, y, scale, levels, pos):
-        n = self.node("Noise", x, y, scale=scale, levels=levels, output_min=0.0, output_max=1.0,
-                      noise_function=self.unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
-        self.link(pos, n, "Position")
-        return n
+    def sample(self, x, y, texture, uv, across=None, down=None):
+        """One sample of a mask texture that covers `across` x `down` metres (None: uv is used as it is)."""
+        unreal = self.unreal
+        if across:
+            uv = self.custom(x - 200, y, f"return Wall.xy / float2({across}, {down or across});", "float2", {"Wall": uv})
+        s = self.node("TextureSample", x, y, texture=texture, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS,
+                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+        self.link(uv, s, "UVs")
+        return s
+
+    def wall_uv(self, pos):
+        return self.custom(-1300, 700, WALL_UV_CODE, "float3", {"Pos": pos, "N": self.node("VertexNormalWS", -1500, 800)})
 
     def custom(self, x, y, code, output, inputs):
         """inputs: {HLSL name: source expression}."""
         unreal = self.unreal
         out_type = {"float3": unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                    "float2": unreal.CustomMaterialOutputType.CMOT_FLOAT2,
                     "float1": unreal.CustomMaterialOutputType.CMOT_FLOAT1}[output]
         c = self.node("Custom", x, y, output_type=out_type, code=code.strip())
         defs = []
@@ -134,6 +177,26 @@ class _Graph:
 
     def param(self, kind, name, x, y, **values):
         return self.node(kind + "Parameter", x, y, parameter_name=name, **values)
+
+
+def _texture(unreal, name, pkg):
+    """assets/textures/facade/<name>.png as a mask texture in <pkg>/Textures."""
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", str(TEXTURES / f"{name}.png"))
+    task.set_editor_property("destination_path", f"{pkg}/Textures")
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    path = f"{pkg}/Textures/{name}"
+    tex = unreal.EditorAssetLibrary.load_asset(path)
+    if tex is None:
+        raise RuntimeError(f"{path} was not imported")
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
+    return tex
 
 
 def _prepare(unreal, name, pkg):
@@ -154,7 +217,9 @@ def _finish(unreal, path, mat, log):
     lib = unreal.MaterialEditingLibrary
     mat.set_editor_property("two_sided", True)
     mat.set_editor_property("used_with_instanced_static_meshes", True)
-    lib.recompile_material(mat)
+    errors = lib.recompile_material(mat)
+    if errors:
+        raise RuntimeError(f"{path} does not compile: {list(errors)}")
     saved = unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
     flag = mat.get_editor_property("used_with_instanced_static_meshes")
     stats = ""
@@ -181,20 +246,20 @@ def build_building(unreal, pkg=PKG, log=None):
     metal = g.param("Scalar", "Metallic", -1500, 60, default_value=0.0)
     grime = g.param("Scalar", "GrimeStrength", -1500, 220, default_value=0.65)
     ground = g.param("Scalar", "GroundZ", -1500, 380, default_value=0.0)
+    pattern = g.param("Scalar", "Pattern", -1500, 500, default_value=0.0)
 
     pos = g.node("WorldPosition", -1500, 640)
-    stretch = g.node("Constant3Vector", -1500, 820, constant=unreal.LinearColor(1.0, 1.0, 0.12, 1.0))
-    squash = g.node("Multiply", -1300, 760)
-    g.link(pos, squash, "A")
-    g.link(stretch, squash, "B")
-
-    macro = g.noise(-1100, 440, 0.0035, 4, pos)       # ~3 m stains and patchy discolouration
-    mid = g.noise(-1100, 580, 0.018, 3, pos)          # ~0.5 m patches
-    micro = g.noise(-1100, 720, 0.20, 2, pos)         # ~5 cm grain
-    streak = g.noise(-1100, 860, 0.05, 3, squash)     # vertical rain streaks
+    wall = g.wall_uv(pos)
+    noise = _texture(unreal, "T_FacadeNoise", pkg)
+    macro = (g.sample(-900, 440, noise, wall, 22.8), "R")        # ~3 m stains and patchy discolouration
+    mid = (g.sample(-900, 580, noise, wall, 4.44), "G")          # ~0.5 m patches
+    micro = (g.sample(-900, 720, noise, wall, 0.71), "B")        # ~4 cm grain
+    streak = (g.sample(-900, 860, noise, wall, 5.3, 6.9), "A")   # rain streaks down the wall
+    pat = g.sample(-900, 1000, _texture(unreal, "T_FacadePattern", pkg),
+                   g.custom(-1100, 1000, PATTERN_UV_CODE, "float2", {"Wall": wall, "Pattern": pattern}))
 
     colour = g.custom(-650, -120, BUILDING_COLOR_CODE, "float3", {
-        "Base": base, "Macro": macro, "Mid": mid, "Micro": micro, "Streak": streak,
+        "Pattern": pattern, "Pat": (pat, "RGBA"), "Wall": wall, "Base": base, "Macro": macro, "Mid": mid, "Micro": micro, "Streak": streak,
         "Grime": grime, "Pos": pos, "GroundZ": ground})
     rgh = g.custom(-650, 380, BUILDING_ROUGH_CODE, "float1", {
         "Rough": rough, "Macro": macro, "Mid": mid, "Micro": micro,
@@ -220,8 +285,10 @@ def build_glass(unreal, pkg=PKG, log=None):
     ground = g.param("Scalar", "GroundZ", -1300, 380, default_value=0.0)
 
     pos = g.node("WorldPosition", -1300, 640)
-    mid = g.noise(-1000, 580, 0.012, 3, pos)
-    micro = g.noise(-1000, 720, 0.25, 2, pos)
+    wall = g.wall_uv(pos)
+    noise = _texture(unreal, "T_FacadeNoise", pkg)
+    mid = (g.sample(-900, 580, noise, wall, 6.7), "G")
+    micro = (g.sample(-900, 720, noise, wall, 0.6), "B")
 
     colour = g.custom(-600, -120, GLASS_COLOR_CODE, "float3", {
         "Base": base, "Mid": mid, "Micro": micro, "Dust": dust, "Pos": pos, "GroundZ": ground})
@@ -236,8 +303,27 @@ def build_glass(unreal, pkg=PKG, log=None):
     return mat
 
 
+def build_far(unreal, pkg=PKG, log=None):
+    log = log or (lambda m: unreal.log("CITYMAT " + m))
+    path, mat = _prepare(unreal, "M_BuildingFar", pkg)
+    g = _Graph(unreal, mat)
+    base = g.param("Vector", "BaseColor", -900, -300, default_value=_linear(unreal, BUILDING_DEFAULT_HEX))
+    rough = g.param("Scalar", "Roughness", -900, -100, default_value=0.88)
+    grime = g.param("Scalar", "GrimeStrength", -900, 60, default_value=0.65)
+    ground = g.param("Scalar", "GroundZ", -900, 200, default_value=0.0)
+    uv = g.node("TextureCoordinate", -900, 340)
+    pos = g.node("WorldPosition", -900, 480)
+    colour = g.custom(-500, -120, FAR_COLOR_CODE, "float3", {"UV": uv, "Base": base, "Grime": grime, "GroundZ": ground, "Pos": pos})
+    rgh = g.custom(-500, 260, FAR_ROUGH_CODE, "float1", {"UV": uv, "Rough": rough})
+    P = unreal.MaterialProperty
+    g.lib.connect_material_property(colour, "", P.MP_BASE_COLOR)
+    g.lib.connect_material_property(rgh, "", P.MP_ROUGHNESS)
+    _finish(unreal, path, mat, log)
+    return mat
+
+
 def is_current(unreal, name, pkg=PKG):
-    """True when the asset already has this version's graph (it has the GrimeStrength + GroundZ parameters)."""
+    """True when the asset already has this version's graph."""
     path = f"{pkg}/Materials/{name}"
     assets = unreal.EditorAssetLibrary
     if not assets.does_asset_exist(path):
@@ -247,16 +333,16 @@ def is_current(unreal, name, pkg=PKG):
         lib = unreal.MaterialEditingLibrary
         scalars = [str(n) for n in lib.get_scalar_parameter_names(mat)]
         vectors = [str(n) for n in lib.get_vector_parameter_names(mat)]
-        return ("GrimeStrength" in scalars and "GroundZ" in scalars and "BaseColor" in vectors
+        return (("Pattern" in scalars or name != "M_Building") and "GrimeStrength" in scalars and "GroundZ" in scalars and "BaseColor" in vectors
                 and bool(mat.get_editor_property("used_with_instanced_static_meshes")))
     except Exception:
         return False
 
 
 def build_all(unreal, pkg=PKG, log=None, force=True):
-    """Both materials. force=False skips one that is already this version (city_library.py's path)."""
+    """All three materials. force=False skips one that is already this version (city_library.py's path)."""
     result = {}
-    for name, fn in (("M_Building", build_building), ("M_Glass", build_glass)):
+    for name, fn in (("M_Building", build_building), ("M_Glass", build_glass), ("M_BuildingFar", build_far)):
         if not force and is_current(unreal, name, pkg):
             result[name] = unreal.EditorAssetLibrary.load_asset(f"{pkg}/Materials/{name}")
             continue
@@ -268,7 +354,7 @@ def main():
     import unreal
     t0 = time.perf_counter()
     build_all(unreal, force=True)
-    unreal.log(f"CITYMAT rebuilt M_Building and M_Glass in place in {time.perf_counter() - t0:.1f} s "
+    unreal.log(f"CITYMAT rebuilt M_Building, M_Glass and M_BuildingFar in place in {time.perf_counter() - t0:.1f} s "
                f"(no meshes touched; the runtime city's WeatherFacades sets BaseColor / Roughness / Metallic / "
                f"GrimeStrength / GroundZ per building)")
 

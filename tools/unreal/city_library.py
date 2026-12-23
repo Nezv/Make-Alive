@@ -9,9 +9,11 @@ Every entry of models/library/library.json (lib_001 .. lib_076) becomes:
                                  merged with their transforms baked (what prep.py's joined <id>.glb is today),
                                  imported the way build_street.py imports a city building: imported material
                                  slots replaced by the dark weathered, parameterised M_Building / M_Glass (glass slots; rebuild_city_materials.py),
-                                 Nanite on by default (P345; MA_CITYLIB_NANITE=0 turns it off; built by Interchange,
-                                 fallback mesh kept for SM5/DX11), no extra LODs (LOD0 only), axes checked against the
-                                 source glb's bounds
+                                 axes checked against the source glb's bounds. Three levels of detail (P370):
+                                   LOD0  everything, within about 25 m
+                                   LOD1  no rooms but the ground floor's walls, no window frames above it, to about 75 m
+                                   LOD2  the generator's own far mesh (<id>_far, buildings/far.py), 100 to 1,400 triangles
+                                         in one section, M_BuildingFar: what a skyline of 2,000 buildings is drawn with
     /Game/CityLib/<id>/<id>_col  the unseen collision mesh: the -colonly nodes of the same glb merged, with
                                  every triangle doubled in reversed winding (prep.py's two-sided soup);
                                  collision trace flag CTF_USE_COMPLEX_AS_SIMPLE
@@ -23,15 +25,15 @@ centimetres, see MACityLibrary.h).
 The two source glbs (<id>.glb and <id>_col.glb) are written into unreal/Saved/CityLib/ first, in plain
 Python, so no Blender is needed; -CityLib deletes unreal/Content/CityLib before this script runs.
 MA_CITYLIB_ONLY=lib_001,lib_010 imports only those ids (a quick test).
-MA_CITYLIB_NANITE=0 imports the drawn buildings with Nanite off (the pre-P345 path); the collision meshes are
-always imported with Nanite off. Nanite needs SM6/D3D12 at runtime (the packaged game ships both PCD3D_SM6 and
-SM5; an SM5/DX11 machine draws the fallback mesh instead). tools/P345_DrawCall_WaveOne/enable_nanite.py toggles
-Nanite on the already imported meshes in the open editor (live.py).
+Nanite is off (P370: measured in P360 it cost 0.6 to 0.8 ms and 460 MB and saved nothing; MA_CITYLIB_NANITE=1 turns
+it on, without the levels of detail). The levels need the full editor (the mesh editor subsystem), drawn off screen.
 """
 import array
 import json
 import math
 import os
+import re
+import shutil
 import struct
 import sys
 import time
@@ -181,7 +183,7 @@ class GlbBuilder:
         self.views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data), "target": target})
         return len(self.views) - 1
 
-    def add_primitive(self, positions, normals, indices, material=None):
+    def add_primitive(self, positions, normals, indices, material=None, uvs=None):
         pa = array.array("f", positions)
         lo = [math.inf, math.inf, math.inf]
         hi = [-math.inf, -math.inf, -math.inf]
@@ -203,6 +205,10 @@ class GlbBuilder:
             attrs["NORMAL"] = len(self.accessors)
             self.accessors.append({"bufferView": nv, "componentType": 5126, "count": len(na) // 3,
                                    "type": "VEC3"})
+        if uvs is not None:
+            uv = self._view(array.array("f", uvs).tobytes(), 34962)
+            attrs["TEXCOORD_0"] = len(self.accessors)
+            self.accessors.append({"bufferView": uv, "componentType": 5126, "count": len(uvs) // 2, "type": "VEC2"})
         ia = array.array("I", indices)
         iv = self._view(ia.tobytes(), 34963)
         idx_acc = len(self.accessors)
@@ -238,11 +244,82 @@ class GlbBuilder:
         Path(path).write_bytes(out)
 
 
-def split_building(source, drawn_path, col_path):
-    """models/library/<id>.glb -> drawn <id>.glb and two-sided <id>_col.glb. Returns stats + Unreal bounds."""
+_ROOMS = re.compile(r"_int_([a-z]+)_(-?\d+)$")
+_FRAME = re.compile(r"_o\d+_(-?\d+)_\d+_frame$")
+FAR_SLOT = "far_frame"          # not a room and not a wall to P367's shell material (MACityInteriorLook IsShellSlot)
+FAR_ROLES = ("wall", "wall_alt", "trim", "roof", "metal", "ground", "glass")     # M_BuildingFar reads the index from u
+
+
+def in_middle(name):
+    """Is this node part of LOD1?"""
+    room = _ROOMS.search(name)
+    if room:
+        return room.group(2) == "0" and room.group(1) in ("walls", "floor")
+    frame = _FRAME.search(name)
+    return not frame or int(frame.group(1)) == 0
+
+
+def far_role(material):
+    """The place of a source material in FAR_ROLES."""
+    m = (material or "wall").lower()
+    for i in (6, 1, 2, 3, 4, 5):
+        if FAR_ROLES[i] in m:
+            return i
+    return 0
+
+
+def write_drawn(doc, drawn, path, name):
+    """One merged primitive per source material. Returns triangles, the bounds' low and high corner, primitives."""
+    used = sorted({m for m, _ in drawn if m is not None})
+    new_index = {old: i for i, old in enumerate(used)}
+    builder = GlbBuilder()
+    builder.materials = [dict(doc["materials"][i]) for i in used]
+    triangles, lo, hi = 0, [math.inf] * 3, [-math.inf] * 3
+    for old in used:
+        positions, normals, indices = array.array("f"), array.array("f"), array.array("I")
+        base = 0
+        for m, (pos, nrm, idx) in drawn:
+            if m != old or not pos:
+                continue
+            positions.extend(pos)
+            if nrm:
+                normals.extend(nrm)
+            indices.extend(i + base for i in idx)
+            base += len(pos) // 3
+        if len(indices):
+            triangles += len(indices) // 3
+            plo, phi = builder.add_primitive(positions, normals, indices, material=new_index[old])
+            lo, hi = [min(a, b) for a, b in zip(lo, plo)], [max(a, b) for a, b in zip(hi, phi)]
+    builder.write(path, name)
+    return triangles, lo, hi, len(builder.prims)
+
+
+def write_far(doc, far, path, name):
+    """The far mesh as one primitive, its roles in the texture coordinate: one draw call a building model."""
+    positions, normals, uvs, indices = array.array("f"), array.array("f"), array.array("f"), array.array("I")
+    base = 0
+    for m, (pos, nrm, idx) in far:
+        n = len(pos) // 3
+        u = (far_role(doc["materials"][m].get("name") if m is not None else None) + 0.5) / 8.0
+        positions.extend(pos)
+        normals.extend(nrm)
+        uvs.extend((u, 0.5) * n)
+        indices.extend(i + base for i in idx)
+        base += n
+    builder = GlbBuilder()
+    builder.materials = [{"name": FAR_SLOT}]
+    builder.add_primitive(positions, normals, indices, material=0, uvs=uvs)
+    builder.write(path, name)
+    return len(indices) // 3
+
+
+def split_building(source, drawn_path, col_path, mid_path=None, far_path=None):
+    """models/library/<id>.glb -> drawn <id>.glb, two-sided <id>_col.glb and the two coarser levels. Returns stats +
+    Unreal bounds."""
     doc, binary = read_glb(source)
     drawn = []
     collision = []
+    middle, far = [], []
     for name, mesh_idx, r, t in leaf_instances(doc):
         for prim in doc["meshes"][mesh_idx]["primitives"]:
             attrs = prim["attributes"]
@@ -255,39 +332,20 @@ def split_building(source, drawn_path, col_path):
             item = (transform_positions(pos, r, t), transform_normals(nrm, r) if nrm else None, idx)
             if "-colonly" in name:
                 collision.append(item)
+            elif name.endswith("_far"):
+                far.append((prim.get("material"), item))
             else:
                 drawn.append((prim.get("material"), item))
+                if in_middle(name):
+                    middle.append(drawn[-1])
+    levels = {}
+    if mid_path and far_path and far:
+        levels = {"middle_triangles": write_drawn(doc, middle, mid_path, Path(source).stem + "_mid")[0],
+                  "far_triangles": write_far(doc, far, far_path, Path(source).stem + "_far")}
 
-    # Drawn: one merged primitive per source material, materials kept in source order so the imported slot
-    # names (glass, wall, ...) are the same prep.py + build_street.py see.
-    used = sorted({m for m, _ in drawn if m is not None})
-    new_index = {old: i for i, old in enumerate(used)}
-    builder = GlbBuilder()
-    builder.materials = [dict(doc["materials"][i]) for i in used]
-    lo = [math.inf] * 3
-    hi = [-math.inf] * 3
-    tri_drawn = 0
-    groups = [(m, [item for mm, item in drawn if mm == m]) for m in used]
-    if any(m is None for m, _ in drawn):
-        groups.append((None, [item for mm, item in drawn if mm is None]))
-    for old_m, items in groups:
-        positions, normals, indices = array.array("f"), array.array("f"), array.array("I")
-        base = 0
-        for pos, nrm, idx in items:
-            if not pos:
-                continue
-            positions.extend(pos)
-            if nrm:
-                normals.extend(nrm)
-            indices.extend(i + base for i in idx)
-            base += len(pos) // 3
-        tri_drawn += len(indices) // 3
-        plo, phi = builder.add_primitive(positions, normals, indices,
-                                         material=new_index.get(old_m) if old_m is not None else None)
-        for a in range(3):
-            lo[a] = min(lo[a], plo[a])
-            hi[a] = max(hi[a], phi[a])
-    builder.write(drawn_path, Path(source).stem)
+    # Materials kept in source order, so the imported slot names (glass, wall, ...) are the same prep.py and
+    # build_street.py see.
+    tri_drawn, lo, hi, prims = write_drawn(doc, drawn, drawn_path, Path(source).stem)
 
     # Collision: every -colonly triangle twice, the second reversed (prep.py's two-sided soup).
     tri_col = 0
@@ -314,17 +372,21 @@ def split_building(source, drawn_path, col_path):
     bounds = {"min": [lo[0] * 100.0, lo[2] * 100.0, lo[1] * 100.0],
               "max": [hi[0] * 100.0, hi[2] * 100.0, hi[1] * 100.0]} if lo[0] != math.inf else None
     return {"drawn_triangles": tri_drawn, "collision_triangles": tri_col, "bounds": bounds,
-            "drawn_primitives": len(builder.prims), "collision_primitives": len(cbuilder.prims)}
+            "drawn_primitives": prims, "collision_primitives": len(cbuilder.prims), **levels}
 
 
 # ---------------------------------------------------------------------------------------------------------- unreal
+LEVEL_METRES = (24.0, 72.0)     # how far the ball round a building is when LOD1 and LOD2 take over
+
+
 def python_main():
     import unreal
 
     ROOT = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parent
-    LIBRARY_DIR = ROOT / "models/library"
+    # MA_CITYLIB_FROM and MA_CITYLIB_PKG: another baked library into another folder, to try one before it is the game's
+    LIBRARY_DIR = ROOT / os.environ.get("MA_CITYLIB_FROM", "models/library")
     SCRATCH = ROOT / "unreal/Saved/CityLib"
-    PKG = "/Game/CityLib"
+    PKG = os.environ.get("MA_CITYLIB_PKG", "/Game/CityLib")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     t_start = time.perf_counter()
 
@@ -407,9 +469,35 @@ def python_main():
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         made = mod.build_all(unreal, PKG, log=log, force=False)
-        return made["M_Building"], made["M_Glass"]
+        return made["M_Building"], made["M_Glass"], made["M_BuildingFar"]
 
-    NANITE = os.environ.get("MA_CITYLIB_NANITE", "1").strip().lower() not in ("0", "false", "off", "no")
+    NANITE = os.environ.get("MA_CITYLIB_NANITE", "0").strip().lower() not in ("0", "false", "off", "no")
+    sms = None if NANITE else unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    if not NANITE and sms is None:
+        raise RuntimeError("no mesh editor subsystem: run this in the full editor (tools\\unreal.ps1 -CityLib does)")
+
+    def add_level(mesh, eid, lod, path):
+        """The mesh in a glb as this level of detail, its sections on the slots of the same name (a slot the finest
+        level has not is added)."""
+        scratch = import_one(path, "_Levels", f"{eid}_lod{lod}")
+        wanted = [str(m.get_editor_property("material_slot_name")) for m in scratch.get_editor_property("static_materials")]
+        sections = [wanted[sms.get_lod_material_slot(scratch, 0, i)] for i in range(scratch.get_num_sections(0))]
+        if sms.set_lod_from_static_mesh(mesh, lod, scratch, 0, True) != lod:
+            raise RuntimeError(f"{eid}: level {lod} not set")
+        for i, want in enumerate(sections):
+            names = [str(m.get_editor_property("material_slot_name")) for m in mesh.get_editor_property("static_materials")]
+            if want not in names:
+                slot = unreal.StaticMaterial(material_slot_name=want)
+                mesh.set_editor_property("static_materials", list(mesh.get_editor_property("static_materials")) + [slot])
+                names.append(want)
+            sms.set_lod_material_slot(mesh, names.index(want), lod, i)
+        # scratch stays until _Levels is deleted at the end: a forced delete of one asset takes 7 s
+
+    def set_distances(mesh):
+        """Screen sizes from distances. The instanced component changes level when the distance to the instance's
+        bounding ball passes 1.778 R / size (90 degrees wide, 16:9; HierarchicalInstancedStaticMesh.cpp CalcLOD)."""
+        r = mesh.get_bounds().sphere_radius
+        sms.set_lod_screen_sizes(mesh, [100.0] + [1.778 * r / (metres * 100.0) for metres in LEVEL_METRES])
 
     def import_pipeline(nanite):
         """The Interchange pipeline for our glbs: the default generic assets pipeline (loaded from the engine
@@ -484,7 +572,8 @@ def python_main():
     t_split = time.perf_counter()
     splits = {}
     for eid in ids:
-        stats = split_building(LIBRARY_DIR / f"{eid}.glb", SCRATCH / f"{eid}.glb", SCRATCH / f"{eid}_col.glb")
+        stats = split_building(LIBRARY_DIR / f"{eid}.glb", SCRATCH / f"{eid}.glb", SCRATCH / f"{eid}_col.glb",
+                               SCRATCH / f"{eid}_mid.glb", SCRATCH / f"{eid}_far.glb")
         splits[eid] = stats
     log(f"split {len(ids)} glbs in {time.perf_counter() - t_split:.1f} s "
         f"({sum(s['drawn_triangles'] for s in splits.values())} drawn, "
@@ -492,7 +581,7 @@ def python_main():
 
     # 2. Import each pair into /Game/CityLib/<id>/<id> and <id>_col, same settings as build_street.py.
     t_import = time.perf_counter()
-    building_grey, glass_grey = city_materials()
+    building_grey, glass_grey, building_far = city_materials()
     t_meshes = time.perf_counter()
     nanite_on = 0
     # Pass 1, drawn meshes: Nanite as NANITE asks (Interchange builds it; P345), materials, bounds.
@@ -505,13 +594,21 @@ def python_main():
             exp = (want["min"]["xyz".index(axis)], want["max"]["xyz".index(axis)])
             if abs(got[0] - exp[0]) > 5 or abs(got[1] - exp[1]) > 5:
                 raise RuntimeError(f"{eid}: bounds {axis} {got} but expected {exp}: import axes differ")
+        if not NANITE:
+            if "far_triangles" not in splits[eid]:
+                raise RuntimeError(f"{eid}: no far mesh in its glb: tools\\buildings.ps1 -Library first")
+            add_level(drawn, eid, 1, SCRATCH / f"{eid}_mid.glb")
+            add_level(drawn, eid, 2, SCRATCH / f"{eid}_far.glb")
+            set_distances(drawn)
         slots = list(drawn.get_editor_property("static_materials"))
         glass = 0
         for slot in slots:
             name = str(slot.get_editor_property("imported_material_slot_name")).lower()
             if "glass" in name:
                 glass += 1
-            slot.set_editor_property("material_interface", glass_grey if "glass" in name else building_grey)
+            slot.set_editor_property("material_interface", glass_grey if "glass" in name
+                                     else building_far if str(slot.get_editor_property("material_slot_name")) == FAR_SLOT
+                                     else building_grey)
         drawn.set_editor_property("static_materials", slots)
         ns = drawn.get_editor_property("nanite_settings")
         built = bool(ns.get_editor_property("enabled"))
@@ -521,7 +618,8 @@ def python_main():
             log(f"WARN {eid}: Nanite asked but the imported mesh came back with nanite_settings.enabled=False; "
                 f"run tools/P345_DrawCall_WaveOne/enable_nanite.py in the editor")
         assets.save_loaded_asset(drawn)
-        log(f"{eid}: drawn {splits[eid]['drawn_triangles']} tris ({len(slots)} slots, {glass} glass, "
+        log(f"{eid}: drawn {splits[eid]['drawn_triangles']} / {splits[eid].get('middle_triangles', 0)} / "
+            f"{splits[eid].get('far_triangles', 0)} tris, {drawn.get_num_lods()} levels ({len(slots)} slots, {glass} glass, "
             f"nanite={built}), bounds ok")
     if NANITE and nanite_on != len(ids):
         log(f"WARN Nanite built on {nanite_on} of {len(ids)} drawn meshes")
@@ -536,8 +634,9 @@ def python_main():
             raise RuntimeError(f"{eid}_col: collision mesh imported with Nanite on")
         assets.save_loaded_asset(col)
         log(f"{eid}: collision {splits[eid]['collision_triangles']} tris x2, nanite=False")
-    if assets.does_directory_exist(f"{PKG}/_Import"):
-        assets.delete_directory(f"{PKG}/_Import")
+    for folder in ("_Import", "_Levels"):
+        if assets.does_directory_exist(f"{PKG}/{folder}"):
+            assets.delete_directory(f"{PKG}/{folder}")
     t_import_done = time.perf_counter()
     log(f"imported {len(ids)} buildings (drawn + _col) in {time.perf_counter() - t_import:.1f} s "
         f"({t_meshes - t_import:.1f} s materials)")
@@ -695,6 +794,16 @@ def python_main():
         f"{counts['stairs']} stair routes, {counts['climbs']} fire-escape climbs ({counts['fire_escapes']} "
         f"plans, {counts['fe_hulls']} hulls), {counts['rooms']} rooms ({counts['links']} links), "
         f"{counts['furniture']} furniture; {t_end - t_asset:.1f} s")
+    if PKG == "/Game/CityLib":  # the game's generator reads its own copies of the same list and sidecars
+        stage = ROOT / "unreal" / "Content" / "Authored" / "CityGen"
+        stage.mkdir(parents=True, exist_ok=True)
+        names = sorted(LIBRARY_DIR.glob("*.json"))
+        for path in names:
+            shutil.copy2(path, stage / path.name)
+        for old in stage.glob("lib_*.json"):
+            if not (LIBRARY_DIR / old.name).exists():
+                old.unlink()
+        log(f"generator inputs: {len(names)} files into {stage}")
     # Read the saved asset back and check what landed.
     check = unreal.load_asset(f"{PKG}/CityLibrary")
     check_entries = list(check.get_editor_property("entries")) if isinstance(check, unreal.MACityLibrary) else []
@@ -727,7 +836,8 @@ if __name__ == "__main__":
         ids = only or [e["id"] for e in json.loads((root / "models/library/library.json").read_text(encoding="utf-8"))["entries"]]
         t0 = time.perf_counter()
         for eid in ids:
-            stats = split_building(root / f"models/library/{eid}.glb", out_dir / f"{eid}.glb", out_dir / f"{eid}_col.glb")
+            stats = split_building(root / f"models/library/{eid}.glb", out_dir / f"{eid}.glb", out_dir / f"{eid}_col.glb",
+                                   out_dir / f"{eid}_mid.glb", out_dir / f"{eid}_far.glb")
             print(f"SPLIT {eid}: {stats}")
         print(f"SPLIT done: {len(ids)} in {time.perf_counter() - t0:.1f} s -> {out_dir}")
     else:

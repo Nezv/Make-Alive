@@ -138,7 +138,8 @@ if ($CityLib) {
     $content = Join-Path $root 'unreal\Content\CityLib'
     if (Test-Path $content) { Remove-Item -LiteralPath $content -Recurse -Force }
     $script = (Join-Path $PSScriptRoot 'unreal\city_library.py') -replace '\\', '/'
-    Invoke-Unreal @('-run=pythonscript', "-script=`"$script`"") 'CITYLIB built'
+    # P370: the full editor, not a commandlet: the levels of detail need its mesh editor subsystem
+    Invoke-Unreal @("-ExecutePythonScript=`"$script`"", '-RenderOffScreen') 'CITYLIB built'
 }
 if (($Build -or $Night) -and $City) {
     # Validate furniture against exported rooms before replacing any existing map assets.

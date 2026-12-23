@@ -24,7 +24,7 @@ def standing(layouts, floors):
     n = collections.Counter()
     for p in layouts:
         for b in json.load(open(p, encoding="utf-8"))["buildings"]:
-            n[floors.get(b.get("mesh") or b.get("arch"), 0)] += 1
+            n[floors.get(b.get("mesh") or b.get("library") or b.get("arch"), 0)] += 1
     return n
 
 

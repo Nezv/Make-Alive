@@ -1,0 +1,12 @@
+{
+ "T_FacadeNoise.png": {
+  "source": "tools/P370_City_WaveFive/facade_textures.py",
+  "author": "Make Alive",
+  "licence": "own work"
+ },
+ "T_FacadePattern.png": {
+  "source": "tools/P370_City_WaveFive/facade_textures.py",
+  "author": "Make Alive",
+  "licence": "own work"
+ }
+}
