@@ -43,6 +43,9 @@ private:
 	int32 StairTarget = 0;
 	float StairStartZ = 0.f;
 	float StairTime = 0.f;
+	float StairLimit = 40.f;
+	TArray<FString> StairModels; // still to walk, by library id
+	bool bStairListRead = false;
 	float StairBestZ = 0.f;
 	// climb
 	float ClimbTime = 0.f;

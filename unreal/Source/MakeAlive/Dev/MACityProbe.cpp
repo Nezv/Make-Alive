@@ -174,6 +174,20 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		break;
 	case 3: // the stair of the nearest building with one: walk it with movement input
 	{
+		// -MACityProbeStair=lib_118+lib_126: the stairs of these models instead, one after the other
+		if (!bStairListRead)
+		{
+			bStairListRead = true;
+			FString List;
+			FParse::Value(FCommandLine::Get(), TEXT("MACityProbeStair="), List);
+			List.ParseIntoArray(StairModels, TEXT("+"), true);
+		}
+		FString Model;
+		if (StairModels.Num() > 0)
+		{
+			Model = StairModels[0];
+			StairModels.RemoveAt(0);
+		}
 		const UMACityLibrary* Lib = Gameplay->GetLibrary();
 		const FMACityBuilding* Chosen = nullptr;
 		const FMACityLibraryEntry* ChosenEntry = nullptr;
@@ -181,7 +195,7 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		for (const FMACityBuilding& B : Gameplay->GetLayout().Buildings)
 		{
 			const FMACityLibraryEntry* E = Lib ? Lib->Find(B.MeshId()) : nullptr;
-			if (!E || !E->bHasStairRoute || E->StairRoute.Points.Num() < 2)
+			if (!E || !E->bHasStairRoute || E->StairRoute.Points.Num() < 2 || (!Model.IsEmpty() && B.MeshId() != Model))
 			{
 				continue;
 			}
@@ -206,11 +220,17 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		{
 			StairPoints.Add(BT.TransformPosition(P));
 		}
+		StairLimit = 0.f;
+		for (int32 I = 1; I < StairPoints.Num(); ++I)
+		{
+			StairLimit += FVector::Dist(StairPoints[I - 1], StairPoints[I]) / 100.f;
+		}
+		StairLimit = FMath::Max(40.f, StairLimit);
 		StairTarget = 1;
 		StairTime = 0.f;
 		StairStartZ = StairPoints[0].Z;
 		StairBestZ = StairStartZ;
-		UE_LOG(LogTemp, Display, TEXT("CITYPROBE stair: building %s, %d route points, from z=%.0f to z=%.0f"), *Chosen->Id, StairPoints.Num(), StairPoints[0].Z, StairPoints.Last().Z);
+		UE_LOG(LogTemp, Display, TEXT("CITYPROBE stair: building %s of %s, %d route points, from z=%.0f to z=%.0f"), *Chosen->Id, *Chosen->MeshId(), StairPoints.Num(), StairPoints[0].Z, StairPoints.Last().Z);
 		Teleport(Pawn, StairPoints[0], (StairPoints[1] - StairPoints[0]).Rotation().Yaw);
 		++Phase;
 		Clock = -0.5f;
@@ -237,13 +257,17 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 		Pawn->AddMovementInput(Dir, 1.f);
 		const float Top = StairPoints.Last().Z;
 		const bool bTop = StairTarget == StairPoints.Num() - 1 && FVector::Dist2D(Feet, Target) < 80.f;
-		if (bTop || StairTime > 40.f)
+		if (bTop || StairTime > StairLimit)
 		{
 			UE_LOG(LogTemp, Display, TEXT("CITYPROBE stair: walked %.1f s, best foot height %.0f of %.0f (started %.0f), reached point %d of %d => %s"),
 				StairTime, StairBestZ, Top, StairStartZ, StairTarget, StairPoints.Num() - 1,
 				(StairBestZ - StairStartZ > 0.7f * (Top - StairStartZ)) ? TEXT("CLIMBED") : TEXT("DID NOT CLIMB"));
-			Shot(TEXT("3_stair"));
+			Shot(StairModels.Num() > 0 ? *FString::Printf(TEXT("3_stair_%d"), StairModels.Num()) : TEXT("3_stair"));
 			Next(1.2f);
+			if (StairModels.Num() > 0)
+			{
+				Phase = 3;
+			}
 		}
 		break;
 	}
