@@ -19,7 +19,7 @@ UMACameraSettings::UMACameraSettings()
 		{ EMAFraming::Aim,        122.f, 41.f,   8.f, -8.f, 0.3f },
 		{ EMAFraming::Indoors,     75.f, 40.f,   6.f,  0.f, 0.6f },
 		{ EMAFraming::LowRoof,    135.f, 72.f,  12.f,  6.f, 0.5f },
-		{ EMAFraming::Squeezed,    60.f, 30.f,   8.f,  0.f, 0.4f },
+		{ EMAFraming::Squeezed,    60.f, 30.f,  -7.f,  0.f, 0.4f },
 	};
 }
 

@@ -172,44 +172,58 @@ Four skills in stars and two traits out of 24 for each survivor.
 ## Third-person camera
 > as of 2026-12-22
 
-One camera on springs, third and first person (**T**), a focus on **G**. Indoors it stays close behind the head and shoulder and moves in before a wall, never through it.
+One camera on springs, third and first person (**T**), a focus on **G**. It reads what the survivor is doing and where, and glides to the framing for it. The mouse aim is never delayed, and the camera does not move a shot.
 
-![The same places in the game, before and now](pictures/camera_before_after.jpg)
+![The same places in the game, the earlier camera and this one](pictures/camera_before_after.jpg)
 
-![Walking through a front door, eight frames](pictures/camera_door_walk.jpg)
+![Sprinting in through a front door, eight frames](pictures/camera_door_walk.jpg)
 
-![First person, and F held](pictures/camera_views.jpg)
+![First person, and G held](pictures/camera_views.jpg)
 
-| Setting | Walking | Aiming | Indoors |
-|---|---|---|---|
-| Behind the head | `245` cm | `122` cm | `75` cm |
-| To the side | `45` cm | `41` cm | `40` cm |
-| Height against the eyes | `−8` cm | `+8` cm | `+6` cm |
-| Field of view | `80` (option `75 – 100`) | `70` | `80`, wider with the back to a wall |
+| Situation | Behind `cm` | To the side `cm` | Height against the eyes `cm` | Field of view |
+|---|---|---|---|---|
+| Walking | `245` | `45` | `−8` | `80` (option `75 – 100`) |
+| Sprinting | `300`, looks into the turn | `45` | `0` | `88` |
+| Crouched | `185` | `50` | `−24` | `77` |
+| Up stairs or a slope | `220` | `48` | `−22`, view tips up `9°` | `80` |
+| Down | `240` | `48` | `+28`, view tips down `18°` | `84` |
+| At a high edge | `240` | `52` | `+30` | `84` |
+| Crouched behind low cover | `190` | `55` | `+14` | `80` |
+| Hurt or stressed | `205` | `45` | `−14`, a slow breath | `76` |
+| Melee | `285` | `52` | `+12` | `84` |
+| Zombies within `4.5` m (from `2`, full at `4`) | `345`, leans to their side | `40` | `+48` | `88` |
+| Aiming | `122` | `41` | `+8` | `70` |
+| Indoors or a narrow way | `75` | `40` | `+6` | `80` |
+| Crouched under a low ceiling | `135` | `72` | `+12` | `86` |
+| Back to a wall | what the wall leaves | `22` | `−7` | `92` |
 
 | Thing | Current value |
 |---|---|
-| Weight | the camera trails 15 % of the eyes' speed (at most `40` cm), dips on landing, sways with the steps (`2` cm side, `1.6` cm up); the mouse aim is never delayed |
-| Narrow place | under `220` cm from wall to wall or `220` cm of ceiling; the other shoulder when the chosen one has no room |
-| Collision | swept sphere `12` cm; in at once and smoothly, out slowly; the survivor hides only with the camera inside `30` cm of them |
+| Shoulder | **Auto** takes the side that sees, after `0.5` s and at most every `1.5` s; **Right** or **Left** in the options win |
+| Companions | the camera steps round them or comes in front; one it is inside is not drawn; a zombie is never hidden |
+| Tipping on stairs | only when not aiming and the mouse has been still `1.5` s; the view goes back after |
+| Weight | the camera trails the eyes, dips on landing, sways with the steps; it comes in and catches up at most `240` cm/s unless a wall says otherwise |
+| Narrow place | under `220` cm from wall to wall or `220` cm of ceiling |
+| Collision | swept sphere `12` cm; out slowly; the survivor hides only with the camera inside `30` cm of them |
 | First person | **T**: field of view `95`, own body hidden, small bob and landing, level horizon |
 | Focus | hold **G**: `0.75` s, field of view `−22 %`, `12 %` closer, calmer sway; not in a car |
 | Recoil | `AddKick(pitch, yaw, strength)`, a spring on the view; aim returns where it was |
-| Options | **Camera View**, **Camera Sway** Off / Low / Full, **Shoulder** Right / Left, **Third-Person FOV** |
-| Numbers | `[/Script/MakeAlive.MACameraSettings]` in `unreal/Config/DefaultGame.ini` |
+| Options | **Smart Camera** On / Off, **Shoulder** Auto / Right / Left, **Camera View**, **Camera Sway**, **Third-Person FOV** |
+| Numbers | one row per situation, `Framings` in `[/Script/MakeAlive.MACameraSettings]` of `unreal/Config/DefaultGame.ini` |
 | Speeds | walk `500`, sprint `800`, crouch `250` cm/s |
 
-| Measured in the game | Camera from the head | Before |
+| Largest camera jump in one frame | Earlier camera | Now |
 |---|---|---|
-| Open street | `249` cm | `249` cm |
-| Corridor, small room, stairs, crouched, aiming indoors | `81 – 84` cm | `128 – 249` cm |
-| Largest jump in one frame walking through a front door | `5.7` cm at 60 FPS, `14.6` cm at 25 FPS | `0` cm (rigid, no weight) |
+| Walking through a front door, 60 / 25 FPS | `6.3` / `15.1` cm | `3.9` / `9.4` cm |
+| Sprinting in through it, 60 / 25 FPS | `10.9` / `15.2` cm | `9.6` / `8.3` cm |
+| Corridor, room door, stairs | `8.7`, `16.7`, `8.7` cm | `3.8`, `4.6`, `4.6` cm |
+| Turning `180°` in a second indoors (without the mouse's own swing) | `7.3` (`5.4`) cm | `10.6` (`6.2`) cm |
+| Landing from a drop | `12.3` cm | `12.3` cm |
+| Camera's cost a frame, both measured back to back | `0.10` ms | `0.10` ms; `0.16` ms on a busier PC |
 
 Open:
-- The body does not visibly crouch, so under a low ceiling the standing back fills the left of the view.
+- The body does not visibly crouch, so under a low ceiling the standing back fills the left of the view and the head is cut off.
 - First person hides the whole body: arms and gun only, no legs when looking down.
-- With the back flat against a wall the camera only gets `47` cm and the head sits at the left edge.
-- Turning fast indoors beside a door can still move the camera `41` cm in one frame.
 
 ## Walking looks wrong
 > as of 2026-12-20

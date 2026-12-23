@@ -109,6 +109,8 @@ private:
 		float RightFree = 0.f, BackFree = 0.f, ThenBack = 1.f;
 		bool bFramed = false;
 	} Swept;
+	bool bAhead = false; // the door frame look is taken every other sweep
+	float Caught = 0.f;  // how far the trailing point closed up this frame
 	FVector LastAnchor = FVector::ZeroVector, Lag = FVector::ZeroVector, PointSpeed = FVector::ZeroVector;
 	FRotator TurnLag = FRotator::ZeroRotator, TurnSpeed = FRotator::ZeroRotator, LastAim = FRotator::ZeroRotator;
 	FRotator SeenAim = FRotator::ZeroRotator;

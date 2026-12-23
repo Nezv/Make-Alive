@@ -57,7 +57,7 @@ public:
 	// Gliding between framings (critically damped; higher is quicker), and the fastest the camera comes in on its own
 	// (cm/s; a swinging mouse adds to it, a wall overrides it).
 	UPROPERTY(Config, EditAnywhere) float GlideStiffness = 4.f;
-	UPROPERTY(Config, EditAnywhere) float MaxInSpeed = 260.f;
+	UPROPERTY(Config, EditAnywhere) float MaxInSpeed = 240.f;
 
 	// Weight: critically damped springs on the point the camera hangs from. Higher stiffness, less lag. Follow is the
 	// share of the survivor's speed the spring keeps up with, so only starts and stops are felt, not a long trail.

@@ -375,7 +375,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P364 | needs: P350 | size: M | tags: #ue5 #player #wave2
 ### [x] 1.4.16 · Reload animations for the nine guns, and recoil that feels real
 > id: P365 | needs: P253 | size: L | tags: #ue5 #guns #wave2
-### [ ] 1.4.17 · The camera reads the situation: framings for sprint, crouch, crowds, tight rooms
+### [x] 1.4.17 · The camera reads the situation: framings for sprint, crouch, crowds, tight rooms
 > id: P366 | needs: P364 | size: M | tags: #ue5 #player #wave2
 ### [ ] 1.4.18 · Interiors: clean and wrecked surfaces, litter, five seeded looted levels
 > id: P367 | needs: none | size: L | tags: #ue5 #world #wave2

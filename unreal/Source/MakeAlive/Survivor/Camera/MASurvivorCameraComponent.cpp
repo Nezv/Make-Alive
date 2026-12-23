@@ -153,9 +153,21 @@ void UMASurvivorCameraComponent::Trail(const FVector& Anchor, const FVector& Vel
 	{
 		// with a steady speed the point stays Trailing behind it
 		const double Trailing = 2.0 * (1.0 - Set->Follow) * Target[Axis] / Stiffness[Axis];
-		double Y = Off[Axis] + Trailing, W = Own[Axis] - Target[Axis];
+		const double Was = Off[Axis];
+		double Y = Was + Trailing, W = Own[Axis] - Target[Axis];
 		Settle(Y, W, Stiffness[Axis], DeltaSeconds);
 		Off[Axis] = FMath::Clamp(Y - Trailing, -Most[Axis], Most[Axis]);
+		if (Axis == 0)
+		{
+			// a sprint stopped dead: the point catches up no faster than the camera may come in (they share that pace)
+			const double Fastest = Set->MaxInSpeed * DeltaSeconds;
+			if (Off[0] - Was > Fastest)
+			{
+				Off[0] = Was + Fastest;
+				W = Set->MaxInSpeed;
+			}
+			Caught = float(FMath::Max(0.0, Off[0] - Was));
+		}
 		Own[Axis] = W + Target[Axis];
 	}
 	Lag = Frame.RotateVector(Off);
@@ -410,17 +422,26 @@ FVector UMASurvivorCameraComponent::Behind(ASurvivorCharacter& Who, const UMAOpt
 		}
 
 		// A door frame or a corner: the shoulder is blocked (or will be, the survivor's way on) where the middle is
-		// not. Come in toward the middle instead of closing up.
-		const FVector Way = Who.GetVelocity() * Set->LookAheadSeconds;
-		if (!Way.IsNearlyZero(1.f))
+		// not. Come in toward the middle instead of closing up. It may be a frame old: looked at every other time.
+		bAhead = !bAhead;
+		if (!bSnap && !bAhead && Swept.Shoulder == Shoulder)
 		{
-			const FVector Full = Point + Rightward * (Shoulder * RightFree) + Upward * Up;
-			const FVector Then = FMath::Lerp(Full, Full + Way, Ray(Full, Full + Way));
-			ThenBack = Reach(Then, Then - Forward * Length);
+			ThenBack = Swept.ThenBack;
+			bFramed = Swept.bFramed;
 		}
-		const float Worst = FMath::Min(BackFree, ThenBack);
-		const FVector Middle = Point + Upward * Up;
-		bFramed = Worst < 0.85f && Worst < Reach(Middle, Middle - Forward * Length) - 0.15f;
+		else
+		{
+			const FVector Way = Who.GetVelocity() * Set->LookAheadSeconds;
+			if (!Way.IsNearlyZero(1.f))
+			{
+				const FVector Full = Point + Rightward * (Shoulder * RightFree) + Upward * Up;
+				const FVector Then = FMath::Lerp(Full, Full + Way, Ray(Full, Full + Way));
+				ThenBack = Reach(Then, Then - Forward * Length);
+			}
+			const float Worst = FMath::Min(BackFree, ThenBack);
+			const FVector Middle = Point + Upward * Up;
+			bFramed = Worst < 0.85f && Worst < Reach(Middle, Middle - Forward * Length) - 0.15f;
+		}
 		Swept = { Point, Frame, Length, WantRight, Up, Shoulder, 0.f, RightFree, BackFree, ThenBack, bFramed };
 	}
 
@@ -469,7 +490,8 @@ FVector UMASurvivorCameraComponent::Behind(ASurvivorCharacter& Who, const UMAOpt
 		Settle(Y, BoomSpeed, Stiffness, DeltaSeconds);
 		float Next = Goal + Y;
 		// in no faster than this of its own accord; the sights and a swinging mouse may be quicker
-		const float Allow = (Set->MaxInSpeed + Rate * 2.f) * DeltaSeconds + FMath::Abs(Aimed - LastAimed) * 200.f;
+		// (what the point caught up by this frame counts toward it)
+		const float Allow = FMath::Max(0.f, (Set->MaxInSpeed + Rate * 2.f) * DeltaSeconds - Caught) + FMath::Abs(Aimed - LastAimed) * 200.f;
 		if (Next < Boom - Allow)
 		{
 			Next = Boom - Allow;

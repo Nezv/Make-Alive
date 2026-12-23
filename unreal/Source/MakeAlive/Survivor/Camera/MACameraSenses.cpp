@@ -5,6 +5,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Physics/MAPhysicsTypes.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Zombies/Body/MAZombieCharacter.h"
@@ -53,7 +54,10 @@ void FMACameraSenses::LookPawns(const ASurvivorCharacter& Who, float Yaw)
 {
 	const UMACameraSettings* Set = GetDefault<UMACameraSettings>();
 	TArray<FOverlapResult> Found;
-	Who.GetWorld()->OverlapMultiByObjectType(Found, Who.GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),
+	FCollisionObjectQueryParams Bodies(ECC_Pawn);
+	Bodies.AddObjectTypesToQuery(MAPhysics::ECC_Survivor);
+	Bodies.AddObjectTypesToQuery(MAPhysics::ECC_Zombie);
+	Who.GetWorld()->OverlapMultiByObjectType(Found, Who.GetActorLocation(), FQuat::Identity, Bodies,
 		FCollisionShape::MakeSphere(FMath::Max(Set->ThreatRadius, 600.f)), FCollisionQueryParams(SCENE_QUERY_STAT(MACameraPawns), false, &Who));
 	const FVector Rightward = FRotationMatrix(FRotator(0.f, Yaw, 0.f)).GetUnitAxis(EAxis::Y);
 	TArray<const AActor*, TInlineAllocator<32>> Seen;
