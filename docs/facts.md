@@ -481,7 +481,7 @@ A city is generated from its seed when a new game starts: streets, buildings, ri
 
 New Game gives control after 28 – 34 s instead of 45 – 61 s (editor build, three seeds).
 
-200 cities in a row were generated and checked: no crash, no `CITYVALIDATE` error.
+200 cities in a row were generated and checked: no crash, no `CITYVALIDATE` error. In city 4242 a survivor walked from the street to the roof in 11 of 11 new buildings tried, up to 40 floors.
 
 ![Ten generated cities](pictures/world_seeds.jpg)
 
@@ -503,7 +503,11 @@ Open:
 - Where a river pinches the farmland, few fields fit (seeds 77777 and 99999).
 - Some rooms use stand-ins (benches as church pews, chairs as cinema seats): see Missing props.
 - The decks of the parking garage have no cars: a car cannot stand indoors yet.
-- The packaged game's street check has become slower and nobody knows why yet: 18.8 ms (12-22 09:50, 2,033 buildings), 24.5 ms (12-22 23:01, 1,386 buildings), 28.9 ms (12-23 04:01, 2,023 buildings), then 36.2 and 32.6 ms in two repeats. Heat does not explain the repeats: the card was at about 60 degrees, about half busy, often below its full clock. The editor build's same-evening comparison above does not show the slowdown.
+- The packaged game's street check cannot tell whether the game got slower. It starts a new game without a seed, so every package is timed in another random city with other people: 18.8 ms, 24.5 ms and 28.9 ms are three different streets. (The building counts once noted beside them are of the walk check, which is always city 2611.) It needs a fixed seed in `tools\unreal.ps1`.
+- The laptop's processor slows down under load on some days, and then every build is slow. The same editor build, city and view took 17.5 ms on 12-23 at 02:53 and 35.3 ms at 12:42: the card did its part as fast as before, the processor took twice as long. Time a build only together with a control run of a known one.
+- The packaged game in city 2611 has not been timed at the processor's full speed since the new buildings. On 12-23, slowed: 29.8 ms with a quiet street, 42.6 ms in play (before the new buildings, not slowed: 17.8 and 23.5 ms). The editor build was no faster in that hour. Video memory went from 2,457 to 2,692 MB.
+- One seed gives slightly different cities in the packaged game and in the editor build (2611: 2,023 and 1,996 buildings). It was so before the new buildings (2,033 and 2,011). Cause not found.
+- The editor build crashed twice on 12-23, both times inside the engine's own code (data cache, shaders) (01:32 in city 4242, 12:08 at the change from menu to city 2611). The second one was a damaged memory block, whose cause is not found. The generator made both cities under the engine's memory guard without a fault; the whole game does not fit in memory that way. Neither crash came back in later runs, and the packaged game has not shown it.
 
 ## In the game
 > as of 2026-12-23
