@@ -475,6 +475,29 @@ Open:
 - Courtyards inside tight blocks show bare yellowish ground.
 - On the right bank a strip of dirt shows between the quay wall and the water.
 
+## Interiors
+> as of 2026-12-22
+
+Rooms have their own walls, floors and ceilings (paint, wallpaper, tiles, brick, wood, carpet), and every building has a looted level from its seed: 0, 25, 50, 75 or 100 %. The level decides which containers are already searched, how much is left in the rest, whether furniture is shoved or tipped, how worn the surfaces are and what lies on the floor. Markets, pharmacies and gun shops are usually stripped, homes and schools less so (`[MACityLootedSettings]` in `DefaultGame.ini`).
+
+![The same home, supermarket and office at 0, 25, 50, 75 and 100 % looted](pictures/interiors_levels.jpg)
+
+The walls that looked burnt wore the outside walls' colours and grime: on screen they measured 4 to 7 of 255, the furniture 14 to 51. A clean wall now measures 39 to 49.
+
+![The same office before and after](pictures/interiors_before_after.jpg)
+
+| Buildings at | 0 % | 25 % | 50 % | 75 % | 100 % | All |
+|---|---:|---:|---:|---:|---:|---:|
+| Seed 7 | 350 | 463 | 491 | 368 | 274 | 1,946 |
+| Seed 710684 | 400 | 430 | 446 | 285 | 222 | 1,783 |
+
+In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted one runs at 30.0 FPS (GPU 31.9 ms). The new surfaces by themselves cost nothing (GPU 27.1 ms at 0 %). `-MALootedForce=4` shows every building at one level.
+
+Open:
+
+- Rooms are still dim: lighting is on hold.
+- The mess costs about 4 ms of GPU time in a supermarket.
+
 ## Farms
 > as of 2026-12-22
 

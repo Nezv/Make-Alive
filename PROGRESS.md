@@ -377,7 +377,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P365 | needs: P253 | size: L | tags: #ue5 #guns #wave2
 ### [x] 1.4.17 · The camera reads the situation: framings for sprint, crouch, crowds, tight rooms
 > id: P366 | needs: P364 | size: M | tags: #ue5 #player #wave2
-### [ ] 1.4.18 · Interiors: clean and wrecked surfaces, litter, five seeded looted levels
+### [x] 1.4.18 · Interiors: clean and wrecked surfaces, litter, five seeded looted levels
 > id: P367 | needs: none | size: L | tags: #ue5 #world #wave2
 ### [x] 1.4.19 · Pictures of the hills and the farms
 > id: P368 | needs: none | size: S | tags: #world #wave2
