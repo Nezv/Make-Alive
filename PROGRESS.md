@@ -381,7 +381,7 @@ is now goes in `docs/facts.md` (the page's other tabs), decisions and Nez's word
 > id: P367 | needs: none | size: L | tags: #ue5 #world #wave2
 ### [x] 1.4.19 · Pictures of the hills and the farms
 > id: P368 | needs: none | size: S | tags: #world #wave2
-### [ ] 1.4.20 · Farm plots: ploughed fields with dense corn, wheat and other crops
+### [x] 1.4.20 · Farm plots: ploughed fields with dense corn, wheat and other crops
 > id: P369 | needs: none | size: L | tags: #ue5 #world #wave2
 ### [ ] 1.4.21 · City buildings, wave three: every height, more types, natural skylines, list of missing props
 > id: P370 | needs: none | size: L | tags: #ue5 #world #buildings #wave2

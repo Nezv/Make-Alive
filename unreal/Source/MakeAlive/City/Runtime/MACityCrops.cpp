@@ -428,7 +428,8 @@ void AMACityCrops::Fill(int32 Tier, const FIntPoint& At, FCell& Cell)
 				FRandomStream Dice(static_cast<int32>(HashCombine(GetTypeHash(Field.Seed), HashCombine(GetTypeHash(K), GetTypeHash(J)))));
 				const float Gap = Dice.FRand(), Kind = Dice.FRand(), Size = Dice.FRandRange(0.9f, 1.08f), Turn = Dice.FRand();
 				int32 Variant = Kind < BrokenShare ? 2 : (Kind < 0.56f ? 0 : 1);
-				float Tall = Size;
+				// wheat stands a tenth over its picture: at 1.15 m a crouched head showed above it
+				float Tall = Field.Crop == EMACrop::Wheat ? Size * 1.1f : Size;
 				const bool bTrampled = Field.Lanes.ContainsByPredicate([U, V](const FVector2D& L) { return FMath::Abs(V - L.X - L.Y * U) < 0.7; });
 				if (bTrampled)
 				{
@@ -437,12 +438,13 @@ void AMACityCrops::Fill(int32 Tier, const FIntPoint& At, FCell& Cell)
 				}
 				else if (Gap < GapShare)
 				{
-					// a bare patch close by; further off a low one, so it does not read as a black hole from above
-					if (Tier == Near)
+					// a gap in a row close by; a sown square only stands thinner, and so does everything further off:
+					// a bare square reads as a hole
+					if (Tier == Near && !Spec.bPatch)
 					{
 						continue;
 					}
-					Tall *= 0.7f;
+					Tall *= Spec.bPatch ? 0.55f : 0.7f;
 				}
 				// sunflowers all look the same way; the others may be turned end for end
 				const double Yaw = Field.YawDeg + (Field.Crop != EMACrop::Sunflower && Turn < 0.5f ? 180.0 : 0.0);

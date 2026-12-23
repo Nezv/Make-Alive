@@ -1,6 +1,8 @@
 """P369: the two sheets of docs/facts.md from the pictures views.py took: the fields, and the hiding pairs.
 
-    python tools\\P369_Fields_WaveOne\\sheets.py work\\gated\\P369\\run_710684
+    python tools\\P369_Fields_WaveOne\\sheets.py <fields run>[,<more runs>] <hiding run>
+
+A view is taken from the first of the field runs that has it, so a later run of one crop can go in front.
 """
 import sys
 from pathlib import Path
@@ -17,12 +19,13 @@ HIDING = [("corn_zombie", "zombie standing 4 m away, in corn"), ("wheat_crouched
           ("sunflower_zombie", "zombie standing 4 m away, in sunflowers")]
 
 
-def picture(run, name):
-    """The run's picture of that view (files are <number>_<name>.png), or None."""
-    for path in run.glob("*.png"):
-        head, _, rest = path.stem.partition("_")
-        if head.isdigit() and rest == name:
-            return Image.open(path).convert("RGB")
+def picture(runs, name):
+    """The first run's picture of that view (files are <number>_<name>.png), or None."""
+    for run in runs:
+        for path in run.glob("*.png"):
+            head, _, rest = path.stem.partition("_")
+            if head.isdigit() and rest == name:
+                return Image.open(path).convert("RGB")
     return None
 
 
@@ -46,14 +49,14 @@ def grid(cells, columns, out):
 
 
 def main():
-    run = Path(sys.argv[1]).resolve()
+    fields, hiding = [[Path(run).resolve() for run in arg.split(",")] for arg in sys.argv[1:3]]
     pictures = ROOT / "docs/pictures"
-    wanted = [n for n, _ in FIELDS] + [f"{n}_{kind}" for n, _ in HIDING for kind in ("with", "hidden")]
-    missing = [n for n in wanted if picture(run, n) is None]
+    missing = [n for n, _ in FIELDS if picture(fields, n) is None]
+    missing += [f"{n}_{kind}" for n, _ in HIDING for kind in ("with", "hidden") if picture(hiding, f"{n}_{kind}") is None]
     if missing:
         print("missing:", ", ".join(missing))
-    grid([(picture(run, n), words) for n, words in FIELDS], 3, pictures / "farms_fields.jpg")
-    grid([(picture(run, f"{n}_{kind}"), f"{words}: {label}") for n, words in HIDING
+    grid([(picture(fields, n), words) for n, words in FIELDS], 3, pictures / "farms_fields.jpg")
+    grid([(picture(hiding, f"{n}_{kind}"), f"{words}: {label}") for n, words in HIDING
           for kind, label in (("with", "crop drawn"), ("hidden", "crop hidden"))], 2, pictures / "farms_hiding.jpg")
 
 

@@ -38,7 +38,7 @@ NEVER_OUT = (1.0e7, 2.0e7)
 
 # the planted crops with a far canopy: what shows through it from above (linear)
 CANOPY = {
-    "corn": (0.030, 0.048, 0.008), "wheat": (0.200, 0.128, 0.022), "sunflower": (0.028, 0.050, 0.006),
+    "corn": (0.030, 0.048, 0.008), "wheat": (0.190, 0.140, 0.055), "sunflower": (0.028, 0.050, 0.006),
     "sorghum": (0.028, 0.046, 0.007), "soy": (0.048, 0.040, 0.020), "cabbage": (0.052, 0.040, 0.024),
     "pumpkin": (0.040, 0.050, 0.014),
 }
@@ -160,10 +160,10 @@ if (Straw > 0.01)
         float2 I = floor(S), F = frac(S) - 0.5;
         float a = G.H(I + k * 37.0) * 3.14159;
         float2 D = float2(cos(a), sin(a));
-        float Stalk = step(abs(dot(F, D)), 0.46) * (1.0 - smoothstep(0.03, 0.08, abs(F.x * D.y - F.y * D.x)));
+        float Stalk = step(abs(dot(F, D)), 0.46) * (1.0 - smoothstep(0.02, 0.055, abs(F.x * D.y - F.y * D.x)));
         Lying = max(Lying, Stalk * step(0.45, G.H(I + 11.0 + k * 5.0)));
     }
-    C = lerp(C, float3(0.33, 0.24, 0.09), saturate(Lying * Fine + (1.0 - Fine) * 0.2) * Straw);
+    C = lerp(C, float3(0.29, 0.23, 0.12), saturate(Lying * Fine + (1.0 - Fine) * 0.2) * Straw);
 }
 C *= lerp(0.84, 1.14, G.N(P / 23.0 + 11.0));
 OutNormal = normalize(normalize(Normal) + float3(Bump + Lean, 0.0));

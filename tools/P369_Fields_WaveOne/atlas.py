@@ -165,13 +165,13 @@ def main():
     for i in range(2):
         place(f"corn_dry{i}", straighten(tone(corn[4 + i], (164, 138, 78))), 512 + i * 128, 0, 128, 1024)
     for i in range(4):
-        place(f"wheat_ear{i}", tone(ears[i], (204, 163, 72), 0.9), 768 + i * 96, 0, 96, 512)
+        place(f"wheat_ear{i}", tone(ears[i], (192, 164, 104), 0.9), 768 + i * 96, 0, 96, 512)
     for i in range(3):
         place(f"sorghum_head{i}", tone(panicles[i], (130, 62, 30), 1.0), 1152 + i * 128, 0, 128, 512)
     for i in range(4):
-        place(f"straw{i}", straighten(tone(straw[i], (186, 148, 66)), 48, 512), 1536 + i * 48, 0, 48, 512)
+        place(f"straw{i}", straighten(tone(straw[i], (176, 150, 94)), 48, 512), 1536 + i * 48, 0, 48, 512)
     place("stalk_green", solid(64, 512, (96, 118, 46), rng, streaks=0.5), 1728, 0, 64, 512)
-    place("stalk_straw", solid(64, 512, (188, 154, 74), rng, streaks=0.5), 1792, 0, 64, 512)
+    place("stalk_straw", solid(64, 512, (178, 156, 102), rng, streaks=0.5), 1792, 0, 64, 512)
     place("stalk_dry", solid(64, 512, (142, 112, 66), rng, streaks=0.6, blotch=0.3), 1856, 0, 64, 512)
     place("husk", solid(64, 512, (150, 148, 78), rng, streaks=0.8), 1920, 0, 64, 512)
     place("bark", solid(64, 512, (78, 62, 48), rng, streaks=0.9, blotch=0.4), 1984, 0, 64, 512)
@@ -233,16 +233,16 @@ def main():
             tip = w / 2 + rng.uniform(-0.40, 0.40) * w
             top = rng.uniform(0.02, 0.24) * h
             light = rng.uniform(0.7, 1.15)
-            colour = (int(min(255, 190 * light)), int(150 * light), int(68 * light), 255)
+            colour = (int(min(255, 180 * light)), int(152 * light), int(96 * light), 255)
             neck = top + 0.16 * h
             mid = ((foot + tip) / 2 + rng.uniform(-8, 8), (h + neck) / 2)
             draw.line((foot, h, mid[0], mid[1], tip, neck), fill=colour, width=rng.choice((3, 4, 4, 5)), joint="curve")
-            ear = tone(ears[rng.randrange(4)], (min(255, 208 * light), 165 * light, 70 * light), 0.9)
+            ear = tone(ears[rng.randrange(4)], (min(255, 196 * light), 167 * light, 104 * light), 0.9)
             ear = ear.resize((int(w * rng.uniform(0.11, 0.16)), int(h * rng.uniform(0.2, 0.27))), Image.LANCZOS)
             ear = ear.rotate((foot - tip) / w * 45, expand=True, resample=Image.BICUBIC)
             sheet.alpha_composite(ear, (max(0, min(w - ear.width, int(tip - ear.width / 2))), int(top)))
         for i in range(12):                       # dry leaves low down
-            leaf = tone(straw[rng.randrange(4)], (176, 146, 74))
+            leaf = tone(straw[rng.randrange(4)], (166, 144, 96))
             leaf = leaf.resize((int(w * 0.07), int(h * rng.uniform(0.3, 0.55))), Image.LANCZOS)
             leaf = leaf.rotate(rng.uniform(-38, 38), expand=True, resample=Image.BICUBIC)
             sheet.alpha_composite(leaf, (rng.randrange(0, max(1, w - leaf.width)), h - leaf.height))

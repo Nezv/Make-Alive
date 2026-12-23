@@ -476,7 +476,39 @@ Open:
 - On the right bank a strip of dirt shows between the quay wall and the water.
 
 ## Farms
-> as of 2026-12-19
+> as of 2026-12-22
+
+Each fenced plot is a field with one thing in it, dealt from the city's seed; plots side by side differ.
+
+| Field | Height | Zombie sight, standing / crouched in it |
+| :-- | --: | :-- |
+| Corn, sorghum | 2.2 to 3 m | 0.15 / 0.15 |
+| Sunflowers | about 2 m | 0.15 / 0.15 |
+| Wheat | about 1.25 m | 0.7 / 0.15 |
+| Soy, cabbages, pumpkins | under 0.6 m | 1 / 0.45 |
+| Stubble, ploughed earth, pasture with bales, orchard rows | | 1 / 1 |
+
+Sight is the share of a zombie's range that is left. Bullets pass through crops. Cars flatten nothing.
+
+- Ground: ploughed earth with furrows along the rows, wheel tracks, a bare headland at the fence, weeds only at the edges.
+- Plants: whole plants to about 25 m, flat cards to about 85 m, then a textured roof of the crop's colour. They sway with the wind and bend away from survivors and zombies.
+- Frame rate in the middle of a corn field (RTX 3050 laptop, editor game): 14 to 19 FPS, against 25 at the same spot with the crops hidden.
+
+![Every field from the game at 1.7 m](pictures/farms_fields.jpg)
+
+A zombie or a survivor 4 m from the eye, with the crop drawn and hidden. In wheat only the top of the crouched head and the rifle's tip still show. The game has no crouch pose yet, so the crouched figure is lowered to crouch height for the picture:
+
+![With and without the crop](pictures/farms_hiding.jpg)
+
+Still unlike a real field:
+
+- Up close the leaves are flat, hard-edged shapes, and inside corn or sorghum it is dark, with no clear corridor along a row.
+- Sunflower heads are flat, with no seed texture.
+- From 60 m up a field reads as one even carpet: no tramlines, few patches.
+- Bales are plain cylinders and pumpkins one flat orange.
+- Pine trees of the countryside still stand in some plots, and the plot's tractor is a block model.
+
+### Plot layouts
 
 Two of ten designs are in the game: #01 and #09, half of the seeds each.
 

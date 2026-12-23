@@ -1,6 +1,7 @@
 // P369: what the crop pictures need (tools/P369_Fields_WaveOne/views.py puts these in a view's "cmd"):
-//   MA.Crops.Zombie <x> <z> <yaw>   one zombie stood still at (x, z) city metres, facing yaw; again moves the same one
-//   MA.Crops.Crouch <0|1>           the survivor crouches or stands
+//   MA.Crops.Zombie <x> <z> <yaw>   one zombie stood still at (x, z) city metres, facing yaw
+//   MA.Crops.Crouch <0|1>           the survivor crouches or stands. The game has no crouch pose yet (only the capsule
+//                                   shrinks), so the figure is also let down to the crouched capsule's height
 //   MA.Crops.Fps <seconds>          logs the frame rate and the memory over that long
 
 #include "City/Runtime/MACityCrops.h"
@@ -26,9 +27,10 @@ namespace
 
 	void Hold(UWorld* World, FVector2D At, float Yaw)
 	{
-		// stood far off for a while, it may have gone back to the pool
-		if (GStander.IsValid() && !GStander->IsActivated())
+		// a fresh one every time: one left standing far off goes back to the pool and is then moved by others
+		if (AMAZombieCharacter* Old = GStander.Get())
 		{
+			Old->SetActorLocation(Old->GetActorLocation() - FVector(0, 0, 3000), false, nullptr, ETeleportType::TeleportPhysics);
 			GStander.Reset();
 		}
 		TSet<AMAZombieCharacter*> Before;
@@ -39,16 +41,13 @@ namespace
 				Before.Add(*It);
 			}
 		}
-		if (!GStander.IsValid() || GStander->GetWorld() != World)
+		GEngine->Exec(World, TEXT("MA.SpawnZombies 1 shambler"));
+		for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
 		{
-			GEngine->Exec(World, TEXT("MA.SpawnZombies 1 shambler"));
-			for (TActorIterator<AMAZombieCharacter> It(World); It; ++It)
+			if (It->IsActivated() && !Before.Contains(*It))
 			{
-				if (It->IsActivated() && !Before.Contains(*It))
-				{
-					GStander = *It;
-					break;
-				}
+				GStander = *It;
+				break;
 			}
 		}
 		if (!GStander.IsValid())
@@ -102,7 +101,8 @@ namespace
 		{
 			return;
 		}
-		if (Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0)
+		const bool bDown = Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0;
+		if (bDown)
 		{
 			Survivor->Crouch();
 		}
@@ -110,6 +110,24 @@ namespace
 		{
 			Survivor->UnCrouch();
 		}
+		// after the movement component has resized the capsule
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+			[Weak = TWeakObjectPtr<ASurvivorCharacter>(Survivor), bDown](float)
+		{
+			if (ASurvivorCharacter* Who = Weak.Get())
+			{
+				const ASurvivorCharacter* Default = Who->GetClass()->GetDefaultObject<ASurvivorCharacter>();
+				const float Stands = Default->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+				const float Now = Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+				FVector At = Who->GetMesh()->GetRelativeLocation();
+				// feet on the ground is -Now; crouched, the standing figure goes down by the height the capsule lost
+				At.Z = -Now - (bDown ? 2.f * (Stands - Who->GetCharacterMovement()->GetCrouchedHalfHeight()) : 0.f);
+				Who->GetMesh()->SetRelativeLocation(At);
+				UE_LOG(LogCropsProbe, Display, TEXT("CROPSPROBE survivor crouched=%d figure top %.0f cm"), Who->IsCrouched() ? 1 : 0,
+					2.f * (bDown ? Who->GetCharacterMovement()->GetCrouchedHalfHeight() : Stands));
+			}
+			return false;
+		}), 0.6f);
 		UE_LOG(LogCropsProbe, Display, TEXT("CROPSPROBE crouch %s, sight scale here %.2f standing, %.2f crouched"),
 			Args.Num() ? *Args[0] : TEXT("1"), AMACityCrops::StealthScale(World, Survivor->GetActorLocation(), false),
 			AMACityCrops::StealthScale(World, Survivor->GetActorLocation(), true));

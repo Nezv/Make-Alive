@@ -173,7 +173,7 @@ def corn_plant(rng, dry=False, top=2.8):
     for i in range(leaves):
         share = i / (leaves - 1)
         z = 0.08 + share * h * 0.86
-        heading = i * math.pi + rng.uniform(-0.6, 0.6)
+        heading = i * math.pi + rng.uniform(-0.35, 0.35)
         old = dry or (i < 3 and rng.random() < 0.7)
         region = f"corn_dry{rng.randrange(2)}" if old else f"corn_leaf{rng.randrange(4)}"
         length = rng.uniform(0.62, 0.95) * (0.75 + 0.5 * math.sin(math.pi * min(share * 0.9 + 0.1, 1)))
@@ -199,7 +199,7 @@ def sorghum_plant(rng, dry=False, top=3.0):
     prism(m, stalk, [0.013, 0.012, 0.010, 0.008, 0.005], "stalk_dry" if dry else "stalk_green", top)
     for i in range(13):
         z = 0.08 + i / 12 * h * 0.8
-        heading = i * math.pi + rng.uniform(-0.6, 0.6)
+        heading = i * math.pi + rng.uniform(-0.35, 0.35)
         old = dry or (i < 2)
         blade(m, (0, 0, z), heading, rng.uniform(0.9, 1.25), rng.uniform(-1.0, -0.3), rng.uniform(0.55, 0.85),
               rng.uniform(0.10, 0.14), f"corn_dry{rng.randrange(2)}" if old else f"corn_leaf{rng.randrange(4)}", top,
@@ -312,7 +312,7 @@ def row_tile(crop, variant):
         if crop == "sunflower":
             turn = 0.0
         elif crop in ("corn", "sorghum"):                  # the leaves' plane stays near the row's own direction
-            turn = rng.choice((0.0, math.pi)) + rng.uniform(-0.45, 0.45)
+            turn = rng.choice((0.0, math.pi)) + rng.uniform(-0.3, 0.3)
         else:
             turn = rng.uniform(0, math.tau)
         m.add(one, Matrix.Translation((x, rng.uniform(-jitter, jitter), 0))

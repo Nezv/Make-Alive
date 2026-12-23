@@ -154,6 +154,9 @@ def plan(fields, only):
         ahead = main.at(main.um + 20.0, (math.floor(main.vm / 0.65) + 3.5) * 0.65)
         out.append(view("fps_in_corn", mid, ahead, stand=main.at(main.um - 25.0, main.vm - 25.0),
                         cmd="MA.City.Crops 1; MA.Crops.Crouch 0; MA.Crops.Fps 3"))
+        # the same spot with the plants hidden: what of the frame time is the crops
+        out.append(view("fps_no_crops", mid, ahead, stand=main.at(main.um - 25.0, main.vm - 25.0),
+                        cmd="MA.City.Crops 0; MA.Crops.Crouch 0; MA.Crops.Fps 3"))
     if only:
         out = [v for v in out if any(word in v["name"] for word in only.split(","))]
     # a survivor who dies takes the camera to the next one, so nobody may be hurt while the pictures are taken
