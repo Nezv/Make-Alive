@@ -27,6 +27,7 @@ def main():
     p.add_argument("--single", nargs="+", default=[])
     p.add_argument("--columns", type=int, default=3)
     p.add_argument("--titles", nargs="+", default=[])
+    p.add_argument("--labels", nargs=2, default=["before", "now"])
     p.add_argument("--width", type=int, default=700)
     o = p.parse_args()
     cells = []
@@ -34,8 +35,8 @@ def main():
         for i in range(0, len(o.runs), 2):
             title = o.titles[i // 2] if i // 2 < len(o.titles) else Path(o.runs[i + 1]).name
             for view in o.views:
-                cells += [(shot(o.runs[i], view), f"{title}, {view.replace('_', ' ')}: before"),
-                          (shot(o.runs[i + 1], view), f"{title}, {view.replace('_', ' ')}: now")]
+                cells += [(shot(o.runs[i], view), f"{title}, {view.replace('_', ' ')}: {o.labels[0]}"),
+                          (shot(o.runs[i + 1], view), f"{title}, {view.replace('_', ' ')}: {o.labels[1]}")]
         columns = 2
     else:
         for run in o.single:
