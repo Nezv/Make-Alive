@@ -25,10 +25,14 @@
 // (leader steps toward its goal projected on the navmesh, followers step with it; search/rest/POI advance runs
 // on the same timer), resuming the brains inside 80 m. Console: MA.NPC.Groups <n> (0 = none, read at
 // placement), MA.NPC.Debug 1 (each group's leader, goal and state over its leader).
+//
+// P360: placement only rolls the group and picks its spots. Its people are spawned, one a frame, when a player
+// first comes within SpawnRadiusCm of its home; until then it is data and costs nothing. Once there, they stay.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Survivor/Creation/Dice.h"
 #include "MANPCGroupSubsystem.generated.h"
 
 class ALootContainer;
@@ -60,6 +64,8 @@ public:
 
 	/** Brains run only this close to the player (cm); farther groups move on the 1 Hz timer (see the file head). */
 	static constexpr float NearRadiusCm = 8000.f;
+	/** A group's people appear when a player is this close to its home (cm): outside the brains' radius, so they are up first. */
+	static constexpr float SpawnRadiusCm = 10000.f;
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
@@ -71,7 +77,7 @@ public:
 	bool IsPlaced() const { return bPlaced; }
 	/** Groups placed at the start (live, dead-after-promotion-exhausted ones included). */
 	int32 GetPlacedGroupCount() const { return Groups.Num(); }
-	/** Survivors spawned for the groups at placement. */
+	/** Survivors rolled for the groups at placement (spawned as the player comes near). */
 	int32 GetPlacedSurvivorCount() const { return PlacedSurvivorCount; }
 
 private:
@@ -84,11 +90,20 @@ private:
 		int32 DistrictIndex = INDEX_NONE; // row of the mirrored district table (nearest anchor)
 	};
 
+	/** A rolled member who has no pawn yet. */
+	struct FPending
+	{
+		FRolledSurvivor Profile;
+		FVector PointCm = FVector::ZeroVector;
+		float Yaw = 0.f;
+	};
+
 	struct FGroup
 	{
 		int32 Index = INDEX_NONE; // placement order (stable: the group-avoid tie-break reads it)
 		FName District;
 		int32 DistrictIndex = INDEX_NONE;
+		TArray<FPending> Pending; // not spawned yet, leader first; empty once the group is in the world
 		TWeakObjectPtr<ASurvivorCharacter> Leader;
 		TArray<TWeakObjectPtr<ASurvivorCharacter>> Followers; // spawn order, leader excluded
 		FVector GoalCm = FVector::ZeroVector;                // current POI point (the leader's roam goal)
@@ -104,6 +119,8 @@ private:
 		bool bDead = false;              // no living member left
 	};
 
+	/** Spawns the next pending member; the last one gives the group its goal and follow targets. */
+	void SpawnNext(FGroup& Group, UWorld* World, double NowSeconds);
 	/** Finds the navmesh and places the groups (false: not yet, retry; true: placement ran either way). */
 	bool TryPlaceGroups(UWorld* World, double NowSeconds);
 	/** Collects the world's POIs (loot containers and doors), nav-projected and deterministically sorted. */

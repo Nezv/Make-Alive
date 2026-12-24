@@ -196,8 +196,20 @@ void UMANPCGroupSubsystem::Tick(float DeltaTime)
 		}
 	}
 
+	bool bSpawned = false; // one person a frame: a whole group at once froze the game for half a second
 	for (FGroup& Group : Groups)
 	{
+		if (!Group.Pending.IsEmpty())
+		{
+			FVector PlayerCm;
+			if (!bSpawned && NearestPlayerLocation(World, Group.GoalCm, PlayerCm)
+				&& FlatDistanceCm(Group.GoalCm, PlayerCm) <= SpawnRadiusCm)
+			{
+				SpawnNext(Group, World, Now);
+				bSpawned = true;
+			}
+			continue;
+		}
 		if (Group.bDead || Now < Group.NextStepSeconds)
 		{
 			continue;
@@ -426,9 +438,8 @@ bool UMANPCGroupSubsystem::TryPlaceGroups(UWorld* World, double NowSeconds)
 				}
 			}
 
-			// Spawn in profile order (Modes' pattern), never registered in the community: TAB cannot take them.
-			TArray<ASurvivorCharacter*> Pawns;
-			Pawns.SetNum(Profiles.Num());
+			// Spots are picked now, while the home's navmesh tiles are there; the leader waits first in line.
+			FGroup Group;
 			for (int32 Member = 0; Member < Profiles.Num(); ++Member)
 			{
 				FVector SpawnLoc = Home->PointCm;
@@ -449,75 +460,23 @@ bool UMANPCGroupSubsystem::TryPlaceGroups(UWorld* World, double NowSeconds)
 						}
 					}
 				}
-				const FRotator SpawnRot(0.f, Dice.FRandRange(0.f, 360.f), 0.f);
-				FActorSpawnParameters How;
-				How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-				ASurvivorCharacter* Pawn = World->SpawnActor<ASurvivorCharacter>(SpawnLoc + FVector(0.f, 0.f, 150.f), SpawnRot, How);
-				if (!Pawn)
-				{
-					continue;
-				}
-				Pawn->SetSurvivorProfile(Profiles[Member]);
-				Pawn->Tags.AddUnique(TEXT("MANPCStray")); // not in the community; this tag is all that marks them
-				if (AMASurvivorAIController* AI = World->SpawnActor<AMASurvivorAIController>())
-				{
-					AI->Possess(Pawn); // possess first: OnPossess clears group state, the targets are set after
-				}
-				Pawns[Member] = Pawn;
-			}
-			ASurvivorCharacter* LeaderPawn = Pawns.IsValidIndex(LeaderIndex) ? Pawns[LeaderIndex] : nullptr;
-			if (!LeaderPawn)
-			{
-				for (ASurvivorCharacter* Pawn : Pawns)
-				{
-					if (Pawn)
-					{
-						Pawn->Destroy();
-					}
-				}
-				continue; // no leader, no group: try another home POI
+				FPending Who;
+				Who.Profile = MoveTemp(Profiles[Member]);
+				Who.PointCm = SpawnLoc;
+				Who.Yaw = Dice.FRandRange(0.f, 360.f);
+				Group.Pending.Insert(MoveTemp(Who), Member == LeaderIndex ? 0 : Group.Pending.Num());
 			}
 
-			FGroup Group;
 			Group.Index = Groups.Num();
 			Group.District = FName(Plan.Name);
 			Group.DistrictIndex = DistrictIndex;
-			Group.Leader = LeaderPawn;
 			Group.GoalCm = Home->PointCm;
 			Group.PoiActor = Home->Actor;
 			Group.PoiKind = Home->Kind;
-			Group.Phase = EMANPCGroupPhase::Traveling;
-			Group.TravelStartSeconds = NowSeconds;
-			Group.NextStepSeconds = NowSeconds;
-			int32 SpawnedHere = 0;
-			for (int32 Member = 0; Member < Pawns.Num(); ++Member)
-			{
-				if (!Pawns[Member])
-				{
-					continue;
-				}
-				++SpawnedHere;
-				if (Member == LeaderIndex)
-				{
-					continue;
-				}
-				Group.Followers.Add(Pawns[Member]);
-			}
-			if (AMASurvivorAIController* LeaderAI = ControllerOf(LeaderPawn))
-			{
-				LeaderAI->SetRoamGoal(Home->PointCm);
-			}
-			for (int32 Follower = 0; Follower < Group.Followers.Num(); ++Follower)
-			{
-				if (AMASurvivorAIController* FollowerAI = ControllerOf(Group.Followers[Follower].Get()))
-				{
-					FollowerAI->SetFollowTarget(LeaderPawn, Follower + 1);
-				}
-			}
-			PlacedSurvivorCount += SpawnedHere;
+			PlacedSurvivorCount += Size;
 			Homes.Add(Home->PointCm);
 			Groups.Add(MoveTemp(Group));
-			Summary += FString::Printf(TEXT("%s %d; "), Plan.Name, SpawnedHere);
+			Summary += FString::Printf(TEXT("%s %d; "), Plan.Name, Size);
 			bPlacedHere = true;
 		}
 	}
@@ -525,6 +484,52 @@ bool UMANPCGroupSubsystem::TryPlaceGroups(UWorld* World, double NowSeconds)
 	UE_LOG(LogMANPCGroups, Display, TEXT("NPC GROUPS placed %d groups (%d survivors, wanted %d): %s"),
 		Groups.Num(), PlacedSurvivorCount, Wanted, Groups.IsEmpty() ? TEXT("none (no district POI clear of the keep-outs)") : *Summary);
 	return true;
+}
+
+void UMANPCGroupSubsystem::SpawnNext(FGroup& Group, UWorld* World, double NowSeconds)
+{
+	const FPending Who = MoveTemp(Group.Pending[0]);
+	Group.Pending.RemoveAt(0);
+	FActorSpawnParameters How;
+	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	// Never registered in the community: TAB cannot take them.
+	if (ASurvivorCharacter* Pawn = World->SpawnActor<ASurvivorCharacter>(Who.PointCm + FVector(0.f, 0.f, 150.f), FRotator(0.f, Who.Yaw, 0.f), How))
+	{
+		Pawn->SetSurvivorProfile(Who.Profile);
+		Pawn->Tags.AddUnique(TEXT("MANPCStray")); // this tag is all that marks them
+		if (AMASurvivorAIController* AI = World->SpawnActor<AMASurvivorAIController>())
+		{
+			AI->Possess(Pawn); // possess first: OnPossess clears group state, the targets are set after
+		}
+		if (!Group.Leader.IsValid())
+		{
+			Group.Leader = Pawn;
+		}
+		else
+		{
+			Group.Followers.Add(Pawn);
+		}
+	}
+	if (!Group.Pending.IsEmpty())
+	{
+		return;
+	}
+	if (AMASurvivorAIController* LeaderAI = ControllerOf(Group.Leader.Get()))
+	{
+		LeaderAI->SetRoamGoal(Group.GoalCm);
+	}
+	for (int32 i = 0; i < Group.Followers.Num(); ++i)
+	{
+		if (AMASurvivorAIController* FollowerAI = ControllerOf(Group.Followers[i].Get()))
+		{
+			FollowerAI->SetFollowTarget(Group.Leader.Get(), i + 1);
+		}
+	}
+	Group.Phase = EMANPCGroupPhase::Traveling;
+	Group.TravelStartSeconds = NowSeconds;
+	Group.NextStepSeconds = NowSeconds;
+	UE_LOG(LogMANPCGroups, Display, TEXT("NPC group %d (%s): %d survivors appear"), Group.Index, *Group.District.ToString(),
+		(Group.Leader.IsValid() ? 1 : 0) + Group.Followers.Num());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
