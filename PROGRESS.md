@@ -366,8 +366,8 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 ### [~] 1.4.11 · 60 FPS pass, measured on the packaged game
 > id: P360 | needs: P352 | size: L | tags: #ue5 #performance #wave2
 - [x] 1.4.11.1 · Measured: where the frame goes and what to fix first (facts, Performance) (`#wave1`)
-- [ ] 1.4.11.2 · The switches: hidden instances out, physics tree, one physics step, clouds, light Lumen and old shadows in the best look (`#wave2`)
-- [ ] 1.4.11.3 · The code: city parts static, stray groups only near the player, far bodies without physics bones, asynchronous paths; then measure play again (`#wave2`)
+- [x] 1.4.11.2 · The switches: hidden instances out, physics tree, one physics step, clouds, light Lumen; old shadows change the look and stay out (`#wave2`)
+- [~] 1.4.11.3 · The code: city parts static, stray groups only near the player and asynchronous paths are in, and play is measured again (start look 66 to 70 FPS); left: far bodies without physics bones, furniture bodies only near the player (`#wave2`)
 ### [ ] 1.4.12 · Zombie brain native only, the StateTree path deleted
 > id: P361 | needs: P350 | size: S | tags: #ue5 #zombies #wave2
 ### [x] 1.4.13 · Survivors walk without sliding; companions leave the idle pose

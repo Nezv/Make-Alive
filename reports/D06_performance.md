@@ -1,28 +1,36 @@
 # D06 · Quality & Performance
 
 ## S01 · Frame Time
-> 2026-12-22 · #195
+> 2026-12-24 · #234
 
-**In normal play the processor is the limit, at about 41 FPS with the start look. The changes below reached about 49 FPS together; 60 FPS (16.7 ms) in play needs the code changes at the end.** In a quiet view the graphics card is the limit. There the set brings the card under 16.7 ms even at full resolution, except on the farm and, with the best look, the overview.
+**In real play the start look runs at 66 to 70 FPS, the best look at 51 to 55**, with the laptop in performance mode. The game plays itself for this: it shoots zombies, reloads and switches survivor every 8 seconds. The laptop's mode matters more than any setting: a best-look run during which it went to Quiet fell to 27.5 FPS.
+
+![Real play, start look](pictures/play_start.jpg)
+
+![Real play, best look](pictures/play_best.jpg)
 
 ### Details
 
-Installed build of 12-21 15:44, 1920 x 1080, city 2611, noon, plugged in, Balanced power plan. "Start look" is the lighting a new player gets (no Lumen, drawn at 73 % and scaled up); "best" is Lumen with virtual shadows at the same 73 %.
+1920 x 1080 drawn at 73 % and scaled up (the default), city 2611, noon, 12 or more hunting zombies kept near, 60 seconds timed after 20 seconds of play. Acer mode Performance, fans 80 %, Windows plan Ultimate Performance, plugged in. A fresh cook of 12-24 with every fix below except the hay bales' last correction. Runs disturbed by another program are left out.
 
-| Quiet view, no zombies | Start look: frame / graphics card | Best: frame / graphics card |
-|---|---|---|
-| Street | 16.4 – 18.6 / 15.9 – 16.6 ms | 28.4 – 31.9 / 27.0 – 28.7 ms |
-| Overview | 14.2 – 15.9 / 13.1 – 13.5 ms | 24.7 – 27.1 / 21.8 – 23.1 ms |
-| Farm | 24.3 – 25.4 / 24.0 – 24.9 ms | 32.0 – 32.7 / 30.9 – 31.8 ms |
-| Supermarket | 15.6 – 17.6 / 11.4 – 11.5 ms | 24.2 – 26.8 / 20.0 – 21.6 ms |
-| **Street in normal play** (zombies, survivor groups) | **23.5 – 25.9** / 15.7 – 16.2 ms, game code 22.8 – 25.3 | not measured |
+| Look | Average FPS, each run | Worst 1 % | Graphics card | Game code | Render thread | Video memory |
+|---|---|---|---|---|---|---|
+| **Start** | **69.8**, **65.6** | 41, 30 | 9.6 – 9.7 ms | 13.1 – 14.0 ms | 7.5 ms | 3.1 GB |
+| **Best** | **54.6**, **51.4** | 25, 31 | 16.6 – 17.9 ms | 16.1 – 16.3 ms | 14.8 – 16.5 ms | 3.8 GB |
 
-The laptop slows down as it heats up (the same quiet street went from 7.9 to 13.1 ms of game code in one session), and other jobs kept the processor full during the play sessions. Compare only runs made next to each other.
+- Start look: the processor is the limit, at 99 °C. The card has room to spare.
+- Best look: the card, the game code and the render thread all need about 16 to 18 ms, so no single change brings it to 60.
+- Fans at 60 %, one run each on the installed game's content: 64.3 (start) and 53.2 (best) FPS, also at 99 °C.
+- The 41 FPS of 12-22 was measured in another laptop mode and with other play: do not compare it with these.
+
+### Open
+
+- The worst 1 % is still 25 to 41 FPS. The largest freezes are the stray groups appearing (S06).
 
 ## S02 · Where the Time Goes
 > 2026-12-22 · #195
 
-In play the processor is the limit: physics upkeep and characters take most of it. In a quiet view it is the card, with surfaces and clouds.
+Measured before the fixes of S03 and S05. In play the processor is the limit: physics upkeep and characters take most of it. In a quiet view it is the card, with surfaces and clouds.
 
 ### Details
 
@@ -37,9 +45,9 @@ In play the processor is the limit: physics upkeep and characters take most of i
 | Nanite on buildings | 0.6 – 0.8 ms, 460 MB; best look 3 ms of processor | It saved nothing in either look: off since P370 (12-23), with two lighter far versions instead |
 
 ## S03 · What to Fix First
-> 2026-12-24 · #231
+> 2026-12-24 · #234
 
-The best look keeps virtual shadows. With the old shadows the windows on the right and the crossing behind the pickup get brighter. Both pictures use the same camera at noon with Lumen quality 1.
+All the switches worth having are in the game. Old shadows in the best look stay out: they make the windows on the right and the crossing behind the pickup brighter.
 
 ![Virtual shadows on the crossing and shop windows](pictures/street_shadows_virtual.jpg)
 
@@ -47,69 +55,75 @@ The best look keeps virtual shadows. With the old shadows the windows on the rig
 
 ### Details
 
-The estimates below come from testing one switch at a time against the unchanged game before and after it. Variation between controls was 0.4 to 1.0 ms. The pictures use the staged build with the facade material fallback, so they show the shadow difference before the next cook.
+Gains measured by thread #232 against the build before each change, before the laptop was in performance mode: right in direction, not in size.
 
-| # | Fix | Saves | Quality lost | Where |
+| Fix | Saves | Seen in the picture |
+|---|---|---|
+| Physics tree without its cache of overlapping bodies | about 3 ms of frame in a fight | nothing |
+| One physics step a frame | about 1.5 ms of frame | ragdolls look the same |
+| Repeated meshes hidden behind buildings not drawn | 1.6 ms of card | nothing pops in on a camera pan |
+| Clouds and ambient occlusion sampled less finely | 0.6 ms of card | nothing |
+| Lumen's light version, best look | about 8 ms of card | nothing |
+| Stray groups appear one person a frame | no frame time; the freeze 0.6 → 0.35 s | nothing |
+| Old shadows, best look | not landed | brighter windows, road and shaded walls |
+
+DLSS Quality and Balanced, TSR, shorter view distance, grass, hair, decals and lower mesh detail gave no useful saving on 12-22. DLSS Performance in the best look, in real play: 55.3 FPS, inside the spread of the runs without it.
+
+## S04 · Nanite & the Two Looks
+> 2026-12-24 · #234
+
+**Nanite costs frames here, in both looks, so it stays off.** With it the start look stays just above 60 FPS and the best look falls below 50. The reason is the windows: Nanite cannot draw see-through glass, and 117 of the 137 building models have it.
+
+![Real play, best look with Nanite on the buildings](pictures/play_nanite.jpg)
+
+### Details
+
+Same routine and laptop settings as S01; Nanite on for all 137 building models in a separate cook. The game's own models are unchanged.
+
+| Look | Without Nanite | With Nanite | Card, without → with | Video memory, without → with |
 |---|---|---|---|---|
-| 1 | Physics tree: `p.Chaos.AccelerationStructureCacheOverlappingLeaves 0`, or `p.Chaos.AccelerationStructureUseDynamicTree 0` | the wait for physics 9.1 → 4.1 or 4.9 ms; the frame only 0.6 – 0.8 ms, inside the noise | none seen; touching many bodies at once may cost more | `DefaultEngine.ini`, `[SystemSettings]` |
-| 1b | One physics step a frame: `bSubstepping=False` | the wait 9.1 → 5.9 ms; the frame 1.2 ms, inside the noise | ragdolls less steady at low frame rates | `DefaultEngine.ini:63` |
-| 2 | No stray groups far away (tested with `MA.NPC.Groups 0`) | the frame about 2.5 ms, and the 0.53 s freeze | none, if they appear when the player comes near | `MANPCGroupSubsystem.cpp` |
-| 3 | `r.InstanceCulling.OcclusionCull 1` | card: street 4.2, overview 1.1, farm 7.8, supermarket 1.8 ms | none in stills; not checked in motion (it uses the last frame, so things may pop in for one frame) | `Speed.cpp:21` |
-| 4 | Light Lumen: `sg.GlobalIlluminationQuality 1` (best look) | card: street 7.6, overview 4.9, farm 3.7, supermarket 8.3 ms; 370 – 420 MB | none seen | `Options.cpp` |
-| 5 | Old shadows instead of virtual ones (best look) | 2.5 – 6 ms of frame, 600 MB | brighter windows, road and shaded walls | `Options.cpp` |
-| 6 | Clouds: `r.VolumetricCloud.DistanceToSampleMaxCount 45`; `r.AmbientOcclusionMaxQuality 20` | card: 1.8 ms | none seen | `Speed.cpp:21` |
+| Start | 69.8, 65.6 FPS | 61.2, 60.3 FPS | 9.6 → 11.5 ms | 3.1 → 3.6 GB |
+| Best | 54.6, 51.4 FPS | 49.8, 48.5 FPS | 17.3 → 19.1 ms | 3.8 → 4.4 GB |
 
-DLSS Quality and Balanced, TSR, shorter view distance, grass, hair, decals and lower mesh detail gave no useful saving. Cutting distant buildings saves 3.3 ms but removes the skyline.
+- The engine warns about the window glass on those models. Most likely it then draws those buildings the ordinary way, from their most detailed mesh; that was not measured by itself.
+- "Start" and "best" are the options page's Lighting SM5 and SM6. Best adds Lumen's bounced light and reflections and sharper virtual shadows.
 
 ### Open
 
-- Check each change against the current game and a repeat control. Look for unsteady bodies with several ragdolls and missing objects while turning the camera.
-- Keep the stray groups available as the player approaches. Disabling them was a measurement only.
-
-## S04 · The Fixes Together
-> 2026-12-22 · #195
-
-Rows 3 and 6 for the start look, rows 3 to 6 plus `sg.ReflectionQuality 2` for the best look, measured together. The card then has room for full resolution instead of 73 %.
-
-![Street: the best look today and with the set at full resolution](pictures/performance_street_best.jpg)
-
-![Farm: the start look today and with the set at full resolution](pictures/performance_farm.jpg)
-
-### Details
-
-| Quiet view | Start look, card | same at 100 % | Best look, card | same at 100 % | Best look, frame |
-|---|---|---|---|---|---|
-| Street | 15.8 → **10.4** ms | 13.6 | 28.4 → **12.0** ms | 15.3 | 21.8 |
-| Overview | 13.3 → **11.6** ms | 16.1 | 22.2 → **12.9** ms | 18.4 | 19.8 |
-| Farm | 24.4 → **14.4** ms | 20.3 | 31.3 → **15.1** ms | 20.3 | 22.5 |
-| Supermarket | 11.5 → **9.3** ms | 11.9 | 20.8 → **10.3** ms | 13.0 | 20.4 |
-
-**In normal play, street, start look** (`UseDynamicTree 0`, 1b, 2, 3 and 6 together): 24.1 → **20.2 ms, 41 → 49 FPS**; game code 23.5 → 17.2 ms, card 16.1 → 10.6 ms (13.9 ms at full resolution). The render thread then limits, at 20 ms. Fights differ between sessions, so trust this to about 2 ms. The best look with virtual shadows and all of this ran at 25 – 28 ms; old shadows were not tried in play.
+- Nanite could only pay off with the panes split from the buildings into their own meshes. That is a change to all 137 models with no promise of a gain: the start look is limited by the processor, which Nanite did not relieve.
 
 ## S05 · Fixes That Need Code
-> 2026-12-22 · #195
+> 2026-12-24 · #234
 
-Read from the function times, not measured; do not add them up.
+Two of the four are in the game. City parts that never move no longer cost physics time, and zombies' paths are searched beside the game instead of in it. One pair of runs, before performance mode was on, gave 18.3 → 15.8 ms a frame for both together.
 
 ### Details
 
-| Change | Files | Expected | Risk |
-|---|---|---|---|
-| City parts `Static` instead of `Movable`, set before they are registered; furniture bodies only near the player | `MACityGameplay.cpp:149`, `MACityRuntimeParts.cpp:52` | about the 4 – 5 ms of physics wait of row 1, and seconds of loading | a static part cannot be moved or change its mesh later |
-| Far zombies and survivors skip physics bones (`SkipAllBones`) | `MAZombieCharacter.cpp:1800`, `MASurvivorCharacter.cpp:410` | 1 – 2 ms | shots at far bodies need the refresh that `EnsureFreshBonesForTrace` already does |
-| Pathfinding asked for asynchronously | `MAZombieMovementProcessor.cpp:453`, the zombie AI's path calls | about 1 ms, and no 10 – 36 ms peaks | paths arrive a frame later |
+| Change | State |
+|---|---|
+| City parts static | In: buildings' unseen collision, furniture, litter, barricades, hay bales. Doors, cars and opened furniture still move |
+| Paths asked for asynchronously | In for the crowd; a zombie walks its old path until the answer comes |
+| Furniture bodies only near the player | Not done |
+| Far zombies and survivors skip physics bones | Not done; expected 1 – 2 ms, and shots at far bodies must keep hitting the right zone |
+
+Checked with both in: a minute of fighting several times over; walking (feet drift 0 to 1.4 cm a step running and sprinting, as before); save and load (10 doors, windows and containers and the car restored, none unmatched); the farms draw with their bales; the companions' fight check alone passes (66 of 66 rounds hit).
+
+### Open
+
+- The companions' full check fails in one line: 7 of 76 rounds hit a zombie in its fight scene. It was 6 of 77 before these changes, so they did not cause it.
+- After loading a save one companion's gun reads "None"; it did so on the installed game that morning too.
 
 ## S06 · Hitches & Loading
-> 2026-12-22 · #195
+> 2026-12-24 · #234
 
-One freeze of about half a second after a new game starts, short pathfinding peaks, and 31 – 45 s from New Game to control.
+A few long frames when the stray groups appear, and 31 – 45 s from New Game to control.
 
 ### Details
 
 | What | Cost | Fix |
 |---|---|---|
-| Stray groups placed 15 – 20 s after control | one freeze of about 0.53 s | `MANPCGroupSubsystem.cpp:304`: one survivor per frame, or behind the loading screen |
-| Pathfinding peaks | 10 – 36 ms | asynchronous paths |
+| Stray groups appearing, 20 – 100 s after control | three to five frames of 50 – 180 ms | they come one a frame now; making each person beforehand, behind the loading screen, would remove it |
+| Pathfinding peaks | 10 – 36 ms before 12-24 | the crowd's paths are asynchronous now (S05); not measured again by themselves |
 | New Game to control | 31 – 45 s | navigation geometry 9 s, city actors 9 s, physics bodies 5 s, physics tree 4.5 s of game code: fewer bodies help all of them |
 
 Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, of 6 GB; the installed game never reported "Video memory has been exhausted".
@@ -117,24 +131,23 @@ Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, 
 New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that was no longer in the list, because a refused swap removed the entry of a type still in use. The code that swapped types is gone (P370), and 200 cities in a row were generated without a crash.
 
 ## S07 · Timing a Build
-> 2026-12-24 · #231
+> 2026-12-24 · #234
 
-The package street check and play profiler use group 7 in Valanstead, city 2611. The package script warns when the timer catches the loading screen or loading times out. There is no reliable fight comparison for this build yet.
+`play.py` times real play. The installed game of 12-24 06:23 draws some house walls with the engine's grey checkerboard; a fresh cook has the right walls, so **the next package fixes it**.
 
-![The fixed street in Valanstead after loading, with the start look](pictures/performance_control.jpg)
+![The installed game: placeholder walls beside the survivor (picture brightened)](pictures/walls_placeholder.jpg)
 
 ### Details
 
-| Check | Result |
+| Check | How |
 |---|---|
-| Staged game, 1920 x 1080 | The dice log confirms both seeds. The city has 2,023 buildings. |
-| Street timer | The loading screen was still visible with 3,484 graphics pipelines pending. Discard this sample. |
-| Play | Loading timed out with 3,288 pipelines pending. Two captures recorded 102 and 220 frames in equal windows. Neither supplies a stable control. |
-| Frame statistics | The profiler reports the mean and the mean of the slowest 1% of frames, rounding the frame count up. It keeps the median and 95th percentile too. |
-| Building materials | T_FacadeNoise and T_FacadePattern are back under CityLib/Textures. A fresh editor session resolved all five texture inputs on M_Building and both on M_Glass. The importer checks for missing files before reusing materials and checks each texture save. |
+| Real play | `python tools\night\turn.py --ue -- python tools\P360_Performance_WaveOne\play.py <name> --look start` (or `best`). Three minutes; average FPS, worst 1 %, card, game code and pictures |
+| Clean runs only | It names any program that took over 8 % of the processor, and Blender, an editor, a compile or an emulator, in the timed minute. Windows Defender alone caused freezes of 0.3 s |
+| Laptop | The result notes the mode, fans and temperatures from Breeze |
+| One switch at a time | `session.py`, city 2611 and group 7 |
+| Materials | `M_Building` and `M_Glass` compile in a fresh cook: no "uncooked shader map" line, and the walls are right in the pictures |
 
 ### Open
 
-- On the next package check that M_Building and M_Glass compile and load without an uncooked shader map, missing texture or default material warning. Inspect the walls and windows in the same street.
-- With shader work complete and the installed game, Blender and other editor sessions closed, time each change between two runs of the previous build. Report average and slowest 1% frame times. A gain smaller than the control difference is inconclusive.
-- The switches and code changes still need in-game verification, including distant hits, doors, cars, gaits, companions and save/load.
+- After the next package, look at the walls close by in the same street.
+- City doors have no material: each is a plain engine cube with the same checkerboard, in the fresh cook too.
