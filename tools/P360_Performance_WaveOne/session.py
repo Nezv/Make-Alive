@@ -108,6 +108,9 @@ def summarise(header, rows, start, count):
                 out[name] = round(statistics.median(values) if name in MAIN else statistics.fmean(values), 3)
     if part:
         ft = sorted(number(r, first["FrameTime"]) for r in part)
+        # Keep the original median for compare.py. The slowest 1% is a mean, not a percentile.
+        out["FrameTime_mean"] = round(statistics.fmean(ft), 3)
+        out["FrameTime_worst_1pct"] = round(statistics.fmean(ft[-((len(ft) + 99) // 100):]), 3)
         out["FrameTime_p95"] = round(ft[int(len(ft) * 0.95)], 2)
         out["FrameTime_max"] = round(ft[-1], 2)
         out["frames"] = len(part)
@@ -176,7 +179,8 @@ def main():
     cmd = exe + [f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={run / 'profile'}", f"-MAOptionsFile={run / 'options.txt'}",
                  "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes", "-unattended", "-CrashForUAT",
                  "-NoMetaHumanAccountPortalLoginFallback", "-nosplash", "-NoSound", "-RenderOffScreen", "-MAVerifyGroup=7",
-                 f"-MAVerifyCity={args.city}", "-csvCaptureFrames=200000", "-csvGpuStats",
+                 # The menu and stray groups read the launch seeds before Verify rolls the dice.
+                 "-MASeed=7", f"-MACitySeed={args.city}", f"-MAVerifyCity={args.city}", "-csvCaptureFrames=200000", "-csvGpuStats",
                  "-csvExecCmds=" + ",".join(commands)] + args.extra.split()
     if args.trace:
         cmd.append(f"-tracefile={run / 'cpu.utrace'}")
@@ -322,10 +326,11 @@ def digest(run):
 
 def table(out):
     print(json.dumps(out["conditions"]))
-    print(f"{'step':26s} {'frame':>6s} {'p95':>6s} {'GPU':>6s} {'game':>6s} {'rend':>6s} {'RHI':>5s} {'draws':>6s} {'ktri':>6s} {'VRAM':>5s} {'MHz':>5s} {'W':>5s} {'C':>3s}")
+    print(f"{'step':26s} {'median':>6s} {'mean':>6s} {'worst1%':>7s} {'p95':>6s} {'GPU':>6s} {'game':>6s} {'rend':>6s} {'RHI':>5s} {'draws':>6s} {'ktri':>6s} {'VRAM':>5s} {'MHz':>5s} {'W':>5s} {'C':>3s}")
     for s in out["steps"]:
         g = lambda k: s.get(k, 0) or 0
-        print(f"{s['label'][:25] + ('' if s.get('city_loaded', True) else '!'):26s} {g('FrameTime'):6.2f} {g('FrameTime_p95'):6.1f} {g('GPUTime'):6.2f} {g('GameThreadTime'):6.2f} {g('RenderThreadTime'):6.2f} "
+        print(f"{s['label'][:25] + ('' if s.get('city_loaded', True) else '!'):26s} {g('FrameTime'):6.2f} {g('FrameTime_mean'):6.2f} {g('FrameTime_worst_1pct'):7.2f} "
+              f"{g('FrameTime_p95'):6.1f} {g('GPUTime'):6.2f} {g('GameThreadTime'):6.2f} {g('RenderThreadTime'):6.2f} "
               f"{g('RHIThreadTime'):5.1f} {g('RHI/DrawCalls'):6.0f} {g('RHI/PrimitivesDrawn') / 1000:6.0f} {g('GPUMem/LocalUsedMB'):5.0f} {g('smi_clock'):5.0f} {g('smi_watts'):5.1f} {g('smi_temp'):3.0f}")
 
 

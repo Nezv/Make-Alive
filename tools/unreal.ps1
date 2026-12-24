@@ -269,9 +269,21 @@ if ($Package) {
     # The game as Nez will see it, drawn off screen: the menu and the first view.
     $shots = Join-Path $root 'work\gated\S038'
     New-Item -ItemType Directory -Force $shots | Out-Null
-    $p = Start-Process -FilePath $exe -ArgumentList "-MakeAliveShots=`"$shots`"", '-RenderOffScreen', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$(Join-Path $root 'unreal\Saved\shots.log')`"" -PassThru
+    $p = Start-Process -FilePath $exe -ArgumentList "-MakeAliveShots=`"$shots`"", '-MASeed=7', '-MACitySeed=2611', '-RenderOffScreen', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-NoSound', "-abslog=`"$(Join-Path $root 'unreal\Saved\shots.log')`"" -PassThru
     if (-not $p.WaitForExit(600000)) { $p.Kill(); throw 'The pictures run hung' }
-    Get-Content (Join-Path $root 'unreal\Saved\shots.log') | Where-Object { $_ -match 'SHOT ' } | ForEach-Object { $_ -replace '^.*LogMakeAlive: (Display: )?', '' }
+    # A cold machine can reach the shot timer with the loading screen still up.
+    $loading = $false
+    $timedOut = $false
+    foreach ($line in (Get-Content (Join-Path $root 'unreal\Saved\shots.log'))) {
+        if ($line -match 'LOADING waiting ') { $loading = $true }
+        if ($line -match 'LOADING TIMEOUT ') { $timedOut = $true }
+        if ($line -match 'LOADING done ') { $loading = $false }
+        if ($line -match 'SHOT street,' -and ($loading -or $timedOut)) {
+            Write-Warning 'Discard the street timing. Loading was unfinished or timed out.'
+        } elseif ($line -match 'SHOT ') {
+            $line -replace '^.*LogMakeAlive: (Display: )?', ''
+        }
+    }
     $close = Join-Path $root 'work\gated\S029\ingame'
     New-Item -ItemType Directory -Force $close | Out-Null
     Get-ChildItem $shots -Filter 'survivors_*.png' | Move-Item -Destination $close -Force

@@ -195,7 +195,8 @@ def _texture(unreal, name, pkg):
         raise RuntimeError(f"{path} was not imported")
     tex.set_editor_property("srgb", False)
     tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
-    unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False):
+        raise RuntimeError(f"Could not save {path}. The facade materials need this texture at cook time.")
     return tex
 
 
@@ -341,6 +342,13 @@ def is_current(unreal, name, pkg=PKG):
 
 def build_all(unreal, pkg=PKG, log=None, force=True):
     """All three materials. force=False skips one that is already this version (city_library.py's path)."""
+    # A partial library can have the right material parameters and no textures. Resolve the
+    # saved references before loading either graph, or the missing inputs will be cached as null.
+    assets = unreal.EditorAssetLibrary
+    if not force and any(assets.does_asset_exist(f"{pkg}/Materials/{name}") for name in ("M_Building", "M_Glass")):
+        for name in ("T_FacadeNoise", "T_FacadePattern"):
+            if not assets.does_asset_exist(f"{pkg}/Textures/{name}"):
+                _texture(unreal, name, pkg)
     result = {}
     for name, fn in (("M_Building", build_building), ("M_Glass", build_glass), ("M_BuildingFar", build_far)):
         if not force and is_current(unreal, name, pkg):

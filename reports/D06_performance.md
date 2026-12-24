@@ -37,23 +37,34 @@ In play the processor is the limit: physics upkeep and characters take most of i
 | Nanite on buildings | 0.6 – 0.8 ms, 460 MB; best look 3 ms of processor | It saved nothing in either look: off since P370 (12-23), with two lighter far versions instead |
 
 ## S03 · What to Fix First
-> 2026-12-22 · #195
+> 2026-12-24 · #231
 
-Measured, each alone against the unchanged game before and after it; noise 0.4 – 1.0 ms.
+The best look keeps virtual shadows. With the old shadows the windows on the right and the crossing behind the pickup get brighter. Both pictures use the same camera at noon with Lumen quality 1.
+
+![Virtual shadows on the crossing and shop windows](pictures/street_shadows_virtual.jpg)
+
+![Old shadows on the same crossing and windows](pictures/street_shadows_old.jpg)
 
 ### Details
+
+The estimates below come from testing one switch at a time against the unchanged game before and after it. Variation between controls was 0.4 to 1.0 ms. The pictures use the staged build with the facade material fallback, so they show the shadow difference before the next cook.
 
 | # | Fix | Saves | Quality lost | Where |
 |---|---|---|---|---|
 | 1 | Physics tree: `p.Chaos.AccelerationStructureCacheOverlappingLeaves 0`, or `p.Chaos.AccelerationStructureUseDynamicTree 0` | the wait for physics 9.1 → 4.1 or 4.9 ms; the frame only 0.6 – 0.8 ms, inside the noise | none seen; touching many bodies at once may cost more | `DefaultEngine.ini`, `[SystemSettings]` |
 | 1b | One physics step a frame: `bSubstepping=False` | the wait 9.1 → 5.9 ms; the frame 1.2 ms, inside the noise | ragdolls less steady at low frame rates | `DefaultEngine.ini:63` |
-| 2 | No stray groups far away (tested with `MA.NPC.Groups 0`) | the frame about 2.5 ms, and the 0.53 s freeze | none, if they appear when the player comes near | `MANPCGroupSubsystem.cpp:304` |
+| 2 | No stray groups far away (tested with `MA.NPC.Groups 0`) | the frame about 2.5 ms, and the 0.53 s freeze | none, if they appear when the player comes near | `MANPCGroupSubsystem.cpp` |
 | 3 | `r.InstanceCulling.OcclusionCull 1` | card: street 4.2, overview 1.1, farm 7.8, supermarket 1.8 ms | none in stills; not checked in motion (it uses the last frame, so things may pop in for one frame) | `Speed.cpp:21` |
-| 4 | Light Lumen: `sg.GlobalIlluminationQuality 1` (best look) | card: street 7.6, overview 4.9, farm 3.7, supermarket 8.3 ms; 370 – 420 MB | none seen | `Options.cpp:1209` |
-| 5 | Old shadows instead of virtual ones (best look) | 2.5 – 6 ms of frame, 600 MB | shaded walls a little lighter | `Options.cpp:1209` |
+| 4 | Light Lumen: `sg.GlobalIlluminationQuality 1` (best look) | card: street 7.6, overview 4.9, farm 3.7, supermarket 8.3 ms; 370 – 420 MB | none seen | `Options.cpp` |
+| 5 | Old shadows instead of virtual ones (best look) | 2.5 – 6 ms of frame, 600 MB | brighter windows, road and shaded walls | `Options.cpp` |
 | 6 | Clouds: `r.VolumetricCloud.DistanceToSampleMaxCount 45`; `r.AmbientOcclusionMaxQuality 20` | card: 1.8 ms | none seen | `Speed.cpp:21` |
 
-Not worth it: DLSS below "Performance" (it costs 2.7 – 3.2 ms itself; "Quality" and "Balanced" are slower than now), TSR (+3.5 ms), shorter view distance (0 ms), grass, hair, decals, mesh detail (0 ms). Cutting distant buildings saves 3.3 ms but removes the skyline.
+DLSS Quality and Balanced, TSR, shorter view distance, grass, hair, decals and lower mesh detail gave no useful saving. Cutting distant buildings saves 3.3 ms but removes the skyline.
+
+### Open
+
+- Check each change against the current game and a repeat control. Look for unsteady bodies with several ragdolls and missing objects while turning the camera.
+- Keep the stray groups available as the player approaches. Disabling them was a measurement only.
 
 ## S04 · The Fixes Together
 > 2026-12-22 · #195
@@ -106,24 +117,24 @@ Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, 
 New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that was no longer in the list, because a refused swap removed the entry of a type still in use. The code that swapped types is gone (P370), and 200 cities in a row were generated without a crash.
 
 ## S07 · Timing a Build
-> 2026-12-23 · #200
+> 2026-12-24 · #231
 
-Two builds can only be compared in the same city, one right after the other: the laptop's speed changes with heat and from day to day.
+The package street check and play profiler use group 7 in Valanstead, city 2611. The package script warns when the timer catches the loading screen or loading times out. There is no reliable fight comparison for this build yet.
+
+![The fixed street in Valanstead after loading, with the start look](pictures/performance_control.jpg)
 
 ### Details
 
-**Speed**, the same street in Valanstead (seed 2611), start look, measured the same evening (editor build). The laptop's card changes its clock with heat, so the card's work is also given as time × clock:
-
-| | Frame | Card's work | Triangles in view | Video memory |
-|---|---:|---:|---:|---:|
-| Old city, 2,011 buildings | 18.7 ms | 22.2 M cycles | 490,000 | 2,642 MB |
-| New placement, still the old models, 1,437 buildings | 19.4 ms | 23.0 M cycles | 708,000 | 2,675 MB |
-| Now, 1,996 buildings | 17.5 ms | 18.7 M cycles | 588,000 | 2,934 MB |
-
-New Game gives control after 28 – 34 s instead of 45 – 61 s (editor build, three seeds).
+| Check | Result |
+|---|---|
+| Staged game, 1920 x 1080 | The dice log confirms both seeds. The city has 2,023 buildings. |
+| Street timer | The loading screen was still visible with 3,484 graphics pipelines pending. Discard this sample. |
+| Play | Loading timed out with 3,288 pipelines pending. Two captures recorded 102 and 220 frames in equal windows. Neither supplies a stable control. |
+| Frame statistics | The profiler reports the mean and the mean of the slowest 1% of frames, rounding the frame count up. It keeps the median and 95th percentile too. |
+| Building materials | T_FacadeNoise and T_FacadePattern are back under CityLib/Textures. A fresh editor session resolved all five texture inputs on M_Building and both on M_Glass. The importer checks for missing files before reusing materials and checks each texture save. |
 
 ### Open
 
-- The packaged game's street check cannot tell whether the game got slower. It starts a new game without a seed, so every package is timed in another random city with other people: 18.8 ms, 24.5 ms and 28.9 ms are three different streets. (The building counts once noted beside them are of the walk check, which is always city 2611.) It needs a fixed seed in `tools\unreal.ps1`.
-- The laptop's processor slows down under load on some days, and then every build is slow. The same editor build, city and view took 17.5 ms on 12-23 at 02:53 and 35.3 ms at 12:42: the card did its part as fast as before, the processor took twice as long. Time a build only together with a control run of a known one.
-- The packaged game in city 2611 has not been timed at the processor's full speed since the new buildings. On 12-23, slowed: 29.8 ms with a quiet street, 42.6 ms in play (before the new buildings, not slowed: 17.8 and 23.5 ms). The editor build was no faster in that hour. Video memory went from 2,457 to 2,692 MB.
+- On the next package check that M_Building and M_Glass compile and load without an uncooked shader map, missing texture or default material warning. Inspect the walls and windows in the same street.
+- With shader work complete and the installed game, Blender and other editor sessions closed, time each change between two runs of the previous build. Report average and slowest 1% frame times. A gain smaller than the control difference is inconclusive.
+- The switches and code changes still need in-game verification, including distant hits, doors, cars, gaits, companions and save/load.
