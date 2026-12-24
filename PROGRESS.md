@@ -367,7 +367,7 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 - [ ] 1.4.11.3 · The code: city parts static, stray groups only near the player, far bodies without physics bones, asynchronous paths; then measure play again (`#wave2`)
 ### [ ] 1.4.12 · Zombie brain native only, the StateTree path deleted
 > id: P361 | needs: P350 | size: S | tags: #ue5 #zombies #wave2
-### [ ] 1.4.13 · Survivors walk without sliding; companions leave the idle pose
+### [x] 1.4.13 · Survivors walk without sliding; companions leave the idle pose
 > id: P362 | needs: P358 | size: M | tags: #ue5 #survivors #wave2
 ### [x] 1.4.14 · Survivor poses taken from photos with Motion: more of them, natural
 > id: P363 | needs: P010 | size: L | tags: #ue5 #survivors #wave2

@@ -39,7 +39,9 @@
 #include "Items/Loot.h"
 #include "Game/MAGameState.h"
 #include "Items/MAInventoryComponent.h"
+#include "Survivor/Character/MASurvivorAnimInstance.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
+#include "Survivor/Character/MASurvivorGait.h"
 #include "Survivor/Character/MASurvivorPlayerController.h"
 #include "Survivor/Camera/MASurvivorCameraComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -60,7 +62,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogMASurvivor, Log, All);
 namespace
 {
 	constexpr float Radius = 40.f, HalfHeight = 90.f, CrouchedHalf = 55.f;
-	constexpr float WalkSpeed = 500.f, SprintSpeed = 800.f, CrouchSpeed = 250.f;
+	constexpr float SneakSpeed = 250.f, WalkSpeed = 275.f, RunSpeed = 500.f, SprintSpeed = 800.f; // P362: the clips are chosen by speed (MASurvivorAnimInstance.cpp); 275 is also what aiming walks at (NightGuns)
 	constexpr float DegreesPerPixel = 0.126f;
 	constexpr float ClimbSpeed = 220.f;
 	constexpr float StandEye = 75.f, CrouchEye = 45.f; // above the capsule's centre, as the camera has them
@@ -77,36 +79,6 @@ namespace
 		const UWorld* World = Actor ? Actor->GetWorld() : nullptr;
 		const UGameInstance* Game = World ? World->GetGameInstance() : nullptr;
 		return Game ? Game->GetSubsystem<UMAOptionsSubsystem>() : nullptr;
-	}
-
-	void ApplyUnarmedAnimBlueprint(USkeletalMeshComponent* Mesh)
-	{
-		if (!Mesh)
-		{
-			return;
-		}
-		if (UClass* Moves = LoadClass<UAnimInstance>(nullptr,
-			TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C")))
-		{
-			Mesh->SetAnimInstanceClass(Moves);
-		}
-		// ABP_Unarmed holds each foot on the mannequin's helper bone (ik_foot_l, ik_foot_r). A MetaHuman body has
-		// none, so her feet would stay planted while she runs: the holding is turned off when absent.
-		UAnimInstance* Anim = Mesh->GetAnimInstance();
-		if (!Anim || Mesh->GetBoneIndex(TEXT("ik_foot_l")) != INDEX_NONE)
-		{
-			return;
-		}
-		for (TFieldIterator<FStructProperty> Node(Anim->GetClass()); Node; ++Node)
-		{
-			if (Node->Struct->GetName() == TEXT("AnimNode_ControlRig"))
-			{
-				if (const FFloatProperty* Alpha = CastField<FFloatProperty>(Node->Struct->FindPropertyByName(TEXT("Alpha"))))
-				{
-					Alpha->SetPropertyValue_InContainer(Node->ContainerPtrToValuePtr<void>(Anim), 0.f);
-				}
-			}
-		}
 	}
 
 	void FollowTarget(AActor* Person, USkinnedMeshComponent* Body, USkinnedMeshComponent* HeadTarget)
@@ -168,8 +140,8 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Movement->bRunPhysicsWithNoController = true;
 	Movement->bOrientRotationToMovement = true;
 	Movement->RotationRate = FRotator(0.f, 360.f, 0.f);
-	Movement->MaxWalkSpeed = WalkSpeed;
-	Movement->MaxWalkSpeedCrouched = CrouchSpeed;
+	Movement->MaxWalkSpeed = RunSpeed;
+	Movement->MaxWalkSpeedCrouched = SneakSpeed;
 	Movement->JumpZVelocity = 700.f;
 	Movement->GravityScale = 2200.f / 980.f;
 	Movement->MaxStepHeight = 45.f;
@@ -351,6 +323,20 @@ void ASurvivorCharacter::OnRep_Profile()
 	}
 }
 
+/** P362: the body moves by the gait set (MASurvivorAnimInstance), whichever body it is. */
+void ASurvivorCharacter::ApplyMoves()
+{
+	if (!GaitSet)
+	{
+		GaitSet = LoadObject<UMASurvivorGaitSet>(nullptr, TEXT("/Game/Authored/Data/Survivors/DA_SurvivorGaits.DA_SurvivorGaits"));
+		if (!GaitSet)
+		{
+			UE_LOG(LogMASurvivor, Error, TEXT("no DA_SurvivorGaits: %s cannot move its body (tools/P362_Walking_WaveOne/make_gaits.py makes it)"), *GetName());
+		}
+	}
+	GetMesh()->SetAnimInstanceClass(UMASurvivorAnimInstance::StaticClass());
+}
+
 void ASurvivorCharacter::ApplyStandardFallback()
 {
 	bFallbackApplied = true;
@@ -364,7 +350,7 @@ void ASurvivorCharacter::ApplyStandardFallback()
 	GetMesh()->SetHiddenInGame(false);
 	GetMesh()->SetRelativeScale3D(FVector::OneVector);
 	Head->SetHiddenInGame(false);
-	ApplyUnarmedAnimBlueprint(GetMesh());
+	ApplyMoves();
 	HideOwnHead(IsLocallyControlled() && InOwnHead());
 }
 
@@ -399,7 +385,7 @@ void ASurvivorCharacter::ApplyAppearance()
 	BodyComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Head->SetSkeletalMesh(nullptr);
 	Head->SetHiddenInGame(true);
-	ApplyUnarmedAnimBlueprint(BodyComp);
+	ApplyMoves();
 	BodyComp->SetRelativeScale3D(FVector(Profile.Height / UDiceWardrobe::BuiltHeightOf(Profile)));
 
 	Look = Wardrobe->Spawn(*World, BodyComp->GetComponentTransform(), Profile.bMale);
@@ -553,6 +539,7 @@ void ASurvivorCharacter::HandlePossessionLost()
 	{
 		Movement->bOrientRotationToMovement = true;
 		bSprinting = false;
+		bWalking = false;
 		ApplyGroundSpeed();
 		Movement->StopMovementImmediately();
 	}
@@ -721,6 +708,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EquipMeleeAction = Action(EInputActionValueType::Boolean);
 		ViewAction = Action(EInputActionValueType::Boolean);
 		FocusAction = Action(EInputActionValueType::Boolean);
+		WalkAction = Action(EInputActionValueType::Boolean);
 
 		auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
 		{
@@ -754,6 +742,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(EquipMeleeAction, EKeys::V);
 		Mapping->MapKey(ViewAction, EKeys::T);     // P364: first person and back
 		Mapping->MapKey(FocusAction, EKeys::G);    // P364: held, a slow zoom (F is the flashlight)
+		Mapping->MapKey(WalkAction, EKeys::CapsLock); // P362: walking instead of running, until pressed again
 	}
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
@@ -773,6 +762,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Input->BindAction(ViewAction, ETriggerEvent::Started, this, &ASurvivorCharacter::ToggleView);
 	Input->BindAction(FocusAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartFocus);
 	Input->BindAction(FocusAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopFocus);
+	Input->BindAction(WalkAction, ETriggerEvent::Started, this, &ASurvivorCharacter::ToggleWalk);
 }
 
 void ASurvivorCharacter::ToggleView() { CameraRig->ToggleView(); }
@@ -1013,8 +1003,40 @@ void ASurvivorCharacter::ApplyGroundSpeed()
 	// P105: Exhausted blocks the sprint speed (the sprint key may still be held; the speed comes back when it ends).
 	const bool bSprintNow = bSprinting && !bExhausted;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	Movement->MaxWalkSpeed = (bSprintNow ? SprintSpeed : WalkSpeed) * Scale;
-	Movement->MaxWalkSpeedCrouched = CrouchSpeed * Scale;
+	Movement->MaxWalkSpeed = (bSprintNow ? SprintSpeed : bWalking ? WalkSpeed : RunSpeed) * Scale;
+	Movement->MaxWalkSpeedCrouched = SneakSpeed * Scale;
+}
+
+void ASurvivorCharacter::SetWalking(bool bWalk)
+{
+	bWalking = bWalk;
+	ApplyGroundSpeed();
+}
+
+void ASurvivorCharacter::ToggleWalk() { SetWalking(!bWalking); }
+
+float ASurvivorCharacter::SpeedOf(EMASurvivorGait Gait)
+{
+	switch (Gait)
+	{
+	case EMASurvivorGait::Sneak: return SneakSpeed;
+	case EMASurvivorGait::Walk: return WalkSpeed;
+	case EMASurvivorGait::Sprint: return SprintSpeed;
+	default: return RunSpeed;
+	}
+}
+
+EMASurvivorGait ASurvivorCharacter::GetGait() const
+{
+	if (IsCrouched())
+	{
+		return EMASurvivorGait::Sneak;
+	}
+	// Somebody else's body here only shows its speed; at home and on the server the speed it may go is known, moving or not.
+	const UCharacterMovementComponent* Movement = GetCharacterMovement();
+	const float Speed = HasAuthority() || IsLocallyControlled() ? Movement->MaxWalkSpeed : static_cast<float>(Movement->Velocity.Size2D());
+	return Speed > (RunSpeed + SprintSpeed) * 0.5f ? EMASurvivorGait::Sprint
+		: Speed > (WalkSpeed + RunSpeed) * 0.5f ? EMASurvivorGait::Run : EMASurvivorGait::Walk;
 }
 void ASurvivorCharacter::StartCrouch() { Crouch(); }
 void ASurvivorCharacter::StopCrouch() { UnCrouch(); }
@@ -1549,7 +1571,7 @@ void ASurvivorCharacter::TickStamina(float DeltaSeconds)
 	const FMASurvivorTraitModifiers& Traits = TraitModifiers;
 	float PerSecond = 0.f;
 	// Sprinting: the key held is not enough, the body has to be moving at running speed (not crouched, not climbing).
-	const bool bSprintingNow = bSprinting && !bExhausted && !IsClimbing() && GetCharacterMovement()->Velocity.Size2D() > WalkSpeed * 0.9f;
+	const bool bSprintingNow = bSprinting && !bExhausted && !IsClimbing() && GetCharacterMovement()->Velocity.Size2D() > RunSpeed * 0.9f;
 	if (bSprintingNow)
 	{
 		PerSecond += (Skills ? Skills->ScaleSprintStaminaCost(SprintStaminaPerSecond) : SprintStaminaPerSecond) * Traits.StaminaCostMultiplier;
@@ -1771,7 +1793,7 @@ float ASurvivorCharacter::VitalExertion() const
 	// About 1 while sprinting or fighting flat out, 0 at rest (AdvanceVitals clamps it to 0..1).
 	float Exertion = 0.f;
 	const float Speed = GetCharacterMovement()->Velocity.Size2D();
-	if (Speed > WalkSpeed * 0.9f)
+	if (Speed > RunSpeed * 0.9f)
 	{
 		Exertion = FMath::Max(Exertion, 1.f); // at running speed, whatever set it (the sprint flag does not replicate)
 	}
@@ -1913,6 +1935,10 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	{
 		TickClimb(DeltaSeconds);
 		SyncNightGunsAppearance();
+		if (bWalking && !bSprinting && GetCharacterMovement()->MaxWalkSpeed == RunSpeed)
+		{
+			ApplyGroundSpeed(); // NightGuns gives its own running speed back after aiming
+		}
 		CameraRig->Update(*this, *Camera, DeltaSeconds);
 	}
 

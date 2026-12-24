@@ -29,7 +29,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogMACompanion, Log, All);
 
 namespace
 {
-	// MASurvivorCharacter.cpp's own gait numbers (WalkSpeed/SprintSpeed/CrouchSpeed there): the brain sets the
+	// ASurvivorCharacter::SpeedOf's numbers for Run, Sprint and Sneak (P362: Walk is 275, no brain asks for it yet): the brain sets the
 	// pawn's speeds directly, and HandlePossessionLost/ApplyGroundSpeed put these back when a player takes over.
 	constexpr float WalkSpeedCmS = 500.f;
 	constexpr float SprintSpeedCmS = 800.f;
@@ -50,7 +50,7 @@ namespace
 	constexpr float SettledFollowCm = 240.f;       // when the leader stops, close in to this radius (within 3 m -> P187 talk 3.2 m)
 	constexpr float SettledArrivalRadiusCm = 55.f; // ... parked within 240 + 55 = 295 cm of the leader
 	constexpr float RunDistCm = 800.f;             // run when the leader is more than 8 m away (or faster than a walk)
-	constexpr float CatchUpSprintCmS = 1000.f;     // a little faster than the leader's 800 sprint so a real gap closes
+	constexpr float CatchUpSprintCmS = 880.f;      // P362: a tenth over the leader's 800 sprint so a real gap closes; the legs cannot follow much more
 	constexpr float CombatLostSightSeconds = 3.0f; // P281: drop combat after 3 s with no line of sight to the target
 
 	// P186 combat constants (engagement geometry and cadences, not balance):

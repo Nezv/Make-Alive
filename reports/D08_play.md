@@ -27,7 +27,7 @@ One camera on springs, third and first person (**T**), a focus on **G**. It read
 | Zombies within `4.5` m (from `2`, full at `4`) | `345`, leans to their side | `40` | `+48` | `88` |
 | Aiming | `122` | `41` | `+8` | `70` |
 | Indoors or a narrow way | `75` | `40` | `+6` | `80` |
-| Crouched under a low ceiling | `135` | `72` | `+12` | `86` |
+| Crouched under a low ceiling | `135` | `72` | `+12`, the crouched body whole in view | `86` |
 | Back to a wall | what the wall leaves | `22` | `−7` | `92` |
 
 | Thing | Current value |
@@ -43,7 +43,7 @@ One camera on springs, third and first person (**T**), a focus on **G**. It read
 | Recoil | `AddKick(pitch, yaw, strength)`, a spring on the view; aim returns where it was |
 | Options | **Smart Camera** On / Off, **Shoulder** Auto / Right / Left, **Camera View**, **Camera Sway**, **Third-Person FOV** |
 | Numbers | one row per situation, `Framings` in `[/Script/MakeAlive.MACameraSettings]` of `unreal/Config/DefaultGame.ini` |
-| Speeds | walk `500`, sprint `800`, crouch `250` cm/s |
+| Speeds | walk `275`, run `500`, sprint `800`, crouch `250` cm/s |
 
 | Largest camera jump in one frame | Earlier camera | Now |
 |---|---|---|
@@ -56,7 +56,6 @@ One camera on springs, third and first person (**T**), a focus on **G**. It read
 
 ### Open
 
-- The body does not visibly crouch, so under a low ceiling the standing back fills the left of the view and the head is cut off.
 - First person hides the whole body: arms and gun only, no legs when looking down.
 
 ## S02 · Health, Stamina & Stress

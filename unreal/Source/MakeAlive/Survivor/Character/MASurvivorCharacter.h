@@ -8,6 +8,7 @@
 #include "GameFramework/Character.h"
 #include "NightGunsEvents.h" // W004: HandleGunEvent's FNightGunEvent parameter
 #include "Combat/MASurvivorGrappleComponent.h" // W007: HandleGrappleEndedForStress's EMAGrappleBreakReason parameter
+#include "Survivor/Character/MASurvivorGait.h"
 #include "Survivor/Condition/MASurvivorStressComponent.h" // W007 (P217): the stress component this pawn carries
 #include "MASurvivorCharacter.generated.h"
 
@@ -109,6 +110,22 @@ public:
 	AActor* GetLookActor() const { return Look; }
 	/** P364: the local camera; AddKick on it for recoil. */
 	UMASurvivorCameraComponent* GetSurvivorCamera() const { return CameraRig; }
+
+	// ---- P362: gaits ----------------------------------------------------------------------------------------------
+
+	/**
+	 * How this survivor moves, or would if it moved now: crouched is Sneak, else by the speed it may go (so aiming and a
+	 * stagger read as Walk, and a sprint with no breath left as Run). GetVelocity() says whether it moves at all.
+	 */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Gait")
+	EMASurvivorGait GetGait() const;
+	/** The ground speed of a gait, cm/s: what MaxWalkSpeed (Sneak: MaxWalkSpeedCrouched) is set to for it. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Gait")
+	static float SpeedOf(EMASurvivorGait Gait);
+	/** Walk instead of run while neither crouched nor sprinting (Caps Lock turns it for the player). */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Gait")
+	void SetWalking(bool bWalk);
+	const UMASurvivorGaitSet* GetGaitSet() const { return GaitSet; }
 
 	/** T: first person and third person (UMASurvivorCameraComponent). */
 	void ToggleView();
@@ -270,6 +287,7 @@ private:
 	void StopFocus();
 	void ApplyAppearance();
 	void ApplyStandardFallback();
+	void ApplyMoves();
 	void DressHands();
 	void HideOwnHead(bool bHide);
 	void SyncNightGunsAppearance();
@@ -290,6 +308,7 @@ private:
 	void LookInput(const FInputActionValue& Value);
 	void StartSprint();
 	void StopSprint();
+	void ToggleWalk();
 	void StartCrouch();
 	void StopCrouch();
 	void OpenOptions();
@@ -460,6 +479,8 @@ private:
 	FTimerHandle StaggerTimer;
 	float FallPeakSpeed = 0.f;
 	bool bSprinting = false;
+	bool bWalking = false; // P362
+	UPROPERTY(Transient) TObjectPtr<UMASurvivorGaitSet> GaitSet;
 	/** W001: where V's cycle stands: -1 bare hands, else the MeleeWeaponIds index in the .cpp. */
 	int32 MeleeCycleIndex = -1;
 
@@ -515,4 +536,5 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> EquipMeleeAction;
 	UPROPERTY() TObjectPtr<UInputAction> ViewAction;
 	UPROPERTY() TObjectPtr<UInputAction> FocusAction;
+	UPROPERTY() TObjectPtr<UInputAction> WalkAction;
 };

@@ -137,16 +137,46 @@ One Mutable object per sex, with a slot per layer. Everyone gets the polo, jeans
 Add a pose: Motion → Photos → drop the picture → drag what is wrong → tags → **Save to dictionary**. Then `python tools\P363_Poses_WaveOne\build_poses.py`, and `import_poses.py` in the editor (`tools\unreal\live.py run`).
 
 ## S06 · Walking
-> 2026-12-20
+> 2026-12-24 · #228
 
-Survivors slide, because the speeds in the code do not match the animation clips, and AI survivors never leave the idle pose (P362).
+Survivors sneak, walk, run and sprint, each with its own movement, and a foot stays where it is put down. Companions move their legs at every speed, and crouching is a real crouch, still or moving, with a gun or without.
+
+![The player at each gait, before and now](pictures/walking_player.jpg)
+
+![A companion at each gait, before and now](pictures/walking_companion.jpg)
+
+![Crouching, and moving with the gun up](pictures/walking_crouch_gun.jpg)
+
+![In the city: crouched, under a low ceiling, behind cover, and sprinting to a door](pictures/walking_city.jpg)
 
 ### Details
 
-| Thing | Value |
+| Gait | When | Speed `cm/s` | The clip's own speed `cm/s` | Foot drift a step, player, before → now `cm` | Companion, before → now `cm` |
+|---|---|---|---|---|---|
+| Sneak | crouched | `250` | `289` | `12.9` → `0.0` | glided → `0.0` |
+| Walk | **Caps Lock** on and off, aiming, staggered | `275` | `281` | `9.5` → `1.3` | glided → `1.3` |
+| Run | the movement keys | `500` | `537` | `7.6` → `1.3` | glided → `0.4` |
+| Sprint | **Shift** | `800` | `618` | `38.7` → `1.0` | glided → `1.1` |
+
+Drift is the middle value over 4 to 8 steps, measured in the game on the test map at 60 frames. Single steps still reach `6` cm running, `16` to `18` cm sneaking.
+
+| Thing | Current value |
 |---|---|
-| Speeds the code asks for | walk 500, sprint 800, crouch 250, companion catching up 1000 cm/s |
-| Clips there are | walk 300 and jog 600 cm/s; no sprint and no crouch clip |
-| Clips sped up to match | no: the blend space stops at 600 cm/s |
-| Companions | the animation needs an acceleration, and path following gives none, so they glide in the idle pose |
-| Foot lock | off on every MetaHuman body, which has no IK foot bones |
+| What the animation follows | the body's real velocity, so keys, paths and the network all move the legs |
+| Play rate | matches the ground speed: sneak `0.87`, walk `0.98`, run `0.93`, sprint `1.29` |
+| Ways | eight walking and running, four sneaking; sprinting only ahead, sideways it is a fast run |
+| Feet | held to the ground while they are down; standing, a foot is lifted and put right after a stop or a turn on the spot |
+| Crouched | head at `80` cm still and `97` cm moving, against `146` cm standing; the crouched capsule is `110` cm high |
+| A companion catching up | `880` cm/s, was `1000`: legs cannot follow more |
+| Clips | Epic's mannequin ones; crouch from the engine's Mover examples; the sprint is made from their jog with a wider swing and a forward lean |
+| Which gait a survivor is in | `ASurvivorCharacter::GetGait()`, how fast each is: `SpeedOf()`, walking on and off: `SetWalking()` |
+| Set of clips | `/Game/Authored/Data/Survivors/DA_SurvivorGaits`, remade by `python tools\P362_Walking_WaveOne\make_gaits.py`; the clips themselves are not in git |
+| Measure again | `python tools\night\turn.py --ue -- python tools\P362_Walking_WaveOne\gait_check.py` |
+
+### Open
+
+- Companions do not walk yet when the player walks: they run and stop. Their brain has no walk.
+- The overcoat's tails stand up behind the back of somebody crouched.
+- Moving crouched, the hair reaches a little over the capsule, so it can touch a very low ceiling.
+- Feet do not follow slopes or stairs.
+- Climbing, going through a window and being grabbed still have no movement of their own.
