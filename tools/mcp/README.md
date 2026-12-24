@@ -1,16 +1,18 @@
-# Make Alive MCP: Claude working in an open Blender and an open Unreal
+# The tools of a chat that works on Make Alive
 
-Everything here is local and made in this repo: Python standard library only, nothing downloaded.
-`bridge_core.py` runs inside the editor and listens on **127.0.0.1 only** (never the network), and answers only requests
-that carry the secret in `%LOCALAPPDATA%\MakeAlive\mcp_token` (`python tools\mcp\ma_mcp.py --init` makes it once).
-`ma_mcp.py` is the MCP server Claude starts (`.mcp.json` in the project root); it connects to the open editors.
+`.mcp.json` in the project's root gives every Claude chat opened here these four (P371). They replace the bridge into an
+open Blender and an open Unreal, which nothing had called in a month of work.
 
-| Open | Command |
-|---|---|
-| Blender | `blender --python tools\mcp\blender_bridge.py` (port 47601; a window, leave it open) |
-| Unreal | through `python tools\night\turn.py --ue --` : `UnrealEditor.exe <project> -ExecCmds="py '<repo>/tools/mcp/unreal_bridge.py'"` (port 47602). Holds the one Unreal slot while open |
-| Check | `python tools\mcp\ma_mcp.py --test` |
+| Tool | Does in one call | By hand it was |
+|---|---|---|
+| `compile` | Compiles the C++, answers with the errors | `python tools\night\turn.py --ue -- powershell -NoProfile -File tools\unreal.ps1 -Compile`, a wait, a search through the output |
+| `editor` | Runs Python in the kept-open headless editor | a script file, `python tools\unreal\live.py run <file>`, reading the pictures |
+| `blender` | Runs Python in headless Blender | a script file, `python tools\night\turn.py -- <blender> -b --factory-startup --python <file>`, reading the pictures |
+| `look` | Plays a new game, shows its pictures | `python tools\verify.py`, a `views.json` by hand, reading the pictures |
 
-Tools in Claude: `blender_exec(code)`, `unreal_exec(code)`, `bridges_status()`. Code runs in the editor's own Python, on
-its main thread, with a namespace that keeps its variables between calls. Close the editor window to close the port.
-A new Claude session is needed to see the tools after `.mcp.json` is added or changed (approve the server when asked).
+Each waits for its turn by itself, stops when the gate is closed, keeps its log (the last 60) in `work\gated\tools\`, and
+brings back up to eight pictures the job made and printed the path of. A chat that is stopped ends its job.
+The commands still work, for other programs and for what the tools do not do (`-Package`, `city.ps1`, probes).
+
+Check: `python tools\mcp\game_tools.py compile`, `… editor '{"code": "print(1)"}'`. A chat open since before a change has the
+old tools until it is started again.

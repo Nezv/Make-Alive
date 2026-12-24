@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "make-alive": {
+    "game": {
       "command": "python",
-      "args": ["tools/mcp/ma_mcp.py"]
+      "args": ["tools/mcp/game_tools.py"]
     }
   }
 }
