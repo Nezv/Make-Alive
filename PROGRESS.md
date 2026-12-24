@@ -385,6 +385,8 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P369 | needs: none | size: L | tags: #ue5 #world #wave2
 ### [x] 1.4.21 · City buildings, wave three: every height, more types, natural skylines, list of missing props
 > id: P370 | needs: none | size: L | tags: #ue5 #world #buildings #wave2
+### [ ] 1.4.22 · Companions copy the player: draw, sneak, walk, run; they fight and keep up
+> id: P372 | needs: P362 | size: L | tags: #ue5 #survivors #wave2
 
 # 2 · Track B: R&D Lab
 
