@@ -1,7 +1,7 @@
 """The upright arcade machine (P373 batch 63), not lootable: `arcade_cabinet`. 0.73 x 1.84 x 0.87 m.
 
 A classic stand-up cabinet against a wall: shaped side boards with edge moulding, a lit marquee, a leaning screen in
-its bezel showing blocky invaders, a sloped control deck with a ball-top stick and six buttons, start buttons, the
+its bezel showing an invented blocky runner game, a sloped control deck with a ball-top stick and six buttons, start buttons, the
 coin door with two slots and a lock, a kick plate, speaker slots, levelling feet and the mains cable."""
 import math
 
@@ -106,18 +106,20 @@ def screen(p):
     def pixel(x, y, w, h, slot):
         tip(c.box(x, x + w, y, y + h, z - 0.008, z - 0.005, slot=slot, bev=0))
 
-    alien = ["..#..#..", ".######.", "##.##.##", "########", ".#....#."]
-    for row, y in enumerate((1.400, 1.335)):
-        for k in range(4):
-            x0 = -0.190 + 0.105 * k
-            for j, line in enumerate(alien):
-                for i, ch in enumerate(line):
-                    if ch == "#":
-                        pixel(x0 + 0.0085 * i, y - 0.0085 * j, 0.0085, 0.0085, "enamel" if row else "paper")
-    for x, y in ((-0.040, 1.220), (0.090, 1.270)):
-        pixel(x, y, 0.008, 0.030, "paper")
-    pixel(-0.055, 1.140, 0.070, 0.022, "enamel")
-    pixel(-0.028, 1.162, 0.016, 0.016, "enamel")
+    # an invented side-on runner: ground, ledges, coins, a little figure, a moon and the score
+    for k in range(14):
+        pixel(-0.224 + 0.032 * k, 1.130, 0.030, 0.022 if k % 5 != 3 else 0.008, "fabric")
+    for x, y, n in ((-0.190, 1.230, 4), (0.010, 1.290, 3), (0.110, 1.205, 3)):
+        for k in range(n):
+            pixel(x + 0.026 * k, y, 0.023, 0.016, "fabric")
+    for x, y in ((-0.170, 1.265), (-0.130, 1.265), (0.035, 1.325), (0.140, 1.240)):
+        pixel(x, y + 0.007, 0.014, 0.007, "paper")
+        pixel(x + 0.0035, y, 0.007, 0.021, "paper")
+    for x, y, w, h in ((0.000, 0.000, 0.008, 0.022), (0.022, 0.006, 0.008, 0.022), (0.006, 0.022, 0.022, 0.030),
+                       (0.008, 0.054, 0.020, 0.018), (-0.008, 0.036, 0.014, 0.008), (0.028, 0.030, 0.014, 0.008)):
+        pixel(-0.075 + x, 1.152 + y, w, h, "enamel")
+    for x, y, w in ((0.150, 1.390, 0.024), (0.142, 1.402, 0.040), (0.150, 1.414, 0.024)):
+        pixel(x, y, w, 0.012, "paper")
     for k in range(7):
         pixel(-0.215 + 0.030 * k, 1.440, 0.018, 0.016, "paper")
 
