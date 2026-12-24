@@ -1229,6 +1229,8 @@ void UMAOptionsSubsystem::Apply(UWorld* World)
 		Set(TEXT("r.Shadow.Virtual.Enable"), bFull ? 1 : 0);
 		Set(TEXT("r.DynamicGlobalIlluminationMethod"), bFull ? 1 : 0); // Lumen, or none
 		Set(TEXT("r.ReflectionMethod"), bFull ? 1 : 2);                // Lumen, or screen space
+		// P360: Lumen's light version (7 ms of card time less, looks the same here); the old look keeps the engine's 3.
+		Set(TEXT("sg.GlobalIlluminationQuality"), bFull ? 1 : 3);
 		Set(TEXT("r.Shadow.DistanceScale"), bFull ? 1.f : 0.5f);       // Speed.cpp's half is for the old shadows
 	}
 	if (const int32* Value = Saved.Find(TEXT("Grass")))
