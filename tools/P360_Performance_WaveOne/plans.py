@@ -202,7 +202,45 @@ def row(experiments):
     return out
 
 
+
+
+def abab(on_label, switches, turns=6):
+    """One switch, live, many short turns against the unchanged game: the card's clock jumps with its heat."""
+    on = many(on_label, switches)
+    out = [("base", ["MA.Dev.GodMode 1"] + ASK, [])]
+    for i in range(turns):
+        out += [(f"{on_label} {i + 1}", on[1], on[2]), (f"base {i + 2}", [], [])]
+    return out
+
+
+def toggled(experiments):
+    out, back = [], []
+    for label, on, off in experiments:
+        out.append({"label": label, "cmds": back + on})
+        back = off
+    return out
+
+
+# a build against the one before it: the street as played, then a fight in it
+FIGHT = row(PLAY + [("fight", ["MA.SpawnZombies 24 mix hunt"], []), ("fight 2", [], [])])
+
+
+
+def pan(label, *cmds):
+    """The camera swings 80 degrees and steps 6 m aside in 40 frames, a picture every fourth: what pops in late?"""
+    return {"label": label, "cmds": list(cmds), "at": [(30, "MA.Verify.Pan 2 15 40")] + [(30 + i, "Shot") for i in range(4, 40, 4)]}
+
+
+PAN = [pan("all drawn", "MA.Dev.GodMode 1", "r.InstanceCulling.OcclusionCull 0"), pan("hidden out", "r.InstanceCulling.OcclusionCull 1"),
+       pan("all drawn again", "r.InstanceCulling.OcclusionCull 0")]
+
 PLANS = {
+    "pan": PAN,
+    "fight": FIGHT,
+    "row3": toggled(abab("hidden instances out", HIDDEN)),
+    "row6": toggled(abab("clouds and AO", CLOUDS + AO)),
+    "row6long": toggled(abab("clouds and AO", CLOUDS + AO, 16)),
+    "row4": toggled(abab("light Lumen", GI1)),
     "crowd": CROWD,
     "play5": row(PLAY + [many("fix", FIX5), many("fix at 100 %", FIX5, FULL_SCREEN)]),
     "play6": row(PLAY + [many("fix", FIX6), many("fix at 100 %", FIX6, FULL_SCREEN)]),

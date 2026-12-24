@@ -53,6 +53,7 @@ private:
 	void Finish(const TCHAR* Why);
 
 	UPROPERTY() TObjectPtr<ACameraActor> Camera;
+	FTransform PanFrom; // P360: MA.Verify.Pan goes back here
 	TArray<FView> Views;
 	TWeakObjectPtr<AActor> WalkerSubject;
 	FString OutDir;

@@ -8,6 +8,9 @@ session at the same view. Settings of the player (options.txt) are never read or
 
 A plan is a list of steps {"label": str, "cmds": [console commands]} (plans.py); the engine runs them through -csvExecCmds. Each
 step: --settle frames, then --frames measured, then a picture (console command Shot), then the next step.
+To compare builds: --exe (stage.py) and one --userdir for all runs; first an unmeasured run with it (--warm), so the
+graphics driver has the pipelines. Nothing is timed while the installed game runs.
+
 Writes work\\gated\\P360\\<name>\\: result.json (one row per step), gpu.csv (nvidia-smi each second), cpu.csv,
 game.log, pictures <n>_<label>.jpg. The engine's own CSV is kept as engine.csv.gz (timeline.py reads it).
 """
@@ -15,7 +18,9 @@ import argparse
 import csv
 import gzip
 import json
+import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -63,6 +68,46 @@ def sample_cpu(path, stop):
             f.flush()
 
 
+def full_speed(pid):
+    """Windows runs a process without a window in "efficiency mode", on the slow cores at a low clock: the game drawn
+    off screen then takes up to twice as long as the one somebody plays. Switch that off for a timed process."""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    state = (wintypes.ULONG * 3)(1, 1, 0)  # version, control: execution speed, state: not throttled
+    handle = kernel.OpenProcess(0x0200, False, pid)
+    if not handle or not kernel.SetProcessInformation(handle, 4, ctypes.byref(state), ctypes.sizeof(state)):
+        sys.exit(f"session: cannot switch efficiency mode off ({ctypes.get_last_error()})")
+    kernel.CloseHandle(handle)
+
+
+def cpu_speed():
+    """Millions of loop turns a second on one core: the laptop's mode and heat change every CPU number."""
+    best = 0.0
+    for _ in range(3):
+        t = time.perf_counter()
+        for _ in range(3_000_000):
+            pass
+        best = max(best, 3.0 / (time.perf_counter() - t))
+    return round(best)
+
+
+def nez_plays():
+    """The installed game is running: somebody is playing, and no time measured beside it can be trusted."""
+    import psutil
+    home = str(PACKAGED.parents[1]).lower()
+    for p in psutil.process_iter(["name"]):
+        try:
+            if (p.info["name"] or "").lower() == "makealive.exe" and p.exe().lower().startswith(home):
+                return True
+        except psutil.Error:
+            continue
+    return False
+
+
 def conditions(args):
     import psutil
     battery = psutil.sensors_battery()
@@ -73,8 +118,8 @@ def conditions(args):
         if (p.info["name"] or "").lower() in ("blender.exe", "unrealeditor.exe", "unrealeditor-cmd.exe", "shadercompileworker.exe"):
             others.append(f"{p.info['name']}:{p.info['pid']}")
     return {"when": time.strftime("%Y-%m-%d %H:%M"), "power_scheme": scheme, "on_ac": battery.power_plugged if battery else None,
-            "head": head, "build": args.build, "view": args.view, "options": args.options, "extra": args.extra,
-            "city": args.city, "other_processes": sorted(set(others)),
+            "head": head, "build": args.build, "exe": args.exe, "view": args.view, "options": args.options, "extra": args.extra,
+            "city": args.city, "other_processes": sorted(set(others)), "cpu_speed": cpu_speed(),
             "commit_gb": round(psutil.swap_memory().used / 2**30, 1), "ram_free_gb": round(psutil.virtual_memory().available / 2**30, 1)}
 
 
@@ -95,10 +140,12 @@ def number(row, i):
 
 
 def summarise(header, rows, start, count):
-    part = rows[start:start + count]
     first = {}
     for i, name in enumerate(header):
         first.setdefault(name, i)
+    # the verify routine takes its own picture every 7.5 s (half a second in one frame): not the game's time
+    picture = first.get("Exclusive/GameThread/ViewportMisc")
+    part = [r for r in rows[start:start + count] if picture is None or number(r, picture) < 100]
     out = {}
     for name, i in first.items():
         if name in MAIN or name.startswith(("GPU/", "DrawCall/", "Exclusive/GameThread/", "Exclusive/RenderThread/", "Ticks/", "View/Pos", "LightCount", "SceneCulling")):
@@ -131,6 +178,10 @@ def main():
     ap.add_argument("--options", default="")
     ap.add_argument("--build", choices=("packaged", "editor"), default="packaged")
     ap.add_argument("--extra", default="", help="more launch flags")
+    ap.add_argument("--first", default="", help="console commands for the first step, separated by ';'")
+    ap.add_argument("--exe", default="", help="a staged game (stage.py) instead of the installed one")
+    ap.add_argument("--userdir", default="", help="a profile kept from run to run (default: a new one, deleted after)")
+    ap.add_argument("--warm", action="store_true", help="only to fill the caches: quits when the loading screen goes")
     ap.add_argument("--city", type=int, default=2611)
     ap.add_argument("--quiet", action="store_true", help="no zombies from the start (the pool and the cap at 0)")
     ap.add_argument("--no-npc", action="store_true", help="without the 4 stray survivor groups")
@@ -142,9 +193,12 @@ def main():
     ap.add_argument("--timeout", type=float, default=15, help="minutes")
     ap.add_argument("--no-shots", action="store_true")
     args = ap.parse_args()
+    full_speed(os.getpid())
 
     from plans import PLANS, QUIET
     plan = PLANS[args.plan]
+    if nez_plays():
+        sys.exit("session: Make Alive is running: time nothing")
     run = OUT / args.name
     if run.exists():
         sys.exit(f"session: {run} exists")
@@ -165,9 +219,11 @@ def main():
         commands.append("5:MA.City.StreetClutter 0")
     if args.no_npc:
         commands.append("5:MA.NPC.Groups 0")
+    commands += [f"{args.start - 200}:{c}" for c in args.first.split(";") if c]
     for i, step in enumerate(plan):
         at = args.start + i * each
         commands += [f"{at}:{c}" for c in step["cmds"]]
+        commands += [f"{at + offset}:{c}" for offset, c in step.get("at", [])]  # inside the step, by frame
         marks.append(at + args.settle)
         if not args.no_shots:
             commands.append(f"{at + args.settle + args.frames + 3}:Shot")
@@ -175,12 +231,15 @@ def main():
     commands.append(f"{end}:CsvProfile STOP")
     assert not any("," in c for c in commands), "a command may not hold a comma"
 
-    exe = [str(PACKAGED)] if args.build == "packaged" else [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Menu", "-game"]
-    cmd = exe + [f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={run / 'profile'}", f"-MAOptionsFile={run / 'options.txt'}",
+    profile = Path(args.userdir).resolve() if args.userdir else run / "profile"
+    for old in ("Saved/Profiling", "Saved/Screenshots"):
+        shutil.rmtree(profile / old, ignore_errors=True)
+    exe = [str(Path(args.exe).resolve() if args.exe else PACKAGED)] if args.build == "packaged" else [str(EDITOR), str(ROOT / "unreal/MakeAlive.uproject"), "/Game/Maps/Menu", "-game"]
+    cmd = exe + [f"-MAVerify={run}", f"-abslog={log}", f"-UserDir={profile}", f"-MAOptionsFile={run / 'options.txt'}",
                  "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes", "-unattended", "-CrashForUAT",
                  "-NoMetaHumanAccountPortalLoginFallback", "-nosplash", "-NoSound", "-RenderOffScreen", "-MAVerifyGroup=7",
                  # The menu and stray groups read the launch seeds before Verify rolls the dice.
-                 "-MASeed=7", f"-MACitySeed={args.city}", f"-MAVerifyCity={args.city}", "-csvCaptureFrames=200000", "-csvGpuStats",
+                 "-dpcvars=MA.Loading.Timeout=900", "-MASeed=7", f"-MACitySeed={args.city}", f"-MAVerifyCity={args.city}", "-csvCaptureFrames=200000", "-csvGpuStats",
                  "-csvExecCmds=" + ",".join(commands)] + args.extra.split()
     if args.trace:
         cmd.append(f"-tracefile={run / 'cpu.utrace'}")
@@ -191,11 +250,18 @@ def main():
     cpu.start()
     print(f"session: {args.name}, {len(plan)} steps, frames {args.start}..{end}", flush=True)
     game = subprocess.Popen(cmd, cwd=ROOT)
+    full_speed(game.pid)
     began, given, status, text = time.time(), False, "ended", ""
     try:
         while game.poll() is None:
             time.sleep(1)
             text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            if nez_plays():
+                status = "NEZ PLAYS"
+                break
+            if args.warm and "LOADING done" in text:
+                status = "warm"
+                break
             if not given and "VERIFY ready" in text:
                 view = json.loads(Path(args.views).read_text(encoding="utf-8"))[args.view]
                 view["name"] = "v"
@@ -223,7 +289,12 @@ def main():
         cpu.join()
     print(f"session: {status} after {time.time() - began:.0f} s", flush=True)
     (run / "run.json").write_text(json.dumps({"plan": plan, "marks": marks, "commands": commands, "frames": args.frames,
-                                              "cond": cond, "status": status}), encoding="utf-8")
+                                              "cond": cond, "status": status, "profile": str(profile)}), encoding="utf-8")
+    loading = [ln.split("LogMALoading: ")[-1] for ln in text.splitlines() if re.search(r"LOADING (done|TIMEOUT|city build over)", ln)]
+    print("session: " + " | ".join(loading), flush=True)
+    print(f"session: processor speed {cond['cpu_speed']} before, {cpu_speed()} after", flush=True)
+    if status in ("warm", "NEZ PLAYS"):
+        return
     digest(run)
     if args.trace:
         export_trace(run)
@@ -268,7 +339,8 @@ def digest(run):
     plan, marks, commands, frames, cond, status = (saved[k] for k in ("plan", "marks", "commands", "frames", "cond", "status"))
     text = (run / "game.log").read_text(encoding="utf-8", errors="replace")
 
-    files = sorted((run / "profile").rglob("Profiling/CSV/*.csv"))
+    profile = Path(saved.get("profile") or run / "profile")
+    files = sorted(profile.rglob("Profiling/CSV/*.csv"), key=lambda f: f.stat().st_mtime)
     if not files:
         sys.exit("session: no CSV, see " + str(run / "game.log"))
     header, rows = read_csv(files[-1])
@@ -284,7 +356,8 @@ def digest(run):
         if hits:
             shift = min(hits, key=lambda h: abs(h - int(frame))) - int(frame)
             break
-    out = {"conditions": cond, "status": status, "csv_shift": shift, "steps": []}
+    out = {"conditions": cond, "status": status, "csv_shift": shift, "steps": [],
+           "loading_timed_out": "LOADING TIMEOUT" in text}
     # world time of a CSV row, to cut the nvidia-smi samples per step: the last row is the stop
     smi = list(csv.reader(open(run / "gpu.csv", encoding="utf-8")))[1:]
     ft = header.index("FrameTime")
@@ -309,14 +382,13 @@ def digest(run):
         out["steps"].append(row)
     with gzip.open(run / "engine.csv.gz", "wb") as z:
         z.write(files[-1].read_bytes())
-    shots = sorted((run / "profile").rglob("ScreenShot*.png"))
+    shots = sorted(profile.rglob("ScreenShot*.png"))
     try:
         from PIL import Image
         for i, (step, shot) in enumerate(zip(plan, shots)):
             Image.open(shot).convert("RGB").save(run / f"{i:02d}_{re.sub(r'[^A-Za-z0-9]+', '_', step['label'])}.jpg", quality=93)
     except ImportError:
         pass
-    import shutil
     for p in run.glob("[0-9]*_*.png"):
         p.unlink()
     shutil.rmtree(run / "profile", ignore_errors=True)

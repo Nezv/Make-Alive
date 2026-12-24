@@ -12,6 +12,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/CommandLine.h"
@@ -36,6 +37,22 @@ DEFINE_LOG_CATEGORY_STATIC(LogVerify, Log, All);
 namespace
 {
 	using FWriter = TSharedRef<TJsonWriter<>>;
+
+	// P360: the camera moved by the frame, so two runs of a pan see the same poses (popping in of what was hidden).
+	float PanDegrees = 0.f, PanCm = 0.f;
+	int32 PanFrames = 0, PanFrame = 0;
+	FAutoConsoleCommand PanCommand(TEXT("MA.Verify.Pan"),
+		TEXT("MA.Verify.Pan <degrees a frame> <cm sideways a frame> <frames>: moves the verify camera, then puts it back."),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+		{
+			if (Args.Num() == 3)
+			{
+				PanDegrees = FCString::Atof(*Args[0]);
+				PanCm = FCString::Atof(*Args[1]);
+				PanFrames = FCString::Atoi(*Args[2]);
+				PanFrame = 0;
+			}
+		}));
 
 	void Point(const FWriter& W, const TCHAR* Key, const FVector& P)
 	{
@@ -135,6 +152,19 @@ void UMAVerifySubsystem::Tick(float DeltaTime)
 	else
 	{
 		TickCity(Waited);
+	}
+	if (Camera && PanFrames > 0)
+	{
+		if (PanFrame == 0)
+		{
+			PanFrom = Camera->GetActorTransform();
+		}
+		const bool bOver = ++PanFrame > PanFrames;
+		FRotator Turn = PanFrom.Rotator();
+		Turn.Yaw += bOver ? 0.f : PanDegrees * PanFrame;
+		const FVector Side = PanFrom.GetRotation().GetRightVector() * (bOver ? 0.f : PanCm * PanFrame);
+		Camera->SetActorLocationAndRotation(PanFrom.GetLocation() + Side, Turn);
+		PanFrames = bOver ? 0 : PanFrames;
 	}
 }
 
