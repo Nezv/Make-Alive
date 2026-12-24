@@ -249,7 +249,7 @@ namespace MACityBarricades
 			return nullptr;
 		}
 		USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"));
-		Root->SetMobility(EComponentMobility::Movable);
+		Root->SetMobility(EComponentMobility::Static);
 		Actor->SetRootComponent(Root);
 		Root->RegisterComponent();
 		Actor->Tags.Add(TEXT("MABarricade"));
@@ -266,7 +266,7 @@ namespace MACityBarricades
 			UHierarchicalInstancedStaticMeshComponent* Comp =
 				NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, ComponentName);
 			Actor->AddInstanceComponent(Comp);
-			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetMobility(EComponentMobility::Static);
 			Comp->SetStaticMesh(G.Mesh);
 			Comp->SetCollisionProfileName(TEXT("MA_SimpleWorld"));
 			Comp->SetVisibility(true, false);

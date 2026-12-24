@@ -104,7 +104,7 @@ AMACityCrops::AMACityCrops()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PostUpdateWork; // after the camera has moved
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	Root->SetMobility(EComponentMobility::Movable);
+	Root->SetMobility(EComponentMobility::Static); // P360: the bales on it are static, and the actor never moves
 	RootComponent = Root;
 }
 

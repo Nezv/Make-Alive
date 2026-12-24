@@ -137,13 +137,13 @@ namespace MAPropKit
 			const FName CName = MakeUniqueObjectName(Actor, UStaticMeshComponent::StaticClass(), FName(*FString::Printf(TEXT("PropStatic_%s"), *Name)));
 			UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Actor, CName);
 			Actor->AddInstanceComponent(Comp);
-			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetMobility(EComponentMobility::Static);
 			Comp->SetStaticMesh(M);
 			Comp->SetCollisionProfileName(bCollide ? FName(TEXT("BlockAll")) : FName(TEXT("NoCollision")));
 			Comp->SetCullDistance((float)Cull);
 			Comp->SetupAttachment(Actor->GetRootComponent());
+			Comp->SetRelativeTransform(FTransform(FVector(0.0, 0.0, Lift)) * Frame); // the actor stands at the origin
 			Comp->RegisterComponent();
-			Comp->SetWorldTransform(FTransform(FVector(0.0, 0.0, Lift)) * Frame);
 			return true;
 		}
 	};

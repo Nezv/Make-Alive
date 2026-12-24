@@ -32,7 +32,7 @@ namespace MACityParts
 			return nullptr;
 		}
 		USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"));
-		Root->SetMobility(EComponentMobility::Movable);
+		Root->SetMobility(EComponentMobility::Static);
 		Actor->SetRootComponent(Root);
 		Root->RegisterComponent();
 		Actor->Tags.Add(TEXT("MACityRuntime"));
@@ -49,7 +49,8 @@ namespace MACityParts
 		const FName ComponentName = MakeUniqueObjectName(Actor, UHierarchicalInstancedStaticMeshComponent::StaticClass(), FName(*Name));
 		UHierarchicalInstancedStaticMeshComponent* Comp = NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, ComponentName);
 		Actor->AddInstanceComponent(Comp);
-		Comp->SetMobility(EComponentMobility::Movable);
+		// P360: what never moves is Static, set before it is registered: its bodies stay out of the tree physics keeps up every frame.
+		Comp->SetMobility(EComponentMobility::Static);
 		Comp->SetStaticMesh(Mesh);
 		Comp->SetCollisionProfileName(FName(Profile));
 		Comp->SetVisibility(bVisible, false);

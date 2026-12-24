@@ -127,7 +127,7 @@ namespace
 			return nullptr;
 		}
 		USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"));
-		Root->SetMobility(EComponentMobility::Movable);
+		Root->SetMobility(EComponentMobility::Static);
 		Actor->SetRootComponent(Root);
 		Root->RegisterComponent();
 		Actor->Tags.Add(TEXT("MACityGameplay"));
@@ -147,7 +147,7 @@ namespace
 		const FName ComponentName = MakeUniqueObjectName(Actor, UHierarchicalInstancedStaticMeshComponent::StaticClass(), FName(*Name));
 		UHierarchicalInstancedStaticMeshComponent* Comp = NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, ComponentName);
 		Actor->AddInstanceComponent(Comp);
-		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetMobility(EComponentMobility::Static); // P360: never moved; physics does not keep it up every frame
 		Comp->SetStaticMesh(Mesh);
 		Comp->SetCollisionProfileName(FName(Profile));
 		Comp->SetVisibility(bVisible, false);
