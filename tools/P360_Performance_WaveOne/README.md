@@ -7,6 +7,7 @@ The results are in `reports/D06_performance.md`; raw data in `work/gated/P360/<s
 |---|---|
 | `session.py <name> --plan <plan> --view <view> --options "Lighting=5 DevHour=120"` | One game session: New Game, seed 2611, the camera at the view, then the plan's steps by frame number. Each step: settle, 150 measured frames, a picture |
 | `plans.py` | The plans: experiments switched on one at a time, the unchanged game measured again after every four |
+| `play.py <name> --look start` | **Real play:** the game plays itself (`Dev/MAPlayBot.cpp`): kills zombies, reloads, switches survivor every 8 s; 60 s timed, FPS and the worst 1 % |
 | `batch.py <key>` | Several sessions in one turn of the Unreal slot; a session that exists is skipped |
 | `compare.py <session> [parts]` | Each step against the unchanged game measured just before and after it, and the noise |
 | `hitches.py <session> [ms]` | The slow frames and what grew in them |

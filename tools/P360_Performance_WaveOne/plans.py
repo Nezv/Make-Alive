@@ -234,7 +234,12 @@ def pan(label, *cmds):
 PAN = [pan("all drawn", "MA.Dev.GodMode 1", "r.InstanceCulling.OcclusionCull 0"), pan("hidden out", "r.InstanceCulling.OcclusionCull 1"),
        pan("all drawn again", "r.InstanceCulling.OcclusionCull 0")]
 
+# many ragdolls at once, at 30 FPS (the longest step one physics pass takes): pictures as they fall and after
+RAGDOLLS = [{"label": "come", "cmds": ["MA.Dev.GodMode 1", "t.MaxFPS 30", "MA.SpawnZombies 24 mix hunt"]},
+            {"label": "killed", "cmds": ["MA.KillAllZombies"], "at": [(i, "Shot") for i in (4, 10, 20, 40, 90, 200)]}]
+
 PLANS = {
+    "ragdolls": RAGDOLLS,
     "pan": PAN,
     "fight": FIGHT,
     "row3": toggled(abab("hidden instances out", HIDDEN)),
