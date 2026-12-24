@@ -28,6 +28,8 @@ namespace
 		{ TEXT("r.VolumetricFog.GridPixelSize"), TEXT("16") },
 		{ TEXT("r.VolumetricFog.GridSizeZ"), TEXT("64") },
 		{ TEXT("r.VolumetricFog.TemporalReprojection"), TEXT("1") },
+		// P360: repeated meshes behind buildings (last frame's depth) are not drawn.
+		{ TEXT("r.InstanceCulling.OcclusionCull"), TEXT("1") },
 	};
 	// Not the shadow resolution: at 1024 the moon leaks into the corridors.
 
