@@ -63,9 +63,13 @@ In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted o
 - The mess costs about 4 ms of GPU time in a supermarket.
 
 ## S03 · Missing Props
-> 2026-12-22 · #201
+> 2026-12-24 · #237
 
 What the rooms ask for and we do not have (163 room types, 34 programs). **Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it. **Free model**: the name on Poly Haven (CC0); `-` = none there, so to be modelled.
+
+The 15 fire station and pizza kitchen props are modelled and pass the model checks; they are not in the game yet.
+
+![The fire station and pizza kitchen models](pictures/props_fire_station_pizza.jpg)
 
 ### Details
 
@@ -76,7 +80,7 @@ What the rooms ask for and we do not have (163 room types, 34 programs). **Neede
 | Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | `projector_screen` (small) |
 | Popcorn machine, ticket booth | cinema: foyer | needed | - |
 | Fire engine | fire station: engine bay | needed | - |
-| Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | - |
+| Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | modelled, not in game |
 | Car lift | garage: repair bay | needed | - |
 | Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | `old_tyre` |
 | Treadmill, exercise bike, rowing machine | gym: floor | needed | - |
@@ -114,7 +118,7 @@ What the rooms ask for and we do not have (163 room types, 34 programs). **Neede
 | Bed linen stack, towel stack, luggage rack | hotel, motel | nice | - |
 | Ice machine, wall air conditioner | hotel, motel | nice | `exterior_aircon_unit` |
 | Large wall mirror, gym bag | gym; changing rooms | nice | `ornate_mirror_01` |
-| Breathing apparatus, fire axe, fire pole | fire station | nice | `wooden_axe` |
+| Breathing apparatus, fire axe, fire pole | fire station | nice | modelled, not in game |
 | Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | `old_military_compressor`, `Barrel_01` |
 | Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | `small_oil_can_01`, `metal_jerrycan` |
 | Propane cage | hardware shop, petrol station | nice | `propane_tank` |
@@ -131,8 +135,8 @@ What the rooms ask for and we do not have (163 room types, 34 programs). **Neede
 | Coin changer, clothes pile | laundromat | nice | - |
 | Cash tray, cash bundles, coin bags, writing desk | bank | nice | - |
 | Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | `wooden_bucket_01` |
-| Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | - |
-| Time clock | shops: staff rooms | nice | - |
+| Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | modelled, not in game |
+| Time clock | shops: staff rooms | nice | modelled, not in game |
 | Bicycle, pram, parcels | homes: lobby, garage | nice | `cardboard_box_01` |
 | Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | - |
 | Doors, grilles, hatches and strip curtains of shops, cells and vaults (made; doorways take only the standard doors) | supermarket, convenience, pizza, burger, police, military, school | nice | made |
