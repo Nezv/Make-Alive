@@ -158,7 +158,7 @@ Survivors sneak, walk, run and sprint, each with its own movement, and a foot st
 | Run | the movement keys | `500` | `537` | `7.6` → `1.3` | glided → `0.4` |
 | Sprint | **Shift** | `800` | `618` | `38.7` → `1.0` | glided → `1.1` |
 
-Drift is the middle value over 4 to 8 steps, measured in the game on the test map at 60 frames. Single steps still reach `6` cm running, `16` to `18` cm sneaking.
+Drift is the middle value over 4 to 8 steps, measured in the game on the test map at 60 frames. The companion column is the first companion; the second one's middle value running is `2.0`. Single steps still slip: the player up to `6` cm running and `16` cm sneaking, companions up to `21` cm running and `17.5` cm sneaking.
 
 | Thing | Current value |
 |---|---|
@@ -175,7 +175,7 @@ Drift is the middle value over 4 to 8 steps, measured in the game on the test ma
 
 ### Open
 
-- Companions do not walk yet when the player walks: they run and stop. Their brain has no walk.
+- Some of a companion's steps slip `14` to `21` cm, mostly when it starts, turns or runs at an angle.
 - The overcoat's tails stand up behind the back of somebody crouched.
 - Moving crouched, the hair reaches a little over the capsule, so it can touch a very low ceiling.
 - Feet do not follow slopes or stairs.

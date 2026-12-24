@@ -48,7 +48,7 @@ One camera on springs, third and first person (**T**), a focus on **G**. It read
 | Largest camera jump in one frame | Earlier camera | Now |
 |---|---|---|
 | Walking through a front door, 60 / 25 FPS | `6.3` / `15.1` cm | `3.9` / `9.4` cm |
-| Sprinting in through it, 60 / 25 FPS | `10.9` / `15.2` cm | `9.6` / `8.3` cm |
+| Sprinting in through it, 60 / 25 FPS | `10.9` / `15.2` cm | `7.1` / `11.1` cm (12-24) |
 | Corridor, room door, stairs | `8.7`, `16.7`, `8.7` cm | `3.8`, `4.6`, `4.6` cm |
 | Turning `180°` in a second indoors (without the mouse's own swing) | `7.3` (`5.4`) cm | `10.6` (`6.2`) cm |
 | Landing from a drop | `12.3` cm | `12.3` cm |
@@ -175,7 +175,7 @@ Your companions copy you: they sneak, walk, run, sprint and stop when you do, an
 | You fire a silenced gun while sneaking | only companions with silenced guns join in |
 | Weapons drawn, not sneaking | they also shoot at zombies that are after the group, up to `20` m, never past a friend |
 | You leave a fight | they leave it too: `12` m from you standing, `7` m walking, at once when you run |
-| A friend is held | they get the zombie off, by a shot if nobody is in the way, else a shove: free after about `0.6` s, a bite takes `1.8` s |
+| A friend is held | they get the zombie off, by a shot if nobody is in the way, else a shove: free after `0.2` to `0.7` s in four staged holds; in a fight it took `0.3` to `1.8` s, and a bite takes `1.8` s, so help can come too late |
 | Bandage | one leaves their pack each time |
 | Told to stay | they stay, and still draw and put away with you |
 | TAB | the sneak and the drawn weapon go on with the next survivor |
@@ -186,7 +186,7 @@ Your companions copy you: they sneak, walk, run, sprint and stop when you do, an
 | `58` s of running and walking after a fight | `3.5` and `4.7` m from the player half the time, `7.2` m at most; before, `6.6` m, up to `14.6` m |
 | Sneaking with weapons drawn, a zombie in plain sight | no shot in `7` s; both companions shot after the player did |
 | A zombie `1.1` m away, weapons away | nobody drew |
-| Rounds that hit a zombie, in that fight | `24` of `28`; before, their shots went over or through them |
+| Rounds that hit a zombie, in that fight | `24` of `28` in one fight, after the last change to their aim; `6` of `77` in the full check just before it |
 | Copying your gait, once a change is copied | always the same gait, or one faster to catch up |
 | Save and Load | their guns, rounds and drawn weapon come back |
 
@@ -195,6 +195,9 @@ Check: `python tools\P372_Companions_WaveOne\check.py`
 ### Open
 
 - Tried by script in the editor's build, not by hand; it is in the installed game since 12-24, where only one live shot was run.
+- The full check has not run on the final build: only the holding-fire and fight scenes have, once.
+- Never tested: strays walking, a stagger's slowdown kept while aiming, only silenced guns joining a silenced shot, and companions opening fire when a zombie attacks while you all sneak.
+- The player could not be hurt in these checks, so they do not show whether the group survives a fight.
 - Every survivor has the same nine guns and starts with the AK-47, so the companions look armed alike.
 - Companions do not follow up fire escapes.
 - A long coat shows spikes at the back when its wearer crouches.
