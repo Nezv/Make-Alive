@@ -11,7 +11,7 @@
 //                ring, evenly spread over the full 360 degrees), and walks to its slot instead of to the target itself. The nearest
 //                zombies take the inner ring (rank by distance, stickily), a slot that is behind a wall (not on the navmesh, or not
 //                reachable in a straight navmesh line from the target) is dropped and its zombie goes to the next free one.
-//   Far          a path is found with the navmesh (UNavigationSystemV1::FindPathSync, one agent, P053) and stored as a short corridor
+//   Far          a path is found with the navmesh (UNavigationSystemV1::FindPathAsync, one agent, P053) and stored as a short corridor
 //                of waypoints in the entity's own fragment; it is replanned when the goal moves, now and then, when the corridor
 //                ends short of the goal and when the zombie is stuck. A clear straight navmesh line to the goal needs no path.
 //
@@ -33,6 +33,7 @@
 #include "MassEntityQuery.h"
 #include "MassEntityTypes.h"
 #include "MassProcessor.h"
+#include "NavigationData.h"
 #include "Mass/EntityFragments.h"
 #include "MassMovementFragments.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
@@ -106,6 +107,8 @@ struct MAKEALIVE_API FMAZombieSteerFragment : public FMassFragment
 	bool bEngaged;
 	/** Within the arrive radius of its goal. */
 	bool bArrived;
+	/** P360: a path search is out; its answer fills the corridor. The zombie walks its old one meanwhile. */
+	bool bPathPending;
 
 	FMAZombieSteerFragment()
 	{
@@ -122,7 +125,7 @@ struct MAKEALIVE_API FMAZombieSteerFragment : public FMassFragment
 		NextWaypoint = 0;
 		RingIndex = -1;
 		Mode = EMAZombieSteerMode::Idle;
-		bPartial = bHasWander = bHasSlot = bEngaged = bArrived = false;
+		bPartial = bHasWander = bHasSlot = bEngaged = bArrived = bPathPending = false;
 	}
 };
 
@@ -254,6 +257,9 @@ public:
 	/** Seeds the wander dice (the self-test fixes it). */
 	void SetRandomSeed(int32 Seed) { Dice.Initialize(Seed); }
 
+	/** The self-test steps in one go, with no tick for an answer to arrive on: it searches in place. */
+	void SetAsyncPaths(bool bAsync) { bAsyncPaths = bAsync; }
+
 	int32 GetPassCount() const { return PassCount; }
 	int32 GetPathSearchCount() const { return PathSearches; }
 	int32 GetDirectLineCount() const { return DirectLines; }
@@ -311,6 +317,8 @@ private:
 	void BuildCrowds(bool bSolve);
 	void SolveCrowd(FCluster& Cluster, FCrowdState& State);
 	bool PlanCorridor(FEntry& Entry);
+	static void FillCorridor(FMAZombieSteerFragment& Steer, bool bFound, const FNavPathSharedPtr& Path);
+	void PathFound(uint32 QueryId, ENavigationQueryResult::Type Result, FNavPathSharedPtr Path, FMassEntityHandle Entity, FVector3f Goal);
 	void Steer(FEntry& Entry, int32 Index, float DeltaSeconds);
 	FVector Separation(const FEntry& Entry, int32 Index) const;
 	void Apply(FEntry& Entry, const FVector& Velocity, float DeltaSeconds) const;
@@ -324,6 +332,9 @@ private:
 	// valid inside one Execute only
 	UNavigationSystemV1* PassNavSys = nullptr;
 	ANavigationData* PassNavData = nullptr;
+
+	TWeakPtr<FMassEntityManager> Manager; // the entities' home, for the answers that arrive between passes
+	bool bAsyncPaths = true;
 
 	TArray<FEntry> Entries;
 	TArray<FCluster> Clusters;

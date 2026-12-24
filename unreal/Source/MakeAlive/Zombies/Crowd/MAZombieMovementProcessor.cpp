@@ -441,7 +441,8 @@ bool UMAZombieMovementProcessor::PlanCorridor(FEntry& Entry)
 			return true;
 		}
 	}
-	if (PathsLeft <= 0 || !PassNavSys || !PassNavData)
+	// One search out at a time; an answer that never came (the navmesh was torn down) is given up after 3 s overdue.
+	if (PathsLeft <= 0 || !PassNavSys || !PassNavData || (Steer.bPathPending && Steer.RepathIn > -3.f))
 	{
 		return false; // out of budget this pass: the next pass tries again
 	}
@@ -450,24 +451,57 @@ bool UMAZombieMovementProcessor::PlanCorridor(FEntry& Entry)
 
 	FPathFindingQuery Query(nullptr, *PassNavData, Entry.Pos, Goal, PassNavData->GetDefaultQueryFilter());
 	Query.SetAllowPartialPaths(true);
-	const FPathFindingResult Result = PassNavSys->FindPathSync(Query, EPathFindingMode::Regular);
 	Steer.GoalCm = ToVector3f(Goal);
+	if (bAsyncPaths)
+	{
+		// P360: searched on a worker thread. A search that fails looks at every node the mesh allows: 10 to 36 ms.
+		Steer.bPathPending = true;
+		PassNavSys->FindPathAsync(PassNavData->GetConfig(), Query,
+			FNavPathQueryDelegate::CreateUObject(this, &UMAZombieMovementProcessor::PathFound, Entry.Entity, Steer.GoalCm));
+		return true;
+	}
+	const FPathFindingResult Result = PassNavSys->FindPathSync(Query, EPathFindingMode::Regular);
+	FillCorridor(Steer, Result.IsSuccessful(), Result.Path);
+	return true;
+}
+
+void UMAZombieMovementProcessor::PathFound(uint32 QueryId, ENavigationQueryResult::Type Result, FNavPathSharedPtr Path, FMassEntityHandle Entity, FVector3f Goal)
+{
+	const TSharedPtr<FMassEntityManager> Entities = Manager.Pin();
+	if (!Entities.IsValid() || !Entities->IsEntityValid(Entity))
+	{
+		return;
+	}
+	FMAZombieSteerFragment* Steer = Entities->GetFragmentDataPtr<FMAZombieSteerFragment>(Entity);
+	if (!Steer || !Steer->bPathPending || Steer->GoalCm != Goal)
+	{
+		return;
+	}
+	Steer->bPathPending = false;
+	FillCorridor(*Steer, Result == ENavigationQueryResult::Success, Path);
+	if (Steer->NumWaypoints == 0)
+	{
+		Steer->RepathIn = FMath::Min(Steer->RepathIn, 1.f); // no way: look again soon
+	}
+}
+
+void UMAZombieMovementProcessor::FillCorridor(FMAZombieSteerFragment& Steer, bool bFound, const FNavPathSharedPtr& Path)
+{
 	Steer.NumWaypoints = 0;
 	Steer.NextWaypoint = 0;
 	Steer.bPartial = true;
-	if (!Result.IsSuccessful() || !Result.Path.IsValid())
+	if (!bFound || !Path.IsValid())
 	{
-		return true; // no way: stand, and look again after the repath interval
+		return; // no way: stand, and look again after the repath interval
 	}
-	const TArray<FNavPathPoint>& Points = Result.Path->GetPathPoints();
+	const TArray<FNavPathPoint>& Points = Path->GetPathPoints();
 	int32 Num = 0;
 	for (int32 I = 1; I < Points.Num() && Num < FMAZombieSteerFragment::MaxWaypoints; ++I)
 	{
 		Steer.Waypoints[Num++] = ToVector3f(FVector(Points[I].Location));
 	}
 	Steer.NumWaypoints = static_cast<uint8>(Num);
-	Steer.bPartial = Result.IsPartial() || (Points.Num() - 1 > Num);
-	return true;
+	Steer.bPartial = Path->IsPartial() || (Points.Num() - 1 > Num);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -660,7 +694,7 @@ void UMAZombieMovementProcessor::Steer(FEntry& Entry, int32 Index, float DeltaSe
 				if (PlanCorridor(Entry))
 				{
 					Steer.RepathIn = RepathIntervalSeconds * Dice.FRandRange(0.75f, 1.25f);
-					if (Steer.NumWaypoints == 0)
+					if (Steer.NumWaypoints == 0 && !Steer.bPathPending)
 					{
 						Steer.RepathIn = FMath::Min(Steer.RepathIn, 1.f); // no way: look again soon
 					}
@@ -803,6 +837,7 @@ void UMAZombieMovementProcessor::Execute(FMassEntityManager& EntityManager, FMas
 		}
 	});
 
+	Manager = EntityManager.AsShared();
 	PassNavSys = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
 	PassNavData = PassNavSys ? PassNavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) : nullptr;
 	UMAZombieRepresentationProcessor* Rep = World ? FindRepresentation(World) : nullptr;
@@ -964,6 +999,7 @@ FString UMAZombieMovementTools::RunSteeringSelfTest(UWorld* World, int32 Count, 
 	Manager->Initialize(FMassEntityManagerStorageInitParams(TInPlaceType<FMassEntityManager_InitParams_Concurrent>()));
 	UMAZombieMovementProcessor* Movement = NewObject<UMAZombieMovementProcessor>(World);
 	Movement->SetRepresentationProcessor(nullptr);
+	Movement->SetAsyncPaths(false);
 	Movement->SetRandomSeed(Seed);
 	Movement->CallInitialize(World, Manager);
 	UMAZombieRepresentationProcessor* Representation = NewObject<UMAZombieRepresentationProcessor>(World); // integrates the velocities of entities that have no actor
