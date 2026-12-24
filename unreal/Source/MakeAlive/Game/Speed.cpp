@@ -30,6 +30,9 @@ namespace
 		{ TEXT("r.VolumetricFog.TemporalReprojection"), TEXT("1") },
 		// P360: repeated meshes behind buildings (last frame's depth) are not drawn.
 		{ TEXT("r.InstanceCulling.OcclusionCull"), TEXT("1") },
+		// P360: clouds and ambient occlusion sampled no finer than the picture shows.
+		{ TEXT("r.VolumetricCloud.DistanceToSampleMaxCount"), TEXT("45") },
+		{ TEXT("r.AmbientOcclusionMaxQuality"), TEXT("20") },
 	};
 	// Not the shadow resolution: at 1024 the moon leaks into the corridors.
 
