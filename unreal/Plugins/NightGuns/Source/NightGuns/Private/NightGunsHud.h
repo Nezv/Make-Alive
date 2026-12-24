@@ -60,7 +60,7 @@ public:
 			Box(Mid.X + R * 0.38f, Mid.Y - 4 * U, R * 0.62f, 8 * U, Ink);
 			Box(Mid.X - 4 * U, Mid.Y + R * 0.38f, 8 * U, R * 0.62f, Ink);
 		}
-		else if (G->SeenFromBehind() ? G->Raised() > 0.5f : Aim < 0.5f) // from behind: only with the gun up
+		else if (G->SeenFromBehind() ? G->Raised() > 0.5f : G->IsDrawn() && Aim < 0.5f) // from behind: only with the gun up
 		{
 			Box(Mid.X - 2 * U, Mid.Y - 2 * U, 4 * U, 4 * U, FLinearColor(1, 1, 1, 0.75f));
 		}
@@ -77,7 +77,11 @@ public:
 		};
 		Text(Name, 18, Size.Y - 135 * U, FLinearColor(0.85f, 0.85f, 0.85f));
 		Text(Rounds, 38, Size.Y - 100 * U, G->RoundsInGun() > 0 ? FLinearColor::White : FLinearColor(1.f, 0.25f, 0.2f));
-		if (G->IsSilenced())
+		if (!G->IsDrawn())
+		{
+			Text(TEXT("H  DRAW"), 14, Size.Y - 160 * U, FLinearColor(0.85f, 0.85f, 0.85f));
+		}
+		else if (G->IsSilenced())
 		{
 			Text(TEXT("SILENCED"), 14, Size.Y - 160 * U, FLinearColor(0.55f, 0.8f, 1.f));
 		}

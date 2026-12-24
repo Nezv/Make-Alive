@@ -6,18 +6,18 @@
 //
 // Priorities and gates are the P186 plan's (SPECS 2.7: "They'd help killing nearby zombies if their
 // stats allow"):
-//   1. Rescue: the leader (the player-held survivor) is bite-grappled and the grappler is within
-//      RescueRangeCm: sprint to it and get it off (the grapple window is 1.8 s on the zombie side).
+//   1. Rescue: a zombie holds a friend within RescueRangeCm: sprint to it and get it off (the window is
+//      1.8 s on the zombie side), with the gun when it is in the hands, else with a shove.
 //   2. Bandage: bleeding, or Health under BandageHealthShare, with a Bandage in the pack, and no
 //      zombie inside swing range: stop and bandage (a zombie closing interrupts, via the next tick).
-//   3. Shoot: a gun with rounds, within GunEngageCm, and noise allows: the gun is suppressed, the
-//      player fired loud first, or FrenziedShootCount (4) frenzied zombies are nearby. Aim height
+//   3. Shoot (P372): only a gun already in the hands; the leader's weapon is drawn then too. Beside a
+//      sneaking leader not before the leader has shot or a zombie has attacked one of the group. Aim height
 //      between chest and head scales with the Shooting stars.
-//   4. Fight: silent melee + shove (never a loud gun by default). Engagement range grows a little
-//      with the Fighting stars, so a 1-star companion only fights what is already close. A hurt
-//      companion (under HurtAvoidShare) or an unarmed one (no melee weapon, no gun rounds left)
-//      gets Avoid instead, unless denial (P217) refuses retreat.
+//   4. Fight: melee and shove. Engagement range grows a little with the Fighting stars, so a 1-star
+//      companion only fights what is already close. A hurt companion (under HurtAvoidShare) or one
+//      with bare hands gets Avoid instead, unless denial (P217) refuses retreat.
 //   5. Avoid: a zombie inside the (persona-scaled) buffer and none of the above: the P185 back-off.
+// Left behind by a leader on the move, 3 to 5 wait. Beside one who sneaks, 4 waits for an attack too.
 // Anything else is None and the P185 order states (follow/hold/rest) run.
 //
 // The thresholds below are the plan's numbers, not balance tuning (SPECS 2.16): no damage, speed or
@@ -61,32 +61,31 @@ struct MAKEALIVE_API FMACompanionCombatInputs
 	bool bRefusesRetreat = false;         // denial at the stress peak (P217): never Avoid
 	bool bCompanionQuiet = false;         // suppression at the stress peak (P217): no loud shot unless the swarm is frenzied
 
-	// The companion's gun (NightGuns), when the pawn carries one.
+	// The companion's gun, when it is in its hands (P372: put away, it does not exist here).
 	bool bHasGun = false;
 	bool bGunSuppressed = false;          // fitted silencer, or a built-in suppressed gun (the AS Val)
 	int32 RoundsInGun = 0;
 
 	// The leader (the player-held survivor).
 	FVector LeaderLocationCm = FVector::ZeroVector;
-	bool bLeaderCrouched = false;         // stealth mirroring (P185): melee unless a shot is suppressed
-	bool bLeaderFiredLoudRecently = false;
-	// P281: FollowLeader leash: when the companion has fallen far behind the leader, drop ordinary
-	// combat and catch up instead of fighting every zombie it passes (rescue and bandaging still win).
-	float LeaderDistanceCm = 0.f;
-	bool bLeashCombatToLeader = false;
+	bool bLeaderSneaks = false;           // nobody starts anything then
+	bool bFireFreed = false;              // the leader has shot, or a zombie has attacked one of the group, a moment ago
+	bool bGroupAttacked = false;          // ... the second of these
+	bool bLeftBehind = false;             // too far behind a leader on the move: catch up, leave ordinary fights
 
 	// Zombies (actor zombies only, the same limit as P185's threat scan; Mass entities have no actor).
 	TWeakObjectPtr<AActor> NearestZombie;
 	FVector NearestZombieLocationCm = FVector::ZeroVector;
 	float NearestDistCm = -1.f;           // -1: none known
+	bool bNearestHunts = false;           // it is after somebody of the group
 	TWeakObjectPtr<AActor> LeaderThreatZombie; // nearest zombie to the leader
 	FVector LeaderThreatLocationCm = FVector::ZeroVector;
 	float LeaderThreatDistCm = -1.f;
 	int32 NearbyZombieCount = 0;          // living activated zombies within CombatScanCm of the companion
 	int32 FrenziedNearbyCount = 0;        // ... of those, frenzied (the zombie brain snapshot)
 
-	// The grapple (the leader's, from its grapple component).
-	bool bLeaderGrappled = false;
+	// A friend a zombie holds: the leader before the others.
+	bool bFriendHeld = false;
 	TWeakObjectPtr<AActor> GrapplingZombie;
 	FVector GrapplingZombieLocationCm = FVector::ZeroVector;
 
@@ -126,7 +125,7 @@ public:
 	/** Counting radius for nearby / frenzied zombies, cm. */
 	static constexpr float CombatScanCm = 1500.f;
 	/** How far a companion will engage a zombie with its gun, cm. */
-	static constexpr float GunEngageCm = 3000.f;
+	static constexpr float GunEngageCm = 2000.f;
 	/** Inside this centre distance a zombie is in swing range (no bandaging; fight instead). */
 	static constexpr float SwingRangeCm = 160.f;
 	/** Bandage below this Health share (the plan's 55%), or while bleeding. */
@@ -135,8 +134,6 @@ public:
 	static constexpr float HurtAvoidShare = 0.35f;
 	/** Frenzied zombies nearby that justify loud fire on their own (the plan's 4). */
 	static constexpr int32 FrenziedShootCount = 4;
-	/** P281: far behind the leader while following, ordinary combat is dropped so the companion catches up. */
-	static constexpr float CombatLeashCm = 1200.f;
 
 	/** The decision for one tick's inputs. Pure: reads In, writes only the returned decision. */
 	FMACompanionCombatDecision Evaluate(const FMACompanionCombatInputs& In) const;

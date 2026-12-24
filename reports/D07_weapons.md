@@ -35,6 +35,6 @@ Every shot kicks the gun, the shoulders and the view, and the aim comes most of 
 
 ### Open
 
-- Only the gun of the survivor you control is drawn: companions and other players show no gun, reload or recoil.
+- Other players (co-op) show no gun, reload or recoil; you and your companions do (`D08 S06`).
 - The first-person reload was not looked at.
 - In some reload frames a patch of skin and collar shows past the jacket at one shoulder.

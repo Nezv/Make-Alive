@@ -293,6 +293,7 @@ TSharedPtr<FJsonObject> MASaveSurvivor::GatherGuns(UNightGunsComponent& Componen
 	Out->SetNumberField(TEXT("silencers"), Owned);
 	Out->SetNumberField(TEXT("fitted"), Fitted);
 	Out->SetBoolField(TEXT("holstered"), Component.IsHolstered());
+	Out->SetBoolField(TEXT("drawn"), Component.IsDrawn());
 	return Out;
 }
 
@@ -327,6 +328,7 @@ bool MASaveSurvivor::ApplyGuns(UNightGunsComponent& Component, const FJsonObject
 	Component.SelectGun(FMath::Clamp(static_cast<int32>(MASaveJson::Number(In, TEXT("current"))), 0, NightGuns::NumGuns - 1));
 	Component.ToggleSilencer(); // twice: the silencer on the gun in hand is drawn anew
 	Component.ToggleSilencer();
+	Component.SetDrawn(MASaveJson::Flag(In, TEXT("drawn"))); // P372: in the hands or put away; picking the gun above drew it
 	Component.SetHolstered(MASaveJson::Flag(In, TEXT("holstered")));
 	return true;
 }

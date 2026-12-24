@@ -40,7 +40,7 @@ namespace
 	constexpr float ArrivalAcceptCm = 200.f;        // subsystem-side arrival at a POI point (the brain's own radius is 70 cm)
 	constexpr float NearStepSeconds = 0.25f;        // the near step cadence (the threat scan's pace)
 	constexpr float FarStepSeconds = 1.0f;          // the far step cadence: a cheap 1 Hz timer
-	constexpr float FarStepSpeedCmS = 450.f;        // far teleport-step speed (a walk, 500, with margin)
+	constexpr float FarStepSpeedCmS = 250.f;        // far teleport-step speed (a walk, 275, with margin)
 	constexpr float PlaceRetrySeconds = 1.0f;
 	constexpr float HordeSeedWaitSeconds = 15.0f;   // placement waits this long for the horde, then places anyway
 	constexpr int32 PoiPickAttempts = 24;

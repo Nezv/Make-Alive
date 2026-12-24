@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "Survivor/Companions/MACompanionLead.h"
 #include "Survivor/Companions/MACompanionCombatEvaluator.h" // P186: the combat evaluator's inputs/decision (pure scoring)
 #include "NightGunsEvents.h"               // P186: HandleGunShotEvent's FNightGunEvent parameter
 #include "MASurvivorAIController.generated.h"
 
 class ASurvivorCharacter;
 class UMACompanionCombatEvaluator;
+class UNightGunsComponent;
 
 /**
  * P185 (COOP-01 / S056): what a companion was ordered to do. P187's dialogue sets these; TAB possession
@@ -230,8 +232,8 @@ private:
 	void IdleAtSpot(float DeltaSeconds, bool bGuardSweep);
 	/** Turns the pawn toward YawDegrees at TurnDegreesPerSecond (idle looks only; movement orients itself). */
 	void FaceYaw(float YawDegrees, float DeltaSeconds, float TurnDegreesPerSecond = 90.f);
-	/** Sets the walk/sprint speeds for this tick (exhaustion, stagger and the stress peak respected). */
-	void ApplyDesiredSpeed(ASurvivorCharacter* Companion, float StandSpeedCmS, bool bCrouched);
+	/** Sets the speeds for this tick, upright and crouched (exhaustion, stagger and the stress peak respected). */
+	void ApplyDesiredSpeed(ASurvivorCharacter* Companion, float StandSpeedCmS, float CrouchScale = 1.f);
 	/** Crouches or stands the pawn, only on a change (the leader's crouch, a threat in Hold). */
 	void SetCrouchDesired(ASurvivorCharacter* Companion, bool bWantCrouched);
 	/** The formation slot for the leader, cm (staggered flank, persona-scaled, never in a doorway). */
@@ -253,16 +255,32 @@ private:
 	/** P272: the companion and the one it follows walk through each other (each capsule's move ignores the other),
 	 *  so a companion standing on a stair or in a doorway never stops its leader; nullptr undoes the pair. */
 	void PassThroughLeader(ASurvivorCharacter* NewLeader);
+	/** P372: following a leader who has stopped, and one who goes. */
+	void StopWithLeader(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar, float DeltaSeconds);
+	void GoWithLeader(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar);
+	/** P372: so far behind a leader that ordinary fights are left alone until caught up. */
+	void UpdateLeftBehind(const ASurvivorCharacter* Companion, const ASurvivorCharacter* LeaderChar);
+
+	// ---- P372: weapons ----------------------------------------------------------------------------------------------
+
+	/** One of the player's own group (not a stray, whose group keeps its own ways and shows no guns). */
+	bool IsPlayersCompanion(const ASurvivorCharacter* Companion) const;
+	/** Gives the companion its guns once, draws or puts away as the leader has, and reloads when there is time. */
+	void UpdateWeapon(ASurvivorCharacter* Companion);
+	/** The pawn's guns when they are in its hands, else null. */
+	UNightGunsComponent* DrawnGun(const ASurvivorCharacter* Companion) const;
+	/** The survivors this pawn stands up for: the player's group, or a stray's leader. */
+	void GroupMembers(TArray<ASurvivorCharacter*, TInlineAllocator<8>>& Out) const;
+	/** No wall and no friend between the gun's eye and the point. */
+	bool IsLineOfFireClear(const ASurvivorCharacter* Companion, const AActor* Target, const FVector& EyeCm, const FVector& AimPointCm) const;
 
 	/** P186: gathers this tick's combat inputs (vitals, skills, weapons, leader, the threat scan) for the evaluator. */
 	void BuildCombatInputs(ASurvivorCharacter* Companion, ASurvivorCharacter* LeaderChar, double NowSeconds, FMACompanionCombatInputs& OutInputs) const;
 	/** P186: closes on TargetZombie to swing/shove range, faces it and attacks (shared by Fighting/Rescuing). */
 	void EngageMeleeTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, float DeltaSeconds, bool bRescue);
 	/**
-	 * P186: shoots TargetZombie at AimPointCm through the player's own gun path (the pawn's
-	 * UNightGunsComponent: un-holster, aim, trigger burst); true when the shot (or the walk to gun
-	 * standoff) handled this tick, false to fall back to melee. A pawn with no NightGuns component
-	 * (the plugin puts one only on the local player's pawn) cannot fire this way: logged, false.
+	 * Shoots TargetZombie at AimPointCm with the gun in the pawn's hands, from where it stands. False when no gun is
+	 * drawn: this never draws one (P372). True when the gun had this tick, firing or not.
 	 */
 	bool TryShootTarget(ASurvivorCharacter* Companion, AActor* TargetZombie, const FVector& AimPointCm, float DeltaSeconds);
 	/** P186: pairs off any trigger/aim this brain set (state exit, unpossess, reload). */
@@ -274,7 +292,7 @@ private:
 	/** P186: binds/unbinds the world gun events (the "player fired loud first" signal below). */
 	void BindGunEvents();
 	void UnbindGunEvents();
-	/** P186: a gun fired in the world: a loud shot by the player-held survivor arms companion guns for LoudShotWindowSeconds. */
+	/** A gun fired in the world: the leader's shot frees the companions' guns for a while. */
 	UFUNCTION()
 	void HandleGunShotEvent(const FNightGunEvent& Event);
 
@@ -312,6 +330,13 @@ private:
 	FVector TargetSpotCm = FVector::ZeroVector; // this tick's goal, for the debug draw
 	bool bAtTarget = false;
 
+	// P372: what the leader does, copied a moment later.
+	FMACompanionLead Copy;
+	bool bStopped = false;     // standing because the leader does
+	bool bCatchingUp = false;  // one gait faster, until back at the slot
+	bool bLeftBehind = false;  // no ordinary fights until caught up
+	double NextShoveAsideSeconds = 0.0;
+
 	FVector LastIssuedGoalCm = FVector::ZeroVector; // the goal last handed to MoveTo (re-issue when it moves)
 	double LastMoveIssuedSeconds = -1000.0;
 	bool bMoveIssued = false;
@@ -319,7 +344,7 @@ private:
 	bool bCrouchApplied = false; // what the pawn is actually doing (only call Crouch/UnCrouch on a change)
 
 	double NextThreatScanSeconds = 0.0;   // the zombie scan cadence (0.25 s)
-	float ThreatDistCm = -1.f;            // nearest living zombie, cm (-1: none known)
+	float ThreatDistCm = -1.f;            // nearest living zombie in sight, cm (-1: none known)
 	FVector ThreatLocationCm = FVector::ZeroVector;
 	double ThreatClearSinceSeconds = -1.0; // world time the buffer last cleared (the avoid hysteresis)
 
@@ -331,15 +356,17 @@ private:
 	int32 NearbyZombieCount = 0;    // living activated zombies within the evaluator's CombatScanCm of this pawn
 	int32 FrenziedNearbyCount = 0;  // ... of those, frenzied (zombie brain snapshot; actor zombies only)
 	int32 CloseZombieCount = 0;     // ... within shove-crowd range (the shove-over-swing choice)
+	bool bThreatHunts = false;      // P372: the nearest one is after somebody of the group
+	double LastAttackSeconds = -1000.0; // P372: a zombie last held, or was in reach of, somebody of the group it hunts
+	double ShoveLandsSeconds = -1.0;    // P372: a rescuing shove is under way and lands then (-1: none)
+	TWeakObjectPtr<ASurvivorCharacter> HeldFriend; // P372: the nearest of the group a zombie holds
 
 	// P186: the evaluator and its last word.
 	UPROPERTY()
 	TObjectPtr<UMACompanionCombatEvaluator> CombatEvaluator = nullptr;
 	FMACompanionCombatDecision LastCombatDecision;
 	TWeakObjectPtr<AActor> CombatTarget; // the decision's target (the debug draw's orange sphere)
-	// P281: combat target sight (combat drops after 3 s with the target out of sight).
-	TWeakObjectPtr<AActor> CombatSightTarget;
-	double CombatTargetUnseenSinceSeconds = -1.0;
+	double LastTargetSeenSeconds = -1000.0; // a fight is dropped 3 s after its targets were last in sight, whichever they were
 	double NextDebugCompanionsLogSeconds = 0.0;
 
 	// P186: bandaging (one attempt per injury; the flag clears on recovery or a fresh bleed).
@@ -352,12 +379,13 @@ private:
 	bool bGunTriggerHeld = false;
 	bool bGunAimHeld = false;
 	double NextTriggerOffSeconds = 0.0; // when the current burst ends (then the trigger releases)
-	double NextWouldShootLogSeconds = 0.0; // throttled "would shoot, no gun component" log
+	double NextTriggerOnSeconds = 0.0;  // when the next one may begin
 
-	// P186: the "player fired loud first" signal (UNightGunEvents Shot events, loud only).
+	// The leader's shots (UNightGunEvents).
 	TWeakObjectPtr<UNightGunEvents> BoundGunEvents;
 	bool bGunEventsBound = false;
 	double LastLeaderLoudShotSeconds = -1000.0;
+	double LastLeaderQuietShotSeconds = -1000.0;
 	double NextStruggleTapSeconds = 0.0; // this pawn grappled: the struggle-tap cadence
 
 	double NextDoorScanSeconds = 0.0; // the blocking-door check cadence (0.5 s, while moving)

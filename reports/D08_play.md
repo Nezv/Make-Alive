@@ -151,3 +151,51 @@ Every interaction goes through one system, and the prompt says what E will do.
 - A save from the editor's build does not fit the installed game's city (`D02 S01`); what does not match is left out and logged.
 - The gun plugin has no save and load of its own: the game reads its private rounds and silencers.
 
+## S06 · Companions
+> 2026-12-24 · #230
+
+Your companions copy you: they sneak, walk, run, sprint and stop when you do, and draw or put away their weapon when you do, never by themselves. They carry their own guns, shoot, reload, and keep up after a fight. **H** puts your weapon away or draws it; aiming, firing or choosing a gun draws it too. It is not in the installed game yet.
+
+![In the city: a companion shoots beside the survivor who has drawn](pictures/companions_city.jpg)
+
+![Walking, running, sprinting and sneaking together](pictures/companions_gaits.jpg)
+
+![Weapons away, drawn, drawn while sneaking, and running after a TAB](pictures/companions_draw.jpg)
+
+### Details
+
+| Thing | Current value |
+|---|---|
+| Drawn | the gun stays in the hands, lowered, until you aim or fire; before, it went to the back `2` s after each shot |
+| Put away | on the back, a pistol at the thigh; the screen says **H DRAW** |
+| Copying a change | after `0.13 – 0.47` s, never two companions at once, and not always the same one first |
+| Falling behind | from `3.3` m off their place, one gait faster until back; at most `880` cm/s; while you sneak they stay crouched |
+| You stop | everyone within `6` m stops where they are; others come up first |
+| A zombie near, weapons away | they shove and dodge; nobody draws |
+| Weapons drawn, sneaking | nobody shoots before you do or a zombie attacks one of the group; then they are free to for `8` s |
+| You fire a silenced gun while sneaking | only companions with silenced guns join in |
+| Weapons drawn, not sneaking | they also shoot at zombies that are after the group, up to `20` m, never past a friend |
+| You leave a fight | they leave it too: `12` m from you standing, `7` m walking, at once when you run |
+| A friend is held | they get the zombie off, by a shot if nobody is in the way, else a shove: free after about `0.6` s, a bite takes `1.8` s |
+| Bandage | one leaves their pack each time |
+| Told to stay | they stay, and still draw and put away with you |
+| TAB | the sneak and the drawn weapon go on with the next survivor |
+| Strays | walk (`275` cm/s) instead of running everywhere |
+
+| Checked in the game with real key presses | Result |
+|---|---|
+| `58` s of running and walking after a fight | `3.5` and `4.7` m from the player half the time, `7.2` m at most; before, `6.6` m, up to `14.6` m |
+| Sneaking with weapons drawn, a zombie in plain sight | no shot in `7` s; both companions shot after the player did |
+| A zombie `1.1` m away, weapons away | nobody drew |
+| Rounds that hit a zombie, in that fight | `24` of `28`; before, their shots went over or through them |
+| Copying your gait, once a change is copied | always the same gait, or one faster to catch up |
+| Save and Load | their guns, rounds and drawn weapon come back |
+
+Check: `python tools\P372_Companions_WaveOne\check.py`
+
+### Open
+
+- Tried by script in the editor's build, not by hand and not in the installed game.
+- Every survivor has the same nine guns and starts with the AK-47, so the companions look armed alike.
+- Companions do not follow up fire escapes.
+- A long coat shows spikes at the back when its wearer crouches.

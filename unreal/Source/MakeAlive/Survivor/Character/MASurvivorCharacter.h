@@ -127,6 +127,20 @@ public:
 	void SetWalking(bool bWalk);
 	const UMASurvivorGaitSet* GetGaitSet() const { return GaitSet; }
 
+	// ---- P372: weapons drawn and put away ---------------------------------------------------------------------------
+
+	/** A weapon in the hands: a melee weapon, or the gun out of its place on the body. */
+	UFUNCTION(BlueprintPure, Category = "MakeAlive|Weapon")
+	bool IsWeaponDrawn() const;
+	/** Draws what was in the hands last (at first the gun), or puts away whatever is there. The player's H, and the companions' brain. */
+	UFUNCTION(BlueprintCallable, Category = "MakeAlive|Weapon")
+	void SetWeaponDrawn(bool bDraw);
+
+	/** What the hand-over (TAB) takes from one survivor to the next: how the player was moving. */
+	struct FMAGaitKeys { bool bSneak = false, bWalk = false, bSprint = false; };
+	FMAGaitKeys GetGaitKeys() const { return { IsCrouched(), bWalking, bSprinting }; }
+	void TakeGaitKeys(const FMAGaitKeys& Keys);
+
 	/** T: first person and third person (UMASurvivorCameraComponent). */
 	void ToggleView();
 	/** The movement keys, X right and Y forward: walking, or climbing when on a fire escape. */
@@ -321,6 +335,9 @@ private:
 	void LightAttack();
 	void Shove();
 	void CycleMeleeWeapon();
+	void ToggleWeapon() { SetWeaponDrawn(!IsWeaponDrawn()); }
+	/** P372: the player's sights slow the walk, and keys held through a hand-over are let go when the hand lets go. */
+	void TickPlayerGait(const class APlayerController& Player);
 	/** W002 (local pawn): one held weapon. A melee weapon out holsters the gun; a just-drawn gun (slot/wheel) puts the melee weapon away. */
 	void TickHeldWeapon();
 	/** Authority: equips MeleeWeaponIds[Index] (Index below 0: bare hands). A missing weapon asset equips bare hands. */
@@ -504,6 +521,11 @@ private:
 	bool bGunWasHolstered = false;
 	/** W002 (local): melee is on its way out (cleared, or V to bare hands): do not re-holster the just-drawn gun until the clear replicates. */
 	bool bSuppressHolster = false;
+	/** P372: the melee weapon that was in the hands when they were emptied, and its place in V's cycle. */
+	UPROPERTY(Transient) TObjectPtr<const UMAWeaponData> PutAwayMelee;
+	int32 PutAwayMeleeIndex = -1;
+	bool bAimsGun = false;                       // P372: the sights are up: no faster than a walk
+	bool bSneakTaken = false, bSprintTaken = false; // P372: keys held since before this survivor was taken over
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Look;
 	UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> Sleeve;
@@ -537,4 +559,5 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> ViewAction;
 	UPROPERTY() TObjectPtr<UInputAction> FocusAction;
 	UPROPERTY() TObjectPtr<UInputAction> WalkAction;
+	UPROPERTY() TObjectPtr<UInputAction> WeaponAction;
 };

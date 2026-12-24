@@ -12,7 +12,6 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -47,13 +46,9 @@ namespace
 	constexpr float FillNight = 0.4f;
 	TAutoConsoleVariable<float> CVarArmFill(TEXT("ng.ArmFill"), 0.1f, TEXT("candelas of the light that lights the arms and the body at night (the gun has its own)"));
 	constexpr float MetalHeldBack = 0.55f;
-	/** The camera is out behind past this (cm): the body is seen and holds the gun at the shoulder. */
-	constexpr float ThirdFrom = 60.f, EyesAheadThird = 18.f;
 	/** From the eyes the gun is brought in this much (cm) at the hip. */
 	constexpr float HipPull = 10.f;
-	/** From behind: the butt this far ahead of the head's middle, this far right, the sights this far under the eyes. */
-	constexpr float ButtAhead = -2.f, ShoulderRight = 11.f, SightUnderEye = 6.f;
-	/** The gun stays up this long after the last aim or shot (s), and takes this long to come up and to go away. */
+	/** The gun stays at the shoulder this long after the last aim or shot (s) and is lowered then; how long it takes to come up, and to go down or away. */
 	constexpr float StaysUp = 2.f, ComesUp = 0.12f, GoesAway = 0.3f;
 
 	/** The horizontal field of view at 16:9 for a vertical one. */
@@ -66,13 +61,6 @@ namespace
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Part->SetCastShadow(false);
 		Part->bReceivesDecals = false;
-	}
-
-	APlayerController* LocalControllerOf(const AActor* Owner)
-	{
-		const APawn* Pawn = Cast<APawn>(Owner);
-		APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
-		return (PC && PC->IsLocalController()) ? PC : nullptr;
 	}
 }
 
@@ -100,6 +88,7 @@ void UNightGunsComponent::BeginPlay()
 	Camera->SetEnableFirstPersonScale(true);
 	Camera->SetFirstPersonScale(0.4f);
 	bLocallyActive = (LocalControllerOf(GetOwner()) != nullptr);
+	if (bLocallyActive) { bCarried = false; }
 	if (APlayerController* Player = LocalControllerOf(GetOwner()))
 	{
 		Player->ConsoleCommand(TEXT("r.SetNearClipPlane 3"));
@@ -152,16 +141,8 @@ void UNightGunsComponent::BeginPlay()
 	if (GetWorld()->GetGameViewport())
 	{
 		SAssignNew(Hud, SNightGunsHud, this);
-		if (bLocallyActive)
-		{
-			GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
-			bHudInViewport = true;
-		}
 	}
-	if (!bLocallyActive)
-	{
-		SetLocallyActive(false);
-	}
+	RefreshHold();
 }
 
 void UNightGunsComponent::EndPlay(const EEndPlayReason::Type Reason)
@@ -185,167 +166,6 @@ void UNightGunsComponent::EndPlay(const EEndPlayReason::Type Reason)
 	bHudInViewport = false;
 	Hud.Reset();
 	Super::EndPlay(Reason);
-}
-
-void UNightGunsComponent::SetLocallyActive(bool bActive)
-{
-	const bool bWasActive = bLocallyActive;
-	bLocallyActive = bActive;
-
-	if (!bActive)
-	{
-		bHolstered = false; // W002: possession loss forgets the holster; the survivor's poll reapplies it if a melee weapon is still out
-		bFireHeld = false;
-		bAimHeld = false;
-		bClicked = false;
-		FlashLeft = 0.f;
-		Aim = 0.f;
-		Sprint = 0.f;
-		ReloadWeight = 0.f;
-		Raise = 0.f;
-		UpHold = 0.f;
-		bViewThird = false;
-
-		if (ULocalPlayer* LP = BoundLocalPlayer.Get())
-		{
-			if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LP))
-			{
-				if (Mapping)
-				{
-					Sub->RemoveMappingContext(Mapping);
-				}
-			}
-		}
-		BoundLocalPlayer.Reset();
-		BoundInputComponent.Reset();
-
-		if (OwnerMesh)
-		{
-			OwnerMesh->SetVisibility(true);
-			OwnerMesh->SetCastShadow(true);
-			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
-			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
-		}
-		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get(), ShellMesh.Get() })
-		{
-			if (Mesh) { Mesh->SetVisibility(false); }
-		}
-		for (UStaticMeshComponent* Sheet : FlashPlanes)
-		{
-			if (Sheet) { Sheet->SetVisibility(false); }
-		}
-		if (ArmsFP) { ArmsFP->SetVisibility(false); }
-		if (BodyTP) { BodyTP->SetVisibility(false); }
-		if (FlashLight) { FlashLight->SetIntensity(0.f); FlashLight->SetVisibility(false); }
-		if (GunFill) { GunFill->SetIntensity(0.f); GunFill->SetVisibility(false); }
-		if (ArmFill) { ArmFill->SetIntensity(0.f); ArmFill->SetVisibility(false); }
-		if (bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
-		{
-			GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Hud.ToSharedRef());
-			bHudInViewport = false;
-		}
-		return;
-	}
-
-	if (!bWasActive)
-	{
-		bViewThird = false;
-		if (OwnerMesh && ArmsFP)
-		{
-			OwnerMesh->HideBoneByName(TEXT("upperarm_l"), PBO_None);
-			OwnerMesh->HideBoneByName(TEXT("upperarm_r"), PBO_None);
-		}
-		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
-		{
-			if (Mesh) { Mesh->SetVisibility(true); }
-		}
-		ShowSilencer();
-	}
-	if (APlayerController* PC = LocalControllerOf(GetOwner()))
-	{
-		PC->ConsoleCommand(TEXT("r.SetNearClipPlane 3"));
-		LastView = PC->GetControlRotation();
-	}
-	if (!bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
-	{
-		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
-		bHudInViewport = true;
-	}
-}
-
-// W002: put the gun away for a melee weapon in hand (one held weapon: LMB swings or fires, never both). Unlike
-// SetLocallyActive(false) the input mapping stays: slot and wheel keys draw the gun again (SelectGun un-holsters),
-// and Tick skips firing/posing while holstered. Only the local player's gun is ever holstered in practice; on a
-// pawn that is not locally active this just records the flag.
-void UNightGunsComponent::SetHolstered(bool bNewHolstered)
-{
-	if (bHolstered == bNewHolstered)
-	{
-		return;
-	}
-	bHolstered = bNewHolstered;
-	if (!bLocallyActive)
-	{
-		return;
-	}
-
-	if (bHolstered)
-	{
-		bFireHeld = false;
-		bAimHeld = false;
-		bClicked = false;
-		FlashLeft = 0.f;
-		Aim = 0.f;
-		Sprint = 0.f;
-		ReloadWeight = 0.f;
-		Raise = 0.f;
-		UpHold = 0.f;
-		bViewThird = false;
-
-		if (OwnerMesh)
-		{
-			OwnerMesh->SetVisibility(true);
-			OwnerMesh->SetCastShadow(true);
-			OwnerMesh->UnHideBoneByName(TEXT("upperarm_l"));
-			OwnerMesh->UnHideBoneByName(TEXT("upperarm_r"));
-		}
-		for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get(), ShellMesh.Get() })
-		{
-			if (Mesh) { Mesh->SetVisibility(false); }
-		}
-		for (UStaticMeshComponent* Sheet : FlashPlanes)
-		{
-			if (Sheet) { Sheet->SetVisibility(false); }
-		}
-		if (ArmsFP) { ArmsFP->SetVisibility(false); }
-		if (BodyTP) { BodyTP->SetVisibility(false); }
-		if (FlashLight) { FlashLight->SetIntensity(0.f); FlashLight->SetVisibility(false); }
-		if (GunFill) { GunFill->SetIntensity(0.f); GunFill->SetVisibility(false); }
-		if (ArmFill) { ArmFill->SetIntensity(0.f); ArmFill->SetVisibility(false); }
-		if (bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
-		{
-			GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Hud.ToSharedRef());
-			bHudInViewport = false;
-		}
-		return;
-	}
-
-	// Drawn again: Tick poses and shows everything next frame; bones and the HUD come back now.
-	if (OwnerMesh && ArmsFP)
-	{
-		OwnerMesh->HideBoneByName(TEXT("upperarm_l"), PBO_None);
-		OwnerMesh->HideBoneByName(TEXT("upperarm_r"), PBO_None);
-	}
-	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
-	{
-		if (Mesh) { Mesh->SetVisibility(true); }
-	}
-	ShowSilencer();
-	if (!bHudInViewport && Hud && GetWorld() && GetWorld()->GetGameViewport())
-	{
-		GetWorld()->GetGameViewport()->AddViewportWidgetContent(Hud.ToSharedRef(), 5);
-		bHudInViewport = true;
-	}
 }
 
 UStaticMeshComponent* UNightGunsComponent::Part(const TCHAR* Name, USceneComponent* Parent, UStaticMesh* Mesh)
@@ -549,6 +369,10 @@ void UNightGunsComponent::SetTrigger(bool bDown)
 		bClicked = false;
 		return;
 	}
+	if (bDown && !DrawnToUse())
+	{
+		return;
+	}
 	if (bDown && !bFireHeld)
 	{
 		bClicked = true;
@@ -557,9 +381,14 @@ void UNightGunsComponent::SetTrigger(bool bDown)
 	bFireHeld = bDown;
 }
 
+void UNightGunsComponent::SetAim(bool bDown)
+{
+	bAimHeld = bDown && !bHolstered && DrawnToUse();
+}
+
 void UNightGunsComponent::Reload()
 {
-	if (bHolstered) { return; } // W002: put away for a melee weapon in hand
+	if (bHolstered || !DrawnToUse()) { return; } // W002: put away for a melee weapon in hand
 	State->ReloadTimeMultiplier = SkillReloadTimeMultiplier; // W004: snapshot the owner's multiplier for this reload
 	if (State->StartReload())
 	{
@@ -571,6 +400,7 @@ void UNightGunsComponent::Reload()
 void UNightGunsComponent::SelectGun(int32 Id)
 {
 	SetHolstered(false); // W002: drawing a gun (slot, wheel, code) puts the melee weapon away: one held weapon
+	SetDrawn(true);
 	if (State->SwitchTo(Id))
 	{
 		Pending = Id;
@@ -603,6 +433,7 @@ FName UNightGunsComponent::GunId() const { return FName(GunAnchors[State->Curren
 FString UNightGunsComponent::GunName() const { return State->Def().Name; }
 int32 UNightGunsComponent::RoundsInGun() const { return State->InGun(); }
 int32 UNightGunsComponent::RoundsInReserve() const { return State->InReserve(); }
+int32 UNightGunsComponent::MagazineSize() const { return State->Def().Mag; }
 FString UNightGunsComponent::ModeName() const { return State->Def().Cycle == ECycle::Pump ? TEXT("PUMP") : State->Def().Cycle == ECycle::Bolt ? TEXT("BOLT") : ModeNames[(int32)State->Mode()]; }
 bool UNightGunsComponent::IsReloading() const { return State->IsReloading(); }
 
@@ -611,33 +442,6 @@ float UNightGunsComponent::ButtX() const
 {
 	const UStaticMesh* Mesh = BodyMesh->GetStaticMesh();
 	return Mesh ? -Mesh->GetBoundingBox().Max.Y : -25.f;
-}
-
-FVector UNightGunsComponent::AtShoulder() const
-{
-	const FGunAnchors& A = GunAnchors[Shown];
-	if (State->Def().Casing == ECasing::Pistol && A.Muzzle.X < 20.f)
-	{
-		return FVector(46.f - EyesAheadThird, 5.f, -9.f) - A.Sight; // a pistol, at arm's length
-	}
-	// The butt in the shoulder, the sights just under the eye.
-	return FVector(ButtAhead - EyesAheadThird - ButtX(), ShoulderRight, -SightUnderEye - A.Sight.Z);
-}
-
-/** Put away: a long gun slung across the back, a pistol at the right thigh. In the world. */
-FTransform UNightGunsComponent::PutAway() const
-{
-	const FGunAnchors& A = GunAnchors[Shown];
-	const FVector Ahead = GetOwner()->GetActorForwardVector(), Right = GetOwner()->GetActorRightVector(), Top = FVector::UpVector;
-	const bool bPistol = State->Def().Casing == ECasing::Pistol && A.Muzzle.X < 20.f;
-	const FName Bone = bPistol ? TEXT("thigh_r") : TEXT("spine_04");
-	const FVector On = OwnerMesh ? OwnerMesh->GetSocketLocation(Bone) : GetOwner()->GetActorLocation();
-	const FVector Point = bPistol ? On + Right * 9.f - Top * 14.f : On - Ahead * 16.f;
-	const FVector Barrel = bPistol ? -Top : (Top * 0.82f - Right * 0.57f).GetSafeNormal();
-	const FVector Sights = bPistol ? Ahead : (Right * 0.82f + Top * 0.57f).GetSafeNormal();
-	const FQuat Turn = FRotationMatrix::MakeFromXZ(Barrel, Sights).ToQuat();
-	const float Middle = bPistol ? A.Muzzle.X * 0.5f : (ButtX() + A.Muzzle.X) * 0.5f;
-	return FTransform(Turn, Point - Turn.RotateVector(FVector(Middle, 0.f, 0.f)));
 }
 
 float UNightGunsComponent::AimAlpha() const
@@ -690,8 +494,8 @@ void UNightGunsComponent::Send(ENightGunEvent Type, const FTransform& At, FName 
 void UNightGunsComponent::Fire()
 {
 	const FGunDef& Def = State->Def();
-	const FVector Eye = Camera->GetComponentLocation();
-	const FVector Forward = Camera->GetForwardVector();
+	const FVector Eye = EyePoint();
+	const FVector Forward = bLocallyActive ? Camera->GetForwardVector() : Cast<APawn>(GetOwner())->GetControlRotation().Vector();
 	const ACharacter* Walker = Cast<ACharacter>(GetOwner());
 	const float Moving = FMath::Clamp<float>(GetOwner()->GetVelocity().Size2D() / 800.f, 0.f, 1.f);
 	const bool bCrouched = Walker && Walker->bIsCrouched;
@@ -734,6 +538,7 @@ void UNightGunsComponent::Fire()
 				Event.GunId = GunId();
 				Event.Transform = FTransform(Hit.ImpactNormal.Rotation(), Hit.ImpactPoint);
 				Event.HitActor = Hit.GetActor();
+				Event.Shooter = GetOwner(); // whose Shooting it trains, and where the bullet goes on from
 				Event.HitBone = Hit.BoneName; // W004: the survivor's Shooting XP tells a headshot by this bone
 				Event.Surface = Hit.PhysMaterial.IsValid() ? (uint8)Hit.PhysMaterial->SurfaceType : 0;
 				Events->Send(Event);
@@ -815,43 +620,23 @@ void UNightGunsComponent::Pose(float Dt)
 	const FGunAnchors& A = GunAnchors[Shown];
 	const bool bReloading = State->IsReloading();
 
-	// From behind (a camera arm drawn out) the gun is held at the shoulder in a frame of its own, not on the camera.
-	const USceneComponent* EyeParent = Camera->GetAttachParent();
-	const APawn* Pawn = Cast<APawn>(GetOwner());
-	// A game that keeps the view behind tags its pawn: a camera pushed in by a wall is still behind.
-	const bool bThird = EyeParent && (GetOwner()->ActorHasTag(TEXT("SeenFromBehind"))
-		|| FVector::Dist(Camera->GetComponentLocation(), EyeParent->GetComponentLocation()) > ThirdFrom);
-	if (bThird != bViewThird)
+	const bool bThird = bViewThird; // in a frame of its own at the shoulder, not on the camera (NightGunsHold.cpp)
+	const float Up = Ease(Ready);   // 0 lowered, 1 at the shoulder
+	if (bThird)
 	{
-		SetView(bThird);
-	}
-	bBehind = bThird;
-	if (bThird && Pawn)
-	{
-		const FRotator View = Pawn->GetControlRotation();
-		const FVector Eyes = EyeParent->GetComponentLocation() + FRotator(0.f, View.Yaw, 0.f).RotateVector(FVector(EyesAheadThird, 0.f, 0.f));
-		GunFrameTP->SetWorldLocationAndRotation(Eyes, View);
+		PlaceFrame(Up);
 	}
 	const float Draw = FMath::Clamp(State->DrawLeft / State->DrawTotal, 0.f, 1.f);
 	const float Lower = FMath::Clamp(Pending >= 0 ? (1.f - Draw) * 2.f : Draw * 2.f, 0.f, 1.f);
 
-	ACharacter* Walker = Cast<ACharacter>(GetOwner());
 	const float Speed = GetOwner()->GetVelocity().Size2D() / 100.f; // m/s
 	const APlayerController* Player = LocalControllerOf(GetOwner());
 	const bool bShift = Player && Player->IsInputKeyDown(EKeys::LeftShift);
 	const bool bAiming = bAimHeld && !bReloading && Pending < 0;
-	const bool bSprinting = bShift && Speed > 5.5f && !bAiming && !bReloading && State->SinceShot > SprintFireHold && !bFireHeld;
+	const bool bSprinting = (bShift || bCarried) && Speed > (bCarried ? 6.5f : 5.5f) && !bAiming && !bReloading && State->SinceShot > SprintFireHold && !bFireHeld;
 	Aim = Toward(Aim, bAiming ? 1.f : 0.f, Dt / (bAiming ? Def.AdsRaise : Def.AdsLower));
 	Sprint = Toward(Sprint, bSprinting ? 1.f : 0.f, Dt / SprintPoseTime);
 	ReloadWeight = Toward(ReloadWeight, bReloading ? 1.f : 0.f, Dt / 0.2f);
-
-	// Aiming walks slower; the walker keeps its own speeds otherwise.
-	if (Walker)
-	{
-		UCharacterMovementComponent* Move = Walker->GetCharacterMovement();
-		if (bAimHeld && !bSlowed) { bSlowed = true; WalkSpeed = 500.f; Move->MaxWalkSpeed = WalkSpeed * 0.55f; }
-		else if (!bAimHeld && bSlowed) { bSlowed = false; Move->MaxWalkSpeed = bShift ? 800.f : WalkSpeed; }
-	}
 
 	// Working a bolt takes the eye off the sights for a moment.
 	const float ScopeBreak = Def.Cycle == ECycle::Bolt ? Pulse(State->SinceShot, 0.18f, Def.Interval - 0.12f) : 0.f;
@@ -861,16 +646,16 @@ void UNightGunsComponent::Pose(float Dt)
 	const FVector AdsAt = -Eye + FVector(P.AdsDist, 0, 0);
 	FVector Pos = FMath::Lerp(P.Hip, AdsAt, Aimed);
 	Pos.X -= HipPull * (1.f - Aimed); // the gun is brought in toward the body, where arms can hold it
-	if (bThird) { Pos = AtShoulder(); } // aimed or not, it is up at the shoulder
+	if (bThird) { Pos = FMath::Lerp(Lowered().GetLocation(), AtShoulder(), Up); }
 	const FVector Loading = bThird ? Pos + ReloadBring() : P.Hip + G(-0.03f, 0.03f, 0.03f);
-	FRotator Rot = FRotator::ZeroRotator;
-	float W = Ease(Sprint);
+	FRotator Rot = bThird ? Mix(Lowered().Rotator(), FRotator::ZeroRotator, Up) : FRotator::ZeroRotator;
+	float W = Ease(Sprint) * (bThird ? Up : 1.f); // lowered, it is carried for running already
 	Pos = FMath::Lerp(Pos, Def.bCarryHigh ? G(0.13f, -0.3f, -0.44f) : G(0.2f, -0.42f, -0.55f), W);
 	Rot = Mix(Rot, Def.bCarryHigh ? GRot(1.f, 0.25f, -0.15f) : GRot(-0.5f, 0.55f, 0.2f), W);
 	W = Ease(ReloadWeight);
 	Pos = FMath::Lerp(Pos, Loading, W);
 	Rot = Mix(Rot, P.ReloadRot, W);
-	W = Ease(Lower);
+	W = Ease(bThird ? Lower : FMath::Max(Lower, 1.f - Raise)); // from the eyes, put away is down out of the view
 	Pos = FMath::Lerp(Pos, P.Hip + G(0, -0.3f, 0.05f), W);
 	Rot = Mix(Rot, GRot(-0.9f, 0, 0), W);
 
@@ -955,13 +740,7 @@ void UNightGunsComponent::Pose(float Dt)
 	ReloadHands(Cycle, Held, Left, Right);
 	PoseBody(Right, Left, Held, Hands);
 
-	// The view zooms with the sights.
-	// A walker that sets its own field of view each frame (S097) keeps it: the sights zoom from where it put it.
-	if (!FMath::IsNearlyEqual(Camera->FieldOfView, LastFov, 0.01f)) { BaseFov = Camera->FieldOfView; }
-	// From behind the camera's own closing in is the zoom; only a scope narrows the view further.
-	const float Zoomed = bThird ? BaseFov * (A.bHasLens ? 0.7f : 1.f) : Across(Def.AdsFov);
-	LastFov = FMath::Lerp(BaseFov, Zoomed, AimAlpha());
-	Camera->SetFieldOfView(LastFov);
+	if (bLocallyActive) { ZoomView(A.bHasLens, Def.AdsFov); }
 	const bool bScoped = bFlatScope && A.bHasLens && Aimed > 0.92f && !bThird;
 	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get() })
 	{
@@ -969,6 +748,15 @@ void UNightGunsComponent::Pose(float Dt)
 	}
 	SilenceMesh->SetVisibility(!bScoped && IsSilenced());
 	if (ArmsFP) { ArmsFP->SetVisibility(!bScoped && !bThird); }
+}
+
+/** The view zooms with the sights. A walker that sets its own field of view each frame (S097) keeps it: they zoom from where it put it. */
+void UNightGunsComponent::ZoomView(bool bLens, float AdsFov)
+{
+	if (!FMath::IsNearlyEqual(Camera->FieldOfView, LastFov, 0.01f)) { BaseFov = Camera->FieldOfView; }
+	// From behind the camera's own closing in is the zoom; only a scope narrows the view further.
+	LastFov = FMath::Lerp(BaseFov, bViewThird ? BaseFov * (bLens ? 0.7f : 1.f) : Across(AdsFov), AimAlpha());
+	Camera->SetFieldOfView(LastFov);
 }
 
 void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -979,7 +767,7 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	{
 		SetLocallyActive(bLocalNow);
 	}
-	if (!bLocallyActive)
+	if (!bLocallyActive && !bCarried)
 	{
 		return;
 	}
@@ -987,12 +775,15 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	{
 		BuildBody();
 	}
-	BindInput();
 	const float Dt = FMath::Min(DeltaTime, 0.05f);
+	if (bLocallyActive)
+	{
+		BindInput();
+		TickLoot(Dt); // the player picks up; whoever goes with them does not
+	}
 	if (bHolstered)
 	{
-		TickLoot(Dt); // W002: put away (a melee weapon is in hand): keys stay bound so a draw works, but nothing poses or fires
-		return;
+		return; // W002: put away (a melee weapon is in hand): keys stay bound so a draw works, but nothing poses or fires
 	}
 
 	// The flash lasts a frame or two: it goes out before this frame's shot may light it again.
@@ -1007,11 +798,19 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	{
 		bClicked = false;
 	}
-	// Seen from behind, the gun comes up to be aimed or fired (it fires once it is up) and is put away again.
-	UpHold = bFireHeld || bClicked || bAimHeld || State->IsReloading() ? StaysUp : FMath::Max(0.f, UpHold - DeltaTime); // real seconds
+	const bool bUse = bFireHeld || bClicked || bAimHeld || State->IsReloading();
+	UpHold = bUse ? StaysUp : FMath::Max(0.f, UpHold - DeltaTime); // real seconds
 	// for a reload twice as fast: the hand is on the magazine almost at once
-	Raise = Toward(Raise, UpHold > 0.f ? 1.f : 0.f, Dt / (UpHold > 0.f ? (State->IsReloading() ? 0.5f * ComesUp : ComesUp) : GoesAway));
-	if (Pending < 0 && (!bViewThird || Raise > 0.9f) && State->Pulls(bFireHeld, bClicked))
+	const float Comes = State->IsReloading() ? 0.5f * ComesUp : ComesUp;
+	Raise = Toward(Raise, bDrawn ? 1.f : 0.f, Dt / (bUse ? Comes : GoesAway));
+	Ready = Toward(Ready, bDrawn && UpHold > 0.f ? 1.f : 0.f, Dt / (UpHold > 0.f ? Comes : GoesAway));
+	RefreshHold();
+	if (Hold == EGunHold::Stowed || Hold == EGunHold::Hidden)
+	{
+		if (Hold == EGunHold::Stowed) { Stow(); }
+		return;
+	}
+	if (Pending < 0 && Raise > 0.9f && (!bViewThird || Ready > 0.9f) && State->Pulls(bFireHeld, bClicked))
 	{
 		if (State->TryFire())
 		{
@@ -1030,7 +829,6 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	RecoilTick(Dt);
 	Pose(Dt);
 	RecoilCost();
-	TickLoot(Dt);
 
 	const bool bLit = FlashLeft > 0.f;
 	for (UStaticMeshComponent* Sheet : FlashPlanes)
@@ -1045,6 +843,10 @@ void UNightGunsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	FlashLight->SetAttenuationRadius(bOld ? 1500.f : FlashReach);
 	FlashLight->SetIntensity(bLit ? Candelas * FlashDay * (bOld ? 1.f : 0.45f + 0.55f * FMath::Clamp(FlashLeft / 0.045f, 0.f, 1.f)) : 0.f);
 	FlashLight->SetVisibility(bLit);
+	if (!bLocallyActive)
+	{
+		return; // the fills are for the gun in front of the camera
+	}
 	// The sun's light twice a second: the fill is for the dark.
 	if ((SunCheck -= Dt) <= 0.f)
 	{

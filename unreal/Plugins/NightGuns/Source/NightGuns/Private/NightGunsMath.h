@@ -3,8 +3,13 @@
 
 #include "CoreMinimal.h"
 
+class APlayerController;
+
 namespace NightGuns
 {
+	/** The player at this machine when they hold this pawn, else null (NightGunsHold.cpp). */
+	APlayerController* LocalControllerOf(const AActor* Owner);
+
 	inline float Ease(float X) { return X * X * (3.f - 2.f * X); }
 	inline float Smooth(float From, float To, float X) { return Ease(FMath::Clamp((X - From) / (To - From), 0.f, 1.f)); }
 	inline float Pulse(float X, float From, float To) { return FMath::Sin(FMath::Clamp((X - From) / (To - From), 0.f, 1.f) * PI); }

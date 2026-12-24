@@ -38,8 +38,17 @@ struct FNightGunsLootPiece
 	int32 Index = 0;
 };
 
-/** The guns in the player's hands. UNightGunsSubsystem puts one on the local player's pawn by itself.
- *  LMB fire, RMB aim, R reload, B selector, 1-9 or the wheel switch. */
+/** How the gun is shown (NightGunsHold.cpp). */
+enum class EGunHold : uint8
+{
+	Hidden,   // nothing of it: a melee weapon is in hand, nobody carries it, or it is put away and seen from the eyes
+	Stowed,   // put away: on the back or at the thigh of the walker's own body
+	Eyes,     // in the first-person arms
+	Shoulder  // in the hands of the body seen from outside, lowered or at the shoulder
+};
+
+/** The guns one survivor carries. UNightGunsSubsystem puts one on the local player's pawn by itself:
+ *  LMB fire, RMB aim, R reload, B selector, 1-9 or the wheel switch. On anybody else the game puts one with GiveTo and works it. */
 UCLASS(ClassGroup = (Guns), meta = (BlueprintSpawnableComponent))
 class NIGHTGUNS_API UNightGunsComponent : public UActorComponent
 {
@@ -53,7 +62,8 @@ public:
 
 	// What the player does (input calls these; so do the checks).
 	UFUNCTION(BlueprintCallable, Category = "Guns") void SetTrigger(bool bDown);
-	UFUNCTION(BlueprintCallable, Category = "Guns") void SetAim(bool bDown) { bAimHeld = bDown; }
+	UFUNCTION(BlueprintCallable, Category = "Guns") void SetAim(bool bDown);
+	bool IsAimHeld() const { return bAimHeld; }
 	UFUNCTION(BlueprintCallable, Category = "Guns") void Reload();
 	UFUNCTION(BlueprintCallable, Category = "Guns") void SelectGun(int32 Id);
 	UFUNCTION(BlueprintCallable, Category = "Guns") void NextGun(int32 Step);
@@ -80,7 +90,19 @@ public:
 	 *  slot and wheel keys stay bound: drawing a gun (SelectGun/NextGun) un-holsters. The survivor holsters when a
 	 *  melee weapon is readied, so LMB swings or fires, never both. */
 	void SetHolstered(bool bNewHolstered);
-	bool IsHolstered() const { return bHolstered; }
+	UFUNCTION(BlueprintPure, Category = "Guns") bool IsHolstered() const { return bHolstered; }
+
+	/** P372: drawn is in the hands (lowered until aimed or fired), else it is on the back or at the thigh. The player's
+	 *  trigger, sights, reload and slot keys draw it; nobody else's gun is drawn by anything but this. */
+	UFUNCTION(BlueprintCallable, Category = "Guns") void SetDrawn(bool bNewDrawn);
+	UFUNCTION(BlueprintPure, Category = "Guns") bool IsDrawn() const { return bDrawn && !bHolstered; }
+
+	/** P372: this pawn's guns, made when it has none: seen in its hands and worked through this component by whoever steers the pawn. */
+	static UNightGunsComponent* GiveTo(APawn& Pawn);
+	/** Somebody other than the local player carries it (GiveTo sets it; false hides it, for the dead). */
+	void SetCarried(bool bNewCarried);
+	/** Where a shot starts: the camera, or the eyes of whoever carries it. It goes the way of the pawn's control rotation. */
+	FVector EyePoint() const;
 
 	// W004: the Shooting skill star and trait multipliers, composed by the owner pawn (the MakeAlive module;
 	// this plugin cannot depend on it) and pushed here each tick. 1 is no change. Recoil scales the kick in
@@ -102,14 +124,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Guns") FString GunName() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 RoundsInGun() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") int32 RoundsInReserve() const;
+	UFUNCTION(BlueprintPure, Category = "Guns") int32 MagazineSize() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") FString ModeName() const;
 	UFUNCTION(BlueprintPure, Category = "Guns") bool IsReloading() const;
 	/** 0 to 1 through the reload (one shell of a tube), 1 when not reloading. */
 	UFUNCTION(BlueprintPure, Category = "Guns") float ReloadProgress() const;
 	/** 0 at the hip, 1 with the sights up (eased). */
 	UFUNCTION(BlueprintPure, Category = "Guns") float AimAlpha() const;
-	/** Seen from behind, the gun is put away until aimed or fired: 0 away, 1 at the shoulder. */
-	UFUNCTION(BlueprintPure, Category = "Guns") float Raised() const { return Raise; }
+	/** 0 put away or lowered, 1 at the shoulder. */
+	UFUNCTION(BlueprintPure, Category = "Guns") float Raised() const { return FMath::Min(Raise, Ready); }
 	UFUNCTION(BlueprintPure, Category = "Guns") bool SeenFromBehind() const { return bViewThird; }
 	/** The scoped guns' eyepiece in the world; false on a gun without a scope. */
 	UFUNCTION(BlueprintPure, Category = "Guns") bool ScopeLens(FTransform& Out) const;
@@ -154,7 +177,15 @@ private:
 	void ShowSilencer();
 	// The body in the guns' hands: arms from the eyes, the whole body from behind (NightGunsBody.cpp).
 	void BuildBody();
-	void SetView(bool bThird);
+	// How it is held (NightGunsHold.cpp).
+	void RefreshHold();
+	void SetHold(EGunHold To);
+	void Stow();
+	bool DrawnToUse();
+	void Rest();
+	void PlaceFrame(float Up);
+	FTransform Lowered() const;
+	void ZoomView(bool bLens, float AdsFov);
 	void PoseBody(const FGunHand& Right, const FGunHand& Left, const FTransform& Frame, float Hands);
 	static FGunHand GripHand(bool bRight);
 	static FGunHand OpenHand(const FVector& At);
@@ -218,11 +249,16 @@ private:
 	float HandLength[2] = { 9.f, 9.f };  // wrist to the middle of the palm, in the body's own units
 	bool bViewThird = false;
 	bool bLocallyActive = false;
+	bool bCarried = false; // P372: in somebody else's hands (GiveTo)
+	bool bDrawn = false;   // P372: see SetDrawn
+	EGunHold Hold = EGunHold::Hidden;
+	bool bHoldSet = false;
+	int32 DrawsTold = 0;
 	bool bHolstered = false; // W002: put away for a melee weapon in hand (see SetHolstered)
 	bool bHudInViewport = false;
 	TWeakObjectPtr<UInputComponent> BoundInputComponent;
 	TWeakObjectPtr<ULocalPlayer> BoundLocalPlayer;
-	float Raise = 0.f, UpHold = 0.f; // seen from behind: how far the gun is up, and for how much longer it stays
+	float Raise = 0.f, Ready = 0.f, UpHold = 0.f; // out of its place into the hands; from lowered to the shoulder, and for how much longer it stays there
 	UPROPERTY() TObjectPtr<USceneComponent> FlashRoot;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FlashPlanes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> GunMeshes; // body, mag, action for each of the nine
@@ -234,10 +270,8 @@ private:
 	bool bBound = false, bFireHeld = false, bAimHeld = false, bClicked = false, bEjectPending = false;
 	bool bWasReloading = false, bCycleArmed = false;
 	float ClickAge = 0.f, Aim = 0.f, Sprint = 0.f, ReloadWeight = 0.f, Bob = 0.f, IdleTime = 0.f;
-	float Dry = 0.f, Selector = 0.f, PumpForwardIn = -1.f, BaseFov = 105.f, LastFov = 0.f, WalkSpeed = 0.f;
-	bool bBehind = false;
+	float Dry = 0.f, Selector = 0.f, PumpForwardIn = -1.f, BaseFov = 105.f, LastFov = 0.f;
 	float SunCheck = 0.f;
-	bool bSlowed = false;
 	int32 LastRounds = -1;
 	uint32 ReloadDone = 0, CycleDone = 0;
 	FVector KickAt = FVector::ZeroVector, KickSpeed = FVector::ZeroVector; // the gun's kick: cm back, degrees up, degrees rolled

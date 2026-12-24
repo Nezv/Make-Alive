@@ -365,15 +365,8 @@ void AMASurvivorPlayerController::Server_SwitchToSurvivor_Implementation(ASurviv
 	{
 		return;
 	}
-	if (Current->IsCrouched())
-	{
-		Current->GetCharacterMovement()->bWantsToCrouch = false;
-		Current->GetCharacterMovement()->UnCrouch(false);
-		if (Current->IsCrouched())
-		{
-			return;
-		}
-	}
+	// P372: a sneak goes on through the hand-over: the one left stays down, the one taken goes down
+	const ASurvivorCharacter::FMAGaitKeys GaitKeys = Current->GetGaitKeys();
 
 	const FRotator CurrentFacing(0.f, GetControlRotation().Yaw, 0.f);
 	const FRotator TargetFacing(0.f, Target->GetActorRotation().Yaw, 0.f);
@@ -410,6 +403,7 @@ void AMASurvivorPlayerController::Server_SwitchToSurvivor_Implementation(ASurviv
 	Possess(Target);
 	SetControlRotation(TargetFacing);
 	ClientSetRotation(TargetFacing, false);
+	Target->TakeGaitKeys(GaitKeys);
 	Target->SettleView();
 
 	UE_LOG(LogMAGroupSwitch, Display, TEXT("GROUP %s switched to survivor %s"), *GetName(), *Target->GetName());

@@ -114,9 +114,7 @@ void UNightGunsComponent::BuildBody()
 	ArmsFP->SetRelativeScale3D(FVector(ArmsScale));
 	ArmsFP->SetRelativeRotation(Face);
 	ArmsFP->SetRelativeLocation(ShoulderInEyes - Face.RotateVector(Mid * ArmsScale));
-	// The body's own arms stay off in the first-person view (the ones in the gun's hands are drawn instead).
-	OwnerMesh->HideBoneByName(TEXT("upperarm_l"), PBO_None);
-	OwnerMesh->HideBoneByName(TEXT("upperarm_r"), PBO_None);
+	bHoldSet = false; // the body is new: who is drawn is said again (RefreshHold)
 
 	// The hand's own axes, from the reference pose: where the fingers point and the palm faces in the bone's frame.
 	for (int32 Right = 0; Right < 2; ++Right)
@@ -133,33 +131,6 @@ void UNightGunsComponent::BuildBody()
 		HandFingers[Right] = Hand.GetRotation().UnrotateVector(F);
 		HandPalm[Right] = Hand.GetRotation().UnrotateVector(N);
 	}
-}
-
-void UNightGunsComponent::SetView(bool bThird)
-{
-	bViewThird = bThird;
-	if (!ArmsFP || !BodyTP)
-	{
-		return;
-	}
-	// The gun hangs on the camera's frame from the eyes, on its own frame at the shoulder from behind.
-	Pivot->AttachToComponent(bThird ? GunFrameTP.Get() : Camera.Get(), FAttachmentTransformRules::KeepRelativeTransform);
-	const EFirstPersonPrimitiveType Type = bThird ? EFirstPersonPrimitiveType::None : EFirstPersonPrimitiveType::FirstPerson;
-	for (UStaticMeshComponent* Mesh : { BodyMesh.Get(), MagMesh.Get(), ActionMesh.Get(), SilenceMesh.Get() })
-	{
-		Mesh->SetFirstPersonPrimitiveType(Type);
-		Mesh->SetCastShadow(bThird);
-	}
-	for (UStaticMeshComponent* Sheet : FlashPlanes)
-	{
-		Sheet->SetFirstPersonPrimitiveType(Type);
-	}
-	OwnerMesh->SetVisibility(!bThird);
-	OwnerMesh->SetCastShadow(!bThird);
-	BodyTP->SetVisibility(bThird);
-	BodyTP->SetCastShadow(bThird);
-	ArmsFP->SetVisibility(!bThird);
-	FlashRoot->SetVisibility(true, true);
 }
 
 /** Two bones and a wrist put on a target: the shoulder comes forward a little when it cannot reach, the elbow falls
@@ -253,7 +224,7 @@ void UNightGunsComponent::PoseBody(const FGunHand& Right, const FGunHand& Left, 
 	Body->CopyPoseFromSkeletalComponent(OwnerMesh);
 	if (Hands < 0.05f)
 	{
-		return; // the gun is put away: the arms are the walk's own
+		return; // the gun is on its way from the back: the arms are the walk's own
 	}
 	if (bViewThird) // from the eyes the arms hang on the camera: the torso does not move them
 	{

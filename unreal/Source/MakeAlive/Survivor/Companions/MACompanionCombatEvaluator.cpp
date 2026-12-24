@@ -43,10 +43,10 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 	FMACompanionCombatDecision Out;
 	const float HeadFraction = HeadFractionFor(In.ShootingStars);
 
-	// 1. Rescue: the leader is held. The grapple clock (1.8 s, zombie side) is the whole window,
+	// 1. Rescue: a friend is held. The grapple clock (1.8 s, zombie side) is the whole window,
 	// so this beats bandaging, shooting discipline and hurt alike; beyond RescueRangeCm nobody
 	// arrives in time and the grappler is just the nearest threat again below.
-	if (In.bLeaderGrappled && In.GrapplingZombie.IsValid())
+	if (In.bFriendHeld && In.GrapplingZombie.IsValid())
 	{
 		const float DistCm = Dist2DCm(In.CompanionLocationCm, In.GrapplingZombieLocationCm);
 		if (DistCm <= RescueRangeCm)
@@ -54,9 +54,9 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 			Out.Action = EMACompanionCombatAction::Rescue;
 			Out.TargetZombie = In.GrapplingZombie;
 			Out.TargetLocationCm = In.GrapplingZombieLocationCm;
-			Out.bShootTarget = In.bHasGun && In.RoundsInGun > 0 && In.bGunSuppressed && DistCm <= GunEngageCm;
+			Out.bShootTarget = In.bHasGun && In.RoundsInGun > 0 && DistCm <= GunEngageCm; // a hold is an attack: the guns are free
 			Out.AimHeadFraction = HeadFraction;
-			Out.Reason = TEXT("LeaderGrappled");
+			Out.Reason = TEXT("FriendHeld");
 			return Out;
 		}
 	}
@@ -74,11 +74,27 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 		return Out;
 	}
 
-	// P281: a follower that has fallen far behind its leader drops ordinary combat/avoidance and lets
-	// the order state (follow) catch up; rescue above still wins and bandaging had its turn.
-	if (In.bLeashCombatToLeader && In.LeaderDistanceCm > CombatLeashCm)
+	// Left behind: ordinary fights and dodging wait, the order state catches up (and shoves what stands in the way).
+	if (In.bLeftBehind)
 	{
 		Out.Reason = TEXT("Leash");
+		return Out;
+	}
+
+	// 3. Shoot, only with the gun in the hands (the leader's is too then). Beside a leader who sneaks nobody shoots first:
+	// not before the leader has, or a zombie has attacked one of the group. Otherwise also at what is already coming for
+	// the group, and quietly at anything near. A companion gone quiet (suppression, P217) only when it must.
+	const bool bFrenziedSwarm = In.FrenziedNearbyCount >= FrenziedShootCount;
+	const bool bFree = In.bFireFreed || (!In.bLeaderSneaks && (In.bNearestHunts || In.bGunSuppressed || bFrenziedSwarm));
+	const bool bQuietHoldsFire = In.bCompanionQuiet && !bFrenziedSwarm && !In.bGunSuppressed && !In.bGroupAttacked;
+	if (In.bHasGun && In.RoundsInGun > 0 && bFree && !bQuietHoldsFire && In.NearestZombie.IsValid() && In.NearestDistCm <= GunEngageCm)
+	{
+		Out.Action = EMACompanionCombatAction::Shoot;
+		Out.TargetZombie = In.NearestZombie;
+		Out.TargetLocationCm = In.NearestZombieLocationCm;
+		Out.AimHeadFraction = HeadFraction;
+		Out.Reason = In.bGroupAttacked ? FName(TEXT("Attacked")) : In.bFireFreed ? FName(TEXT("LeaderFired"))
+			: In.bNearestHunts ? FName(TEXT("Hunted")) : In.bGunSuppressed ? FName(TEXT("Suppressed")) : FName(TEXT("Frenzied4+"));
 		return Out;
 	}
 
@@ -99,6 +115,19 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 		}
 	}
 
+	// Beside a leader who sneaks a zombie that has not noticed anybody is only kept clear of.
+	if (In.bLeaderSneaks && !In.bGroupAttacked)
+	{
+		if (In.NearestZombie.IsValid() && In.NearestDistCm >= 0.f && In.NearestDistCm < In.ZombieBufferCm * 0.6f && !In.bRefusesRetreat)
+		{
+			Out.Action = EMACompanionCombatAction::Avoid;
+			Out.TargetZombie = In.NearestZombie;
+			Out.TargetLocationCm = In.NearestZombieLocationCm;
+		}
+		Out.Reason = TEXT("Sneaking");
+		return Out;
+	}
+
 	// No target inside engagement range: avoid only when the nearest is already inside the buffer
 	// (the P185 case; denial refuses even that), else the order states run.
 	if (!Target || TargetDistCm < 0.f || TargetDistCm > EngageCm)
@@ -114,28 +143,10 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 		return Out; // None
 	}
 
-	// 3. Shoot: rounds in the gun, in gun range, and noise allows it. Suppressed is always quiet
-	// enough; a loud shot needs the player to have fired loud first, or a frenzied swarm. While
-	// the leader crouches in stealth an unsuppressed gun stays holstered by the same gate, and a
-	// suppression-peaking (quiet) companion holds its loud fire unless the swarm is frenzied.
-	const bool bFrenziedSwarm = In.FrenziedNearbyCount >= FrenziedShootCount;
-	const bool bNoiseAllowsShot = In.bGunSuppressed || In.bLeaderFiredLoudRecently || bFrenziedSwarm;
-	const bool bQuietHoldsFire = In.bCompanionQuiet && !bFrenziedSwarm && !In.bGunSuppressed;
-	if (In.bHasGun && In.RoundsInGun > 0 && TargetDistCm <= GunEngageCm && bNoiseAllowsShot && !bQuietHoldsFire)
-	{
-		Out.Action = EMACompanionCombatAction::Shoot;
-		Out.TargetZombie = Target;
-		Out.TargetLocationCm = TargetLocationCm;
-		Out.AimHeadFraction = HeadFraction;
-		Out.Reason = In.bGunSuppressed ? FName(TEXT("Suppressed"))
-			: (bFrenziedSwarm ? FName(TEXT("Frenzied4+")) : FName(TEXT("LeaderFired")));
-		return Out;
-	}
-
 	// 4. Fight silently, unless hurt or unarmed (denial stands its ground either way): a hurt
-	// companion backs off to bandage or be covered; bare hands (no melee weapon, gun empty or
-	// noise-locked) don't charge, but inside shove reach they shove, which needs no weapon.
-	const bool bArmed = In.bHasMeleeWeapon || In.RoundsInGun > 0;
+	// companion backs off to bandage or be covered; bare hands (or a gun that is not to
+	// be fired) don't charge, but inside shove reach they shove, which needs no weapon.
+	const bool bArmed = In.bHasMeleeWeapon;
 	if (In.HealthShare < HurtAvoidShare && !In.bRefusesRetreat)
 	{
 		Out.Action = EMACompanionCombatAction::Avoid;
@@ -146,6 +157,10 @@ FMACompanionCombatDecision UMACompanionCombatEvaluator::Evaluate(const FMACompan
 	}
 	if (!bArmed && TargetDistCm > In.ShoveReachCm && !In.bRefusesRetreat)
 	{
+		if (TargetDistCm >= In.ZombieBufferCm)
+		{
+			return Out; // not near enough to dodge
+		}
 		Out.Action = EMACompanionCombatAction::Avoid;
 		Out.TargetZombie = Target;
 		Out.TargetLocationCm = TargetLocationCm;

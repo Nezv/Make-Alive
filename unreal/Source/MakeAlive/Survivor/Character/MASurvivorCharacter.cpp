@@ -538,7 +538,7 @@ void ASurvivorCharacter::HandlePossessionLost()
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 	{
 		Movement->bOrientRotationToMovement = true;
-		bSprinting = false;
+		bSprinting = bSprintTaken = bSneakTaken = bAimsGun = false;
 		bWalking = false;
 		ApplyGroundSpeed();
 		Movement->StopMovementImmediately();
@@ -709,6 +709,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		ViewAction = Action(EInputActionValueType::Boolean);
 		FocusAction = Action(EInputActionValueType::Boolean);
 		WalkAction = Action(EInputActionValueType::Boolean);
+		WeaponAction = Action(EInputActionValueType::Boolean);
 
 		auto Direction = [this](const FKey& Key, bool bForward, bool bBack)
 		{
@@ -743,6 +744,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Mapping->MapKey(ViewAction, EKeys::T);     // P364: first person and back
 		Mapping->MapKey(FocusAction, EKeys::G);    // P364: held, a slow zoom (F is the flashlight)
 		Mapping->MapKey(WalkAction, EKeys::CapsLock); // P362: walking instead of running, until pressed again
+		Mapping->MapKey(WeaponAction, EKeys::H);      // P372: puts the weapon away, or draws it
 	}
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(PlayerInputComponent);
@@ -763,6 +765,7 @@ void ASurvivorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Input->BindAction(FocusAction, ETriggerEvent::Started, this, &ASurvivorCharacter::StartFocus);
 	Input->BindAction(FocusAction, ETriggerEvent::Completed, this, &ASurvivorCharacter::StopFocus);
 	Input->BindAction(WalkAction, ETriggerEvent::Started, this, &ASurvivorCharacter::ToggleWalk);
+	Input->BindAction(WeaponAction, ETriggerEvent::Started, this, &ASurvivorCharacter::ToggleWeapon);
 }
 
 void ASurvivorCharacter::ToggleView() { CameraRig->ToggleView(); }
@@ -994,8 +997,8 @@ void ASurvivorCharacter::LookInput(const FInputActionValue& Value)
 	Controller->SetControlRotation(Aim);
 }
 
-void ASurvivorCharacter::StartSprint() { bSprinting = true; ApplyGroundSpeed(); }
-void ASurvivorCharacter::StopSprint() { bSprinting = false; ApplyGroundSpeed(); }
+void ASurvivorCharacter::StartSprint() { bSprinting = true; bSprintTaken = false; ApplyGroundSpeed(); }
+void ASurvivorCharacter::StopSprint() { bSprinting = bSprintTaken = false; ApplyGroundSpeed(); }
 
 void ASurvivorCharacter::ApplyGroundSpeed()
 {
@@ -1003,7 +1006,7 @@ void ASurvivorCharacter::ApplyGroundSpeed()
 	// P105: Exhausted blocks the sprint speed (the sprint key may still be held; the speed comes back when it ends).
 	const bool bSprintNow = bSprinting && !bExhausted;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	Movement->MaxWalkSpeed = (bSprintNow ? SprintSpeed : bWalking ? WalkSpeed : RunSpeed) * Scale;
+	Movement->MaxWalkSpeed = (bAimsGun ? WalkSpeed : bSprintNow ? SprintSpeed : bWalking ? WalkSpeed : RunSpeed) * Scale;
 	Movement->MaxWalkSpeedCrouched = SneakSpeed * Scale;
 }
 
@@ -1038,8 +1041,83 @@ EMASurvivorGait ASurvivorCharacter::GetGait() const
 	return Speed > (RunSpeed + SprintSpeed) * 0.5f ? EMASurvivorGait::Sprint
 		: Speed > (WalkSpeed + RunSpeed) * 0.5f ? EMASurvivorGait::Run : EMASurvivorGait::Walk;
 }
-void ASurvivorCharacter::StartCrouch() { Crouch(); }
-void ASurvivorCharacter::StopCrouch() { UnCrouch(); }
+void ASurvivorCharacter::StartCrouch() { bSneakTaken = false; Crouch(); }
+void ASurvivorCharacter::StopCrouch() { bSneakTaken = false; UnCrouch(); }
+
+void ASurvivorCharacter::TakeGaitKeys(const FMAGaitKeys& Keys)
+{
+	// The keys are still held, but a pawn just taken hears nothing of them until they are pressed again.
+	bWalking = Keys.bWalk;
+	bSprinting = bSprintTaken = Keys.bSprint;
+	bSneakTaken = Keys.bSneak;
+	if (Keys.bSneak)
+	{
+		Crouch();
+	}
+	ApplyGroundSpeed();
+}
+
+void ASurvivorCharacter::TickPlayerGait(const APlayerController& Player)
+{
+	if (bSneakTaken && !Player.IsInputKeyDown(EKeys::LeftControl) && !Player.IsInputKeyDown(EKeys::C))
+	{
+		StopCrouch();
+	}
+	if (bSprintTaken && !Player.IsInputKeyDown(EKeys::LeftShift))
+	{
+		StopSprint();
+	}
+	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	const bool bAims = Guns && Guns->IsAimHeld();
+	if (bAims != bAimsGun)
+	{
+		bAimsGun = bAims;
+		ApplyGroundSpeed();
+	}
+}
+
+bool ASurvivorCharacter::IsWeaponDrawn() const
+{
+	if (Melee && Melee->GetEquippedWeapon())
+	{
+		return true;
+	}
+	const UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	return Guns && Guns->IsDrawn();
+}
+
+void ASurvivorCharacter::SetWeaponDrawn(bool bDraw)
+{
+	if (bDraw == IsWeaponDrawn())
+	{
+		return;
+	}
+	UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>();
+	auto TakeMelee = [this](const UMAWeaponData* Weapon, int32 Index)
+	{
+		MeleeCycleIndex = Index;
+		bMeleeHeld = Weapon != nullptr;
+		bSuppressHolster = Weapon == nullptr;
+		if (HasAuthority()) { EquipMeleeWeapon(Weapon, nullptr); }
+		else { Server_EquipMeleeByIndex(Index); }
+	};
+	if (bDraw)
+	{
+		if (PutAwayMelee || !Guns) { TakeMelee(PutAwayMelee, PutAwayMeleeIndex); }
+		else { Guns->SetDrawn(true); }
+		return;
+	}
+	PutAwayMelee = Melee ? Melee->GetEquippedWeapon() : nullptr;
+	PutAwayMeleeIndex = MeleeCycleIndex;
+	if (Guns)
+	{
+		Guns->SetDrawn(false);
+	}
+	if (PutAwayMelee)
+	{
+		TakeMelee(nullptr, -1);
+	}
+}
 
 void ASurvivorCharacter::OpenOptions()
 {
@@ -1156,6 +1234,7 @@ void ASurvivorCharacter::CycleMeleeWeapon()
 	// while the clear is still on its way to the server.
 	bMeleeHeld = MeleeCycleIndex >= 0;
 	bSuppressHolster = MeleeCycleIndex < 0;
+	PutAwayMelee = nullptr;
 	if (MeleeCycleIndex < 0)
 	{
 		if (UNightGunsComponent* Guns = FindComponentByClass<UNightGunsComponent>())
@@ -1935,11 +2014,11 @@ void ASurvivorCharacter::Tick(float DeltaSeconds)
 	{
 		TickClimb(DeltaSeconds);
 		SyncNightGunsAppearance();
-		if (bWalking && !bSprinting && GetCharacterMovement()->MaxWalkSpeed == RunSpeed)
+		if (const APlayerController* Player = Cast<APlayerController>(GetController())) // a companion counts as local too, but nobody looks through their eyes
 		{
-			ApplyGroundSpeed(); // NightGuns gives its own running speed back after aiming
+			TickPlayerGait(*Player);
+			CameraRig->Update(*this, *Camera, DeltaSeconds);
 		}
-		CameraRig->Update(*this, *Camera, DeltaSeconds);
 	}
 
 	TickStamina(DeltaSeconds); // P105: authority drains and regen (after TickClimb, so a climb step this tick counts)
