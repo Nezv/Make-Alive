@@ -121,7 +121,7 @@ Every interaction goes through one system, and the prompt says what E will do.
 ## S05 · Save & Load
 > 2026-12-24 · #229
 
-**Load Game** on the title screen lists the saved games, newest first, and goes on with the one picked: the same city, the survivors with their packs and guns, searched containers, doors, broken windows, moved cars and the time of day. The game saves by itself while you play and when you leave, and the group's death deletes its save. It is not in the installed game yet.
+**Load Game** on the title screen lists the saved games, newest first, and goes on with the one picked: the same city, the survivors with their packs and guns, searched containers, doors, broken windows, moved cars and the time of day. The game saves by itself while you play and when you leave, and the group's death deletes its save.
 
 ![The Load Game screen: one save whose last write was damaged, one good, one damaged, one from an older version](pictures/save_load_screen.jpg)
 
@@ -140,11 +140,10 @@ Every interaction goes through one system, and the prompt says what E will do.
 | Files | `%LOCALAPPDATA%\MakeAlive\SaveGames`, one per New Game, each with the save before it as a backup |
 | Damaged or older file | listed with the reason and no Load button; a damaged last save offers the backup |
 | Cost of a save | `1 – 7` ms on the game's thread, about `13` KB, written in the background |
-| Checked | in the editor's build: New Game, one of each changed, process quit, loaded and compared (`65` values); only a guard's facing and a bleeding companion's health moved on. Check: `python tools\P119_SaveLoad_WaveOne\check.py` |
+| Checked | in the editor's build: New Game, one of each changed, process quit, loaded and compared (`65` values); only a guard's facing and a bleeding companion's health moved on. The installed game did the same on 12-24 (`67` values; a dead survivor lists no gun after loading). Check: `python tools\P119_SaveLoad_WaveOne\check.py`, with `--packaged` for the installed game |
 
 ### Open
 
-- Not built into the installed game, so not checked there.
 - Strangers and their groups are not saved.
 - Ammunition boxes and silencers lying on the street are there again after a load.
 - There is no way to delete a save from the screen, and every New Game adds one.
@@ -154,7 +153,7 @@ Every interaction goes through one system, and the prompt says what E will do.
 ## S06 · Companions
 > 2026-12-24 · #230
 
-Your companions copy you: they sneak, walk, run, sprint and stop when you do, and draw or put away their weapon when you do, never by themselves. They carry their own guns, shoot, reload, and keep up after a fight. **H** puts your weapon away or draws it; aiming, firing or choosing a gun draws it too. It is not in the installed game yet.
+Your companions copy you: they sneak, walk, run, sprint and stop when you do, and draw or put away their weapon when you do, never by themselves. They carry their own guns, shoot, reload, and keep up after a fight. **H** puts your weapon away or draws it; aiming, firing or choosing a gun draws it too.
 
 ![In the city: a companion shoots beside the survivor who has drawn](pictures/companions_city.jpg)
 
@@ -195,7 +194,7 @@ Check: `python tools\P372_Companions_WaveOne\check.py`
 
 ### Open
 
-- Tried by script in the editor's build, not by hand and not in the installed game.
+- Tried by script in the editor's build, not by hand; it is in the installed game since 12-24, where only one live shot was run.
 - Every survivor has the same nine guns and starts with the AK-47, so the companions look armed alike.
 - Companions do not follow up fire escapes.
 - A long coat shows spikes at the back when its wearer crouches.

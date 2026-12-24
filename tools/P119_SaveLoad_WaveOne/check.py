@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 STEPS = ("new", "load", "car", "car2", "wipe")
 
 
+PACKAGED = False  # the installed game instead of the editor's build
+
+
 def game(run, step, slot):
     engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
     log = run / f"{step}.log"
@@ -33,6 +36,11 @@ def game(run, step, slot):
                "-ini:Game:[MACity]:bRuntimeCity=True", "-MASeed=7", "-ResX=1600", "-ResY=900",
                "-ForceRes", "-unattended", "-CrashForUAT", "-NoMetaHumanAccountPortalLoginFallback", "-nosplash", "-NoSound",
                "-RenderOffScreen"]
+    if PACKAGED:
+        exe = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "MakeAlive" / "Windows" / "MakeAlive" / "Binaries" / "Win64" / "MakeAlive.exe"
+        at = command.index("--") + 1
+        command[at:at + 3] = [str(exe), "/Game/Maps/Menu"]
+        command.remove("-game")
     if slot:
         command.append(f"-MASaveSlot={slot}")
     process = subprocess.Popen(command, cwd=ROOT)
@@ -96,7 +104,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run")
     parser.add_argument("--steps", default=",".join(STEPS))
+    parser.add_argument("--packaged", action="store_true", help="the installed game instead of the editor's build")
     args = parser.parse_args()
+    global PACKAGED
+    PACKAGED = args.packaged
     run = Path(args.run or ROOT / "work" / "gated" / "P119" / time.strftime("%m-%d_%H%M%S")).resolve()
     run.mkdir(parents=True, exist_ok=True)
     print(f"run folder {run}")
