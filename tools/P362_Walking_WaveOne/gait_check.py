@@ -127,7 +127,8 @@ def main():
                         "/Game/Maps/Test/ZombieTest", "-game", "-UseFixedTimeStep", "-FPS=60",
                         """-ExecCmds="py exec(open(__import__('os').environ['GAIT_PROBE']).read())\"""",
                         f'-abslog="{run / "game.log"}"', f'-UserDir="{run / "profile"}"', "-ResX=640", "-ResY=360", "-ForceRes",
-                        "-RenderOffScreen", "-unattended", "-nosplash", "-NoSound", '-dpcvars="MA.Zombie.PoolSize=0,MA.Zombie.ActiveCap=0"'])
+                        "-RenderOffScreen", "-unattended", "-nosplash", "-NoSound"]
+                       + ([] if "grab" in args.only else ['-dpcvars="MA.Zombie.PoolSize=0,MA.Zombie.ActiveCap=0"']))
     start = time.time()
     process = subprocess.Popen(command, cwd=ROOT, env=dict(os.environ, GAIT_PROBE=str(HERE / "gait_probe.py"), GAIT_OUT=str(run), GAIT_ONLY=" ".join(args.only)))
     while process.poll() is None:

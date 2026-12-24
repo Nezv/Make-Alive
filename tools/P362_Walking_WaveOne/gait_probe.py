@@ -35,8 +35,14 @@ PHASES = [
     ("turn", 2.4, None, False, False, (0, 0), 6),
     ("jump", 1.8, "Run", False, False, (1, 0), 6),
 ]
-PHASES = [p for p in PHASES if not ONLY or p[0] in ONLY]
-SPEEDS = {"Walk": float(os.environ.get("GAIT_WALK", "275")), "Run": 500.0, "Sprint": 800.0, "Sneak": 500.0}
+# only when asked for by name (--only fall caps grab): a hard landing and its stagger, the walk switch, a zombie's hold
+EXTRA = [
+    ("fall", 2.6, "Run", False, False, (1, 0), 6),
+    ("caps", 2.4, "Caps", False, False, (1, 0), 2),
+    ("grab", 12.0, None, False, False, (0, 0), 6),
+]
+PHASES = [p for p in PHASES + EXTRA if (p[0] in ONLY if ONLY else p not in EXTRA)]
+SPEEDS = {"Caps": None, "Walk": float(os.environ.get("GAIT_WALK", "275")), "Run": 500.0, "Sprint": 800.0, "Sneak": 500.0}
 S = {"stage": "boot", "t": 0.0, "i": -1, "samples": [], "who": {}}
 
 
@@ -75,6 +81,9 @@ def sample(who, pawn):
     for bone in ("ball_l", "ball_r", "foot_l", "foot_r", "pelvis", "head"):
         row[bone] = v3(mesh.get_socket_location(bone))
     anim = mesh.get_anim_instance()
+    row["staggered"] = pawn.is_staggered()
+    hold = pawn.get_component_by_class(unreal.load_class(None, "/Script/MakeAlive.MASurvivorGrappleComponent"))
+    row["held"] = bool(hold and hasattr(hold, "is_grappled") and hold.is_grappled())
     row["anim"] = anim.get_class().get_name() if anim else None
     for name in ("get_gait", "get_moving_gait"):
         if hasattr(pawn, name):
@@ -142,12 +151,20 @@ def begin():
             pawn.un_crouch()
             pawn.get_movement_component().set_editor_property("max_walk_speed", SPEEDS["Walk"])
             log("companion1 walks: %s" % brain.move_to_location(unreal.Vector(X + 230.0, y + 2500.0, 100.0), 50.0))
+    if name == "fall":
+        player.teleport(unreal.Vector(X, y, 520.0), unreal.Rotator(0.0, 0.0, 90.0))
+    if hasattr(player, "set_walking"):
+        player.set_walking(gait == "Caps")
+    if name == "grab":
+        command("MA.Dev.GodMode 0")
+        command("MA.SpawnZombies 6")
     if crouched:
         player.crouch()
     else:
         player.un_crouch()
     guns(player, gun)
-    command("MA.KillAllZombies")
+    if name != "grab":
+        command("MA.KillAllZombies")
 
 
 def step(dt):
@@ -155,7 +172,8 @@ def step(dt):
     if S["stage"] == "boot":
         if S["t"] < 6.0:
             return
-        command("MA.Dev.ZombiesOff 1")
+        if "grab" not in ONLY:
+            command("MA.Dev.ZombiesOff 1")
         command("MA.Dev.GodMode 1")
         command("MA.Dev.Time 12")
         cls = unreal.load_class(None, "/Script/MakeAlive.SurvivorCharacter")
@@ -171,7 +189,7 @@ def step(dt):
         begin()
         return
     S["pt"] += dt
-    for zombie in unreal.GameplayStatics.get_all_actors_of_class(S["world"], S["zombie"]):
+    for zombie in [] if PHASES[S["i"]][0] == "grab" else unreal.GameplayStatics.get_all_actors_of_class(S["world"], S["zombie"]):
         if zombie.get_actor_location().z > -5000.0:
             zombie.set_actor_enable_collision(False)
             zombie.set_actor_tick_enabled(False)
@@ -185,7 +203,7 @@ def step(dt):
     if name == "turn" and S["pt"] > 0.4:
         player.get_controller().set_control_rotation(unreal.Rotator(0.0, 0.0, 90.0 + min(150.0, (S["pt"] - 0.4) * 120.0)))
     if gait and not (name == "stop" and S["pt"] > 1.2):
-        if not (gun and S["pt"] < 0.5):
+        if name not in ("fall", "caps") and not (gun and S["pt"] < 0.5):
             player.get_movement_component().set_editor_property("max_walk_speed", SPEEDS[gait])
         player.add_movement_input(unreal.Vector(-way[1], way[0], 0.0).normal(), 1.0, True)
     if name == "jump" and S["shots"] == 0 and S["pt"] > 0.8 and not S.get("jumped"):
@@ -194,7 +212,7 @@ def step(dt):
     for who, pawn in S["who"].items():
         sample(who, pawn)
     # the pictures: spread over 0.7 s at the end, a stride's worth (the jump: over its flight)
-    first = (0.8 if name in ("jump", "turn") else 1.1 if name == "stop" else seconds - 0.75) if pictures > 1 else seconds - 0.1
+    first = (S.setdefault("hold", S["pt"]) + S["shots"] * 0.35 if name == "grab" and S["samples"][-3]["held"] or "hold" in S else 99.0 if name == "grab" else 0.3 + S["shots"] * 0.2 if name == "fall" else 0.8 if name in ("jump", "turn") else 1.1 if name == "stop" else seconds - 0.75) if pictures > 1 else seconds - 0.1
     if S["shots"] < pictures and S["pt"] >= first + S["shots"] * 0.7 / max(pictures, 1):
         picture("player", player, S["shots"])
         others = [p for k, p in S["who"].items() if k != "player"]
