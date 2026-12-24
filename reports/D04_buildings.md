@@ -63,81 +63,86 @@ In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted o
 - The mess costs about 4 ms of GPU time in a supermarket.
 
 ## S03 · Missing Props
-> 2026-12-24 · #237
+> 2026-12-24 · #242
 
-What the rooms ask for and we do not have (163 room types, 34 programs). **Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it. **Free model**: the name on Poly Haven (CC0); `-` = none there, so to be modelled.
+**152** models the rooms asked for are made (157 with the searched versions). They pass the model checks and are **not in the game yet**: next they get their materials and their places in the rooms. The fire engine, the cars for the parking decks and the shipping container exist as city models and only need placing.
 
-The 15 fire station and pizza kitchen props are modelled and pass the model checks; they are not in the game yet.
-
-![The fire station and pizza kitchen models](pictures/props_fire_station_pizza.jpg)
+**Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it.
 
 ### Details
 
-| Prop | Building: room | Missed | Free model |
+| Prop | Building: room | Missed | State |
 |---|---|---|---|
-| Church pew | church: nave | needed | - |
-| Altar, wall cross, font | church: nave, narthex | needed | - |
-| Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | `projector_screen` (small) |
-| Popcorn machine, ticket booth | cinema: foyer | needed | - |
-| Fire engine | fire station: engine bay | needed | - |
+| Church pew | church: nave | needed | modelled, not in game |
+| Altar, wall cross, font | church: nave, narthex | needed | modelled, not in game |
+| Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | modelled, not in game |
+| Popcorn machine, ticket booth | cinema: foyer | needed | modelled, not in game |
+| Fire engine | fire station: engine bay | needed | city model exists, to be placed |
 | Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | modelled, not in game |
-| Car lift | garage: repair bay | needed | - |
-| Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | `old_tyre` |
-| Treadmill, exercise bike, rowing machine | gym: floor | needed | - |
-| Cable machine, barbell rack, punching bag | gym: floor | needed | - |
-| Beer tap, bottle shelf | bar: bar room | needed | `wine_bottles_01` |
-| Pool table | bar: bar room | needed | - |
-| Parked cars that can stand indoors | parking garage: decks | needed | `covered_car` |
-| Double-sided library shelf | library: stacks | needed | `wooden_bookshelf_worn` |
-| Teller window glass | bank: hall | needed | - |
-| Wall of deposit boxes | bank: vault | needed | - |
-| Mannequin | clothes shop: floor, stock | needed | - |
-| Fitting cubicle | clothes shop: fitting room | needed | - |
-| Stacked tumble dryers | laundromat: floor | needed | - |
-| Tall pallet rack, forklift | warehouse: floor | needed | - |
-| Lathe, machine press, drill press | factory: floor, machine shop | needed | `drill_press_01`, `old_drill_press` |
-| Horse stall, tractor | barn: floor | needed | - |
-| Scaffold, steel beam, rebar bundle | unfinished tower: open floors | needed | - |
-| Luggage cart, suitcase | hotel: lobby, corridor, rooms; motel | needed | `vintage_suitcase` |
-| Water cooler | offices, police, hospital, warehouse, bank: 10 rooms | needed | - |
-| Towel rail, towel | homes, gym, barracks, police: wet rooms | needed | - |
-| Pan, gas range, plate stack | diner: kitchen, floor | needed | `brass_pan_01` |
-| Kettle, toaster, coffee machine | staff rooms, homes, barracks | needed | `vintage_electric_kettle` |
+| Car lift | garage: repair bay | needed | modelled, not in game |
+| Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | modelled, not in game |
+| Treadmill, exercise bike, rowing machine | gym: floor | needed | modelled, not in game |
+| Cable machine, barbell rack, punching bag | gym: floor | needed | modelled, not in game |
+| Beer tap, bottle shelf | bar: bar room | needed | modelled, not in game |
+| Pool table | bar: bar room | needed | modelled, not in game |
+| Parked cars that can stand indoors | parking garage: decks | needed | city model exists, to be placed |
+| Double-sided library shelf | library: stacks | needed | modelled, not in game |
+| Teller window glass | bank: hall | needed | modelled, not in game |
+| Wall of deposit boxes | bank: vault | needed | modelled, not in game |
+| Mannequin | clothes shop: floor, stock | needed | modelled, not in game |
+| Fitting cubicle | clothes shop: fitting room | needed | modelled, not in game |
+| Stacked tumble dryers | laundromat: floor | needed | modelled, not in game |
+| Tall pallet rack, forklift | warehouse: floor | needed | modelled, not in game |
+| Lathe, machine press, drill press | factory: floor, machine shop | needed | modelled, not in game |
+| Horse stall, tractor | barn: floor | needed | modelled, not in game |
+| Scaffold, steel beam, rebar bundle | unfinished tower: open floors | needed | modelled, not in game |
+| Luggage cart, suitcase | hotel: lobby, corridor, rooms; motel | needed | modelled, not in game |
+| Water cooler | offices, police, hospital, warehouse, bank: 10 rooms | needed | modelled, not in game |
+| Towel rail, towel | homes, gym, barracks, police: wet rooms | needed | modelled, not in game |
+| Pan, gas range, plate stack | diner: kitchen, floor | needed | modelled, not in game |
+| Kettle, toaster, coffee machine | staff rooms, homes, barracks | needed | modelled, not in game |
 | Curtains, rug (made; no way to hang or lay them yet) | homes, school hall, barracks | needed | made |
-| Council bench | town hall: council chamber | nice | - |
-| Chandelier | town hall, hotel: lobby | nice | `Chandelier_01` to `_03` |
-| Flag on a pole, marble statue | town hall: hall, chamber | nice | `marble_bust_01` |
-| Card catalogue, globe, book pile | library: hall, reading room | nice | `book_encyclopedia_set_01` |
-| Organ, candle stand, hymn books, robe rack, donation box | church | nice | `brass_candleholders` |
-| Arcade cabinet, film posters | cinema: foyer | nice | - |
-| Film projector, reel cans, wall speaker | cinema: projection, auditorium | nice | `filmstrip_projector_8mm` |
-| Jukebox, neon sign | bar, diner | nice | - |
-| Dart board | bar: bar room | nice | `dartboard` |
-| Beer keg, bottle crate | bar: keg room | nice | `wine_barrel_01` |
-| Turnstile, large potted palm | office towers, gym, hotel: lobby | nice | `pachira_aquatica_01` |
-| Bed linen stack, towel stack, luggage rack | hotel, motel | nice | - |
-| Ice machine, wall air conditioner | hotel, motel | nice | `exterior_aircon_unit` |
-| Large wall mirror, gym bag | gym; changing rooms | nice | `ornate_mirror_01` |
+| Council bench | town hall: council chamber | nice | modelled, not in game |
+| Chandelier | town hall, hotel: lobby | nice | modelled, not in game |
+| Flag on a pole, marble statue | town hall: hall, chamber | nice | modelled, not in game |
+| Card catalogue, globe, book pile | library: hall, reading room | nice | modelled, not in game |
+| Organ, candle stand, hymn books, robe rack, donation box | church | nice | modelled, not in game |
+| Arcade cabinet, film posters | cinema: foyer | nice | modelled, not in game |
+| Film projector, reel cans, wall speaker | cinema: projection, auditorium | nice | modelled, not in game |
+| Jukebox, neon sign | bar, diner | nice | modelled, not in game |
+| Dart board | bar: bar room | nice | modelled, not in game |
+| Beer keg, bottle crate | bar: keg room | nice | modelled, not in game |
+| Turnstile, large potted palm | office towers, gym, hotel: lobby | nice | modelled, not in game |
+| Bed linen stack, towel stack, luggage rack | hotel, motel | nice | modelled, not in game |
+| Ice machine, wall air conditioner | hotel, motel | nice | modelled, not in game |
+| Large wall mirror, gym bag | gym; changing rooms | nice | modelled, not in game |
 | Breathing apparatus, fire axe, fire pole | fire station | nice | modelled, not in game |
-| Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | `old_military_compressor`, `Barrel_01` |
-| Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | `small_oil_can_01`, `metal_jerrycan` |
-| Propane cage | hardware shop, petrol station | nice | `propane_tank` |
-| Timber rack, paint shelf, tool stand, power tools | hardware shop | nice | `tool_cart` |
-| Cement mixer, cement bags, brick pallet, plastic sheet | unfinished tower | nice | `cement_bag` |
-| Hard hat, hi-vis vest, wheelbarrow | unfinished tower: office, floors | nice | - |
-| Overhead crane, robot arm, steel vat, steel bar rack | factory | nice | `overhead_crane` |
-| Welding set | factory: machine shop | nice | `portable_welding_cart` |
-| Strapping roll, shipping container indoors | warehouse | nice | made (container) |
-| Ticket barrier, wheel stop, traffic cone | parking garage | nice | - |
-| Greeting card rack, blood pressure machine, pill bottle shelf | pharmacy | nice | - |
-| Folded clothes table, shoe rack, handbag shelf, hat stand | clothes shop | nice | - |
-| Reloading press, crossbow, antlers, hunting clothes, target posters | gun shop | nice | `bull_head` |
-| Coin changer, clothes pile | laundromat | nice | - |
-| Cash tray, cash bundles, coin bags, writing desk | bank | nice | - |
-| Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | `wooden_bucket_01` |
+| Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | modelled, not in game |
+| Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | modelled, not in game |
+| Propane cage | hardware shop, petrol station | nice | modelled, not in game |
+| Timber rack, paint shelf, tool stand, power tools | hardware shop | nice | modelled, not in game |
+| Cement mixer, cement bags, brick pallet, plastic sheet | unfinished tower | nice | modelled, not in game |
+| Hard hat, hi-vis vest, wheelbarrow | unfinished tower: office, floors | nice | modelled, not in game |
+| Overhead crane, robot arm, steel vat, steel bar rack | factory | nice | modelled, not in game |
+| Welding set | factory: machine shop | nice | modelled, not in game |
+| Strapping roll, shipping container indoors | warehouse | nice | modelled, not in game |
+| Ticket barrier, wheel stop, traffic cone | parking garage | nice | modelled, not in game |
+| Greeting card rack, blood pressure machine, pill bottle shelf | pharmacy | nice | modelled, not in game |
+| Folded clothes table, shoe rack, handbag shelf, hat stand | clothes shop | nice | modelled, not in game |
+| Reloading press, crossbow, antlers, hunting clothes, target posters | gun shop | nice | modelled, not in game |
+| Coin changer, clothes pile | laundromat | nice | modelled, not in game |
+| Cash tray, cash bundles, coin bags, writing desk | bank | nice | modelled, not in game |
+| Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | modelled, not in game |
 | Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | modelled, not in game |
 | Time clock | shops: staff rooms | nice | modelled, not in game |
-| Bicycle, pram, parcels | homes: lobby, garage | nice | `cardboard_box_01` |
-| Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | - |
+| Bicycle, pram, parcels | homes: lobby, garage | nice | modelled, not in game |
+| Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | modelled, not in game |
 | Doors, grilles, hatches and strip curtains of shops, cells and vaults (made; doorways take only the standard doors) | supermarket, convenience, pizza, burger, police, military, school | nice | made |
 | Handrail, stair edge, floor number (made; stairs take no props yet) | stairs of shops | nice | made |
+
+### Open
+
+- To do again: mannequin, coin bag, plates (jagged rims), tyre stack (chunky tread).
+- Too detailed for how often they stand there: hose rack, tractor, organ, shoe rack, hay bales, rebar, pill shelf, cinema screen, paint shelf, cinema seat (a full hall of them).
+- Materials missing: glass (teller window, water cooler), mirror, glowing neon; everything has the six shared furniture surfaces.
+- To be checked against the rooms: height for the cinema screen (`3.8` m), pallet rack (`4.0` m), fire pole (`3.0` m) and crane (`3.2` m); hanging the chandelier.
