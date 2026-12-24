@@ -1,4 +1,4 @@
-"""The 20 litre steel jerry can (P373 batch 65), not lootable: `jerry_can`. 0.34 x 0.47 x 0.17 m.
+"""The 20 litre steel jerry can (P373 batch 65), not lootable: `jerry_can`. 0.37 x 0.48 x 0.17 m.
 
 The classic pressed can: rounded body with the welded seam round its middle, the raised X with its centre panel on
 both broad faces, the three parallel carry handles and the lever cap on its short neck."""

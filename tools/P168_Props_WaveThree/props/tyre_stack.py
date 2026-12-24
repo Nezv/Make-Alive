@@ -1,4 +1,4 @@
-"""Worn car tyres piled flat (P373 batch 65), not lootable: `tyre_stack`. 0.69 x 1.03 x 0.69 m.
+"""Worn car tyres piled flat (P373 batch 65), not lootable: `tyre_stack`. 0.69 x 1.02 x 0.69 m.
 
 Five 16 inch tyres lying on one another, each shifted and turned a little, the top one still on its steel rim.
 The tyre and the wheel made here are also what the tyre rack and the tyre changer hold."""

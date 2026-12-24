@@ -1,5 +1,5 @@
 """The locked cylinder exchange cage outside a petrol station (P373 batch 65), not lootable: `propane_cage`.
-1.24 x 1.82 x 0.66 m.
+1.27 x 1.82 x 0.70 m.
 
 A welded angle-iron cage on feet: mesh of rods on the front, sides and back, two meshed doors with hinges, a hasp and
 padlock, a sheet roof, a warning plate, and two tiers of 20 lb propane cylinders with foot rings, collars and valves."""

@@ -1,4 +1,4 @@
-"""The workshop pump oil can (P373 batch 65), not lootable: `oil_can`. 0.34 x 0.23 x 0.11 m, hand sized.
+"""The workshop pump oil can (P373 batch 65), not lootable: `oil_can`. 0.38 x 0.23 x 0.11 m, hand sized.
 
 A pressed steel body with its rolled seams, a screwed domed top, the long bent spout with a brass-like tip and the
 pistol trigger of the pump behind it. The spout points to the right."""

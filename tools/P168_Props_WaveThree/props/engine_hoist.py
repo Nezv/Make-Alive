@@ -1,4 +1,4 @@
-"""The folding engine hoist, or shop crane (P373 batch 65), not lootable: `engine_hoist`. 1.04 x 1.90 x 1.86 m.
+"""The folding engine hoist, or shop crane (P373 batch 65), not lootable: `engine_hoist`. 1.04 x 1.91 x 1.86 m.
 
 Two splayed legs on castors reaching forward, the rear crossmember and mast with its braces, the long boom with its
 extension and pin holes, the bottle jack with pump handle, and a swivel hook hanging on its chain. Open between the

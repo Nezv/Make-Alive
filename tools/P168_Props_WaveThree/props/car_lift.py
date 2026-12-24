@@ -1,4 +1,4 @@
-"""The two-post car lift of a garage (P373 batch 65), not lootable: `car_lift`. 3.34 x 2.86 x 2.40 m.
+"""The two-post car lift of a garage (P373 batch 65), not lootable: `car_lift`. 3.48 x 2.86 x 2.40 m.
 
 It stands in the middle of a bay, lowered and empty: two tall posts on bolted base plates with their carriages, four
 two-stage swing arms with screw pads, the overhead beam with its pipe, a floor cover plate between the posts, and

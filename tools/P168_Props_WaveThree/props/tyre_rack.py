@@ -1,4 +1,4 @@
-"""The steel tyre rack of a garage (P373 batch 65), not lootable: `tyre_rack`. 1.56 x 1.90 x 0.66 m.
+"""The steel tyre rack of a garage (P373 batch 65), not lootable: `tyre_rack`. 1.57 x 1.90 x 0.67 m.
 
 Flat backed against a wall: four bolted uprights with foot plates and punched holes, two tiers of a front and a back
 tube the tyres stand in, side ties, a back brace, six upright tyres below and five above with paper tags."""

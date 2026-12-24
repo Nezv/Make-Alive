@@ -1,4 +1,4 @@
-"""The 200 litre steel oil drum (P373 batch 65), not lootable: `oil_drum`. 0.60 x 0.89 x 0.60 m.
+"""The 200 litre steel oil drum (P373 batch 65), not lootable: `oil_drum`. 0.60 x 0.88 x 0.60 m.
 
 Rolled chimes top and bottom, two pressed rolling hoops, a sunk lid with its two threaded bungs, the welded seam and
 a paper label with its hazard diamond and lines of print as shapes."""

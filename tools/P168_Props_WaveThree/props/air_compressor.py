@@ -1,4 +1,4 @@
-"""The workshop air compressor (P373 batch 65), not lootable: `air_compressor`. 1.16 x 1.00 x 0.52 m.
+"""The workshop air compressor (P373 batch 65), not lootable: `air_compressor`. 1.16 x 0.90 x 0.52 m.
 
 A lying pressure tank on two wheels and a foot, the finned twin-cylinder pump and the ribbed motor on top with their
 pulleys under a wire belt guard, pressure switch, two gauges, regulator, drain cock and a coiled air hose; push

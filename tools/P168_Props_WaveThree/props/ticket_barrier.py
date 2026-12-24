@@ -1,4 +1,4 @@
-"""The car park's ticket barrier (P373 batch 65), not lootable: `ticket_barrier`. 3.36 x 1.34 x 0.46 m.
+"""The car park's ticket barrier (P373 batch 65), not lootable: `ticket_barrier`. 3.36 x 1.34 x 0.43 m.
 
 On the left a cabinet on a bolted plinth with its rain hood, screen, ticket slot, printed ticket, push button and
 intercom; from it the long striped boom arm, lowered, resting in a forked post on the right."""

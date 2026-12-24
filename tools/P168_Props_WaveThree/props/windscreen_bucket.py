@@ -1,4 +1,4 @@
-"""The forecourt windscreen station (P373 batch 65), not lootable: `windscreen_bucket`. 0.40 x 1.30 x 0.42 m.
+"""The forecourt windscreen station (P373 batch 65), not lootable: `windscreen_bucket`. 0.37 x 1.30 x 0.46 m.
 
 A post on a weighted base with a ring holding the water bucket, the squeegee standing in it (sponge and rubber
 blade), a paper towel dispenser at hand height with a towel hanging out, and a little sign on top."""
