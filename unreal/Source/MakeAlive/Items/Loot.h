@@ -152,6 +152,9 @@ public:
 
 	bool IsLooted() const { return bLooted; }
 
+	/** P119, server: opened as a saved game left it, with what was still in it and what was taken, without a sound. */
+	void Restore(const TArray<FMALootItemSlot>& Saved);
+
 	/** P367: found already searched: the open model from the start, empty, no sound (server). */
 	void SetAlreadyLooted();
 

@@ -1,13 +1,12 @@
 #include "Game/MAGameState.h"
 
+#include "Game/MASaveFile.h"
 #include "Survivor/Creation/Dice.h"
 #include "EngineUtils.h"
-#include "HAL/PlatformFileManager.h"
 #include "Items/Loot.h"
 #include "Items/MADroppedPack.h"
 #include "Survivor/Character/MASurvivorAttributes.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
-#include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "Physics/MARagdollComponent.h"
 #include "Survivor/Condition/MAPlagueReanimationSubsystem.h"
@@ -34,6 +33,7 @@ void AMAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AMAGameState, ZombiesKilled);
 	DOREPLIFETIME(AMAGameState, ContainersSearched);
 	DOREPLIFETIME(AMAGameState, RunStartTimeSeconds);
+	DOREPLIFETIME(AMAGameState, bRunStarted);
 	DOREPLIFETIME(AMAGameState, WipeTimeSurvivedSeconds);
 }
 
@@ -76,9 +76,10 @@ void AMAGameState::RegisterSurvivor(ASurvivorCharacter* Survivor)
 		return;
 	}
 	Community.Add(Survivor);
-	if (RunStartTimeSeconds < 0.f && GetWorld())
+	if (!bRunStarted && GetWorld())
 	{
 		RunStartTimeSeconds = static_cast<float>(GetWorld()->GetTimeSeconds());
+		bRunStarted = true;
 	}
 	OnCommunityUpdated.Broadcast();
 }
@@ -309,7 +310,7 @@ float AMAGameState::GetTimeSurvivedSeconds() const
 	{
 		return WipeTimeSurvivedSeconds;
 	}
-	if (RunStartTimeSeconds < 0.f || !GetWorld())
+	if (!bRunStarted || !GetWorld())
 	{
 		return 0.f;
 	}
@@ -318,9 +319,36 @@ float AMAGameState::GetTimeSurvivedSeconds() const
 
 bool AMAGameState::ClearActiveSaveSlot()
 {
-	const FString File = FPaths::ProjectSavedDir() / TEXT("SaveGames") / (ActiveSaveSlot.ToString() + TEXT(".sav"));
-	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
-	return PlatformFile.FileExists(*File) && PlatformFile.DeleteFile(*File);
+	return !ActiveSaveSlot.IsNone() && MASaveFile::Delete(ActiveSaveSlot);
+}
+
+void AMAGameState::RestoreRun(double PlayedSeconds, int32 Killed, int32 Searched)
+{
+	if (!HasAuthority() || !GetWorld())
+	{
+		return;
+	}
+	// may lie before the world began: a run longer than this process
+	RunStartTimeSeconds = static_cast<float>(GetWorld()->GetTimeSeconds() - PlayedSeconds);
+	bRunStarted = true;
+	ZombiesKilled = Killed;
+	ContainersSearched = Searched;
+}
+
+void AMAGameState::RestoreFallen(ASurvivorCharacter* Survivor, EMASurvivorDeathCause Cause, const FString& CauseText, bool bReanimated)
+{
+	if (!HasAuthority() || !Survivor || IsSurvivorDead(Survivor))
+	{
+		return;
+	}
+	FMAFallenSurvivor& Record = Fallen.AddDefaulted_GetRef();
+	Record.Survivor = Survivor;
+	Record.Cause = Cause;
+	Record.CauseText = CauseText;
+	Record.DeathTimeSeconds = GetWorld() ? static_cast<float>(GetWorld()->GetTimeSeconds()) : 0.f;
+	Record.Location = Survivor->GetActorLocation();
+	Record.bReanimated = bReanimated;
+	OnCommunityUpdated.Broadcast();
 }
 
 void AMAGameState::BindPlagueIfNeeded()

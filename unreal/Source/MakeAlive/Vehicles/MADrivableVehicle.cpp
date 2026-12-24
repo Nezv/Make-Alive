@@ -1195,7 +1195,7 @@ bool UMADrivableVehicleSubsystem::HasRoom(const FCityCar& Car, const FTransform&
 	return !Hits.ContainsByPredicate([](const FOverlapResult& Hit) { return Hit.bBlockingHit && !Cast<ACharacter>(Hit.GetActor()); });
 }
 
-bool UMADrivableVehicleSubsystem::SwapIn(FCityCar& Car)
+bool UMADrivableVehicleSubsystem::SwapIn(FCityCar& Car, const FTransform* Restored)
 {
 	AStaticMeshActor* Static = Car.Static.Get();
 	UStaticMeshComponent* Comp = Static ? Static->GetStaticMeshComponent() : nullptr;
@@ -1215,7 +1215,11 @@ bool UMADrivableVehicleSubsystem::SwapIn(FCityCar& Car)
 	T.SetRotation(T.GetRotation() * StaticInDrivable.GetInverse().Quaternion());
 	T.SetScale3D(FVector::OneVector);
 	T.AddToTranslation(FVector(0.f, 0.f, 8.f));
-	if (!HasRoom(Car, T))
+	if (Restored)
+	{
+		T = *Restored; // P119: it stood there when the game was saved
+	}
+	else if (!HasRoom(Car, T))
 	{
 		return false;
 	}
@@ -1367,6 +1371,64 @@ void UMADrivableVehicleSubsystem::Refresh()
 		UE_LOG(LogMADrive, Display, TEXT("DRIVE city cars: %d made drivable, %d given back; %d of %d intact cars drivable"),
 			SwappedIn, SwappedOut, Now, All);
 	}
+}
+
+TArray<FMAKeptCar> UMADrivableVehicleSubsystem::KeptCars() const
+{
+	TArray<FMAKeptCar> Out;
+	for (const FCityCar& Car : Offered)
+	{
+		const AMADrivableVehicle* Drivable = Car.Drivable.Get();
+		// Refresh has not looked yet when a car was driven or pushed a moment ago
+		if (Drivable && (Car.bKept || Drivable->WasDriven() || (Car.bAsleep && FVector::Dist(Drivable->GetActorLocation(), Car.Parked) > 40.f)))
+		{
+			FMAKeptCar& One = Out.AddDefaulted_GetRef();
+			One.Home = Car.Home.GetLocation();
+			One.At = Drivable->GetActorTransform();
+			One.FuelLitres = Drivable->GetFuelLitres();
+			One.bHeadlights = Drivable->AreHeadlightsOn();
+		}
+	}
+	return Out;
+}
+
+AMADrivableVehicle* UMADrivableVehicleSubsystem::RestoreCar(const FMAKeptCar& Saved)
+{
+	for (FCityCar& Car : Offered)
+	{
+		if (!Car.Static.IsValid() || FVector::Dist(Car.Home.GetLocation(), Saved.Home) > 30.f)
+		{
+			continue;
+		}
+		if (Car.bSwapped)
+		{
+			SwapOut(Car);
+		}
+		const FTransform At(Saved.At.GetRotation(), Saved.At.GetLocation() + FVector(0.f, 0.f, 4.f));
+		if (!SwapIn(Car, &At))
+		{
+			return nullptr;
+		}
+		Car.bKept = true;
+		AMADrivableVehicle* Drivable = Car.Drivable.Get();
+		Drivable->SetFuelLitres(Saved.FuelLitres);
+		Drivable->SetHeadlights(Saved.bHeadlights);
+		return Drivable;
+	}
+	return nullptr;
+}
+
+bool UMADrivableVehicleSubsystem::HomeOf(const AMADrivableVehicle* Drivable, FVector& OutHome) const
+{
+	for (const FCityCar& Car : Offered)
+	{
+		if (Drivable && Car.Drivable.Get() == Drivable)
+		{
+			OutHome = Car.Home.GetLocation();
+			return true;
+		}
+	}
+	return false;
 }
 
 // ------------------------------------------------------------------------------------------------------------------ console

@@ -117,3 +117,37 @@ Every interaction goes through one system, and the prompt says what E will do.
 | Fire escapes | Climb up, Climb down |
 | Windows | Climb through: breaks the pane first, and the shards can cut |
 | Companions and strangers | Talk |
+
+## S05 · Save & Load
+> 2026-12-24 · #229
+
+**Load Game** on the title screen lists the saved games, newest first, and goes on with the one picked: the same city, the survivors with their packs and guns, searched containers, doors, broken windows, moved cars and the time of day. The game saves by itself while you play and when you leave, and the group's death deletes its save. It is not in the installed game yet.
+
+![The Load Game screen: one save whose last write was damaged, one good, one damaged, one from an older version](pictures/save_load_screen.jpg)
+
+![The same spot before saving and after quitting and loading](pictures/save_load_before_after.jpg)
+
+![Loaded while sitting in a driven car](pictures/save_load_in_car.jpg)
+
+### Details
+
+| Thing | Current value |
+|---|---|
+| When it saves | every `3` min, `10` s into a new game, `1` s after a death, on main menu, quit and closing the window; not behind the loading screen, not while nobody standing has health left |
+| Each survivor | looks, clothes, traits, skills and XP, health, stamina, trauma, fatigue, infection, fever, bleeding, stress, pack, guns and ammunition, melee weapon, place, who you control, orders, car seat; the dead stay where they fell |
+| The city | made again from its seed; kept: doors, broken windows, searched containers and what is left in them, searched car boots, dropped packs, driven or pushed cars (place, fuel, lights), time of day, time played, kills |
+| Zombies | not saved: the streets fill round you as in a new game, none nearer than `12` m |
+| Files | `%LOCALAPPDATA%\MakeAlive\SaveGames`, one per New Game, each with the save before it as a backup |
+| Damaged or older file | listed with the reason and no Load button; a damaged last save offers the backup |
+| Cost of a save | `1 – 7` ms on the game's thread, about `13` KB, written in the background |
+| Checked | in the editor's build: New Game, one of each changed, process quit, loaded and compared (`65` values); only a guard's facing and a bleeding companion's health moved on. Check: `python tools\P119_SaveLoad_WaveOne\check.py` |
+
+### Open
+
+- Not built into the installed game, so not checked there.
+- Strangers and their groups are not saved.
+- Ammunition boxes and silencers lying on the street are there again after a load.
+- There is no way to delete a save from the screen, and every New Game adds one.
+- A save from the editor's build does not fit the installed game's city (`D02 S01`); what does not match is left out and logged.
+- The gun plugin has no save and load of its own: the game reads its private rounds and silencers.
+

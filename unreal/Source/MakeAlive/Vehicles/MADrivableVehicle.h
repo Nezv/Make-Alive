@@ -153,6 +153,8 @@ public:
 	// ---- state (also for the report and MA.Vehicles.Info) ---------------------------------------------------------
 	FName GetModel() const { return Model; }
 	float GetFuelLitres() const { return FuelLitres; }
+	/** P119: a saved game's tank. */
+	void SetFuelLitres(float Litres) { FuelLitres = FMath::Clamp(Litres, 0.f, Profile.TankLitres); }
 	float GetSpeedKmh() const;
 	bool AreHeadlightsOn() const { return bHeadlights; }
 	void SetHeadlights(bool bOn);
@@ -241,6 +243,15 @@ public:
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 };
 
+/** P119: a city car that was driven or pushed, as a saved game keeps it. */
+struct FMAKeptCar
+{
+	FVector Home = FVector::ZeroVector; // where the city put it: which car it is
+	FTransform At;
+	float FuelLitres = 0.f;
+	bool bHeadlights = false;
+};
+
 /** Swaps placed intact cars to drivable ones (server): a map's own at BeginPlay, the city's as players come near. */
 UCLASS()
 class MAKEALIVE_API UMADrivableVehicleSubsystem : public UWorldSubsystem
@@ -257,6 +268,13 @@ public:
 	/** A static car just placed (the seeded city): drivable while a player is near, if its mesh is an intact one with a
 	 *  drivable version. */
 	void Offer(AStaticMeshActor* StaticCar);
+	/** P119: the city cars that no longer stand where they were put. */
+	TArray<FMAKeptCar> KeptCars() const;
+	/** P119: that car drivable where it was left, for good. The drivable car, or null when the city has no such car. */
+	AMADrivableVehicle* RestoreCar(const FMAKeptCar& Saved);
+	/** P119: where the city put the car this drivable one stands in for. False for any other car. */
+	bool HomeOf(const AMADrivableVehicle* Drivable, FVector& OutHome) const;
+
 	/** For MA.Vehicles.Info: the offered cars, and how many of them are drivable now. */
 	void CountOffered(int32& OutOffered, int32& OutDrivable) const;
 
@@ -279,7 +297,7 @@ private:
 
 	/** Twice a second: rest the new cars, then make the nearest ones drivable and give the far ones back. */
 	void Refresh();
-	bool SwapIn(FCityCar& Car);
+	bool SwapIn(FCityCar& Car, const FTransform* Restored = nullptr);
 	void SwapOut(FCityCar& Car);
 	/** Nothing but the car itself and people where its drivable body would stand. */
 	bool HasRoom(const FCityCar& Car, const FTransform& At) const;

@@ -437,6 +437,21 @@ void AMABreakableWindowActor::OnRep_PaneSize()
 	}
 }
 
+void AMABreakableWindowActor::Restore(int32 Seed, const FVector& Point, const FVector& Dir, bool bCleared)
+{
+	if (!HasAuthority() || bShattered)
+	{
+		return;
+	}
+	FlushNetDormancy();
+	ShatterSeed = Seed;
+	ShatterPoint = Point;
+	ShatterDir = Dir;
+	bShardsCleared = bCleared;
+	bShattered = true;
+	ApplyShatteredState();
+}
+
 void AMABreakableWindowActor::OnRep_Shattered()
 {
 	ApplyShatteredState();

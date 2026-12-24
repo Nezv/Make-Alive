@@ -32,6 +32,9 @@ public:
 	/** P307: a new city for the same group (the verification routine's "roll map"; the screen's die rolls both). */
 	void RollMap(int32 NewCitySeed);
 	void Start();
+	/** P119: the Load Game screen, and the saved game picked on it. */
+	void ShowLoad();
+	void LoadSlot(FName Slot);
 	bool IsShowingDice() const { return bDice; }
 	ADiceStage* GetStage() const { return Stage.Get(); }
 	const TArray<FRolledSurvivor>& GetGroup() const { return Group; }
@@ -42,6 +45,8 @@ public:
 private:
 	void Put(const TSharedRef<SWidget>& Screen);
 	void ShowTitle();
+	/** The city New Game and Load Game go to. */
+	void OpenCity();
 	/** Generates PreviewLayout for CitySeed and rebuilds MapPreviewTexture; false if generation failed. */
 	bool RegeneratePreview();
 	void RefreshMapDice();
@@ -73,6 +78,7 @@ private:
 	int32 Seed = 0;
 	int32 CitySeed = 0; // P292: this roll's city seed (the Dev page may have typed it)
 	bool bDice = false;
+	bool bLoadScreen = false;
 };
 
 /** The street (S029, F006): ambient pavement walkers and the shader-compile cover fade. */

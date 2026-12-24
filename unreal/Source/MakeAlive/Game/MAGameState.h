@@ -128,9 +128,14 @@ public:
 	/** Seconds from the first survivor's registration to now, or to the wipe once it happened. */
 	float GetTimeSurvivedSeconds() const;
 
-	/** P119 names the slot in play here; until the save subsystem lands this is the slot the wipe clears. */
+	/** P119: the counters and the clock of a saved game (server), after its survivors are registered. */
+	void RestoreRun(double PlayedSeconds, int32 Killed, int32 Searched);
+	/** P119: one of a saved game's dead, without the pack drop of a death that happens now (server). */
+	void RestoreFallen(ASurvivorCharacter* Survivor, EMASurvivorDeathCause Cause, const FString& CauseText, bool bReanimated);
+
+	/** The save slot of the game in play (UMASaveSubsystem names it). */
 	void SetActiveSaveSlot(FName Slot) { ActiveSaveSlot = Slot; }
-	/** Deletes the active save slot file (Saved/SaveGames/<slot>.sav, P119's naming) if there is one. True when deleted. */
+	/** Deletes that slot and its backup if there are any. True when deleted. */
 	bool ClearActiveSaveSlot();
 
 private:
@@ -173,9 +178,11 @@ private:
 	UPROPERTY(Replicated)
 	int32 ContainersSearched = 0;
 
-	/** World time (s) of the first registration; -1 until then. */
+	/** World time (s) the run began (below 0 in a loaded game), once bRunStarted. */
 	UPROPERTY(Replicated)
-	float RunStartTimeSeconds = -1.f;
+	float RunStartTimeSeconds = 0.f;
+	UPROPERTY(Replicated)
+	bool bRunStarted = false;
 
 	/** The server's elapsed run time frozen at the wipe. */
 	UPROPERTY(Replicated)
@@ -196,6 +203,6 @@ private:
 	TWeakObjectPtr<UMAPlagueReanimationSubsystem> BoundPlague;
 	/** Fallen records already announced through OnRep on this machine. */
 	int32 SeenFallenOnRep = 0;
-	/** The save slot a wipe clears (P119 will own the naming; Saved/SaveGames/<slot>.sav). */
-	FName ActiveSaveSlot = FName(TEXT("MakeAlive_Slot_1"));
+	/** The save slot a wipe clears; None in a game that is not saved. */
+	FName ActiveSaveSlot;
 };

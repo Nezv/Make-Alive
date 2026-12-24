@@ -12,6 +12,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Game/MAGameState.h"
+#include "Game/MALoadScreen.h"
+#include "Game/MASaveSubsystem.h"
 #include "MALightingShots.h"
 #include "Survivor/Companions/MASurvivorAIController.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
@@ -289,6 +291,7 @@ void AMenuMode::ShowTitle()
 {
 	bDice = false;
 	bMapScreen = false;
+	bLoadScreen = false;
 	Put(SNew(SBorder)
 		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 		.BorderBackgroundColor(FLinearColor::Black)
@@ -298,11 +301,51 @@ void AMenuMode::ShowTitle()
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Button(TEXT("New Game"), [this]() { ShowMapDice(); }, 32)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 16, 0, 0)
+				[Button(TEXT("Load Game"), [this]() { ShowLoad(); }, 26)]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 24, 0, 0)
 				[Button(TEXT("Options"), [this]() { MAOptions::Open(GetWorld(), false); }, 20)]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 12, 0, 0)
 				[Button(TEXT("Debug"), [this]() { OpenDebug(); }, 20)]
 		]);
+}
+
+void AMenuMode::ShowLoad()
+{
+	bDice = false;
+	bMapScreen = false;
+	bLoadScreen = true;
+	const TWeakObjectPtr<AMenuMode> Menu_(this);
+	Put(MALoadScreen::Make(
+		[Menu_](FName Slot) { if (AMenuMode* Mode = Menu_.Get()) { Mode->LoadSlot(Slot); } },
+		[Menu_]() { if (AMenuMode* Mode = Menu_.Get()) { Mode->ShowTitle(); } }));
+}
+
+void AMenuMode::LoadSlot(FName Slot)
+{
+	UMASaveSubsystem* Save = UMASaveSubsystem::Get(GetWorld());
+	if (!MACityLoader::IsRuntimeCityEnabled())
+	{
+		UE_LOG(LogMakeAlive, Error, TEXT("LOAD %s: saves are of the seeded city, and [MACity] bRuntimeCity is off"), *Slot.ToString());
+	}
+	else if (Save && Save->BeginLoad(Slot))
+	{
+		OpenCity();
+	}
+	else
+	{
+		ShowLoad(); // the file went bad since the list was made: the list says so now
+	}
+}
+
+void AMenuMode::OpenCity()
+{
+	// P292: [MACity] bRuntimeCity (DefaultGame.ini, default false) goes to the empty RuntimeCity map, where the loader
+	// builds the rolled (or saved) city before the survivors spawn.
+	const bool bRuntimeCity = MACityLoader::IsRuntimeCityEnabled();
+	UE_LOG(LogMakeAlive, Display, TEXT("DICE start: %s (city seed %d)"),
+		bRuntimeCity ? TEXT("runtime city") : TEXT("baked street"), CitySeed);
+	UGameplayStatics::OpenLevel(this, bRuntimeCity ? TEXT("/Game/Maps/RuntimeCity") : TEXT("/Game/Maps/Street"));
 }
 
 void AMenuMode::OpenDebug()
@@ -419,7 +462,7 @@ void AMenuMode::EndPlay(const EEndPlayReason::Type Reason)
 
 void AMenuMode::Start()
 {
-	// All three go to the street (nothing is saved: SPECS 2.12). Without her models, the standard man alone.
+	// All three go to the street, in a save slot of their own (P119). Without her models, the standard man alone.
 	if (USurvivorGroup* Kept = GetGameInstance()->GetSubsystem<USurvivorGroup>())
 	{
 		Kept->Chosen = Stage ? Group : TArray<FRolledSurvivor>();
@@ -435,12 +478,11 @@ void AMenuMode::Start()
 			Kept->bHasPreviewLayout = false;
 		}
 	}
-	// P292: [MACity] bRuntimeCity (DefaultGame.ini, default false) sends New Game to the empty
-	// RuntimeCity map, where the loader builds the rolled city before the survivors spawn.
-	const bool bRuntimeCity = MACityLoader::IsRuntimeCityEnabled();
-	UE_LOG(LogMakeAlive, Display, TEXT("DICE start: %s (city seed %d)"),
-		bRuntimeCity ? TEXT("runtime city") : TEXT("baked street"), CitySeed);
-	UGameplayStatics::OpenLevel(this, bRuntimeCity ? TEXT("/Game/Maps/RuntimeCity") : TEXT("/Game/Maps/Street"));
+	if (UMASaveSubsystem* Save = UMASaveSubsystem::Get(GetWorld()))
+	{
+		Save->BeginNewGame();
+	}
+	OpenCity();
 }
 
 void AMenuMode::Tick(float DeltaSeconds)
@@ -508,7 +550,7 @@ void AMenuMode::Tick(float DeltaSeconds)
 		{
 			ShowMapDice(); // P330: the group picker goes back to the world picker
 		}
-		else if (bMapScreen)
+		else if (bMapScreen || bLoadScreen)
 		{
 			ShowTitle();
 		}
@@ -732,6 +774,14 @@ void AStreetMode::SpawnCommunity()
 		StartRot = FRotator(0.f, StartSpot->GetActorRotation().Yaw, 0.f);
 	}
 
+	// P119: a loaded game brings its own survivors, dead ones included.
+	if (UMASaveSubsystem* Save = UMASaveSubsystem::Get(World); Save && Save->HasSavedCommunity(World))
+	{
+		Save->SpawnSavedCommunity(*GS);
+		UE_LOG(LogMakeAlive, Display, TEXT("STREET spawned %d saved survivors"), GS->GetCommunity().Num());
+		return;
+	}
+
 	TArray<FRolledSurvivor> Profiles;
 	if (const USurvivorGroup* Chosen = GetGameInstance() ? GetGameInstance()->GetSubsystem<USurvivorGroup>() : nullptr;
 		Chosen && Chosen->Chosen.Num() == 3)
@@ -789,9 +839,17 @@ void AStreetMode::AssignSurvivorToPlayer(APlayerController* NewPlayer)
 	}
 
 	ASurvivorCharacter* Target = nullptr;
+	// P119: the one who was controlled when the game was saved, if nobody has them yet
+	if (const UMASaveSubsystem* Save = UMASaveSubsystem::Get(GetWorld()))
+	{
+		if (ASurvivorCharacter* Saved = Save->PreferredSurvivor(); Saved && !Cast<APlayerController>(Saved->GetController()) && GS->IsLiving(Saved))
+		{
+			Target = Saved;
+		}
+	}
 	for (ASurvivorCharacter* Candidate : GS->GetCommunity())
 	{
-		if (Candidate && !Cast<APlayerController>(Candidate->GetController()) && Candidate->GetPlayerState() == nullptr)
+		if (!Target && Candidate && !GS->IsSurvivorDead(Candidate) && !Cast<APlayerController>(Candidate->GetController()) && Candidate->GetPlayerState() == nullptr)
 		{
 			Target = Candidate;
 			break;

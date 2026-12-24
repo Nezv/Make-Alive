@@ -351,6 +351,19 @@ void AMADoorActor::OnRep_DoorHealth()
 	}
 }
 
+void AMADoorActor::Restore(EMADoorState SavedState, float SavedHealth)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	DoorState = Shown = SavedState;
+	DoorHealth = SavedHealth;
+	bShownOnce = true;
+	Settle(true);
+	ForceNetUpdate();
+}
+
 void AMADoorActor::SetDoorState(EMADoorState NewState)
 {
 	if (!HasAuthority() || DoorState == NewState)

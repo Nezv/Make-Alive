@@ -127,6 +127,8 @@ public:
 	bool BashDoor(float Damage, AActor* Basher);
 	/** Server only. Back to closed, whole and full health (a rebuilt barricade, a restarted round). */
 	void ResetDoor();
+	/** P119, server only: as a saved game left it, at once and without a sound. */
+	void Restore(EMADoorState SavedState, float SavedHealth);
 
 private:
 	UFUNCTION()

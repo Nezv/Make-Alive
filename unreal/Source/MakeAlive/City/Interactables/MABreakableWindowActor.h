@@ -104,6 +104,9 @@ public:
 	static bool TraceBullet(UObject* WorldContextObject, FVector Start, FVector End, AActor* IgnoredActor, AActor* Culprit,
 		UPARAM(ref) float& InOutSpeedScale, FHitResult& OutHit, int32& OutPanesBroken);
 
+	/** P119, server only: broken as a saved game left it (the same shards, from its seed), without a sound or noise. */
+	void Restore(int32 Seed, const FVector& Point, const FVector& Dir, bool bCleared);
+
 	// ---- State ----------------------------------------------------------------------------------------------------
 
 	UFUNCTION(BlueprintPure, Category = "Window") bool IsShattered() const { return bShattered; }

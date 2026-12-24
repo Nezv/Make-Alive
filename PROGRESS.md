@@ -40,9 +40,9 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P175 (was S102) | needs: P243 | size: M | tags: #ue5 #buildings #wave1
 ### [x] 1.2.5 · Corridors and doors 10 to 15% different in width, at the next city render (SPECS 6.15)
 > id: P013 (was S106) | needs: P242 | size: S | tags: #buildings #render #wave1
-### [~] 1.2.6 · New Game and Load Game
+### [x] 1.2.6 · New Game and Load Game
 > id: P119 (was S028) | needs: none | size: S | tags: #menu #survivors #wave1
-- [ ] 1.2.6.1 · Load Game lists the saved games and starts the street with the one picked (SPECS 2.3)
+- [x] 1.2.6.1 · Load Game lists the saved games and starts the street with the one picked (SPECS 2.3)
 ### [~] 1.2.7 · Switching survivors with TAB; the camera move between them comes later
 > id: P085 (was S031) | needs: none | size: M | tags: #survivors #player #wave1
 ### [x] 1.2.8 · Third person, State of Decay 2's way

@@ -99,6 +99,21 @@ void ALootContainer::SetAlreadyLooted()
 	GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
 }
 
+void ALootContainer::Restore(const TArray<FMALootItemSlot>& Saved)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bLooted = true;
+	if (LootedMesh)
+	{
+		GetStaticMeshComponent()->SetStaticMesh(LootedMesh);
+	}
+	Items = Saved;
+	OnRep_Items();
+}
+
 void ALootContainer::OnRep_Looted()
 {
 	if (bLooted && LootedMesh)
