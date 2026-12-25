@@ -42,6 +42,15 @@ Today many files break this table. Do not add to it; when you touch such a file,
 5. `python tools\arch_check.py` passes before every commit. It counts the patterns this page forbids; the count may
    only go down. After lowering it: `python tools\arch_check.py --update`.
 
+## Moving to another engine version
+
+The engine is the one `unreal\MakeAlive.uproject` names (`EngineAssociation`, 5.9 now); every tool finds it through `tools\exe_paths.py`. For the next version:
+
+1. Tag the last state (`last-ue5.9`). Copy what no script makes again: `unreal\Content\Characters` and `Dice` (MetaHumans). Do not save assets in the new engine without a reason: an old engine cannot open them.
+2. Change `EngineAssociation` and the two `Target.cs` files, then `tools\dlss.ps1` with NVIDIA's zip for that engine, `tools\P375_Port_WaveOne\optional_content.py --from <old engine> --copy`, and `-Compile`.
+3. `tools\P375_Port_WaveOne\load_all.py` loads every asset: 0 failed. Then compare pictures of the same seeds and cameras with the old engine's (`verify.py --group-seed 7 --city-seed 2611 --views <the old run's views.json>`): editor with editor and package with package, because the two make slightly different cities.
+4. `tools\P375_Port_WaveOne\new_games.py 10` (New Game again and again) and `timed.py` (frame times at a fixed laptop mode) on both.
+
 ## Checking in the game
 
 | What | Command |

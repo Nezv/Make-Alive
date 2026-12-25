@@ -167,4 +167,8 @@ Scripts every feature uses stay in `tools\` and `tools\unreal\`
 - A commandlet has no mesh editor subsystems: set the asset's properties.
 - A plugin's content mounts only if its `Content` folder exists at start.
 - Both shader models are packaged (SPECS 6.28). The game starts with Lumen and virtual shadows off (the SM5 look, the `r.Shadow.CSM*` shadows); the options page's Lighting turns them on, at half the street's frame rate. Meshes in the virtual shadows' coarse pages stay off: on, they hang the GPU.
+- The engine is 5.9 since 12-25. What its asset files save does not open in 5.8 any more; the last state for 5.8 is the git tag `last-ue5.8`.
+- Mutable's merged mesh has no post-process animation of its own since 5.9: `UMutableWardrobeComponent::Build` puts the body's on the component. Without it MetaHuman's shoulders fold in and skin comes through the shirt.
+- The cook sometimes dies in Mutable's task queue (`!HasWork()`, Pipe.h): `-Package` cooks a second time by itself. Clothes objects for tests go into `Authored\Characters\Mutable\Tests`, which is never cooked.
+- `FString::Printf` and `UE_LOG` check their number formats when they compile: `%d` wants `RoundToInt32`, not `RoundToInt` of a double.
 - A game window is only the screen's real pixels with `bAllowHighDPIInGameMode`. The `PICTURES` line of `shots.py` says what was drawn.

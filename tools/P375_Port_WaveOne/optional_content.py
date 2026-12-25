@@ -33,10 +33,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from", dest="source", required=True)
     ap.add_argument("--to", default="", help="another folder than the project's engine")
+    ap.add_argument("--also", action="append", default=[], help="another folder of assets that needs it (a test project's Content)")
     ap.add_argument("--copy", action="store_true")
     args = ap.parse_args()
     source, target = Path(args.source) / CONTENT, Path(args.to or unreal_dir()) / CONTENT
     places = [ROOT / "unreal/Content"] + [p / "Content" for p in (ROOT / "unreal/Plugins").iterdir() if p.name != "NVIDIA"]
+    places += [Path(p) for p in args.also]
     files = [f for p in places for f in p.rglob("*") if f.suffix in (".uasset", ".umap")]
     files += [f for f in (ROOT / "tools").rglob("*") if f.suffix in (".py", ".json", ".ps1") and "P375" not in str(f)]
     files += list((ROOT / "unreal/Config").glob("*.ini"))
