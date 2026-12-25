@@ -390,7 +390,7 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P370 | needs: none | size: L | tags: #ue5 #world #buildings #wave2
 ### [x] 1.4.22 · Companions copy the player: draw, sneak, walk, run; they fight and keep up
 > id: P372 | needs: P362 | size: L | tags: #ue5 #survivors #wave2
-### [~] 1.4.23 · The 152 models the rooms still miss: modelled, then placed in the rooms and seen in the game
+### [x] 1.4.23 · The 152 models the rooms still miss: modelled, then placed in the rooms and seen in the game
 > id: P373 | needs: P370 | size: L | tags: #buildings #props #wave2
 ### [~] 1.4.24 · Strand hair near MetaHuman quality within the frame time: technique, styles, then into the game after the move to 5.9
 > id: P374 | needs: none | size: L | tags: #ue5 #survivors #hair #wave2

@@ -32,11 +32,6 @@ The city has **137** building models, from 1 to 40 floors (before: 66, none of 8
 - **What you can enter:** every building's ground floor, every stair up to the roof, and every floor of buildings up to 7 floors. Two of ten floors are open too. In the other 25 of 8 and more floors these are the lobby, one to three floors above it, often one in the middle and the top one; in the unfinished tower 18 of 24. The other floors are shut: a locked steel door on the stair, a dead lift in the lobby, blinds in the windows.
 - **From far away** each building has two lighter versions; the lightest is never hidden, so the skyline stays.
 
-### Open
-
-- Some rooms use stand-ins (benches as church pews, chairs as cinema seats): see Missing props.
-- The decks of the parking garage have no cars: a car cannot stand indoors yet.
-
 ## S02 · Interiors & Looted Levels
 > 2026-12-22 · #201
 
@@ -63,86 +58,53 @@ In a supermarket the old look ran at 34.9 FPS (GPU 27.6 ms) and a 100 % looted o
 - The mess costs about 4 ms of GPU time in a supermarket.
 
 ## S03 · Missing Props
-> 2026-12-24 · #242
+> 2026-12-25 · #258
 
-**152** models the rooms asked for are made (157 with the searched versions). They pass the model checks and are **not in the game yet**: next they get their materials and their places in the rooms. The fire engine, the cars for the parking decks and the shipping container exist as city models and only need placing.
+All **152** new models are in the game and stand in the rooms of their buildings instead of the stand-ins: pews, altar and organ in the church, rows of red seats and a screen in the cinema, a fire engine in the station, cars on the parking decks, and so on through all 23 kinds. Glass, mirrors, neon tubes (unlit: no building has power) and a few colours are new, and the new cupboards, shelves, box walls and suitcases can be searched. **The installed game does not have them until it is packaged again.**
 
-**Needed**: the room is not believable without it, or a plain stand-in is in its place. **Nice**: it would add to it.
+![Church, cinema, library, town hall, bank and hotel](pictures/rooms_civic.jpg)
+
+![Bar, diner and shops](pictures/rooms_shops.jpg)
+
+![Fire station, garage, warehouse, unfinished tower, barn, gym and parking garage](pictures/rooms_work.jpg)
+
+![The five new containers, shut and searched](pictures/rooms_searched.jpg)
 
 ### Details
 
-| Prop | Building: room | Missed | State |
-|---|---|---|---|
-| Church pew | church: nave | needed | modelled, not in game |
-| Altar, wall cross, font | church: nave, narthex | needed | modelled, not in game |
-| Cinema seat (row), screen, wall curtain | cinema: auditorium | needed | modelled, not in game |
-| Popcorn machine, ticket booth | cinema: foyer | needed | modelled, not in game |
-| Fire engine | fire station: engine bay | needed | city model exists, to be placed |
-| Turnout gear rail, hose rack, hose reel | fire station: engine bay, gear room | needed | modelled, not in game |
-| Car lift | garage: repair bay | needed | modelled, not in game |
-| Tyre stack, tyre rack, tyre changer | garage: repair bay, parts store | needed | modelled, not in game |
-| Treadmill, exercise bike, rowing machine | gym: floor | needed | modelled, not in game |
-| Cable machine, barbell rack, punching bag | gym: floor | needed | modelled, not in game |
-| Beer tap, bottle shelf | bar: bar room | needed | modelled, not in game |
-| Pool table | bar: bar room | needed | modelled, not in game |
-| Parked cars that can stand indoors | parking garage: decks | needed | city model exists, to be placed |
-| Double-sided library shelf | library: stacks | needed | modelled, not in game |
-| Teller window glass | bank: hall | needed | modelled, not in game |
-| Wall of deposit boxes | bank: vault | needed | modelled, not in game |
-| Mannequin | clothes shop: floor, stock | needed | modelled, not in game |
-| Fitting cubicle | clothes shop: fitting room | needed | modelled, not in game |
-| Stacked tumble dryers | laundromat: floor | needed | modelled, not in game |
-| Tall pallet rack, forklift | warehouse: floor | needed | modelled, not in game |
-| Lathe, machine press, drill press | factory: floor, machine shop | needed | modelled, not in game |
-| Horse stall, tractor | barn: floor | needed | modelled, not in game |
-| Scaffold, steel beam, rebar bundle | unfinished tower: open floors | needed | modelled, not in game |
-| Luggage cart, suitcase | hotel: lobby, corridor, rooms; motel | needed | modelled, not in game |
-| Water cooler | offices, police, hospital, warehouse, bank: 10 rooms | needed | modelled, not in game |
-| Towel rail, towel | homes, gym, barracks, police: wet rooms | needed | modelled, not in game |
-| Pan, gas range, plate stack | diner: kitchen, floor | needed | modelled, not in game |
-| Kettle, toaster, coffee machine | staff rooms, homes, barracks | needed | modelled, not in game |
-| Curtains, rug (made; no way to hang or lay them yet) | homes, school hall, barracks | needed | made |
-| Council bench | town hall: council chamber | nice | modelled, not in game |
-| Chandelier | town hall, hotel: lobby | nice | modelled, not in game |
-| Flag on a pole, marble statue | town hall: hall, chamber | nice | modelled, not in game |
-| Card catalogue, globe, book pile | library: hall, reading room | nice | modelled, not in game |
-| Organ, candle stand, hymn books, robe rack, donation box | church | nice | modelled, not in game |
-| Arcade cabinet, film posters | cinema: foyer | nice | modelled, not in game |
-| Film projector, reel cans, wall speaker | cinema: projection, auditorium | nice | modelled, not in game |
-| Jukebox, neon sign | bar, diner | nice | modelled, not in game |
-| Dart board | bar: bar room | nice | modelled, not in game |
-| Beer keg, bottle crate | bar: keg room | nice | modelled, not in game |
-| Turnstile, large potted palm | office towers, gym, hotel: lobby | nice | modelled, not in game |
-| Bed linen stack, towel stack, luggage rack | hotel, motel | nice | modelled, not in game |
-| Ice machine, wall air conditioner | hotel, motel | nice | modelled, not in game |
-| Large wall mirror, gym bag | gym; changing rooms | nice | modelled, not in game |
-| Breathing apparatus, fire axe, fire pole | fire station | nice | modelled, not in game |
-| Engine hoist, air compressor, oil drum | garage; factory, warehouse | nice | modelled, not in game |
-| Car battery, oil can, motor oil shelf, jerry can, windscreen bucket | garage, petrol station, homes | nice | modelled, not in game |
-| Propane cage | hardware shop, petrol station | nice | modelled, not in game |
-| Timber rack, paint shelf, tool stand, power tools | hardware shop | nice | modelled, not in game |
-| Cement mixer, cement bags, brick pallet, plastic sheet | unfinished tower | nice | modelled, not in game |
-| Hard hat, hi-vis vest, wheelbarrow | unfinished tower: office, floors | nice | modelled, not in game |
-| Overhead crane, robot arm, steel vat, steel bar rack | factory | nice | modelled, not in game |
-| Welding set | factory: machine shop | nice | modelled, not in game |
-| Strapping roll, shipping container indoors | warehouse | nice | modelled, not in game |
-| Ticket barrier, wheel stop, traffic cone | parking garage | nice | modelled, not in game |
-| Greeting card rack, blood pressure machine, pill bottle shelf | pharmacy | nice | modelled, not in game |
-| Folded clothes table, shoe rack, handbag shelf, hat stand | clothes shop | nice | modelled, not in game |
-| Reloading press, crossbow, antlers, hunting clothes, target posters | gun shop | nice | modelled, not in game |
-| Coin changer, clothes pile | laundromat | nice | modelled, not in game |
-| Cash tray, cash bundles, coin bags, writing desk | bank | nice | modelled, not in game |
-| Saddle rack, feed trough, milk churn, pitchfork, indoor hay | barn | nice | modelled, not in game |
-| Dough mixer, proofer, tray rack, flour bin, sprayer, condiments, booth bench | pizza | nice | modelled, not in game |
-| Time clock | shops: staff rooms | nice | modelled, not in game |
-| Bicycle, pram, parcels | homes: lobby, garage | nice | modelled, not in game |
-| Lawn mower, vacuum cleaner, water heater | homes, hospital | nice | modelled, not in game |
-| Doors, grilles, hatches and strip curtains of shops, cells and vaults (made; doorways take only the standard doors) | supermarket, convenience, pizza, burger, police, military, school | nice | made |
-| Handrail, stair edge, floor number (made; stairs take no props yet) | stairs of shops | nice | made |
+| Building | What is new in it |
+|---|---|
+| Church | pews, altar, wall cross, organ, font, candle stand, hymn books, donation box, robe rack, marble statue |
+| Cinema | 128 seats, screen and two curtains, speakers, ticket booth, popcorn, arcade cabinets, posters, projector |
+| Library | double-sided shelves, card catalogue, globe, piles of books |
+| Town hall, hotel, motel | council bench, flags, chandeliers, luggage carts and racks, suitcases, linen, ice machine, air conditioners |
+| Bank | teller windows, deposit box wall, cash, coin bags, writing desk |
+| Bar, diner, pizza | pool table, beer tap, bottle shelf, jukebox, neon sign, darts, kegs, gas range, booth benches, dough gear |
+| Shops | mannequins, fitting cubicles, shoe and bag shelves; paint, timber and tools; gun shop displays; pill shelf |
+| Garage, petrol | car lift, tyre rack and stacks, tyre changer, hoist, compressor, oil shelf, drums, jerry cans, propane |
+| Factory, warehouse | lathes, presses, crane, robot arm, vat, tall pallet racks, forklifts, a container |
+| Gym, laundromat | treadmills, bikes, rower, cable machine, barbell rack, punching bag, mirrors; stacked dryers, coin changer |
+| Fire station | fire engine, turnout gear, hoses, air tanks, axes, sliding pole |
+| Barn, unfinished tower, parking | tractor, horse stalls, hay, saddles; scaffolds, mixer, bricks, steel; parked cars, wheel stops, barriers |
+| Homes, offices, police, hospital | kettles, toasters, water coolers, towel rails, vacuum cleaners, bicycles, prams, parcels |
+
+- **Repairs:** the shop dummy has no painted clothes or face, the coin bag is a flat canvas bag, the plates are round and the tyres wear the tread of the tyre rack.
+- **Lighter far away:** 58 heavy models lose two thirds of their triangles from 6 m or more, and more further out.
+- **The walk:** the pieces keep clear of doors and stairs, and the generator's checks pass.
+- **Farms:** the modelled tractor replaces the block one, and fruit trees and crops no longer grow through farmhouses and barns.
+- **Same seed, same city and buildings.** An old save still finds 82 % of the containers (19,379 of 23,525 in the building library); searched ones that moved come back full.
+- **In the game:** 0 missing models.
+
+| Heaviest rooms, frame time (card), laptop not in Performance mode | Before | Now |
+|---|---:|---:|
+| Cinema auditorium | 17.1 ms (14.2) | 20.5 ms (15.5) |
+| Library stacks | 23.6 ms (20.4) | 25.5 ms (24.4) |
 
 ### Open
 
-- To do again: mannequin, coin bag, plates (jagged rims), tyre stack (chunky tread).
-- Too detailed for how often they stand there: hose rack, tractor, organ, shoe rack, hay bales, rebar, pill shelf, cinema screen, paint shelf, cinema seat (a full hall of them).
-- Materials missing: glass (teller window, water cooler), mirror, glowing neon; everything has the six shared furniture surfaces.
-- To be checked against the rooms: height for the cinema screen (`3.8` m), pallet rack (`4.0` m), fire pole (`3.0` m) and crane (`3.2` m); hanging the chandelier.
+- Package the game.
+- Items in an opened suitcase float above it: it needs item spots in `DefaultGame.ini` (`MALootSettings`).
+- There are only five loot tables, so the oil, pill and bottle shelves give general or kitchen loot.
+- Mirrors reflect little indoors, and the rooms are dim: lighting is on hold.
+- Flats above a pizza shop still get the shop's ovens in their kitchens (older than these models).
+- Still not made or not placeable: doors, grilles and strip curtains of shops and cells; stair handrails and floor numbers; curtains and rugs in homes; traffic cones indoors.
