@@ -173,6 +173,7 @@ One run each, one after the other: 1920 x 1080 drawn at 73 %, city 2611, noon, 6
 - **The crash:** leaving the menu, the game threw the dice screen away while the first picture of it was still being drawn. That only took long enough to matter on the first start of a new build. Before the fix 2 of 19 New Games on 5.9 crashed, after it 0 of 45, 28 of them such first starts.
 - NVIDIA's DLSS is in, from their 5.9 plugin (8.9.1). NVIDIA calls it a beta, made for a preview of 5.9; it is compiled here for the released engine.
 - Checked on 5.9: New Game, clothes and hair, fields and ground, cars, doors, looting with sound, walking, companions, a fight, save and load, both looks.
+- Unreal 5.8 is off the disk. No asset was saved in 5.9 so far.
 - How to move to the next version: `docs\ARCHITECTURE.md`.
 
 ### Open
