@@ -6,6 +6,8 @@
   },
   "pharmacy_floor": {
     "props": [
+      {"model": "blood_pressure_machine", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "greeting_card_rack", "count": [1, 2], "against": "floor"},
       {"model": "pharmacy_counter", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 0.2},
       {"model": "gondola_closed", "count": [6, 6], "against": "rows", "need": true, "face": "left", "block": 2, "aisle": 1.2, "margin": 1.5, "pitch": 2.2, "gap": 0.0, "lost": 0.0},
       {"model": "shop_shelf_closed", "count": [1, 3], "against": "wall-row", "need": true},
@@ -19,11 +21,12 @@
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["blood_pressure_machine", "greeting_card_rack"]
+    "missing": []
   },
   "dispensary": {
     "props": [
-      {"model": "medicine_shelf_closed", "count": [2, 3], "against": "wall-row", "need": true},
+      {"model": "pill_bottle_shelf_closed", "count": [1, 2], "against": "wall-row", "need": true, "loot": "Default"},
+      {"model": "medicine_shelf_closed", "count": [1, 2], "against": "wall-row", "need": true},
       {"model": "medicine_fridge_closed", "count": [1, 1], "against": "wall", "need": true},
       {"model": "packing_table", "count": [1, 1], "against": "wall", "need": true},
       {"model": "controlled_drugs_safe_closed", "count": [1, 1], "against": "wall", "need": true},
@@ -33,7 +36,7 @@
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["pill_bottle_shelf"]
+    "missing": []
   },
   "storage": {
     "props": [

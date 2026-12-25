@@ -60,11 +60,12 @@
       {"model": "magazine_rack", "count": [0, 1], "against": "wall"},
       {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
-      {"model": "waiting_bench", "count": [1, 3], "against": "wall", "need": true}
+      {"model": "waiting_bench", "count": [1, 3], "against": "wall", "need": true},
+      {"model": "water_cooler", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["water_cooler"]
+    "missing": []
   },
   "interview": {
     "props": [
@@ -155,11 +156,12 @@
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
       {"model": "shower_stall", "count": [0, 2], "against": "wall"},
       {"model": "locker_closed", "count": [3, 8], "against": "wall", "need": true},
-      {"model": "shower_head", "count": [0, 2], "against": "hung", "height": 1.2}
+      {"model": "shower_head", "count": [0, 2], "against": "hung", "height": 1.2},
+      {"model": "towel_rail", "count": [0, 1], "against": "hung", "height": 0.8}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["towel_rail"]
+    "missing": []
   },
   "toilet": {
     "props": [
@@ -219,11 +221,12 @@
       {"model": "whiteboard", "count": [0, 1], "against": "hung", "height": 0.9},
       {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
-      {"model": "privacy_screen", "count": [0, 2], "against": "floor"}
+      {"model": "privacy_screen", "count": [0, 2], "against": "floor"},
+      {"model": "water_cooler", "count": [0, 1], "against": "wall"}
     ],
     "clutter": ["file_box_closed", "cardboard_box_closed"],
     "loot": "Office",
-    "missing": ["water_cooler"]
+    "missing": []
   },
   "chief_office": {
     "props": [
@@ -300,11 +303,14 @@
       {"model": "staff_noticeboard", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "water_bottle", "count": [0, 2], "against": "on", "on": ["dining_table"]},
       {"model": "vending_machine", "count": [0, 1], "against": "wall"},
-      {"model": "coffee_maker", "count": [1, 1], "against": "on", "on": ["kitchen_base_closed"]}
+      {"model": "coffee_maker", "count": [1, 1], "against": "on", "on": ["kitchen_base_closed"]},
+      {"model": "water_cooler", "count": [0, 1], "against": "wall"},
+      {"model": "kettle", "count": [0, 1], "against": "on", "on": ["kitchen_base", "table_round", "dining_table"]},
+      {"model": "break_table", "count": [1, 1], "against": "floor"}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Kitchen",
-    "missing": ["kettle", "water_cooler"]
+    "missing": []
   },
   "radio_room": {
     "props": [

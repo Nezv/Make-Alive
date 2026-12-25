@@ -6,10 +6,15 @@
   },
   "barn_floor": {
     "props": [
+      {"model": "tractor", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "horse_stall", "count": [2, 4], "against": "wall-row", "need": true, "gap": 0.0},
+      {"model": "hay_bale_indoors", "count": [4, 8], "against": "floor", "need": true},
+      {"model": "feed_trough", "count": [1, 2], "against": "wall"},
+      {"model": "pitchfork", "count": [1, 3], "against": "wall"},
+      {"model": "milk_churn", "count": [2, 4], "against": "wall"},
       {"model": "workbench", "count": [0, 1], "against": "wall"},
-      {"model": "pallet", "count": [1, 3], "against": "floor", "need": true},
-      {"model": "produce_crate", "count": [2, 5], "against": "floor", "need": true},
-      {"model": "flour_sack_pallet", "count": [1, 3], "against": "floor", "need": true},
+      {"model": "pallet", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "produce_crate", "count": [1, 3], "against": "floor", "need": true},
       {"model": "stepladder", "count": [0, 1], "against": "wall"},
       {"model": "toolbox_closed", "count": [0, 2], "against": "wall"},
       {"model": "chest_freezer_closed", "count": [0, 1], "against": "wall"},
@@ -18,7 +23,7 @@
     ],
     "clutter": ["produce_crate", "crate_legs_closed"],
     "loot": "Default",
-    "missing": ["hay_bale_indoors", "tractor", "horse_stall", "feed_trough", "pitchfork", "milk_churn"]
+    "missing": []
   },
   "tack_room": {
     "props": [
@@ -26,11 +31,13 @@
       {"model": "tool_wall", "count": [1, 1], "against": "hung", "height": 1.0},
       {"model": "cabinet_closed", "count": [1, 1], "against": "wall"},
       {"model": "shelf_full", "count": [0, 1], "against": "wall"},
-      {"model": "coat_hooks", "count": [1, 2], "against": "hung", "height": 1.6}
+      {"model": "coat_hooks", "count": [1, 2], "against": "hung", "height": 1.6},
+      {"model": "saddle_rack", "count": [2, 3], "against": "hung", "height": 0.6},
+      {"model": "pitchfork", "count": [1, 1], "against": "wall"}
     ],
     "clutter": ["toolbox_closed"],
     "loot": "Default",
-    "missing": ["saddle_rack", "pitchfork"]
+    "missing": []
   },
   "storage": {
     "props": [

@@ -6,6 +6,12 @@
   },
   "parking_deck": {
     "props": [
+      {"model": "parked_sedan", "count": [5, 5], "against": "rows", "face": "left", "block": 3, "aisle": 2.4, "gap": 0.7, "margin": 1.6, "pitch": 11.2, "lost": 0.3},
+      {"model": "parked_suv", "count": [3, 3], "against": "rows", "face": "left", "block": 3, "aisle": 2.4, "gap": 0.7, "margin": 1.6, "pitch": 11.2, "lost": 0.3},
+      {"model": "parked_pickup", "count": [2, 2], "against": "rows", "face": "right", "block": 3, "aisle": 2.4, "gap": 0.7, "margin": 1.6, "pitch": 11.2, "lost": 0.3},
+      {"model": "parked_van", "count": [1, 1], "against": "rows", "face": "right", "block": 3, "aisle": 2.4, "gap": 0.7, "margin": 1.6, "pitch": 11.2, "lost": 0.3},
+      {"model": "wheel_stop", "count": [2, 5], "against": "wall"},
+      {"model": "ticket_barrier", "count": [0, 1], "against": "floor"},
       {"model": "cardboard_box_closed", "count": [0, 0], "per": 180, "from": 110, "most": 4, "against": "floor"},
       {"model": "pallet", "count": [0, 0], "per": 350, "from": 110, "most": 2, "against": "floor"},
       {"model": "pallet_load_closed", "count": [0, 0], "per": 420, "from": 110, "most": 2, "against": "wall"},
@@ -17,7 +23,7 @@
     ],
     "clutter": ["cardboard_box_closed", "pallet"],
     "loot": "Default",
-    "missing": ["parked_car_indoors", "wheel_stop", "ticket_barrier", "traffic_cone"]
+    "missing": ["traffic_cone"]
   },
   "booth": {
     "props": [

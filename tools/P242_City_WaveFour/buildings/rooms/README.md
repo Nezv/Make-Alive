@@ -43,7 +43,11 @@ Three placements for rooms whose furniture stands in order. They run first, in t
 two pieces of a row (0.02 m); `block`: pieces before an aisle (4); `aisle`: its width (1.2 m); `margin`: free along the walls (0.9 m);
 `pitch`: from one row to the next (the piece's depth + 1.1 m); `pair`: rows back to back; `lost`: the share left out (0.05);
 `seat`: a chair pulled up to each piece; `face` as a list: one of them, by the building's seed.
-`wall-mid` also takes `height`: the piece hangs that high over whatever stands there.
+`wall-mid` also takes `height`: the piece hangs that high over whatever stands there; and `aside`: metres along the wall from
+its middle (the curtains beside a cinema screen). `"against": "ceiling"` hangs a piece from the ceiling over the middle of the
+room (a chandelier). `"ground": true` keeps a piece on the ground floor (a shop's gear out of the flats above it).
+`still.json` lists city models that also stand still in rooms (parked cars, the fire engine, a container): tools/unreal/city_props.py
+copies each to /Game/Props. `refurnish.py` furnishes the built library again without rebuilding it.
 
 A big floor holds more: `"per": 15, "from": 110, "most": 26` adds one piece per 15 m2, at most 26, in rooms of 110 m2 and up. It works
 with every `against` and adds to `count` (which is then often `[0, 0]`):

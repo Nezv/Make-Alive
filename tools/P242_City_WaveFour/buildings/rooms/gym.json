@@ -6,25 +6,34 @@
   },
   "gym_floor": {
     "props": [
-      {"model": "dumbbell_rack_closed", "count": [2, 4], "against": "wall-row", "need": true},
-      {"model": "weight_bench", "count": [8, 8], "against": "rows", "need": true, "face": "back", "block": 4, "aisle": 1.4, "gap": 0.9, "margin": 1.6, "pitch": 2.9, "lost": 0.1},
+      {"model": "wall_mirror_large", "count": [2, 2], "against": "wall-row", "need": true, "gap": 0.02},
+      {"model": "treadmill", "count": [3, 3], "against": "wall-row", "need": true, "gap": 0.3},
+      {"model": "barbell_rack", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "cable_machine", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "rowing_machine", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "exercise_bike", "count": [2, 3], "against": "wall-row", "gap": 0.3, "need": true},
+      {"model": "punching_bag", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "dumbbell_rack_closed", "count": [1, 2], "against": "wall-row", "need": true},
+      {"model": "weight_bench", "count": [3, 3], "against": "rows", "need": true, "face": "back", "block": 4, "aisle": 1.4, "gap": 0.9, "margin": 1.6, "pitch": 2.9, "lost": 0.1},
       {"model": "kettlebell_rack_closed", "count": [1, 2], "against": "wall"},
-      {"model": "exercise_bench", "count": [1, 3], "against": "floor"},
-      {"model": "gym_mat", "count": [2, 5], "against": "floor"},
+      {"model": "exercise_bench", "count": [0, 1], "against": "floor"},
+      {"model": "gym_mat", "count": [1, 3], "against": "floor"},
       {"model": "exercise_ball", "count": [1, 4], "against": "floor"},
-      {"model": "plyo_box", "count": [1, 3], "against": "wall"},
+      {"model": "plyo_box", "count": [0, 1], "against": "wall"},
       {"model": "ball_cart", "count": [0, 1], "against": "wall"},
       {"model": "water_fountain", "count": [0, 1], "against": "wall"},
       {"model": "vending_machine", "count": [0, 1], "against": "wall"},
       {"model": "wall_clock", "count": [1, 1], "against": "hung", "height": 2.4},
-      {"model": "bench", "count": [1, 2], "against": "wall"}
+      {"model": "bench", "count": [0, 1], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["treadmill", "exercise_bike", "rowing_machine", "cable_machine", "wall_mirror_large", "punching_bag", "barbell_rack"]
+    "missing": []
   },
   "reception": {
     "props": [
+      {"model": "turnstile", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "potted_palm", "count": [0, 1], "against": "wall"},
       {"model": "reception_counter", "count": [1, 1], "against": "floor", "need": true},
       {"model": "office_chair", "count": [1, 1], "against": "floor"},
       {"model": "drink_cooler_closed", "count": [1, 1], "against": "wall"},
@@ -36,7 +45,7 @@
     ],
     "clutter": [],
     "loot": "Office",
-    "missing": ["turnstile"]
+    "missing": []
   },
   "changing_room": {
     "props": [
@@ -46,11 +55,13 @@
       {"model": "shower_stall", "count": [0, 2], "against": "wall"},
       {"model": "laundry_bin", "count": [0, 1], "against": "wall"},
       {"model": "mirror_cabinet_closed", "count": [0, 1], "against": "hung", "height": 1.2},
-      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6}
+      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6},
+      {"model": "gym_bag", "count": [1, 2], "against": "on", "on": ["changing_bench"]},
+      {"model": "towel", "count": [1, 2], "against": "on", "on": ["changing_bench"]}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Bedroom",
-    "missing": ["gym_bag", "towel"]
+    "missing": []
   },
   "bathroom": {
     "props": [

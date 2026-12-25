@@ -1,7 +1,7 @@
 """The bank teller's screen (S107 batch 68): `teller_window_glass`. 1.20 x 0.80 x 0.20 m.
 
 Stands on a service counter: a steel base plate with a dished deal tray passing under, two side posts and a head rail,
-a narrow frame round the (unseen) glass with a round perforated voice port on a centre strip, polished edge clamps,
+a narrow frame round the glass with a round perforated voice port on a centre strip, polished edge clamps,
 safety dashes on the glass line, and a closed-window plate hung on the right."""
 import math
 
@@ -37,6 +37,7 @@ def teller_window_glass():
     # inner frame round the pane
     add(c.frame_loft(-HW + 0.047, HW - 0.047, 0.097, H - 0.055,
                      [(0.0, -0.012), (0.0, 0.012), (0.010, 0.012), (0.014, 0.006), (0.014, -0.012)], "plastic"))
+    add(c.box(-HW + 0.058, HW - 0.058, 0.108, H - 0.066, -0.003, 0.003, "glass", 0))
     # voice port: a centre strip and a drilled disc
     add(c.box(-0.012, 0.012, 0.097, H - 0.055, -0.008, 0.008, "metal", 0.002))
     cy = 0.40

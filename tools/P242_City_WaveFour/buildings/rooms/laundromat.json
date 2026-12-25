@@ -6,6 +6,9 @@
   },
   "laundry_floor": {
     "props": [
+      {"model": "tumble_dryer_stacked", "count": [3, 5], "against": "wall-row", "need": true, "gap": 0.02},
+      {"model": "coin_changer", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "clothes_pile", "count": [1, 3], "against": "floor"},
       {"model": "washing_machine_closed", "count": [8, 14], "against": "wall-row", "need": true, "gap": 0.02},
       {"model": "folding_table", "count": [2, 2], "against": "rows", "need": true, "face": "back", "block": 1, "margin": 2.4, "pitch": 2.6, "lost": 0.0},
       {"model": "detergent_shelf", "count": [1, 1], "against": "wall", "need": true},
@@ -20,7 +23,7 @@
     ],
     "clutter": ["laundry_basket"],
     "loot": "Bedroom",
-    "missing": ["tumble_dryer_stacked", "coin_changer", "clothes_pile"]
+    "missing": []
   },
   "back_room": {
     "props": [

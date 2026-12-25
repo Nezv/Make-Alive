@@ -25,6 +25,7 @@ Beyond the floor (P301), a dictionary entry may also say where up the wall or on
     "against": "hung", "height": 1.1         on a wall, its bottom 1.1 m up (notice board, clock, wall cabinet)
     "on": ["desk", "dining_table"]           on top of a placed piece (model id or catalog group), at its top
     "above": ["stove_closed"], "height": 1.5   hangs 1.5 m over a placed piece (a range hood), flush with its back
+    "against": "ceiling"                     hangs from the ceiling over the middle of the room (a chandelier)
 Lifted pieces are placed after the floor ones, collide only with what reaches their height, and never block
 the walk.
 """
@@ -54,6 +55,7 @@ except Exception:  # pragma: no cover - the city always has openings.py
 
 ROOMS_DIR = HERE / "rooms"
 PROPS_JSON = ROOT / "assets" / "props" / "props.json"
+STILL_JSON = ROOMS_DIR / "still.json"     # P373: city models that also stand still in rooms (no .glb of their own)
 
 WALL_GAP = 0.015          # metres between a wall prop's back and the wall face
 ITEM_GAP = 0.02           # minimum gap between two pieces
@@ -193,6 +195,9 @@ def _load_catalog(path=None):
     for e in entries:
         if isinstance(e, dict) and e.get("id"):
             out[str(e["id"])] = e
+    if path is None and STILL_JSON.is_file():
+        for e in json.loads(STILL_JSON.read_text(encoding="utf-8")):
+            out[e["id"]] = e
     return out
 
 
@@ -1097,6 +1102,7 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         x0, y0, x1, y1 = I.reg_bbox(rects)
         across = 0 if abs(front[0]) < 0.5 else 1
         mid, wall = ((x0 + x1) / 2, y1 if front[1] < 0 else y0) if across == 0 else ((y0 + y1) / 2, x1 if front[0] < 0 else x0)
+        mid += float(entry.get("aside", 0.0))                  # P373: metres along the wall from its middle
         sign = front[1] if across == 0 else front[0]
         made = 0
         for deep in range(1 if lift else 50):
@@ -1153,6 +1159,7 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         z0, z1 = float(height), float(height) + size[1]
         blockers = [b for b, top in zip(placed_boxes, placed_tops) if top > z0 + 0.02]
         blockers += [it["box"] for it in lifted if it["z0"] < z1 - 1e-6 and it["z1"] > z0 + 1e-6]
+        blockers += [p["box"] for p in placed if p["z0"] > 0 and p["z0"] < z1 and p["z0"] + p["top"] > z0]
         cand = _try_place(model, "wall", valid_rects, blockers, context, rng, size[0], size[2],
                           room=room, geom=geom)
         if cand is None:
@@ -1161,6 +1168,28 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
                        "local_yaw": cand["local_yaw"], "front": cand["front"], "z0": z0, "z1": z1,
                        "loot": loot, "need": False, "clutter": False, "host": None})
         return True
+
+    def do_ceiling(model, n, loot):
+        """P373: hung from the ceiling over the middle of the room's longest rectangle, `n` in a line, clear of
+        whatever reaches up to it. Never under head height."""
+        size = _model_size(catalog.get(model))
+        if size is None:
+            return
+        w, h, d = size
+        clear = (spec["ground_h"] if level == 0 else spec["floor_h"]) - I.SLAB
+        z0 = clear - h
+        if z0 < 2.1:
+            return
+        x0, y0, x1, y1 = max(rects, key=lambda r: ((r[2] - r[0]) * (r[3] - r[1]), r))
+        for k in range(n):
+            t = (k + 0.5) / n
+            cx, cy = (x0 + (x1 - x0) * t, (y0 + y1) / 2) if x1 - x0 >= y1 - y0 else ((x0 + x1) / 2, y0 + (y1 - y0) * t)
+            box = (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2)
+            if any(top > z0 and _box_hit(box, b, 0.0) for b, top in zip(placed_boxes, placed_tops)) \
+                    or not _rect_in_polygon(room, box, geom) or not _lifted_free(box, z0, clear):
+                continue
+            lifted.append({"model": model, "box": box, "x": cx, "y": cy, "local_yaw": 0.0, "front": (0.0, -1.0),
+                           "z0": z0, "z1": clear, "loot": loot, "need": False, "clutter": False, "host": None})
 
     def do_on(model, hosts, loot, height=None):
         """A piece standing on top of a placed floor piece whose model (or catalog group) is in `hosts`;
@@ -1220,6 +1249,8 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
         model = _resolve_model(entry.get("model"), catalog)
         if model is None or _model_size(catalog.get(model)) is None:
             continue
+        if entry.get("ground") and level:     # P373: shop gear stays out of the flats above a shop with the same room kinds
+            continue
         lo, hi = _count_range(entry.get("count", [1, 1]))
         n = rng.randint(lo, hi)
         if entry.get("per") and room_area >= float(entry.get("from", 100)):      # P370: a big floor holds more
@@ -1236,6 +1267,8 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
             host = host if isinstance(host, list) else [host]
             height = float(entry.get("height", 1.5)) if entry.get("above") else None
             lifted_requests.append((idx, model, ("on", set(str(o) for o in host), height), n, loot))
+        elif against == "ceiling":
+            lifted_requests.append((idx, model, ("ceiling",), n, loot))
         elif against in ("hung", "wall-hung", "wall_hung"):    # P301: on a wall, `height` m up
             lifted_requests.append((idx, model, ("hung", float(entry.get("height", 1.4))), n, loot))
         else:
@@ -1273,6 +1306,9 @@ def _place_room(spec, building, room, graph, openings, context, room_def, catalo
                     break
 
     for _idx, model, spec_, n, loot in lifted_requests:     # last: they sit on / above what stands
+        if spec_[0] == "ceiling":
+            do_ceiling(model, n, loot)
+            continue
         for _ in range(n):
             if spec_[0] == "on":
                 ok = do_on(model, spec_[1], loot, spec_[2])

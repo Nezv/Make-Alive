@@ -270,11 +270,13 @@
       {"model": "staff_noticeboard", "count": [1, 1], "against": "hung", "height": 1.1},
       {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
-      {"model": "water_bottle", "count": [0, 2], "against": "on", "on": ["dining_table"]}
+      {"model": "water_bottle", "count": [0, 2], "against": "on", "on": ["dining_table"]},
+      {"model": "water_cooler", "count": [0, 1], "against": "wall"},
+      {"model": "kettle", "count": [0, 1], "against": "on", "on": ["kitchen_base", "table_round", "dining_table", "desk"]}
     ],
     "clutter": ["file_box_closed"],
     "loot": "Office",
-    "missing": ["kettle", "water_cooler"]
+    "missing": []
   },
   "nurse": {
     "props": [

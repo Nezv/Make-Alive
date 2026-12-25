@@ -6,6 +6,10 @@
   },
   "gun_shop_floor": {
     "props": [
+      {"model": "hunting_clothes_rack", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "crossbow_display", "count": [1, 1], "against": "hung", "height": 0.8},
+      {"model": "mounted_antlers", "count": [1, 2], "against": "hung", "height": 1.8},
+      {"model": "target_poster", "count": [2, 4], "against": "hung", "height": 1.1},
       {"model": "glass_display_case", "count": [3, 4], "against": "wall-row", "need": true, "gap": 0.02},
       {"model": "rifle_rack", "count": [1, 2], "against": "wall", "need": true},
       {"model": "rifle_cabinet_closed", "count": [1, 2], "against": "wall"},
@@ -19,7 +23,7 @@
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["mounted_antlers", "target_poster", "hunting_clothes_rack", "crossbow_display"]
+    "missing": []
   },
   "gun_store": {
     "props": [
@@ -43,11 +47,12 @@
       {"model": "tool_wall", "count": [1, 1], "against": "hung", "height": 1.1},
       {"model": "parts_bin", "count": [0, 1], "against": "wall"},
       {"model": "desk_closed", "count": [0, 1], "against": "wall"},
-      {"model": "safe_closed", "count": [0, 1], "against": "wall"}
+      {"model": "safe_closed", "count": [0, 1], "against": "wall"},
+      {"model": "reloading_press", "count": [1, 1], "against": "on", "on": ["workbench"]}
     ],
     "clutter": ["toolbox_closed"],
     "loot": "Default",
-    "missing": ["reloading_press"]
+    "missing": []
   },
   "storage": {
     "props": [

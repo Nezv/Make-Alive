@@ -20,6 +20,8 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "P253_Weapons_WaveTwo" / "guns"))
 import kit  # noqa: E402
 
+import colours  # noqa: E402
+
 # slot -> (grey, linear; roughness; metallic). Light, mid and dark so the forms read; textures come later.
 SLOTS = {
     "wood": (0.17, 0.6, 0.0),
@@ -29,7 +31,8 @@ SLOTS = {
     "plastic": (0.055, 0.5, 0.0),
     "enamel": (0.55, 0.22, 0.0),    # white goods and china
 }
-kit.SLOTS.extend(s for s in SLOTS if s not in kit.SLOTS)
+PAINTS = colours.PAINTS          # P373: colours and surfaces beyond the six greys
+kit.SLOTS.extend(s for s in [*SLOTS, *PAINTS] if s not in kit.SLOTS)
 
 
 # ------------------------------------------------------------------ pieces
@@ -223,11 +226,11 @@ class Prop:
 
 def materials():
     out = {}
-    for name, (grey, rough, metal) in SLOTS.items():
+    for name, (grey, rough, metal) in [(n, ((g, g, g), r, m)) for n, (g, r, m) in SLOTS.items()] + list(PAINTS.items()):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (grey, grey, grey, 1.0)
+        b.inputs["Base Color"].default_value = (*grey, 1.0)
         b.inputs["Roughness"].default_value = rough
         b.inputs["Metallic"].default_value = metal
         out[name] = m
@@ -300,7 +303,12 @@ def build(prop, coll):
     mats = materials()
     objs = []
     for part, pieces in prop.parts.items():
-        baked = [_bake(p.copy(), f"{part}_{i}", coll, mats) for i, p in enumerate(pieces)]
+        paint = colours.PAINT.get(prop.group, {})
+        baked = []
+        for i, p in enumerate(pieces):
+            q = p.copy()
+            q.slot = paint.get(q.slot, q.slot)
+            baked.append(_bake(q, f"{part}_{i}", coll, mats))
         target = baked[0]
         if len(baked) > 1:
             with bpy.context.temp_override(active_object=target, selected_editable_objects=baked,

@@ -6,6 +6,11 @@
   },
   "hardware_floor": {
     "props": [
+      {"model": "paint_can_shelf", "count": [2, 3], "against": "wall-row", "need": true, "gap": 0.0},
+      {"model": "timber_rack", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "power_tool_display", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "garden_tools_stand", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "propane_cage", "count": [0, 1], "against": "wall"},
       {"model": "gondola_closed", "count": [9, 9], "against": "rows", "need": true, "face": "back", "block": 3, "aisle": 1.5, "margin": 1.6, "pitch": 2.1, "gap": 0.0, "lost": 0.0},
       {"model": "shop_shelf_closed", "count": [2, 4], "against": "wall-row", "need": true},
       {"model": "parts_bin", "count": [1, 3], "against": "wall", "need": true},
@@ -20,7 +25,7 @@
     ],
     "clutter": ["toolbox_closed", "cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["paint_can_shelf", "timber_rack", "power_tool_display", "garden_tools_stand", "propane_cage"]
+    "missing": []
   },
   "tool_store": {
     "props": [
@@ -30,11 +35,13 @@
       {"model": "pallet_load_closed", "count": [1, 2], "against": "floor"},
       {"model": "cable_reel", "count": [0, 1], "against": "floor"},
       {"model": "hand_truck", "count": [0, 1], "against": "wall"},
-      {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"}
+      {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"},
+      {"model": "timber_rack", "count": [1, 1], "against": "wall"},
+      {"model": "cement_bags", "count": [1, 2], "against": "floor"}
     ],
     "clutter": ["toolbox_closed", "cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["timber_rack", "cement_bags"]
+    "missing": []
   },
   "office": {
     "props": [

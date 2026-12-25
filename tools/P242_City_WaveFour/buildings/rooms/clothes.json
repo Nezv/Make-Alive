@@ -6,42 +6,46 @@
   },
   "clothes_floor": {
     "props": [
-      {"model": "clothes_rack", "count": [8, 8], "against": "rows", "need": true, "face": "street", "block": 3, "aisle": 1.2, "gap": 0.4, "margin": 1.4, "pitch": 1.75, "lost": 0.05},
-      {"model": "shelf_empty", "count": [1, 2], "against": "wall"},
+      {"model": "mannequin", "count": [3, 5], "against": "floor", "need": true},
+      {"model": "folded_clothes_table", "count": [2, 2], "against": "floor", "need": true},
+      {"model": "shoe_rack", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "hat_stand", "count": [1, 1], "against": "floor"},
+      {"model": "handbag_shelf", "count": [1, 1], "against": "wall"},
+      {"model": "clothes_rack", "count": [6, 6], "against": "rows", "need": true, "face": "street", "block": 3, "aisle": 1.2, "gap": 0.4, "margin": 1.4, "pitch": 1.75, "lost": 0.05},
       {"model": "checkout_counter_closed", "count": [1, 1], "against": "floor", "need": true},
       {"model": "entry_mirror", "count": [1, 2], "against": "wall", "need": true},
       {"model": "glass_display_case", "count": [0, 1], "against": "wall"},
       {"model": "shoe_bench", "count": [0, 1], "against": "wall"},
       {"model": "cash_register_closed", "count": [1, 1], "against": "on", "on": ["checkout_counter"]},
       {"model": "security_camera", "count": [0, 1], "against": "hung", "height": 2.4},
-      {"model": "wall_sign", "count": [0, 2], "against": "hung", "height": 1.8},
-      {"model": "promo_banner", "count": [0, 1], "against": "floor"}
+      {"model": "wall_sign", "count": [0, 2], "against": "hung", "height": 1.8}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Bedroom",
-    "missing": ["mannequin", "folded_clothes_table", "shoe_rack", "hat_stand", "handbag_shelf"]
+    "missing": []
   },
   "fitting_room": {
     "props": [
-      {"model": "curtain_screen", "count": [1, 2], "against": "wall-row"},
+      {"model": "fitting_cubicle", "count": [2, 3], "against": "wall-row", "need": true, "gap": 0.02},
       {"model": "entry_mirror", "count": [1, 1], "against": "wall", "need": true},
       {"model": "shoe_bench", "count": [1, 1], "against": "wall"},
       {"model": "coat_hooks", "count": [1, 2], "against": "hung", "height": 1.6}
     ],
     "clutter": [],
     "loot": "Bedroom",
-    "missing": ["fitting_cubicle"]
+    "missing": []
   },
   "stock_room": {
     "props": [
       {"model": "metal_shelving", "count": [1, 2], "against": "wall-row", "need": true},
       {"model": "clothes_rack", "count": [1, 2], "against": "wall", "need": true},
       {"model": "cardboard_box_closed", "count": [1, 4], "against": "floor"},
-      {"model": "ironing_board", "count": [0, 1], "against": "wall"}
+      {"model": "ironing_board", "count": [0, 1], "against": "wall"},
+      {"model": "mannequin", "count": [1, 2], "against": "wall"}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Bedroom",
-    "missing": ["mannequin"]
+    "missing": []
   },
   "hall": {
     "props": [

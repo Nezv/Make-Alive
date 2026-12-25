@@ -180,11 +180,12 @@
       {"model": "locker_closed", "count": [1, 2], "against": "wall"},
       {"model": "coat_rack", "count": [0, 1], "against": "wall"},
       {"model": "staff_noticeboard", "count": [1, 1], "against": "hung", "height": 1.1},
-      {"model": "hand_sanitizer_station", "count": [0, 1], "against": "wall"}
+      {"model": "hand_sanitizer_station", "count": [0, 1], "against": "wall"},
+      {"model": "time_clock", "count": [1, 1], "against": "hung", "height": 1.1}
     ],
     "clutter": ["cardboard_box_closed", "grocery_bag_closed"],
     "loot": "Default",
-    "missing": ["time_clock"]
+    "missing": []
   },
   "restroom": {
     "props": [

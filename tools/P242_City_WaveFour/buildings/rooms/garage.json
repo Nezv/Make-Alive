@@ -6,6 +6,12 @@
   },
   "repair_bay": {
     "props": [
+      {"model": "car_lift", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "engine_hoist", "count": [1, 1], "against": "floor"},
+      {"model": "tyre_changer", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "air_compressor", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "tyre_stack", "count": [2, 3], "against": "wall", "need": true},
+      {"model": "oil_drum", "count": [1, 3], "against": "wall"},
       {"model": "workbench", "count": [1, 2], "against": "wall-row", "need": true},
       {"model": "toolbox_closed", "count": [1, 3], "against": "wall", "need": true},
       {"model": "tool_wall", "count": [1, 3], "against": "hung", "height": 1.1},
@@ -22,10 +28,14 @@
     ],
     "clutter": ["toolbox_closed", "crate_legs_closed"],
     "loot": "Default",
-    "missing": ["car_lift", "tyre_stack", "engine_hoist", "oil_drum", "tyre_changer", "air_compressor"]
+    "missing": []
   },
   "parts_store": {
     "props": [
+      {"model": "oil_can", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "tyre_rack", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "motor_oil_shelf_closed", "count": [1, 1], "against": "wall-row", "loot": "Default"},
+      {"model": "car_battery", "count": [1, 3], "against": "floor"},
       {"model": "metal_shelving", "count": [2, 4], "against": "wall-row", "need": true},
       {"model": "parts_bin", "count": [1, 3], "against": "wall", "need": true},
       {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"},
@@ -33,7 +43,7 @@
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["tyre_rack", "car_battery", "oil_can"]
+    "missing": []
   },
   "office": {
     "props": [

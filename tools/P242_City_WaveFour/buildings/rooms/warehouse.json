@@ -6,7 +6,12 @@
   },
   "warehouse_floor": {
     "props": [
-      {"model": "cold_storage_rack_closed", "count": [26, 26], "against": "rows", "need": true, "face": "left", "pair": true, "block": 4, "aisle": 2.2, "gap": 0.0, "margin": 2.2, "pitch": 3.2, "lost": 0.06},
+      {"model": "indoor_container", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "pallet_rack_tall", "count": [30, 30], "against": "rows", "need": true, "face": "left", "pair": true, "block": 3, "aisle": 2.2, "gap": 0.0, "margin": 2.4, "pitch": 3.3, "lost": 0.06},
+      {"model": "metal_shelving", "count": [2, 4], "against": "wall"},
+      {"model": "forklift", "count": [1, 2], "against": "floor", "need": true},
+      {"model": "strapping_roll", "count": [1, 1], "against": "wall"},
+      {"model": "oil_drum", "count": [1, 4], "against": "wall"},
       {"model": "pallet_load_closed", "count": [2, 6], "against": "floor", "need": true},
       {"model": "pallet_jack", "count": [1, 2], "against": "floor", "need": true},
       {"model": "pallet", "count": [1, 4], "against": "floor"},
@@ -19,7 +24,7 @@
     ],
     "clutter": ["cardboard_box_closed", "crate_legs_closed"],
     "loot": "Default",
-    "missing": ["pallet_rack_tall", "forklift", "shipping_container", "oil_drum", "strapping_roll"]
+    "missing": []
   },
   "loading_office": {
     "props": [

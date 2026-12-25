@@ -35,6 +35,7 @@ def generate(city, workers):
 
 def check(city, items, built=None):
     catalog = {p["id"] for p in json.loads((HERE.parents[2] / "assets/props/props.json").read_text(encoding="utf8"))}
+    catalog |= {p["id"] for p in json.loads((HERE / "rooms/still.json").read_text(encoding="utf8"))}
     tables = {p.stem: json.loads(p.read_text(encoding="utf-8-sig")) for p in (HERE / "rooms").glob("*.json")}
     issues = set()
     for use, table in tables.items():

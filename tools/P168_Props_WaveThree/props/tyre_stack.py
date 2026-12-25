@@ -64,7 +64,7 @@ def tyre_stack():
     offsets = [(0.000, 0.000, 0.0), (0.014, -0.010, 0.07), (-0.012, 0.008, 0.19), (0.008, 0.014, 0.11),
                (-0.016, -0.012, 0.02)]
     for i, (x, z, turn) in enumerate(offsets):
-        p.add("body", *tyre((x, TW / 2 + i * (TW - 0.001), z), turn=turn))
+        p.add("body", *tyre((x, TW / 2 + i * (TW - 0.001), z), turn=turn, n=28, lugs=False))
     p.add("body", *wheel((offsets[-1][0], TW / 2 + 4 * (TW - 0.001), offsets[-1][1])))
     half, top = 0.345, TW * 5 - 0.003
     p.anchors["front"] = (0.0, 0.0, half + 0.55)

@@ -1,0 +1,8 @@
+[
+ {"id": "fire_engine", "group": "fire_engine", "asset": "firetruck_intact", "size_m": [3.09, 3.24, 8.72], "lootable": false, "state": "single", "pair": null},
+ {"id": "parked_sedan", "group": "parked_car", "asset": "sedan_intact", "size_m": [2.68, 1.41, 5.46], "lootable": false, "state": "single", "pair": null},
+ {"id": "parked_suv", "group": "parked_car", "asset": "suv4x4_intact", "size_m": [2.5, 1.85, 4.76], "lootable": false, "state": "single", "pair": null},
+ {"id": "parked_pickup", "group": "parked_car", "asset": "pickup_intact", "size_m": [2.78, 1.8, 5.36], "lootable": false, "state": "single", "pair": null},
+ {"id": "parked_van", "group": "parked_car", "asset": "van_intact", "size_m": [2.58, 2.08, 5.18], "lootable": false, "state": "single", "pair": null},
+ {"id": "indoor_container", "group": "container", "asset": "CityKit/Cover/shipping_container", "size_m": [6.1, 2.6, 2.45], "lootable": false, "state": "single", "pair": null}
+]

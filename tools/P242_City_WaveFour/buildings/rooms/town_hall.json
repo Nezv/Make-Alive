@@ -6,6 +6,8 @@
   },
   "civic_hall": {
     "props": [
+      {"model": "chandelier", "count": [2, 2], "against": "ceiling"},
+      {"model": "flag_on_pole", "count": [1, 2], "against": "wall", "need": true},
       {"model": "reception_counter", "count": [1, 1], "against": "wall-mid", "face": "street", "off": 0.6},
       {"model": "waiting_bench", "count": [2, 4], "against": "wall", "need": true},
       {"model": "queue_stanchion", "count": [0, 4], "against": "floor"},
@@ -20,7 +22,7 @@
     ],
     "clutter": [],
     "loot": "Office",
-    "missing": ["flag_on_pole", "marble_statue", "chandelier"]
+    "missing": []
   },
   "records_office": {
     "props": [
@@ -48,16 +50,16 @@
   },
   "council_chamber": {
     "props": [
-      {"model": "briefing_table", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 1.4},
+      {"model": "council_bench", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 1.5},
+      {"model": "flag_on_pole", "count": [2, 2], "against": "wall"},
       {"model": "visitor_chair", "count": [40, 40], "against": "rows", "need": true, "face": "back", "block": 5, "aisle": 1.4, "gap": 0.12, "margin": 1.4, "pitch": 1.15, "lost": 0.08},
       {"model": "lectern", "count": [1, 1], "against": "wall", "need": true},
-      {"model": "table_microphone", "count": [0, 2], "against": "on", "on": ["briefing_table"]},
       {"model": "picture_frame", "count": [1, 4], "against": "hung", "height": 1.7},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.4}
     ],
     "clutter": [],
     "loot": "Office",
-    "missing": ["flag_on_pole", "council_bench"]
+    "missing": []
   },
   "meeting": {
     "props": [

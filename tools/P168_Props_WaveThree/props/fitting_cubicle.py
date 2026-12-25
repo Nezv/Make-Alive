@@ -52,7 +52,7 @@ def fitting_cubicle():
     # mirror on the back wall
     add(c.frame_loft(-0.24, 0.24, 0.32, 1.80, [(0.0, BACK + 0.026), (0.0, BACK + 0.048), (0.022, BACK + 0.048),
                                                (0.028, BACK + 0.034), (0.028, BACK + 0.026)], "plastic"))
-    add(c.box(-0.213, 0.213, 0.347, 1.773, BACK + 0.026, BACK + 0.033, "enamel", 0))
+    add(c.box(-0.213, 0.213, 0.347, 1.773, BACK + 0.026, BACK + 0.033, "mirror", 0))
     for y0 in (1.25, 1.35):
         add(c.box(-0.17 + (y0 - 1.25), -0.15 + (y0 - 1.25), y0, y0 + 0.28, BACK + 0.033, BACK + 0.0336, "metal", 0)
             .rot("Z", -0.5, (-0.16, y0 + 0.14, BACK)))

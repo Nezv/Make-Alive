@@ -10627,7 +10627,7 @@
   ],
   "triangles": 6792,
   "slots": [
-   "fabric",
+   "cloth_red",
    "metal",
    "plastic",
    "wood"
@@ -10667,7 +10667,27 @@
   ],
   "triangles": 9172,
   "slots": [
-   "fabric",
+   "cloth_red",
+   "metal",
+   "paper",
+   "wood"
+  ]
+ },
+ {
+  "id": "wall_curtain_right",
+  "file": "wall_curtain_right.glb",
+  "group": "wall_curtain",
+  "lootable": false,
+  "state": "single",
+  "pair": null,
+  "size_m": [
+   1.4,
+   3.0,
+   0.24
+  ],
+  "triangles": 9172,
+  "slots": [
+   "cloth_red",
    "metal",
    "paper",
    "wood"
@@ -10687,8 +10707,8 @@
   ],
   "triangles": 11310,
   "slots": [
+   "cloth_red",
    "enamel",
-   "fabric",
    "metal",
    "paper",
    "plastic",
@@ -10877,8 +10897,8 @@
   ],
   "triangles": 11816,
   "slots": [
-   "enamel",
    "metal",
+   "paint_blue",
    "paper",
    "wood"
   ]
@@ -10919,8 +10939,8 @@
   ],
   "triangles": 9704,
   "slots": [
+   "cloth_tan",
    "enamel",
-   "fabric",
    "metal",
    "paper",
    "plastic",
@@ -10941,9 +10961,9 @@
   ],
   "triangles": 9592,
   "slots": [
+   "cloth_red",
    "enamel",
-   "fabric",
-   "metal",
+   "paint_red",
    "paper",
    "plastic"
   ]
@@ -10962,7 +10982,7 @@
   ],
   "triangles": 19692,
   "slots": [
-   "fabric",
+   "cloth_red",
    "metal",
    "paper",
    "plastic",
@@ -11004,8 +11024,8 @@
   ],
   "triangles": 2896,
   "slots": [
-   "enamel",
    "metal",
+   "paint_red",
    "plastic",
    "wood"
   ]
@@ -11231,9 +11251,9 @@
   ],
   "triangles": 12368,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
+   "paint_blue",
    "paper",
    "plastic",
    "wood"
@@ -11251,7 +11271,7 @@
    1.022,
    0.69
   ],
-  "triangles": 10440,
+  "triangles": 8640,
   "slots": [
    "enamel",
    "metal",
@@ -11311,8 +11331,8 @@
   ],
   "triangles": 5964,
   "slots": [
-   "enamel",
    "metal",
+   "paint_red",
    "plastic",
    "wood"
   ]
@@ -11353,7 +11373,7 @@
   "triangles": 2846,
   "slots": [
    "fabric",
-   "metal",
+   "paint_blue",
    "paper",
    "plastic",
    "wood"
@@ -11415,7 +11435,7 @@
   ],
   "triangles": 1680,
   "slots": [
-   "metal",
+   "paint_red",
    "plastic"
   ]
  },
@@ -11622,9 +11642,9 @@
   ],
   "triangles": 10108,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
+   "paint_red",
    "paper",
    "plastic"
   ]
@@ -11643,8 +11663,8 @@
   ],
   "triangles": 11256,
   "slots": [
-   "enamel",
    "metal",
+   "paint_red",
    "paper",
    "plastic"
   ]
@@ -11663,8 +11683,8 @@
   ],
   "triangles": 10050,
   "slots": [
+   "cloth_red",
    "enamel",
-   "fabric",
    "metal",
    "plastic"
   ]
@@ -11684,7 +11704,7 @@
   "triangles": 2292,
   "slots": [
    "enamel",
-   "metal",
+   "mirror",
    "plastic",
    "wood"
   ]
@@ -11704,8 +11724,8 @@
   "triangles": 4816,
   "slots": [
    "enamel",
-   "fabric",
    "metal",
+   "paint_blue",
    "paper",
    "plastic"
   ]
@@ -11890,7 +11910,7 @@
   "triangles": 10792,
   "slots": [
    "enamel",
-   "fabric",
+   "glass_green",
    "metal",
    "paper",
    "plastic",
@@ -11912,7 +11932,7 @@
   "triangles": 3140,
   "slots": [
    "enamel",
-   "fabric",
+   "glass_green",
    "metal",
    "plastic",
    "wood"
@@ -11933,7 +11953,7 @@
   "triangles": 10992,
   "slots": [
    "enamel",
-   "fabric",
+   "felt_green",
    "metal",
    "paper",
    "plastic",
@@ -11989,7 +12009,7 @@
    0.081,
    0.29
   ],
-  "triangles": 1548,
+  "triangles": 4628,
   "slots": [
    "enamel",
    "fabric"
@@ -12069,7 +12089,7 @@
   "triangles": 4042,
   "slots": [
    "enamel",
-   "fabric",
+   "glass",
    "metal",
    "paper",
    "plastic"
@@ -12089,8 +12109,8 @@
   ],
   "triangles": 8456,
   "slots": [
+   "cloth_red",
    "enamel",
-   "fabric",
    "metal",
    "paper",
    "plastic",
@@ -12111,10 +12131,10 @@
   ],
   "triangles": 11056,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
-   "paper",
+   "neon_blue",
+   "neon_red",
    "plastic",
    "wood"
   ]
@@ -12174,11 +12194,11 @@
   ],
   "triangles": 4768,
   "slots": [
-   "fabric",
+   "glass_brown",
+   "glass_green",
    "metal",
    "paper",
-   "plastic",
-   "wood"
+   "plastic"
   ]
  },
  {
@@ -12193,9 +12213,10 @@
    0.8,
    0.2
   ],
-  "triangles": 4714,
+  "triangles": 4726,
   "slots": [
    "enamel",
+   "glass",
    "metal",
    "plastic"
   ]
@@ -12252,13 +12273,10 @@
    1.84,
    0.5
   ],
-  "triangles": 3952,
+  "triangles": 3036,
   "slots": [
    "enamel",
-   "fabric",
-   "metal",
-   "paper",
-   "plastic"
+   "metal"
   ]
  },
  {
@@ -12275,9 +12293,10 @@
   ],
   "triangles": 5084,
   "slots": [
+   "cloth_red",
    "enamel",
-   "fabric",
    "metal",
+   "mirror",
    "plastic",
    "wood"
   ]
@@ -12319,7 +12338,7 @@
   "slots": [
    "enamel",
    "fabric",
-   "paper",
+   "leaf_green",
    "plastic"
   ]
  },
@@ -12331,18 +12350,15 @@
   "state": "single",
   "pair": null,
   "size_m": [
-   0.28,
-   0.27,
-   0.24
+   0.3,
+   0.07,
+   0.22
   ],
-  "triangles": 1264,
+  "triangles": 2454,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
-   "paper",
-   "plastic",
-   "wood"
+   "plastic"
   ]
  },
  {
@@ -12469,10 +12485,10 @@
   ],
   "triangles": 8538,
   "slots": [
-   "enamel",
-   "fabric",
+   "leaf_green",
    "paper",
    "plastic",
+   "terracotta",
    "wood"
   ]
  },
@@ -12597,9 +12613,9 @@
   ],
   "triangles": 12654,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
+   "paint_yellow",
    "paper",
    "plastic"
   ]
@@ -12782,9 +12798,8 @@
   ],
   "triangles": 8336,
   "slots": [
-   "enamel",
    "fabric",
-   "metal",
+   "paint_yellow",
    "paper",
    "plastic"
   ]
@@ -13033,9 +13048,9 @@
   ],
   "triangles": 8178,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
+   "paint_red",
    "paper",
    "plastic"
   ]
@@ -13219,9 +13234,9 @@
   ],
   "triangles": 18844,
   "slots": [
-   "enamel",
    "fabric",
    "metal",
+   "paint_red",
    "paper",
    "plastic"
   ]
@@ -13300,8 +13315,8 @@
   ],
   "triangles": 5260,
   "slots": [
-   "enamel",
    "metal",
+   "paint_yellow",
    "plastic"
   ]
  },
@@ -13342,6 +13357,7 @@
   "slots": [
    "metal",
    "plastic",
+   "terracotta",
    "wood"
   ]
  },
@@ -13401,8 +13417,8 @@
   ],
   "triangles": 1980,
   "slots": [
-   "enamel",
    "fabric",
+   "paint_yellow",
    "plastic"
   ]
  },
@@ -13423,7 +13439,7 @@
    "enamel",
    "fabric",
    "metal",
-   "paper",
+   "paint_yellow",
    "plastic",
    "wood"
   ]
@@ -13520,8 +13536,7 @@
   "triangles": 17448,
   "slots": [
    "enamel",
-   "fabric",
-   "paper",
+   "straw",
    "wood"
   ]
  }

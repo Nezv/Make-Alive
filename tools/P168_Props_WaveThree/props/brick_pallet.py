@@ -17,7 +17,7 @@ COURSE = BH + 0.004
 
 
 def brick(p, x, y, z, turn=0.0, holes=False):
-    q = c.box(-BL / 2, BL / 2, 0.0, BH, -BW / 2, BW / 2, slot="wood", bev=0.004, seg=1)
+    q = c.box(-BL / 2, BL / 2, 0.0, BH, -BW / 2, BW / 2, slot="terracotta", bev=0.004, seg=1)
     got = [q]
     if holes:
         for i in range(3):

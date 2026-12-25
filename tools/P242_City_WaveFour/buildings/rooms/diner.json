@@ -6,12 +6,15 @@
   },
   "diner_floor": {
     "props": [
+      {"model": "jukebox", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "neon_sign", "count": [1, 1], "against": "hung", "height": 1.9},
+      {"model": "plate_stack", "count": [1, 2], "against": "on", "on": ["serving_counter"]},
+      {"model": "coffee_machine", "count": [1, 1], "against": "on", "on": ["serving_counter"]},
       {"model": "dining_booth", "count": [3, 5], "against": "wall-row", "need": true, "gap": 0.12},
       {"model": "serving_counter", "count": [2, 2], "against": "floor", "need": true},
       {"model": "bar_stool", "count": [4, 7], "against": "floor", "need": true},
       {"model": "table_round", "count": [0, 2], "against": "floor"},
       {"model": "dining_chair", "count": [0, 4], "against": "floor"},
-      {"model": "vending_machine", "count": [0, 1], "against": "wall"},
       {"model": "cash_register_closed", "count": [1, 1], "against": "on", "on": ["serving_counter"]},
       {"model": "napkin_dispenser", "count": [0, 2], "against": "on", "on": ["serving_counter", "table_round"]},
       {"model": "cake_display_case", "count": [0, 1], "against": "on", "on": ["serving_counter"]},
@@ -22,10 +25,15 @@
     ],
     "clutter": [],
     "loot": "Kitchen",
-    "missing": ["jukebox", "neon_sign", "plate_stack"]
+    "missing": []
   },
   "kitchen": {
     "props": [
+      {"model": "gas_range", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "pan", "count": [1, 2], "against": "on", "on": ["gas_range"]},
+      {"model": "plate_stack", "count": [1, 2], "against": "on", "on": ["prep_table"]},
+      {"model": "kettle", "count": [0, 1], "against": "on", "on": ["prep_table"]},
+      {"model": "toaster", "count": [0, 1], "against": "on", "on": ["prep_table"]},
       {"model": "griddle", "count": [1, 1], "against": "wall", "need": true},
       {"model": "commercial_fryer", "count": [1, 2], "against": "wall", "need": true},
       {"model": "pot_sink", "count": [1, 1], "against": "wall", "need": true},
@@ -41,7 +49,7 @@
     ],
     "clutter": [],
     "loot": "Kitchen",
-    "missing": ["pan", "gas_range"]
+    "missing": []
   },
   "bathroom": {
     "props": [

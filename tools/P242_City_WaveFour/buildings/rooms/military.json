@@ -215,11 +215,12 @@
       {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
       {"model": "shower_stall", "count": [2, 4], "against": "wall", "need": true},
       {"model": "drain_grate", "count": [1, 2], "against": "floor"},
-      {"model": "shower_head", "count": [1, 3], "against": "hung", "height": 1.2}
+      {"model": "shower_head", "count": [1, 3], "against": "hung", "height": 1.2},
+      {"model": "towel_rail", "count": [1, 2], "against": "hung", "height": 0.8}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["towel_rail"]
+    "missing": []
   },
   "toilet": {
     "props": [
@@ -232,11 +233,12 @@
       {"model": "soap_dispenser", "count": [0, 1], "against": "hung", "height": 1.0},
       {"model": "hand_dryer", "count": [0, 1], "against": "hung", "height": 1.1},
       {"model": "towel_dispenser", "count": [0, 1], "against": "hung", "height": 1.2},
-      {"model": "toilet_brush", "count": [0, 1], "against": "wall"}
+      {"model": "toilet_brush", "count": [0, 1], "against": "wall"},
+      {"model": "towel_rail", "count": [0, 1], "against": "hung", "height": 0.8}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["towel_rail"]
+    "missing": []
   },
   "mess_hall": {
     "props": [
@@ -279,11 +281,12 @@
       {"model": "deep_fryer", "count": [0, 1], "against": "wall"},
       {"model": "prep_table", "count": [1, 1], "against": "floor", "need": true},
       {"model": "pantry_cabinet_closed", "count": [1, 1], "against": "wall"},
-      {"model": "walk_in_cooler", "count": [0, 1], "against": "wall"}
+      {"model": "walk_in_cooler", "count": [0, 1], "against": "wall"},
+      {"model": "toaster", "count": [0, 1], "against": "on", "on": ["kitchen_base"]}
     ],
     "clutter": ["grocery_bag_closed"],
     "loot": "Kitchen",
-    "missing": ["toaster"]
+    "missing": []
   },
   "locker_room": {
     "props": [

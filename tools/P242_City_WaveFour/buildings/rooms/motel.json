@@ -6,6 +6,8 @@
   },
   "motel_office": {
     "props": [
+      {"model": "ice_machine", "count": [1, 1], "against": "wall", "need": true},
+      {"model": "suitcase_closed", "count": [0, 1], "against": "floor", "loot": "Bedroom"},
       {"model": "reception_counter", "count": [1, 1], "against": "wall-mid", "need": true, "face": "street", "off": 0.9},
       {"model": "key_cabinet_closed", "count": [1, 1], "against": "wall", "need": true},
       {"model": "brochure_rack", "count": [0, 1], "against": "wall"},
@@ -19,7 +21,7 @@
     ],
     "clutter": [],
     "loot": "Office",
-    "missing": ["ice_machine", "suitcase"]
+    "missing": []
   },
   "motel_room": {
     "props": [
@@ -34,11 +36,13 @@
       {"model": "picture_frame", "count": [0, 1], "against": "hung", "height": 1.5},
       {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6},
       {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
-      {"model": "rug", "count": [0, 1], "against": "floor"}
+      {"model": "rug", "count": [0, 1], "against": "floor"},
+      {"model": "suitcase_closed", "count": [0, 1], "against": "floor", "loot": "Bedroom"},
+      {"model": "wall_air_conditioner", "count": [1, 1], "against": "hung", "height": 1.9}
     ],
     "clutter": ["clothes_hamper"],
     "loot": "Bedroom",
-    "missing": ["suitcase", "wall_air_conditioner"]
+    "missing": []
   },
   "bathroom": {
     "props": [
@@ -47,7 +51,8 @@
       {"model": "bathtub", "count": [0, 1], "against": "wall"},
       {"model": "shower_stall", "count": [0, 1], "against": "wall"},
       {"model": "mirror_cabinet_closed", "count": [1, 1], "against": "hung", "height": 1.2},
-      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"}
+      {"model": "pedal_bin_closed", "count": [0, 1], "against": "wall"},
+      {"model": "towel_rail", "count": [0, 1], "against": "hung", "height": 0.8}
     ],
     "clutter": [],
     "loot": "Default",
@@ -60,10 +65,11 @@
       {"model": "linen_cart", "count": [0, 1], "against": "wall"},
       {"model": "boiler", "count": [0, 1], "against": "wall"},
       {"model": "laundry_basket", "count": [0, 2], "against": "floor"},
-      {"model": "cleaning_cart", "count": [0, 1], "against": "wall"}
+      {"model": "cleaning_cart", "count": [0, 1], "against": "wall"},
+      {"model": "towel_stack", "count": [1, 2], "against": "wall"}
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["towel_stack"]
+    "missing": []
   }
 }

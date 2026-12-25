@@ -85,11 +85,12 @@
       {"model": "coat_rack", "count": [0, 1], "against": "wall"},
       {"model": "wall_clock", "count": [0, 1], "against": "hung", "height": 2.1},
       {"model": "notice_board", "count": [0, 1], "against": "hung", "height": 1.1},
-      {"model": "photocopier", "count": [1, 1], "against": "wall"}
+      {"model": "photocopier", "count": [1, 1], "against": "wall"},
+      {"model": "water_cooler", "count": [0, 2], "against": "wall"}
     ],
     "clutter": ["cardboard_box_closed", "file_box_closed"],
     "loot": "Office",
-    "missing": ["water_cooler"]
+    "missing": []
   },
   "storage": {
     "props": [
@@ -135,10 +136,12 @@
       {"model": "store_directory", "count": [1, 1], "against": "hung", "height": 1.1},
       {"model": "security_camera", "count": [1, 2], "against": "hung", "height": 2.6},
       {"model": "computer_monitor", "count": [0, 1], "against": "on", "on": ["reception_counter"]},
-      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["reception_counter"]}
+      {"model": "telephone", "count": [0, 1], "against": "on", "on": ["reception_counter"]},
+      {"model": "turnstile", "count": [2, 3], "against": "floor"},
+      {"model": "potted_palm", "count": [2, 4], "against": "wall"}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Office",
-    "missing": ["turnstile", "potted_palm"]
+    "missing": []
   }
 }

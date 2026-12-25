@@ -6,7 +6,13 @@
   },
   "engine_bay": {
     "props": [
-      {"model": "gear_locker_closed", "count": [2, 5], "against": "wall-row", "need": true},
+      {"model": "fire_engine", "count": [1, 1], "against": "floor", "need": true},
+      {"model": "hose_rack", "count": [1, 2], "against": "wall", "need": true},
+      {"model": "turnout_gear", "count": [3, 6], "against": "wall-row", "need": true},
+      {"model": "fire_hose_reel", "count": [1, 2], "against": "hung", "height": 0.8},
+      {"model": "breathing_apparatus", "count": [2, 4], "against": "hung", "height": 0.8},
+      {"model": "fire_axe", "count": [1, 2], "against": "hung", "height": 0.7},
+      {"model": "gear_locker_closed", "count": [1, 2], "against": "wall-row", "need": true},
       {"model": "workbench", "count": [0, 1], "against": "wall"},
       {"model": "metal_shelving", "count": [1, 2], "against": "wall", "need": true},
       {"model": "oxygen_tank", "count": [1, 3], "against": "floor"},
@@ -20,7 +26,7 @@
     ],
     "clutter": ["toolbox_closed"],
     "loot": "Default",
-    "missing": ["fire_engine", "fire_hose_reel", "hose_rack", "breathing_apparatus", "fire_axe", "turnout_gear"]
+    "missing": []
   },
   "watch_room": {
     "props": [
@@ -39,7 +45,10 @@
   },
   "gear_room": {
     "props": [
-      {"model": "gear_locker_closed", "count": [3, 6], "against": "wall-row", "need": true},
+      {"model": "turnout_gear", "count": [3, 5], "against": "wall-row", "need": true},
+      {"model": "breathing_apparatus", "count": [2, 3], "against": "hung", "height": 0.8},
+      {"model": "fire_axe", "count": [1, 2], "against": "hung", "height": 0.7},
+      {"model": "gear_locker_closed", "count": [2, 4], "against": "wall-row", "need": true},
       {"model": "changing_bench", "count": [1, 2], "against": "floor"},
       {"model": "washing_machine_closed", "count": [0, 1], "against": "wall"},
       {"model": "drying_rack", "count": [0, 2], "against": "wall"},
@@ -48,7 +57,7 @@
     ],
     "clutter": [],
     "loot": "Default",
-    "missing": ["turnout_gear", "breathing_apparatus", "fire_axe"]
+    "missing": []
   },
   "dormitory": {
     "props": [
@@ -64,6 +73,7 @@
   },
   "mess": {
     "props": [
+      {"model": "fire_pole", "count": [1, 1], "against": "floor", "need": true},
       {"model": "dining_table", "count": [1, 2], "against": "floor", "need": true},
       {"model": "dining_chair", "count": [4, 8], "against": "floor", "need": true},
       {"model": "fridge_closed", "count": [1, 1], "against": "wall", "need": true},
@@ -76,7 +86,7 @@
     ],
     "clutter": [],
     "loot": "Kitchen",
-    "missing": ["fire_pole"]
+    "missing": []
   },
   "office": {
     "props": [
@@ -106,11 +116,13 @@
       {"model": "shower_stall", "count": [0, 2], "against": "wall"},
       {"model": "laundry_bin", "count": [0, 1], "against": "wall"},
       {"model": "mirror_cabinet_closed", "count": [0, 1], "against": "hung", "height": 1.2},
-      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6}
+      {"model": "coat_hooks", "count": [0, 1], "against": "hung", "height": 1.6},
+      {"model": "gym_bag", "count": [1, 2], "against": "on", "on": ["changing_bench"]},
+      {"model": "towel", "count": [1, 2], "against": "on", "on": ["changing_bench"]}
     ],
     "clutter": ["cardboard_box_closed"],
     "loot": "Bedroom",
-    "missing": ["gym_bag", "towel"]
+    "missing": []
   },
   "bathroom": {
     "props": [

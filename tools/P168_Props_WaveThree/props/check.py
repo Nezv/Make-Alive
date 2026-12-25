@@ -12,7 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 PROPS = ROOT / "assets" / "props"
 KEYS = ["id", "file", "group", "lootable", "state", "pair", "size_m", "triangles", "slots"]
-SLOTS = {"wood", "fabric", "metal", "paper", "plastic", "enamel"}
+SLOTS = {"wood", "fabric", "metal", "paper", "plastic", "enamel",
+         # P373: colours and surfaces (common.PAINTS)
+         "glass", "mirror", "neon_red", "neon_blue", "paint_red", "paint_yellow", "paint_blue", "felt_green", "leaf_green",
+         "cloth_red", "cloth_tan", "straw", "terracotta", "glass_green", "glass_brown"}
 LIMIT = 20000
 CONTENTS = {"books", "boxes", "binders", "clutter"}   # what may differ between a pair
 

@@ -4,6 +4,8 @@ One heavy velvet curtain against a wall, floor to rail: deep folds, gathered by 
 waist height, a pleated pelmet with a fringe over a steel rail. Origin on the floor, back flat at the wall."""
 import math
 
+import bmesh
+
 import common as c
 from common import kit
 
@@ -92,4 +94,16 @@ def wall_curtain():
     return p
 
 
-BUILDERS = {"wall_curtain": wall_curtain}
+def wall_curtain_right():
+    """The same curtain drawn the other way, for the screen's other side: every piece mirrored across x."""
+    p = wall_curtain()
+    p.id = "wall_curtain_right"
+    for pieces in p.parts.values():
+        for q in pieces:
+            for part in (q, *q.cutters):
+                bmesh.ops.scale(part.bm, vec=(-1.0, 1.0, 1.0), verts=part.bm.verts)
+                bmesh.ops.reverse_faces(part.bm, faces=part.bm.faces)
+    return p
+
+
+BUILDERS = {"wall_curtain": wall_curtain, "wall_curtain_right": wall_curtain_right}

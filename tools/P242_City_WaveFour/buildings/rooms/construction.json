@@ -7,7 +7,6 @@
   "site_floor": {
     "props": [
       {"model": "pallet_load_closed", "count": [0, 0], "per": 90, "from": 110, "most": 6, "against": "floor"},
-      {"model": "flour_sack_pallet", "count": [0, 0], "per": 110, "from": 110, "most": 5, "against": "floor"},
       {"model": "cable_reel", "count": [0, 0], "per": 140, "from": 110, "most": 4, "against": "floor"},
       {"model": "pallet", "count": [0, 0], "per": 90, "from": 110, "most": 6, "against": "floor"},
       {"model": "cardboard_box_closed", "count": [0, 0], "per": 120, "from": 110, "most": 5, "against": "floor"},
@@ -21,12 +20,21 @@
       {"model": "stepladder", "count": [1, 2], "against": "floor"},
       {"model": "sealed_crate_closed", "count": [0, 2], "against": "floor"},
       {"model": "toolbox_closed", "count": [1, 3], "against": "floor"},
-      {"model": "flour_sack_pallet", "count": [1, 2], "against": "floor"},
-      {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"}
+      {"model": "crate_legs_closed", "count": [0, 2], "against": "floor"},
+      {"model": "cement_bags", "count": [0, 0], "against": "floor", "per": 110, "from": 110, "most": 5},
+      {"model": "brick_pallet", "count": [0, 0], "against": "floor", "per": 130, "from": 110, "most": 4},
+      {"model": "scaffold", "count": [0, 0], "against": "floor", "per": 200, "from": 110, "most": 3},
+      {"model": "rebar_bundle", "count": [1, 3], "against": "floor"},
+      {"model": "steel_beam", "count": [1, 3], "against": "floor"},
+      {"model": "cement_mixer", "count": [0, 1], "against": "floor"},
+      {"model": "wheelbarrow", "count": [0, 2], "against": "floor"},
+      {"model": "plastic_sheet", "count": [0, 2], "against": "floor"},
+      {"model": "cement_bags", "count": [1, 2], "against": "floor"},
+      {"model": "brick_pallet", "count": [1, 2], "against": "floor"}
     ],
     "clutter": ["pallet", "toolbox_closed", "cardboard_box_closed"],
     "loot": "Default",
-    "missing": ["cement_mixer", "rebar_bundle", "scaffold", "cement_bags", "brick_pallet", "steel_beam", "wheelbarrow", "plastic_sheet"]
+    "missing": []
   },
   "site_office": {
     "props": [
@@ -37,11 +45,13 @@
       {"model": "mini_fridge_closed", "count": [0, 1], "against": "wall"},
       {"model": "locker_closed", "count": [1, 2], "against": "wall"},
       {"model": "coat_hooks", "count": [1, 1], "against": "hung", "height": 1.6},
-      {"model": "computer_monitor", "count": [0, 1], "against": "on", "on": ["desk"]}
+      {"model": "computer_monitor", "count": [0, 1], "against": "on", "on": ["desk"]},
+      {"model": "hard_hat", "count": [1, 3], "against": "on", "on": ["desk", "filing_cabinet"]},
+      {"model": "hi_vis_vest", "count": [1, 3], "against": "hung", "height": 0.9}
     ],
     "clutter": ["file_box_closed"],
     "loot": "Office",
-    "missing": ["hard_hat", "hi_vis_vest"]
+    "missing": []
   },
   "storage": {
     "props": [
