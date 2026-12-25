@@ -1,7 +1,8 @@
 """In the editor: a groom file (.abc) into a finished groom asset with its levels of detail and its binding.
 
     python ue.py editor ue_groom.py STYLES=F_loose,F_spirals        (one or more; the sex is the first letter)
-    NAME=value: SKIP=1 leaves finished ones alone, SRC the folder of the .abc files, DEST the content folder (/Game/Lab), PROFILE a key of PROFILES
+    NAME=value: SKIP=1 leaves finished ones alone, SRC the folder of the .abc files, DEST the content folder (/Game/Lab), PROFILE a
+    profile of lods.json, or several: full,play,crowd then reads SRC/<profile>/ and writes DEST/<Profile>/
 
 It reads the numbers from lods.json beside it, so that the third thread runs the same file in the game's project."""
 import json
@@ -16,7 +17,7 @@ SET = json.loads((HERE / "lods.json").read_text())
 SRC = pathlib.Path(os.environ.get("SRC") or HERE.parents[2] / "work/gated/P374/abc")
 CARDS = pathlib.Path(os.environ.get("CARDS") or HERE.parents[2] / "work/gated/P374/cards")
 DEST = os.environ.get("DEST", "/Game/Lab")
-PROFILE = os.environ.get("PROFILE", "play")
+PROFILES = os.environ.get("PROFILE", "play").split(",")
 HERO = {"F": "MHC_HeroFemale", "M": "MHC_HeroMale"}
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 lib = unreal.EditorAssetLibrary
@@ -97,17 +98,17 @@ def cards(groom, style, at, n, rows):
     groom.set_editor_property("hair_groups_cards", rows_out)
 
 
-def make(style):
+def make(style, profile, src, dest):
     began = time.time()
-    if os.environ.get("SKIP") and lib.does_asset_exist(f"{DEST}/{style}/{style}_Binding"):
+    if os.environ.get("SKIP") and lib.does_asset_exist(f"{dest}/{style}/{style}_Binding"):
         return print("KEPT", style)
-    at, prof = f"{DEST}/{style}", SET["profiles"][PROFILE]
+    at, prof = f"{dest}/{style}", SET["profiles"][profile]
     opt = unreal.GroomImportOptions()
     conv = unreal.GroomConversionSettings()          # the file is in Unreal's own axes and centimetres already
     conv.set_editor_property("rotation", unreal.Vector(0, 0, 0))
     conv.set_editor_property("scale", unreal.Vector(1, 1, 1))
     opt.set_editor_property("conversion_settings", conv)
-    groom = bring(SRC / f"{style}.abc", at, style, opt)
+    groom = bring(src / f"{style}.abc", at, style, opt)
     if not groom:
         raise RuntimeError(f"{style}: not imported")
     n = len(groom.get_editor_property("hair_groups_info"))
@@ -144,9 +145,10 @@ def make(style):
     bind = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(f"{at}/{style}_Binding", groom, face, 100, None, 0)
     lib.save_loaded_asset(bind, False)
     for i, info in enumerate(groom.get_editor_property("hair_groups_info")):
-        print("MADE", style, "group", i, {k: info.get_editor_property(k) for k in ("num_curves", "num_guides", "num_curve_vertices", "max_curve_length")},
+        print("MADE", at, "group", i, {k: info.get_editor_property(k) for k in ("num_curves", "num_guides", "num_curve_vertices", "max_curve_length")},
               "binding", bind.get_name() if bind else None, f"{time.time() - began:.0f} s")
 
 
 for one in os.environ["STYLES"].split(","):
-    make(one.strip())
+    for p in PROFILES:
+        make(one.strip(), p, *((SRC / p, f"{DEST}/{p.title()}") if len(PROFILES) > 1 else (SRC, DEST)))

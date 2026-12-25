@@ -41,11 +41,11 @@ def head(sex, hair="stock", at=(0, 0, 0), yaw=0, tone="dark", lod=-1, brows=True
     elif hair.startswith("mesh:"):
         style = hair[5:]
         out["mesh"] = f"/Game/Authored/Characters/Hair/Roster/{sex}/SKM_Hair_{style}_{sex}"
-        out["material"] = f"/Game/Authored/Characters/Hair/Instances/MI_MAHair_{style}_{sex}"
+        out["material"] = f"/Game/Authored/Characters/Hair/Instances/{sex}/MI_MAHair_{style}_{sex}"
     elif hair.startswith("epic:"):
         style = hair[5:]
         out.update(groom=f"/Game/Epic/{style}", binding=f"/Game/Epic/{style}_{sex}_Binding", material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair")
-    elif hair.startswith(("play:", "cards:", "crowd:")):         # /Game/Play or /Game/Cards: hung on the head bone
+    elif hair.startswith(("play:", "cards:", "crowd:", "full:")):         # /Game/Play or /Game/Cards: hung on the head bone
         root, style = hair.split(":")
         out.update(groom=f"/Game/{root.title()}/{style}/{style}", binding=f"/Game/{root.title()}/{style}/{style}_Binding", attach="head",
                    material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair", cards_material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair_Cards")
@@ -220,3 +220,21 @@ if __name__ == "__main__":
             near = {**vox(0.6, 32, 1.5), "r.HairStrands.SkyAO": "0"}
             shots += [{**x, "set": n, "settle": 70, "cvars": {**START, **near}} for x in views(mid(sex), tag=n + "_", dist=72, fov=36)]
         write(which, heads, shots, res=[1280, 1280], wall=0)
+    SET = json.loads((pathlib.Path(__file__).resolve().parent / "lods.json").read_text())["settings"]
+    if which == "last":       # the last questions, one short plan each
+        play, crowd_ = pilots("play:"), pilots("crowd:")
+        mixed = {s: [play[s][0], play[s][0] if s == "M" else play[s][1], *[crowd_[s][k % 2] for k in range(10)]] for s in "FM"}
+        three = crowd(3, play, "x")
+        shot = {"set": "x", **PLAY, "settle": 90, "measure": 120, "cvars": {**START, **SET["always"]}}
+        # no binding asset at all, and the heads turning; then hidden, as under a hood
+        write("nobind", [{**h, "binding": ""} for h in three], [{**shot, "name": "start_play3_nobind", "turn": 3}, {**shot, "name": "start_play3_hidden", "hide": 1},
+                                                                {**shot, "name": "start_play3_back"}], wall=0)
+        # strands switched off before the engine starts: the packaged game crashed on it once
+        write("strands0", three, [{**shot, "name": "start_play3_off"}], wall=0, args=["-dpcvars=r.HairStrands.Strands=0"])
+        for look, vars in (("start", START), ("best", BEST)):
+            write(f"dark_{look}", crowd(3, mixed, "x"), [{**shot, "name": f"{look}_play3_dark", "cvars": {**vars, **SET["always"]}, "settle": 150, "measure": 0}], wall=0,
+                  sun=[-8, 215, 0.02], sky=0.05, lamp=60)
+        timing("final", {"hair": mixed, "today": {"F": ["mesh:loose", "mesh:spirals"], "M": ["mesh:side_sweep", "mesh:curtains"]}}, {"": SET["always"]},
+               counts=(1, 3, 11), looks=("start", "best"), rounds=3, pictures=True, settle=100)
+        timing("finalclose", {"full": pilots("full:"), "today": {"F": "mesh:loose", "M": "mesh:side_sweep"}}, {"": {**SET["always"], **SET["close"]}, "s67": {**SET["always"], **SET["close"], "r.ScreenPercentage": "67"}},
+               counts=(1,), cams=("close",), looks=("start", "best"), rounds=3, pictures=True, settle=120)

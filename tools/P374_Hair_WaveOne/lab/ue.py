@@ -43,7 +43,7 @@ def play(plan):
     # the card's clock beside the timings: in a quiet mode it wanders, and a number without its clock says little
     with open(out / "clock.csv", "w") as f:
         watch = subprocess.Popen(["nvidia-smi", "--query-gpu=timestamp,clocks.gr,clocks.mem,power.draw,utilization.gpu,memory.used", "--format=csv,noheader,nounits", "-lms", "500"], stdout=f)
-    code = slot(["/Engine/Maps/Entry", "-game", "-windowed", f"-ResX={w}", f"-ResY={h}", "-ForceRes", f"-LabPlan={plan}",
+    code = slot(["/Engine/Maps/Entry", "-game", "-windowed", f"-ResX={w}", f"-ResY={h}", "-ForceRes", f"-LabPlan={plan}", *p.get("args", []),
                  "-ExecCmds=" + ",".join(cmds), "-csvGpuStats"], log)
     watch.kill()
     show(log, ("LogHairLab", "Fatal", "Assertion", "LogHairStrands: Error"))

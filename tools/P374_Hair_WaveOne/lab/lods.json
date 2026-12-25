@@ -29,7 +29,7 @@
   },
   "play": {
    "lod_mode": "auto",
-   "auto_lod_bias": 0.0,
+   "auto_lod_bias": -0.05,
    "geometry": {
     "hair_width_override": false,
     "hair_root_scale": 1.0,
@@ -50,34 +50,6 @@
      "thickness_scale": 1.0,
      "screen_size": 1.0,
      "geometry_type": "strands",
-     "binding_type": "rigid",
-     "simulation": "disable",
-     "global_interpolation": "disable"
-    }
-   ]
-  },
-  "cards": {
-   "lod_mode": "manual",
-   "geometry": {
-    "hair_width_override": false,
-    "hair_root_scale": 1.0,
-    "hair_tip_scale": 1.0
-   },
-   "shadow": {
-    "voxelize": true,
-    "use_hair_raytracing_geometry": false
-   },
-   "advanced": {
-    "use_stable_rasterization": false,
-    "scatter_scene_lighting": false
-   },
-   "lods": [
-    {
-     "curve_decimation": 1.0,
-     "vertex_decimation": 1.0,
-     "thickness_scale": 1.0,
-     "screen_size": 1.0,
-     "geometry_type": "cards",
      "binding_type": "rigid",
      "simulation": "disable",
      "global_interpolation": "disable"
@@ -125,7 +97,7 @@
   },
   "crowd": {
    "lod_mode": "auto",
-   "auto_lod_bias": 0.0,
+   "auto_lod_bias": -0.05,
    "geometry": {
     "hair_width_override": false,
     "hair_root_scale": 1.0,
@@ -150,6 +122,90 @@
      "simulation": "disable",
      "global_interpolation": "disable"
     }
+   ]
+  },
+  "full": {
+   "lod_mode": "auto",
+   "auto_lod_bias": 0.0,
+   "geometry": {
+    "hair_width_override": false,
+    "hair_root_scale": 1.0,
+    "hair_tip_scale": 1.0
+   },
+   "shadow": {
+    "voxelize": true,
+    "use_hair_raytracing_geometry": false
+   },
+   "advanced": {
+    "use_stable_rasterization": false,
+    "scatter_scene_lighting": false
+   },
+   "lods": [
+    {
+     "curve_decimation": 1.0,
+     "vertex_decimation": 1.0,
+     "thickness_scale": 1.0,
+     "screen_size": 1.0,
+     "geometry_type": "strands",
+     "binding_type": "rigid",
+     "simulation": "disable",
+     "global_interpolation": "disable"
+    }
+   ]
+  }
+ },
+ "settings": {
+  "about": "Console settings that go with the grooms: always, and more of them while a face fills the screen (the new-game screen).",
+  "always": {
+   "r.HairStrands.Voxelization.Virtual.VoxelWorldSize": "0.8",
+   "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": "16",
+   "r.HairStrands.Voxelization.Raymarching.SteppingScale": "2",
+   "r.HairStrands.SkyAO": "0",
+   "r.HairStrands.Simulation": "0"
+  },
+  "close": {
+   "r.HairStrands.Voxelization.Virtual.VoxelWorldSize": "0.6",
+   "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": "32",
+   "r.HairStrands.Voxelization.Raymarching.SteppingScale": "1.5",
+   "r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"
+  }
+ },
+ "versions": {
+  "about": "strands and points a strand of the lighter versions (groom_abc.py): by the style's longest hair and curl",
+  "play": {
+   "short": [
+    18000,
+    8
+   ],
+   "medium": [
+    18000,
+    10
+   ],
+   "long": [
+    20000,
+    12
+   ],
+   "curls": [
+    14000,
+    30
+   ]
+  },
+  "crowd": {
+   "short": [
+    6000,
+    5
+   ],
+   "medium": [
+    6000,
+    6
+   ],
+   "long": [
+    6000,
+    8
+   ],
+   "curls": [
+    5000,
+    18
    ]
   }
  }
