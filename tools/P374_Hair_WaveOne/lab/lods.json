@@ -53,16 +53,6 @@
      "binding_type": "rigid",
      "simulation": "disable",
      "global_interpolation": "disable"
-    },
-    {
-     "curve_decimation": 1.0,
-     "vertex_decimation": 1.0,
-     "thickness_scale": 1.0,
-     "screen_size": 0.04,
-     "geometry_type": "cards",
-     "binding_type": "rigid",
-     "simulation": "disable",
-     "global_interpolation": "disable"
     }
    ]
   },
@@ -88,6 +78,74 @@
      "thickness_scale": 1.0,
      "screen_size": 1.0,
      "geometry_type": "cards",
+     "binding_type": "rigid",
+     "simulation": "disable",
+     "global_interpolation": "disable"
+    }
+   ]
+  },
+  "play_cards": {
+   "lod_mode": "auto",
+   "auto_lod_bias": 0.0,
+   "geometry": {
+    "hair_width_override": false,
+    "hair_root_scale": 1.0,
+    "hair_tip_scale": 1.0
+   },
+   "shadow": {
+    "voxelize": true,
+    "use_hair_raytracing_geometry": false
+   },
+   "advanced": {
+    "use_stable_rasterization": false,
+    "scatter_scene_lighting": false
+   },
+   "lods": [
+    {
+     "curve_decimation": 1.0,
+     "vertex_decimation": 1.0,
+     "thickness_scale": 1.0,
+     "screen_size": 1.0,
+     "geometry_type": "strands",
+     "binding_type": "rigid",
+     "simulation": "disable",
+     "global_interpolation": "disable"
+    },
+    {
+     "curve_decimation": 1.0,
+     "vertex_decimation": 1.0,
+     "thickness_scale": 1.0,
+     "screen_size": 0.04,
+     "geometry_type": "cards",
+     "binding_type": "rigid",
+     "simulation": "disable",
+     "global_interpolation": "disable"
+    }
+   ]
+  },
+  "crowd": {
+   "lod_mode": "auto",
+   "auto_lod_bias": 0.0,
+   "geometry": {
+    "hair_width_override": false,
+    "hair_root_scale": 1.0,
+    "hair_tip_scale": 1.0
+   },
+   "shadow": {
+    "voxelize": false,
+    "use_hair_raytracing_geometry": false
+   },
+   "advanced": {
+    "use_stable_rasterization": false,
+    "scatter_scene_lighting": false
+   },
+   "lods": [
+    {
+     "curve_decimation": 1.0,
+     "vertex_decimation": 1.0,
+     "thickness_scale": 1.0,
+     "screen_size": 1.0,
+     "geometry_type": "strands",
      "binding_type": "rigid",
      "simulation": "disable",
      "global_interpolation": "disable"

@@ -107,12 +107,28 @@ def cover(pts, counts, width, axis, cell=0.0025):
     return total
 
 
+def seen(roots, heads, rng):
+    """The strands in the order the play version drops them (last first). Random, but the ones that hide the scalp where it would show,
+    along a parting, round the crown and at the hairline, are three times as likely to stay. heads: where each strand is 2 cm on."""
+    from scipy.spatial import cKDTree
+    way = heads - roots
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+    some = rng.permutation(len(roots))[:8000]
+    near = cKDTree(roots[some]).query(roots, k=24)[1]
+    together = np.linalg.norm(way[some][near].mean(1), axis=1)                       # neighbours that part from each other: small
+    aside = np.linalg.norm(roots[some][near].mean(1) - roots, axis=1)                # neighbours on one side only: the hairline
+    edge = (together < np.quantile(together, 0.15)) | (aside > np.quantile(aside, 0.88))
+    return np.argsort(rng.random(len(roots)) ** 0.5 / np.where(edge, 3.0, 1.0) + (np.arange(len(roots)) > len(roots) * 0.67) * 1.0)
+
+
 def thin(g, strands, points):
-    """The play version of a groom: the first strands of the file (its order is random, flyaways last), fewer points, and one factor on
+    """The play version of a groom: strands from the first two thirds of the file (flyaways are last in it), those of the parting and the hairline first, fewer points, and one factor on
     the width, found so that the hair hides as much of the background as the full one, seen from the front, the side and above."""
     drawn = np.flatnonzero(g["guide"] == 0)
-    keep = np.concatenate([drawn[:strands], np.flatnonzero(g["guide"] == 1)])
     first = np.concatenate([[0], np.cumsum(g["counts"])[:-1]])
+    on = first[drawn] + np.minimum(g["counts"][drawn] - 1, np.maximum(1, g["counts"][drawn] // 6))
+    order = drawn[seen(g["points"][first[drawn]], g["points"][on], np.random.default_rng(3))]
+    keep = np.concatenate([order[:strands], np.flatnonzero(g["guide"] == 1)])
     pick, counts = [None] * len(keep), np.minimum(g["counts"][keep], points)
     for n in np.unique(g["counts"][keep]):
         rows = np.flatnonzero(g["counts"][keep] == n)

@@ -2,8 +2,10 @@
 
     python times.py <plan> [shot of the baseline]"""
 import csv
+import datetime as dt
 import json
 import pathlib
+import re
 import statistics
 import sys
 
@@ -27,6 +29,24 @@ def read(path):
     return {k: statistics.median(v) for k, v in cols.items() if v}
 
 
+FAST = 1762      # MHz, the card's clock when the quiet mode lets it run; every number is put on this clock
+
+
+def clocks(plan):
+    """The card's clock while each shot was drawn: the watcher's samples between the log's "shot done" lines."""
+    rows = [r for r in csv.reader(open(RUNS / plan / "clock.csv")) if len(r) > 4]
+    at = [(dt.datetime.strptime(r[0].strip(), "%Y/%m/%d %H:%M:%S.%f"), int(r[1]), int(r[4])) for r in rows]
+    zone = dt.datetime.now() - dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    out, before = {}, None
+    for line in open(RUNS.parent / f"log/play_{plan}.log", encoding="utf-8", errors="ignore"):
+        m = re.match(r"\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):\d+\].*shot (\S+) done", line)
+        if m:
+            end = dt.datetime.strptime(m[1], "%Y.%m.%d-%H.%M.%S") + zone
+            c = [x[1] for x in at if (before or end - dt.timedelta(seconds=3)) <= x[0] <= end and x[2] > 30]
+            out[m[2]], before = (statistics.median(c) if c else 0), end
+    return out
+
+
 def table(plan, base=None):
     folder = RUNS / plan
     data = {s["name"]: s for s in json.loads((folder / "results.json").read_text())["shots"]}
@@ -37,11 +57,18 @@ def table(plan, base=None):
             got[name] = read(f)
     # The laptop's quiet mode halves the card's clock at random. Passes that have nothing to do with hair say by how much: every
     # shot is put on the same clock by them, and its factor is printed.
-    steady = lambda g: sum(g.get("GPU/" + k, 0) for k in ("TAA", "SSAO", "Postprocessing"))
-    ref = min(steady(g) for g in got.values()) or 1
+    # Shots are compared within one look and camera (the name's first two words): each has its own passes.
+    steady = lambda g: sum(g.get("GPU/" + k, 0) for k in ("TAA", "TSR", "SSAO", "Postprocessing", "Tonemap"))
+    kind = lambda name: re.match(r"[a-z]+_[a-z]+", name)[0]
+    mhz = clocks(plan)
+    ref = {}
+    for name, g in got.items():
+        ref[kind(name)] = min(ref.get(kind(name), (1e9, "")), (steady(g) or 1e9, name))
     slow = {}
     for name, g in got.items():
-        slow[name] = max(steady(g) / ref, 1e-3)
+        least, who = ref[kind(name)]
+        # the fastest shot of its kind can itself have been slow: 825 MHz makes the steady passes 1.9 times as long as 1762 does
+        slow[name] = max(steady(g) / least, 1e-3) * max(1, FAST / (mhz.get(who) or FAST)) ** 0.85
         for k in g:
             if k == "GPUTime" or k.startswith("GPU/"):
                 g[k] /= slow[name]

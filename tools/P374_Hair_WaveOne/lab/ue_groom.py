@@ -55,6 +55,10 @@ def cards(groom, style, at, n, rows):
     """The cards cards.py baked from the same groom, on every level that asks for them. rows: the profile's levels."""
     wanted = [i for i, r in enumerate(rows) if r["geometry_type"] == "cards"]
     if not wanted:
+        groom.set_editor_property("hair_groups_cards", [])       # an earlier import's cards would stay loaded with it
+        for old in lib.list_assets(at):
+            if "_Cards" in old:
+                lib.delete_asset(old)
         return
     made, rows_out = [], []
     for i in wanted:
@@ -64,6 +68,9 @@ def cards(groom, style, at, n, rows):
         mesh = unreal.load_asset(f"{at}/{tag}") if f"{at}/{tag}" in made else bring(folder / "cards.obj", at, tag)
         if not isinstance(mesh, unreal.StaticMesh):
             raise RuntimeError(f"{style}: the cards did not import as a mesh ({mesh})")
+        nanite = mesh.get_editor_property("nanite_settings")      # on by default at import: it woke Nanite's passes and 900 MB for nothing
+        nanite.set_editor_property("enabled", False)
+        mesh.set_editor_property("nanite_settings", nanite)
         box = mesh.get_bounding_box()
         off = max(abs(a - b) for a, b in zip([*box.min.to_tuple(), *box.max.to_tuple()], info["lo"] + info["hi"]))
         if off > 0.5:

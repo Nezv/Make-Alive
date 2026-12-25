@@ -45,7 +45,7 @@ def head(sex, hair="stock", at=(0, 0, 0), yaw=0, tone="dark", lod=-1, brows=True
     elif hair.startswith("epic:"):
         style = hair[5:]
         out.update(groom=f"/Game/Epic/{style}", binding=f"/Game/Epic/{style}_{sex}_Binding", material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair")
-    elif hair.startswith(("play:", "cards:")):         # /Game/Play or /Game/Cards: hung on the head bone
+    elif hair.startswith(("play:", "cards:", "crowd:")):         # /Game/Play or /Game/Cards: hung on the head bone
         root, style = hair.split(":")
         out.update(groom=f"/Game/{root.title()}/{style}/{style}", binding=f"/Game/{root.title()}/{style}/{style}_Binding", attach="head",
                    material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair", cards_material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair_Cards")
@@ -94,7 +94,7 @@ CLOSE = {"cam": [0, 62, 162], "look": [0, 0, 158], "fov": 40}          # a face 
 ONE = {"cam": [-90, 32, 162], "look": [-90, -30, 158], "fov": 40}
 
 
-def timing(name, sets, variants, counts=(3,), looks=("start",), rounds=2, measure=120, settle=70, cams=("play",), res=(1920, 1080), pictures=False):
+def timing(name, sets, variants, counts=(3,), looks=("start",), rounds=2, measure=120, settle=70, cams=("play",), res=(1920, 1080), pictures=False, **more_plan):
     """Each variant (settings) of each set of heads, in turn, `rounds` times over; 'none' heads are the baseline of every count."""
     heads, shots = [], []
     for s, hair in {"none": "none", **sets}.items():
@@ -110,7 +110,7 @@ def timing(name, sets, variants, counts=(3,), looks=("start",), rounds=2, measur
                             shots.append({"name": f"{look}_{c}{n}_{s}{'_' + v if v else ''}_r{r}", "set": s, "count": n,
                                           **{"play": PLAY, "close": ONE}[c], "cvars": {**(START if look == "start" else BEST), **vars},
                                           "settle": settle, "measure": measure, "picture": int(pictures and r == 0)})
-    return write(name, heads, shots, res=list(res), wall=0)
+    return write(name, heads, shots, **{"res": list(res), "wall": 0, **more_plan})
 
 
 if __name__ == "__main__":
@@ -159,3 +159,64 @@ if __name__ == "__main__":
                 heads.append({**head(sex, name), "set": f"{style}_{v}"})
                 shots += [{**x, "set": f"{style}_{v}", "cvars": START} for x in views(z, tag=f"{style}_{v}_", settle=45)[1::3]]
         write(which, heads, shots, res=[1280, 720], wall=0)
+    if which == "play2":      # strands at every distance: 1, 3, 11 and 24 heads, and cheaper shadows inside the hair
+        vox = lambda size, step: {**bias(0), "r.HairStrands.Voxelization.Virtual.VoxelWorldSize": str(size), "r.HairStrands.Voxelization.Raymarching.SteppingScale": str(step)}
+        timing(which, {"play": pilots("play:")}, {
+            "b00": bias(0),
+            "b-05": bias(-0.05),
+            "v8": vox(0.8, 2),
+            "v12": vox(1.2, 2),
+            "v12p16": {**vox(1.2, 2), "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": "16"},
+            "novox": {**bias(0), "r.HairStrands.Voxelization": "0"},
+        }, counts=(1, 3, 11, 24), rounds=1, pictures=True)
+        timing("best2", {"play": pilots("play:")}, {"b00": bias(0), "v12": vox(1.2, 2), "novox": {**bias(0), "r.HairStrands.Voxelization": "0"}},
+               counts=(3, 11), looks=("best",), rounds=2, pictures=True, settle=120)
+        timing("close2", {"full": pilots(""), "play": pilots("play:"), "today": {"F": "mesh:loose", "M": "mesh:side_sweep"}}, {"": {}},
+               counts=(1,), cams=("close",), looks=("start", "best"), rounds=2, pictures=True, settle=120)
+    vox = lambda size, page, step=2: {"r.HairStrands.Voxelization.Virtual.VoxelWorldSize": str(size), "r.HairStrands.Voxelization.Raymarching.SteppingScale": str(step),
+                                      "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": str(page)}
+    if which in ("play3", "grow"):      # three survivors with shadows inside their hair, everybody else without: the crowd version
+        play, crowd_ = pilots("play:"), pilots("crowd:")
+        mixed = {s: [play[s][0], play[s][0] if s == "M" else play[s][1], *[crowd_[s][k % 2] for k in range(10)]] for s in "FM"}
+        # crowd() takes entry i: 0 F, 1 M, 2 F are the survivors
+    if which == "grow":       # what grows with every head in the start look; and the same at night with one flashlight
+        base = vox(0.8, 16)
+        timing(which, {"mixed": mixed}, {"v8": base, "noao": {**base, "r.HairStrands.SkyAO": "0"}, "nosky": {**base, "r.HairStrands.SkyLighting": "0"},
+                                         "notrace": {**base, "r.HairStrands.SkyLighting.ScreenTraceOcclusion": "0"}, "noao_b05": {**base, **bias(0.05), "r.HairStrands.SkyAO": "0"}},
+               counts=(3, 11, 24), rounds=1, pictures=True)
+        for look in ("start", "best"):
+            timing(f"night_{look}", {"mixed": mixed}, {"noao": {**base, "r.HairStrands.SkyAO": "0"}}, counts=(3, 11), looks=(look,), rounds=2, pictures=True,
+                   settle=70 if look == "start" else 110, sun=[-8, 215, 0.02], sky=0.05, lamp=3000)
+        near = {**vox(0.6, 32, 1.5), "r.HairStrands.SkyAO": "0"}
+        two = {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"}
+        timing("close4", {"full": pilots(""), "play": pilots("play:")}, {"near": near, "near2": {**near, **two}, "near2s67": {**near, **two, "r.ScreenPercentage": "67"}},
+               counts=(1,), cams=("close",), looks=("start", "best"), rounds=1, pictures=True, settle=120)
+    if which == "play3":
+        for look, name in (("start", "play3"), ("best", "best3")):
+            timing(name, {"mixed": mixed}, {"v8": vox(0.8, 16), "v12": vox(1.2, 16), "v8b05": {**vox(0.8, 16), **bias(0.05)}, "novox": {"r.HairStrands.Voxelization": "0"}},
+                   counts=(1, 3, 11, 24), looks=(look,), rounds=2, pictures=True, settle=70 if look == "start" else 110)
+        less = {"8": {}, "msaa4": {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "4"}, "msaa2": {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"},
+                "v6": vox(0.6, 32), "scale67": {"r.ScreenPercentage": "67"}, "scale67msaa4": {"r.ScreenPercentage": "67", "r.HairStrands.Visibility.MSAA.SamplePerPixel": "4"}}
+        timing("close3", {"full": pilots("")}, less, counts=(1,), cams=("close",), looks=("start", "best"), rounds=1, pictures=True, settle=120)
+    if which == "far":        # does anything jump as they walk away? the same head at eight distances, the camera as in play
+        heads, shots = [], []
+        for style in ("F_loose", "M_curtains"):
+            z = mid(style[0])
+            for v in ("", "play:", "crowd:"):
+                s_ = f"{style}_{v[:-1] or 'full'}"
+                heads.append({**head(style[0], v + style), "set": s_, "brow_cards": 1})
+                for d in (1.0, 1.5, 2.0, 3.0, 4.5, 7.0, 11.0, 17.0):
+                    shots.append({"name": f"{s_}_{d:g}m", "set": s_, "cam": [d * 60, d * 80, z + 12 * min(d, 3)], "look": [0, 0, z], "fov": 80, "settle": 45,
+                                  "cvars": {**START, **vox(0.8, 16), "r.HairStrands.SkyAO": "0"}})
+        write(which, heads, shots, wall=0)
+    if which == "beside":     # for the person: today's hair, ours, Epic's own, the same light and views
+        rows = {"today_loose": ("F", "mesh:loose"), "ours_loose": ("F", "F_loose"), "epic_straight": ("F", "epic:Hair_L_Straight"),
+                "today_spirals": ("F", "mesh:spirals"), "ours_spirals": ("F", "F_spirals"), "epic_curly": ("F", "epic:Hair_M_BobCurly"),
+                "today_sweep": ("M", "mesh:side_sweep"), "ours_sweep": ("M", "M_side_sweep"), "epic_sweep": ("M", "epic:Hair_S_SideSweptFringe"),
+                "today_curtains": ("M", "mesh:curtains"), "ours_curtains": ("M", "M_curtains"), "epic_slick": ("M", "stock")}
+        heads, shots = [], []
+        for n, (sex, hair) in rows.items():
+            heads.append({**head(sex, hair, tone="auburn" if "s" == n.split("_")[1][0] and sex == "F" else "dark", brows=not hair.startswith("none")), "set": n})
+            near = {**vox(0.6, 32, 1.5), "r.HairStrands.SkyAO": "0"}
+            shots += [{**x, "set": n, "settle": 70, "cvars": {**START, **near}} for x in views(mid(sex), tag=n + "_", dist=72, fov=36)]
+        write(which, heads, shots, res=[1280, 1280], wall=0)
