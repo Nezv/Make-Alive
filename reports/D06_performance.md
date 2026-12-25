@@ -131,11 +131,9 @@ Video memory: 2.4 – 2.6 GB in the start look, 3.6 – 3.8 GB in the best one, 
 New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`: a building type that was no longer in the list, because a refused swap removed the entry of a type still in use. The code that swapped types is gone (P370), and 200 cities in a row were generated without a crash.
 
 ## S07 · Timing a Build
-> 2026-12-24 · #234
+> 2026-12-25 · #256
 
-`play.py` times real play. The installed game of 12-24 06:23 draws some house walls with the engine's grey checkerboard; a fresh cook has the right walls, so **the next package fixes it**.
-
-![The installed game: placeholder walls beside the survivor (picture brightened)](pictures/walls_placeholder.jpg)
+`play.py` times real play. The installed game has all its wall and window materials now; the grey checkerboard that some house walls had is gone.
 
 ### Details
 
@@ -143,11 +141,41 @@ New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`:
 |---|---|
 | Real play | `python tools\night\turn.py --ue -- python tools\P360_Performance_WaveOne\play.py <name> --look start` (or `best`). Three minutes; average FPS, worst 1 %, card, game code and pictures |
 | Clean runs only | It names any program that took over 8 % of the processor, and Blender, an editor, a compile or an emulator, in the timed minute. Windows Defender alone caused freezes of 0.3 s |
-| Laptop | The result notes the mode, fans and temperatures from Breeze |
+| Laptop | The result notes the mode, fans and temperatures from Breeze. `tools\P375_Port_WaveOne\timed.py` sets Balanced and 40 %, times both looks and puts everything back |
 | One switch at a time | `session.py`, city 2611 and group 7 |
-| Materials | `M_Building` and `M_Glass` compile in a fresh cook: no "uncooked shader map" line, and the walls are right in the pictures |
+| Materials | No "uncooked shader map" line for `M_Building` and `M_Glass` in the installed game |
 
 ### Open
 
-- After the next package, look at the walls close by in the same street.
-- City doors have no material: each is a plain engine cube with the same checkerboard, in the fresh cook too.
+- City doors have no material: each is a plain engine cube with the grey checkerboard.
+
+## S08 · Unreal 5.9
+> 2026-12-25 · #256
+
+**The game runs on Unreal 5.9 and looks the same as on 5.8, about 6 % faster.** The crash that sometimes hit the first New Game of a new build is found and fixed on the way.
+
+![The same street on both engines](pictures/engine59_street.jpg)
+
+![The same three survivors on both engines](pictures/engine59_survivors.jpg)
+
+### Details
+
+One run each, one after the other: 1920 x 1080 drawn at 73 %, city 2611, noon, 60 seconds of fighting, laptop on **Balanced with fans at 40 %**. That mode is slower than the one in S01: compare the two engines, not the sections.
+
+| Look | Engine | Average FPS | Worst 1 % | Graphics card | Game code | Render thread | Video memory |
+|---|---|---|---|---|---|---|---|
+| Start | 5.8 | 49.5 | 31 | 9.7 ms | 18.6 ms | 10.1 ms | 3.3 GB |
+| Start | **5.9** | **52.3** | 33 | 9.4 ms | 17.7 ms | 9.4 ms | 3.2 GB |
+| Best | 5.8 | 36.6 | 24 | 16.2 ms | 25.6 ms | 15.6 ms | 3.8 GB |
+| Best | **5.9** | **38.9** | 25 | 18.5 ms | 24.1 ms | 16.4 ms | 3.8 GB |
+
+- The best look costs the graphics card 2 ms more on 5.9. It does not show here, because the processor is the limit.
+- **The crash:** leaving the menu, the game threw the dice screen away while the first picture of it was still being drawn. That only took long enough to matter on the first start of a new build. Before the fix 2 of 19 New Games on 5.9 crashed, after it 0 of 45, 28 of them such first starts.
+- NVIDIA's DLSS is in, from their 5.9 plugin (8.9.1). NVIDIA calls it a beta, made for a preview of 5.9; it is compiled here for the released engine.
+- Checked on 5.9: New Game, clothes and hair, fields and ground, cars, doors, looting with sound, walking, companions, a fight, save and load, both looks.
+- How to move to the next version: `docs\ARCHITECTURE.md`.
+
+### Open
+
+- In the city, skin shows at the shoulders of some shirts and jackets, on both engines: the body there copies its pose and skips the joints that fill the shoulder.
+- To make new MetaHuman people, 5.9 needs its "MetaHuman Creator Core Data" ticked in the Epic launcher. The game itself has what it needs.
