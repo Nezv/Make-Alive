@@ -8,6 +8,10 @@ run prop_room.py or -Night).
     /Game/Props/Materials/MP2_Surface   the master: colour, roughness, metal, normal and AO from the three textures
     /Game/Props/Materials/MP2_<slot>    wood, fabric, paper, metal, plastic, enamel
     /Game/Props/Textures/T_Prop_<slot>_c|n|m
+    /Game/Props/Materials/MP3_Paint   P373: one colour (common.PAINTS through colours.py), the grain and normal of a kind;
+                                      Glow (0: no building has power) lights the neon tubes
+    /Game/Props/Materials/MP3_Glass   P373: clear glass, translucent, no planar reflection
+    /Game/Props/Materials/MP2_<colour>  their instances, one a colour, shared by every model that wears it
 
 PropTex 0 gives wave 1's grey back exactly (the instance's GreyColor and GreyRough are rooms.py's GREY and ROUGH): colour,
 roughness and metal are lerped between wave 1's constants and the textures, and the normal and AO between flat and the
@@ -20,6 +24,8 @@ from pathlib import Path
 import unreal
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "P168_Props_WaveThree" / "props"))
+import colours  # noqa: E402  (plain data: the colour slots and which model wears which)
 
 # the editor's Python has no numpy, so prop_textures.py (which makes the pictures: `python tools/unreal/prop_textures.py`)
 # cannot be imported here: its KINDS and TILE_M (metres one tile covers) are repeated, P007's textures are in TEX_DIR.
@@ -32,6 +38,15 @@ MATS = "/Game/Props/Materials"
 TEXS = "/Game/Props/Textures"
 MPC_PATH = f"{MATS}/MPC_Props"
 MASTER_PATH = f"{MATS}/MP2_Surface"
+PAINT_PATH = f"{MATS}/MP3_Paint"
+GLASS_PATH = f"{MATS}/MP3_Glass"
+# a colour slot's grain: which kind's textures it takes, that colour texture's linear mean (the grain keeps the colour),
+# and how strong its normal map is
+GRAIN = {"cloth_red": ("fabric", 0.297, 1.0), "cloth_tan": ("fabric", 0.297, 1.0), "felt_green": ("fabric", 0.297, 0.5),
+         "straw": ("paper", 0.518, 1.0), "mirror": ("enamel", 0.599, 0.0), "neon_red": ("enamel", 0.599, 0.0),
+         "neon_blue": ("enamel", 0.599, 0.0), "glass_green": ("enamel", 0.599, 0.0), "glass_brown": ("enamel", 0.599, 0.0),
+         "leaf_green": ("plastic", 0.100, 0.5), "terracotta": ("plastic", 0.100, 0.5)}
+PAINTED = ("enamel", 0.599, 0.3)          # paint on metal, the rest
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
@@ -46,7 +61,10 @@ def _wipe():
         for path in [f"{MATS}/MP2_{kind}"] + [f"{TEXS}/T_Prop_{kind}_{t}" for t in "cnm"]:
             if assets.does_asset_exist(path):
                 assets.delete_asset(path)
-    for path in (MASTER_PATH, MPC_PATH):
+    for slot in colours.PAINTS:
+        if assets.does_asset_exist(f"{MATS}/MP2_{slot}"):
+            assets.delete_asset(f"{MATS}/MP2_{slot}")
+    for path in (MASTER_PATH, PAINT_PATH, GLASS_PATH, MPC_PATH):
         if assets.does_asset_exist(path):
             assets.delete_asset(path)
 
@@ -165,6 +183,94 @@ def _master(mpc, textures):
     return mat
 
 
+def _paint_master(mpc, textures):
+    if assets.does_asset_exist(PAINT_PATH):
+        return assets.load_asset(PAINT_PATH)
+    mat = tools.create_asset("MP3_Paint", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(mat)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate, -1500, 0, coordinate_index=0)
+    per_m = g.node(unreal.MaterialExpressionScalarParameter, -1500, 200, parameter_name="TilesPerM", default_value=1.0)
+    uvs = g.node(unreal.MaterialExpressionMultiply, -1250, 50)
+    g.wire(uv, uvs, "A")
+    g.wire(per_m, uvs, "B")
+    SMP = unreal.MaterialSamplerType
+    tc = g.node(unreal.MaterialExpressionTextureSampleParameter2D, -950, -250, parameter_name="TexC",
+                texture=textures[("enamel", "c")], sampler_type=SMP.SAMPLERTYPE_COLOR)
+    tn = g.node(unreal.MaterialExpressionTextureSampleParameter2D, -950, 0, parameter_name="TexN",
+                texture=textures[("enamel", "n")], sampler_type=SMP.SAMPLERTYPE_NORMAL)
+    for t in (tc, tn):
+        g.wire(uvs, t, "UVs")
+    prop = g.node(unreal.MaterialExpressionCollectionParameter, -950, 500, collection=mpc, parameter_name="PropTex")
+    colour = g.node(unreal.MaterialExpressionVectorParameter, -950, 620, parameter_name="Color",
+                    default_value=unreal.LinearColor(0.3, 0.3, 0.3, 1))
+
+    def scalar(name, value, y):
+        return g.node(unreal.MaterialExpressionScalarParameter, -950, y, parameter_name=name, default_value=value)
+
+    mean, bump, rough = scalar("Mean", 0.6, 740), scalar("Bump", 1.0, 840), scalar("Rough", 0.5, 940)
+    metal, glow = scalar("Metal", 0.0, 1040), scalar("Glow", 0.0, 1140)
+    F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+    F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    base = g.custom(-500, -250, "return C * lerp(1, T.g / max(M, 0.01), saturate(P));",
+                    [("C", colour, ""), ("T", tc, "RGB"), ("M", mean, ""), ("P", prop, "")], F3)
+    normal = g.custom(-500, 100, "return normalize(lerp(float3(0, 0, 1), N, saturate(P) * B));",
+                      [("N", tn, "RGB"), ("P", prop, ""), ("B", bump, "")], F3)
+    light = g.custom(-500, 300, "return C * G;", [("C", colour, ""), ("G", glow, "")], F3)
+    mel.connect_material_property(base, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(metal, "", MP.MP_METALLIC)
+    mel.connect_material_property(normal, "", MP.MP_NORMAL)
+    mel.connect_material_property(light, "", MP.MP_EMISSIVE_COLOR)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mel.recompile_material(mat)
+    assets.save_loaded_asset(mat)
+    return mat
+
+
+def _glass_master():
+    """Clear glass: a thin pane, mostly see-through, its edge-on sheen from the fresnel. Lit on the surface."""
+    if assets.does_asset_exist(GLASS_PATH):
+        return assets.load_asset(GLASS_PATH)
+    mat = tools.create_asset("MP3_Glass", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    g = Graph(mat)
+    colour = g.node(unreal.MaterialExpressionVectorParameter, -700, -200, parameter_name="Color",
+                    default_value=unreal.LinearColor(0.55, 0.65, 0.68, 1))
+    rough = g.node(unreal.MaterialExpressionScalarParameter, -700, 0, parameter_name="Rough", default_value=0.05)
+    fresnel = g.node(unreal.MaterialExpressionFresnel, -700, 200)
+    opacity = g.custom(-400, 200, "return lerp(0.16, 0.6, saturate(F));", [("F", fresnel, "")],
+                       unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    mel.connect_material_property(colour, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(opacity, "", MP.MP_OPACITY)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mel.recompile_material(mat)
+    assets.save_loaded_asset(mat)
+    return mat
+
+
+def _colour(slot, textures, mpc):
+    """The instance of a colour slot (colours.PAINTS)."""
+    path = f"{MATS}/MP2_{slot}"
+    if assets.does_asset_exist(path):
+        return assets.load_asset(path)
+    rgb, rough, metal = colours.PAINTS[slot]
+    parent = _glass_master() if slot == "glass" else _paint_master(mpc, textures)
+    inst = tools.create_asset(f"MP2_{slot}", MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(inst, parent)
+    mel.set_material_instance_vector_parameter_value(inst, "Color", unreal.LinearColor(*rgb, 1.0))
+    mel.set_material_instance_scalar_parameter_value(inst, "Rough", rough)
+    if slot != "glass":
+        kind, mean, bump = GRAIN.get(slot, PAINTED)
+        mel.set_material_instance_texture_parameter_value(inst, "TexC", textures[(kind, "c")])
+        mel.set_material_instance_texture_parameter_value(inst, "TexN", textures[(kind, "n")])
+        for name, value in (("TilesPerM", 1.0 / TILE_M[kind]), ("Mean", mean), ("Bump", bump), ("Metal", metal)):
+            mel.set_material_instance_scalar_parameter_value(inst, name, value)
+    assets.save_loaded_asset(inst)
+    return inst
+
+
 def surface(slot, grey, grey_rough):
     """The wave 2 material instance of a slot kind (wood, fabric, paper, metal, plastic, enamel)."""
     if slot in _cache:
@@ -176,6 +282,9 @@ def surface(slot, grey, grey_rough):
         _cache["_"] = (_ensure_textures(), _collection())
         _cache["__master"] = _master(_cache["_"][1], _cache["_"][0])
     textures, _mpc = _cache["_"]
+    if slot in colours.PAINTS:
+        _cache[slot] = _colour(slot, textures, _mpc)
+        return _cache[slot]
     kind = slot if slot in KINDS else "plastic"
     path = f"{MATS}/MP2_{slot}"
     if assets.does_asset_exist(path):

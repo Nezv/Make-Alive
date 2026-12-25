@@ -83,9 +83,28 @@ double FMACityField::EdgeDistance(const FVector2D& P, double* Margin) const
 	return InPolygon(Polygon, P) ? Nearest : -Nearest;
 }
 
+bool FMACityField::ByHouse(const FVector2D& P, double ClearM) const
+{
+	for (const TArray<FVector2D>& House : Houses)
+	{
+		if (InPolygon(House, P))
+		{
+			return true;
+		}
+		for (int32 I = 0, J = House.Num() - 1; I < House.Num(); J = I++)
+		{
+			if (ToSegment(P, House[J], House[I]) < ClearM)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 bool FMACityField::Planted(const FVector2D& P) const
 {
-	if (!Box.IsInside(P) || !InPolygon(Polygon, P))
+	if (!Box.IsInside(P) || !InPolygon(Polygon, P) || ByHouse(P, 2.0))
 	{
 		return false;
 	}
@@ -191,6 +210,18 @@ void AMACityCrops::Plan(const FMACityLayout& Layout)
 		for (const FVector2D& P : Field.Polygon)
 		{
 			Field.Box += P;
+		}
+		for (const FMACityBuilding& Building : Layout.Buildings)
+		{
+			FBox2D Around(ForceInit);
+			for (const FVector2D& P : Building.Footprint)
+			{
+				Around += P;
+			}
+			if (Building.Footprint.Num() >= 3 && Around.Intersect(Field.Box))
+			{
+				Field.Houses.Add(Building.Footprint);
+			}
 		}
 		const double Rad = FMath::DegreesToRadians(Farm->RowAngleDeg);
 		Field.Along = FVector2D(FMath::Cos(Rad), FMath::Sin(Rad));

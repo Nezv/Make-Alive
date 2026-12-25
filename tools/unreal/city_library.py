@@ -25,6 +25,8 @@ centimetres, see MACityLibrary.h).
 The two source glbs (<id>.glb and <id>_col.glb) are written into unreal/Saved/CityLib/ first, in plain
 Python, so no Blender is needed; -CityLib deletes unreal/Content/CityLib before this script runs.
 MA_CITYLIB_ONLY=lib_001,lib_010 imports only those ids (a quick test).
+MA_CITYLIB_DATA_ONLY=1 writes only the data asset (and the generator's copies of the sidecars) from the sidecars and keeps
+every mesh: what new furniture needs (P373, buildings/rooms/refurnish.py). Works in the kept-open editor.
 Nanite is off (P370: measured in P360 it cost 0.6 to 0.8 ms and 460 MB and saved nothing; MA_CITYLIB_NANITE=1 turns
 it on, without the levels of detail). The levels need the full editor (the mesh editor subsystem), drawn off screen.
 """
@@ -473,7 +475,7 @@ def python_main():
 
     NANITE = os.environ.get("MA_CITYLIB_NANITE", "0").strip().lower() not in ("0", "false", "off", "no")
     sms = None if NANITE else unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-    if not NANITE and sms is None:
+    if not NANITE and sms is None and os.environ.get("MA_CITYLIB_DATA_ONLY") != "1":
         raise RuntimeError("no mesh editor subsystem: run this in the full editor (tools\\unreal.ps1 -CityLib does)")
 
     def add_level(mesh, eid, lod, path):
@@ -568,78 +570,86 @@ def python_main():
         entries_doc = [e for e in entries_doc if e["id"] in only]
     ids = [e["id"] for e in entries_doc]
 
-    # 1. Split every source glb into scratch drawn + _col glbs (pure Python).
-    t_split = time.perf_counter()
-    splits = {}
-    for eid in ids:
-        stats = split_building(LIBRARY_DIR / f"{eid}.glb", SCRATCH / f"{eid}.glb", SCRATCH / f"{eid}_col.glb",
-                               SCRATCH / f"{eid}_mid.glb", SCRATCH / f"{eid}_far.glb")
-        splits[eid] = stats
-    log(f"split {len(ids)} glbs in {time.perf_counter() - t_split:.1f} s "
-        f"({sum(s['drawn_triangles'] for s in splits.values())} drawn, "
-        f"{sum(s['collision_triangles'] for s in splits.values())} collision triangles)")
+    data_only = os.environ.get("MA_CITYLIB_DATA_ONLY") == "1"
 
-    # 2. Import each pair into /Game/CityLib/<id>/<id> and <id>_col, same settings as build_street.py.
-    t_import = time.perf_counter()
-    building_grey, glass_grey, building_far = city_materials()
-    t_meshes = time.perf_counter()
-    nanite_on = 0
-    # Pass 1, drawn meshes: Nanite as NANITE asks (Interchange builds it; P345), materials, bounds.
-    for eid in ids:
-        drawn = import_one(SCRATCH / f"{eid}.glb", eid, eid)
-        want = splits[eid]["bounds"]
-        box = drawn.get_bounding_box()
-        for axis in ("x", "y", "z"):
-            got = (getattr(box.min, axis), getattr(box.max, axis))
-            exp = (want["min"]["xyz".index(axis)], want["max"]["xyz".index(axis)])
-            if abs(got[0] - exp[0]) > 5 or abs(got[1] - exp[1]) > 5:
-                raise RuntimeError(f"{eid}: bounds {axis} {got} but expected {exp}: import axes differ")
-        if not NANITE:
-            if "far_triangles" not in splits[eid]:
-                raise RuntimeError(f"{eid}: no far mesh in its glb: tools\\buildings.ps1 -Library first")
-            add_level(drawn, eid, 1, SCRATCH / f"{eid}_mid.glb")
-            add_level(drawn, eid, 2, SCRATCH / f"{eid}_far.glb")
-            set_distances(drawn)
-        slots = list(drawn.get_editor_property("static_materials"))
-        glass = 0
-        for slot in slots:
-            name = str(slot.get_editor_property("imported_material_slot_name")).lower()
-            if "glass" in name:
-                glass += 1
-            slot.set_editor_property("material_interface", glass_grey if "glass" in name
-                                     else building_far if str(slot.get_editor_property("material_slot_name")) == FAR_SLOT
-                                     else building_grey)
-        drawn.set_editor_property("static_materials", slots)
-        ns = drawn.get_editor_property("nanite_settings")
-        built = bool(ns.get_editor_property("enabled"))
-        if built:
-            nanite_on += 1
-        elif NANITE:
-            log(f"WARN {eid}: Nanite asked but the imported mesh came back with nanite_settings.enabled=False; "
-                f"run tools/P345_DrawCall_WaveOne/enable_nanite.py in the editor")
-        assets.save_loaded_asset(drawn)
-        log(f"{eid}: drawn {splits[eid]['drawn_triangles']} / {splits[eid].get('middle_triangles', 0)} / "
-            f"{splits[eid].get('far_triangles', 0)} tris, {drawn.get_num_lods()} levels ({len(slots)} slots, {glass} glass, "
-            f"nanite={built}), bounds ok")
-    if NANITE and nanite_on != len(ids):
-        log(f"WARN Nanite built on {nanite_on} of {len(ids)} drawn meshes")
+    def import_meshes():
+        nonlocal pipe_override
+        # 1. Split every source glb into scratch drawn + _col glbs (pure Python).
+        t_split = time.perf_counter()
+        splits = {}
+        for eid in ids:
+            stats = split_building(LIBRARY_DIR / f"{eid}.glb", SCRATCH / f"{eid}.glb", SCRATCH / f"{eid}_col.glb",
+                                   SCRATCH / f"{eid}_mid.glb", SCRATCH / f"{eid}_far.glb")
+            splits[eid] = stats
+        log(f"split {len(ids)} glbs in {time.perf_counter() - t_split:.1f} s "
+            f"({sum(s['drawn_triangles'] for s in splits.values())} drawn, "
+            f"{sum(s['collision_triangles'] for s in splits.values())} collision triangles)")
 
-    # Pass 2, collision meshes: the same pipeline with Nanite forced off, always.
-    pipe_override = import_pipeline(False)
-    for eid in ids:
-        col = import_one(SCRATCH / f"{eid}_col.glb", eid, eid + "_col")
-        body = col.get_editor_property("body_setup")
-        body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-        if col.get_editor_property("nanite_settings").get_editor_property("enabled"):
-            raise RuntimeError(f"{eid}_col: collision mesh imported with Nanite on")
-        assets.save_loaded_asset(col)
-        log(f"{eid}: collision {splits[eid]['collision_triangles']} tris x2, nanite=False")
-    for folder in ("_Import", "_Levels"):
-        if assets.does_directory_exist(f"{PKG}/{folder}"):
-            assets.delete_directory(f"{PKG}/{folder}")
-    t_import_done = time.perf_counter()
-    log(f"imported {len(ids)} buildings (drawn + _col) in {time.perf_counter() - t_import:.1f} s "
-        f"({t_meshes - t_import:.1f} s materials)")
+        # 2. Import each pair into /Game/CityLib/<id>/<id> and <id>_col, same settings as build_street.py.
+        t_import = time.perf_counter()
+        building_grey, glass_grey, building_far = city_materials()
+        t_meshes = time.perf_counter()
+        nanite_on = 0
+        # Pass 1, drawn meshes: Nanite as NANITE asks (Interchange builds it; P345), materials, bounds.
+        for eid in ids:
+            drawn = import_one(SCRATCH / f"{eid}.glb", eid, eid)
+            want = splits[eid]["bounds"]
+            box = drawn.get_bounding_box()
+            for axis in ("x", "y", "z"):
+                got = (getattr(box.min, axis), getattr(box.max, axis))
+                exp = (want["min"]["xyz".index(axis)], want["max"]["xyz".index(axis)])
+                if abs(got[0] - exp[0]) > 5 or abs(got[1] - exp[1]) > 5:
+                    raise RuntimeError(f"{eid}: bounds {axis} {got} but expected {exp}: import axes differ")
+            if not NANITE:
+                if "far_triangles" not in splits[eid]:
+                    raise RuntimeError(f"{eid}: no far mesh in its glb: tools\\buildings.ps1 -Library first")
+                add_level(drawn, eid, 1, SCRATCH / f"{eid}_mid.glb")
+                add_level(drawn, eid, 2, SCRATCH / f"{eid}_far.glb")
+                set_distances(drawn)
+            slots = list(drawn.get_editor_property("static_materials"))
+            glass = 0
+            for slot in slots:
+                name = str(slot.get_editor_property("imported_material_slot_name")).lower()
+                if "glass" in name:
+                    glass += 1
+                slot.set_editor_property("material_interface", glass_grey if "glass" in name
+                                         else building_far if str(slot.get_editor_property("material_slot_name")) == FAR_SLOT
+                                         else building_grey)
+            drawn.set_editor_property("static_materials", slots)
+            ns = drawn.get_editor_property("nanite_settings")
+            built = bool(ns.get_editor_property("enabled"))
+            if built:
+                nanite_on += 1
+            elif NANITE:
+                log(f"WARN {eid}: Nanite asked but the imported mesh came back with nanite_settings.enabled=False; "
+                    f"run tools/P345_DrawCall_WaveOne/enable_nanite.py in the editor")
+            assets.save_loaded_asset(drawn)
+            log(f"{eid}: drawn {splits[eid]['drawn_triangles']} / {splits[eid].get('middle_triangles', 0)} / "
+                f"{splits[eid].get('far_triangles', 0)} tris, {drawn.get_num_lods()} levels ({len(slots)} slots, {glass} glass, "
+                f"nanite={built}), bounds ok")
+        if NANITE and nanite_on != len(ids):
+            log(f"WARN Nanite built on {nanite_on} of {len(ids)} drawn meshes")
+
+        # Pass 2, collision meshes: the same pipeline with Nanite forced off, always.
+        pipe_override = import_pipeline(False)
+        for eid in ids:
+            col = import_one(SCRATCH / f"{eid}_col.glb", eid, eid + "_col")
+            body = col.get_editor_property("body_setup")
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            if col.get_editor_property("nanite_settings").get_editor_property("enabled"):
+                raise RuntimeError(f"{eid}_col: collision mesh imported with Nanite on")
+            assets.save_loaded_asset(col)
+            log(f"{eid}: collision {splits[eid]['collision_triangles']} tris x2, nanite=False")
+        for folder in ("_Import", "_Levels"):
+            if assets.does_directory_exist(f"{PKG}/{folder}"):
+                assets.delete_directory(f"{PKG}/{folder}")
+        t_import_done = time.perf_counter()
+        log(f"imported {len(ids)} buildings (drawn + _col) in {time.perf_counter() - t_import:.1f} s "
+            f"({t_meshes - t_import:.1f} s materials)")
+
+        return t_split, t_meshes, t_import_done
+
+    times = None if data_only else import_meshes()
 
     # 3. The data asset /Game/CityLib/CityLibrary from the sidecars (local Unreal cm, see MACityLibrary.h).
     t_asset = time.perf_counter()
@@ -819,9 +829,8 @@ def python_main():
         f"col='{soft_text(getp(first, 'CollisionMesh'))}' "
         f"doors={len(list(getp(first, 'Doors')))} rooms={len(list(getp(first, 'Rooms')))} "
         f"furniture={len(list(getp(first, 'Furniture')))}")
-    log(f"built: {len(out_entries)} library buildings in {t_end - t_start:.1f} s "
-        f"(split {t_meshes - t_split:.1f} s, import {t_import_done - t_meshes:.1f} s, "
-        f"asset {t_end - t_asset:.1f} s)")
+    spent = "meshes kept" if times is None else f"split {times[1] - times[0]:.1f} s, import {times[2] - times[1]:.1f} s"
+    log(f"built: {len(out_entries)} library buildings in {t_end - t_start:.1f} s ({spent}, asset {t_end - t_asset:.1f} s)")
 
 
 if __name__ == "__main__":

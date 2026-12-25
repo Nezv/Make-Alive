@@ -37,11 +37,16 @@ struct FMACityField
 	int32 Seed = 0;
 	/** Lanes trampled through the crop: v = X + Y * u. */
 	TArray<FVector2D> Lanes;
+	/** The footprints of the buildings that stand in the plot (a farmstead's house and barn): nothing grows in them. */
+	TArray<TArray<FVector2D>> Houses;
 
 	/** Metres to the nearest edge; negative outside the polygon. Margin: how wide the headland is along that edge. */
 	double EdgeDistance(const FVector2D& P, double* Margin = nullptr) const;
-	/** Inside where the crop stands: clear of the headland (wide where the rows end, narrow along them). */
+	/** Inside where the crop stands: clear of the headland (wide where the rows end, narrow along them) and of the
+	 *  buildings. */
 	bool Planted(const FVector2D& P) const;
+	/** In a building of the plot, or nearer than this to one. */
+	bool ByHouse(const FVector2D& P, double ClearM) const;
 };
 
 class AMACityCrops;

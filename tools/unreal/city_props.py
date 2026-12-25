@@ -15,8 +15,12 @@ imports a prop (rooms.mesh_of: the P305 lean pipeline, LOD0 only and checked, Na
 materials), from unreal/Source_models/props/<model>.glb (tools/unreal/props_join.py joins assets/props there).
 A prop whose asset is newer than its source glb is kept (MA_PROPS_FRESH=1 imports all again).
 
-Full detail at room distance: LOD0 is the only LOD (rooms.mesh_of raises otherwise), so nothing switches to a
-reduced mesh at any distance; the furniture HISMs cull at 120 m.
+Full detail at room distance: LOD0 comes from the glb (rooms.mesh_of raises otherwise). P373: the heavy models of
+batches 62 on, and the few that stand in numbers (FAR_PROPS), get two lighter levels made by the engine's reducer,
+taking over beyond arm's length (never nearer than 6 m). The furniture HISMs cull at 55 m.
+
+P373: the city models of rooms/still.json (parked cars, the fire engine, a container) are copied to /Game/Props/<id>,
+where the runtime city finds its pieces.
 
 Last, every material the runtime city draws instanced gets bUsedWithInstancedStaticMeshes (instanced_usage below;
 MA_CITYPROPS_USAGE_ONLY=1 does only that).
@@ -37,6 +41,15 @@ import rooms  # noqa: E402  (its main() only runs as a script)
 
 ROOT = rooms.ROOT
 LIBRARY = ROOT / "models" / "library"
+STILL = ROOT / "tools" / "P242_City_WaveFour" / "buildings" / "rooms" / "still.json"
+sys.path.insert(0, str(ROOT / "tools" / "P168_Props_WaveThree" / "props"))
+import batches  # noqa: E402  (plain data)
+
+# P373: always given lighter levels; other models of batches 62 on get them from HEAVY triangles up
+FAR_PROPS = {"cinema_seat", "hay_bale_indoors", "rebar_bundle", "cement_bags", "brick_pallet", "shoe_rack",
+             "pill_bottle_shelf_closed", "hose_rack", "paint_can_shelf", "organ", "tractor", "cinema_screen"}
+HEAVY = 9000
+FAR_SHARE = (0.35, 0.15)     # triangles kept in LOD1 and LOD2
 T0 = time.perf_counter()
 
 
@@ -76,6 +89,51 @@ def wanted_models():
     return used, searchable, baked, names
 
 
+def far_models():
+    info = {e["id"]: e for e in json.loads((ROOT / "assets" / "props" / "props.json").read_text(encoding="utf-8"))}
+    new = {n for b in range(62, max(batches.MORE) + 1) for n, _ in batches.pieces(b)}
+    return FAR_PROPS | {i for i, e in info.items() if e["triangles"] > HEAVY
+                        and (i in new or i.rsplit("_", 1)[0] in new)}
+
+
+def add_far_levels(mesh, name):
+    """Two reduced levels. A HISM changes level when the camera is about 1.778 R / screen size from the instance's
+    bounding ball (90 degrees wide, 16:9; see city_library.py set_distances)."""
+    sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    if sms is None:
+        raise RuntimeError("no mesh editor subsystem: run this in the full editor (live.py), not a commandlet")
+    r = mesh.get_bounds().sphere_radius / 100.0
+    near = max(6.0, 7.0 * r)
+    sizes = [1.0] + [1.778 * r / metres for metres in (near, 2.0 * near + 2.0)]
+    levels = [unreal.StaticMeshReductionSettings(percent_triangles=share, screen_size=size)
+              for share, size in zip((1.0, *FAR_SHARE), sizes)]
+    options = unreal.StaticMeshReductionOptions(auto_compute_lod_screen_size=False, reduction_settings=levels)
+    if sms.set_lods(mesh, options) != len(levels):
+        raise RuntimeError(f"{name}: the lighter levels were not made")
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    log(f"{name}: levels {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]} beyond {near:.0f} m")
+
+
+def still_copies(wanted):
+    """rooms/still.json's city models as /Game/Props/<id>/<id>."""
+    done = []
+    for entry in json.loads(STILL.read_text(encoding="utf-8")):
+        name = entry["id"]
+        if name not in wanted:
+            continue
+        source = entry["asset"] if "/" in entry["asset"] else f"Vehicles/{entry['asset']}"
+        source = f"/Game/{source}" if source.startswith("Vehicles/") else f"/Game/{source}/{source.rsplit('/', 1)[1]}"
+        target = f"/Game/Props/{name}/{name}"
+        if not unreal.EditorAssetLibrary.does_asset_exist(target):
+            copy = unreal.EditorAssetLibrary.duplicate_asset(source, target)
+            if not isinstance(copy, unreal.StaticMesh):
+                raise RuntimeError(f"{name}: could not copy {source}")
+            unreal.EditorAssetLibrary.save_loaded_asset(copy)
+        done.append(name)
+    log(f"still city models: {done}")
+    return done
+
+
 def is_current(name):
     """The asset on disk is newer than the joined glb it came from."""
     uasset = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())) / "Props" / name / f"{name}.uasset"
@@ -90,7 +148,7 @@ def is_current(name):
 # runs), and the editor only sets the flag on its own when it may save. Its creators (city_library.py, build_street.py,
 # prop_materials.py, tools/P246_RainAndGlass_WaveOne/S092/build_assets.py) leave it off, so it is set here on what they made.
 INSTANCED_FOLDERS = ["/Game/CityLib/Materials", "/Game/Props/Materials", "/Game/CityKit", "/Game/Street", "/Game/Vehicles",
-                     "/NightGlass/Materials"]
+                     "/NightGlass/Materials", "/Game/Authored/Environment/Vehicles"]   # P373: cars stand in rooms
 
 
 def instanced_usage():
@@ -110,8 +168,13 @@ def instanced_usage():
             seen.add(key)
             if asset.get_editor_property("used_with_instanced_static_meshes"):
                 continue
+            if not asset.get_path_name().startswith(("/Game/", "/NightGlass/")):
+                continue      # an engine plugin's own material: not ours to change
             asset.set_editor_property("used_with_instanced_static_meshes", True)
-            unreal.MaterialEditingLibrary.recompile_material(asset)
+            try:
+                unreal.MaterialEditingLibrary.recompile_material(asset)
+            except RuntimeError as err:     # -NullRHI: the flag is saved, the game compiles the shaders when it loads it
+                log(f"instanced usage: {key.split('.')[0]} not recompiled here ({str(err)[:80]})")
             unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False)
             fixed.append(key.split(".")[0])
     log(f"instanced usage: {len(seen)} materials checked, {len(fixed)} set {fixed[:12]}")
@@ -128,7 +191,9 @@ def main():
     log(f"library uses {len(used)} models ({sum(used.values())} pieces, {len(searchable)} searchable models), "
         f"baked street {len(baked)} models, {len(names)} names with pairs")
     imported, kept, no_glb, lods = [], [], [], {}
-    for name in sorted(names):
+    still = set(still_copies(names))
+    far = far_models()
+    for name in sorted(names - still):
         if not (rooms.MODELS / f"{name}.glb").exists():
             no_glb.append(name)
             continue
@@ -136,7 +201,12 @@ def main():
             kept.append(name)
             continue
         t = time.perf_counter()
+        old = f"/Game/Props/{name}/{name}"
+        if name in far and unreal.EditorAssetLibrary.does_asset_exist(old):     # mesh_of wants a single level
+            unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).remove_lods(unreal.load_asset(old))
         mesh = rooms.mesh_of(name)
+        if name in far:
+            add_far_levels(mesh, name)
         lods[name] = mesh.get_num_lods()
         imported.append(name)
         log(f"{name}: {time.perf_counter() - t:.1f} s, {lods[name]} LOD")

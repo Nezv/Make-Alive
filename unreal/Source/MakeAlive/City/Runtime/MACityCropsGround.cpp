@@ -323,7 +323,8 @@ void AMACityCrops::BuildStanding()
 				for (double U = FMath::CeilToDouble(UMin / OrchardTree) * OrchardTree; U < UMax; U += OrchardTree)
 				{
 					const FVector2D At = Field.Along * U + Field.Perp * V;
-					if (Field.EdgeDistance(At) < 3.0 || Dice.FRand() < 0.05f)
+					// P373: a fruit tree's crown reaches some 5 m: none that close to the farmstead in the orchard
+					if (Field.EdgeDistance(At) < 3.0 || Dice.FRand() < 0.05f || Field.ByHouse(At, 5.0))
 					{
 						continue;
 					}
@@ -341,7 +342,7 @@ void AMACityCrops::BuildStanding()
 			for (int32 I = 0, Tries = 0; I < Count && Tries < Count * 8; ++Tries)
 			{
 				const FVector2D At(Dice.FRandRange(Field.Box.Min.X, Field.Box.Max.X), Dice.FRandRange(Field.Box.Min.Y, Field.Box.Max.Y));
-				if (Field.EdgeDistance(At) < 3.0)
+				if (Field.EdgeDistance(At) < 3.0 || Field.ByHouse(At, 2.0))
 				{
 					continue;
 				}

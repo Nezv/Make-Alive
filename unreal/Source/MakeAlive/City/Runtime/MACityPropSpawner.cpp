@@ -574,7 +574,11 @@ namespace MACityPropSpawner
 			}
 			else if (Sub == TEXT("bollard")) { S.Cyl(DarkSteel, FVector(0, 0, 45), 16, 90, FRotator::ZeroRotator, true); S.Cyl(HazOrange, FVector(0, 0, 80), 17, 8); }
 			else if (Sub == TEXT("alley_wire")) { AlleyWire(S, P); }
-			else if (Sub == TEXT("tractor")) { Tractor(S); }
+			else if (Sub == TEXT("tractor"))
+			{
+				// P373: the modelled tractor (its front is +Y, the block one's +X); the blocks only where it is not imported
+				if (!S.Real(Props, TEXT("tractor"), 0.0, FVector::ZeroVector, -90.0)) { Tractor(S); }
+			}
 			else if (Sub == TEXT("hay_bale")) { HayBale(S, P.AtM); }
 			else if (Sub == TEXT("silo")) { Silo(S); }
 			else if (Sub == TEXT("wood_fence")) { WoodFence(S, P, Ground); }

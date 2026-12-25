@@ -6,7 +6,7 @@ common.build applies it, so a pair stays byte for byte equal. Plain data: Blende
 # PAINT below says which model wears which.
 PAINTS = {
     "glass": ((0.55, 0.65, 0.68), 0.05, 0.0),
-    "mirror": ((0.30, 0.32, 0.34), 0.04, 1.0),
+    "mirror": ((0.30, 0.34, 0.38), 0.10, 0.5),
     "neon_red": ((0.45, 0.04, 0.09), 0.12, 0.0),
     "neon_blue": ((0.04, 0.22, 0.45), 0.12, 0.0),
     "paint_red": ((0.23, 0.022, 0.018), 0.42, 0.0),
