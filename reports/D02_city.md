@@ -30,7 +30,7 @@ A city is generated from its seed when a new game starts: streets, buildings, ri
 
 - Where a river pinches the farmland, few fields fit (seeds 77777 and 99999).
 - One seed gives slightly different cities in the packaged game and in the editor build (2611: 2,023 and 1,996 buildings). It was so before the new buildings (2,033 and 2,011). Cause not found.
-- The editor build crashed twice on 12-23, both times inside the engine's own code (data cache, shaders) (01:32 in city 4242, 12:08 at the change from menu to city 2611). The second one was a damaged memory block, whose cause is not found. The generator made both cities under the engine's memory guard without a fault; the whole game does not fit in memory that way. Neither crash came back in later runs, and the packaged game has not shown it. **Again on 12-25 in the packaged game (Unreal 5.8):** damaged memory, half a minute after the start, before the city was made; the next three starts of the same build were fine. Cause still not found.
+- The memory crash at a new game (12-23 and 12-25) is most likely fixed: `0` of `45` new games crashed after the fix, `2` of `19` before it. See `D06 S08`. The other crash of 12-23, in the engine's data cache, came once and never again.
 
 ## S02 · Maribrook
 > 2026-12-23
