@@ -280,5 +280,6 @@
  ],
  "point_gap": 2.2,
  "guides": 240,
- "fringe": true
+ "face_az": 21,
+ "face_keep": 0
 }
