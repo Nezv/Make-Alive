@@ -401,12 +401,14 @@ def st_area(roots):
     return len(cell) * .82
 
 
-def clump(c, L, ids, centre, amount, start, power, rng, jitter=.25):
+def clump(c, L, ids, centre, amount, start, power, rng, jitter=.25, tie=None):
     """Pulls strands to their clump's middle strand, more towards the tip."""
     n, k, _ = c.shape
     s = np.linspace(0, 1, k)
     mid, Lm = c[centre][ids], L[centre][ids]
     u = np.minimum(L / np.maximum(Lm, 1e-6), 1.35)[:, None] * s[None]
+    if tie is not None:                                            # tied hair is level with its lock at the tie, not at the root
+        u = np.clip(u + (np.where(tie > 0, tie[centre][ids] - tie, 0) / np.maximum(Lm, 1e-6))[:, None], 0, 1.2)
     k_ = k - 1
     x = np.clip(u * k_, 0, None)
     i = np.clip(np.floor(x).astype(int), 0, k_ - 1)
@@ -415,10 +417,12 @@ def clump(c, L, ids, centre, amount, start, power, rng, jitter=.25):
     target = mid[r, i] * (1 - f) + mid[r, i + 1] * f
     w = amount * smoothstep(s, start, 1.0)[None] ** power
     w = np.clip(w * (1 + rng.normal(0, jitter, (n, 1))), 0, .97) * smoothstep(L, .8, 5.0)[:, None]
+    if tie is not None:
+        w = np.where(tie[:, None] > 0, w * smoothstep(L[:, None] * s[None] - tie[:, None], -1, 3), w)
     return c + (target - c) * w[..., None]
 
 
-def curl(c, L, ids, centre, st, rng):
+def curl(c, L, ids, centre, st, rng, tie=None):
     """Each clump winds about its own line: `radius` cm, one turn each `pitch` cm, irregularly."""
     n, k, _ = c.shape
     m = len(centre)
@@ -437,7 +441,8 @@ def curl(c, L, ids, centre, st, rng):
     off = amp[..., None] * ((np.cos(phase) - np.cos(ph)[:, None] * (1 - grow_in))[..., None] * N
                             + flat * np.sin(phase)[..., None] * B)
     # Member strands take it at the same distance from the root, a little out of step.
-    u = np.clip((L / np.maximum(Lc[ids], 1e-6))[:, None] * s[None] + rng.normal(0, st.get("slip", .012), (n, 1)), 0, 1)
+    late = 0 if tie is None else (np.where(tie > 0, tie[centre][ids] - tie, 0) / np.maximum(Lc[ids], 1e-6))[:, None]
+    u = np.clip((L / np.maximum(Lc[ids], 1e-6))[:, None] * s[None] + late + rng.normal(0, st.get("slip", .012), (n, 1)), 0, 1)
     x = u * (k - 1)
     i = np.clip(np.floor(x).astype(int), 0, k - 2)
     f = (x - i)[..., None]
@@ -489,7 +494,11 @@ def tied(head, roots, normals, t, rng, steps, flip=1):
     x = np.linspace(0, 1, k1)
     # Drawn round the head and not over the face: hair from the far side is led by way of `via`.
     va, ve, vk = t.get("via", [175, 45, 1.0])
-    pull = (vk * smoothstep(ang, np.radians(45), np.radians(115)))[:, None]
+    near, far = np.radians(t.get("via_from", [45, 115]))
+    pull = vk * smoothstep(ang, near, far)
+    if t.get("via_front"):                                         # only what grows before the ear goes round it
+        pull = pull * (1 - smoothstep(angles(roots * F)[0], 84, 104))
+    pull = pull[:, None]
     ctrl = unit(unit(u0 + e + 1e-3) + pull * 1.6 * direction(va, ve) * F)
     x_ = x[None, :, None]
     dirs = (1 - x_) ** 2 * u0[:, None] + 2 * x_ * (1 - x_) * ctrl[:, None] + x_ ** 2 * e
@@ -541,7 +550,7 @@ def tied(head, roots, normals, t, rng, steps, flip=1):
     where = np.stack([30 + flip * 20 + disk * np.cos(th) * 3, disk * np.sin(th) * 3, np.full(n, 60.0)], 1)
     if "braid" in t:
         where[:, 0] += lane * 12
-    return c, lengths(c), where
+    return c, lengths(c), where, np.linalg.norm(np.diff(over, axis=1), axis=2).sum(1)
 
 
 def frizz(c, L, amp, wave, rng, power=1.0):
@@ -600,6 +609,7 @@ def make(head, st, seed=None, count=None, log=print):
     c, L = cut(c, L, st, rng)
     where = roots.copy()                                          # what makes neighbours when locks form
     is_tied = np.zeros(n, bool)
+    tie = np.zeros(n)                                              # cm of hair up to the tie
     for t in st.get("ties", []):
         for flip in ((1, -1) if t.get("mirror") else (1,)):
             a, e = angles(roots)
@@ -607,7 +617,7 @@ def make(head, st, seed=None, count=None, log=print):
             lo, hi, low = t["roots"]
             m = (e + rng.normal(0, t.get("blend", 2), n) > low) & (a > lo) & (a < hi) & ~is_tied & ~(rng.random(n) < t.get("escape", .015))
             m &= ~((fine > .4) & (rng.random(n) < .5))
-            c[m], L[m], where[m] = tied(head, roots[m], nor[m], t, rng, steps, flip)
+            c[m], L[m], where[m], tie[m] = tied(head, roots[m], nor[m], t, rng, steps, flip)
             is_tied |= m
             ears = m if ears is None else ears | m
     guides_from, guides_L = c.copy(), L.copy()
@@ -624,24 +634,28 @@ def make(head, st, seed=None, count=None, log=print):
         if "rope" in lv:
             c, L = rope(c, L, ids, centre, lv["rope"], rng)
         elif "curl" in lv:
-            c = clump(c, L, ids, centre, lv["pull"], lv.get("start", .05), lv.get("power", 1), rng, lv.get("jitter", .2))
-            c = curl(c, L, ids, centre, lv["curl"], rng)
+            c = clump(c, L, ids, centre, lv["pull"], lv.get("start", .05), lv.get("power", 1), rng, lv.get("jitter", .2), tie)
+            c = curl(c, L, ids, centre, lv["curl"], rng, tie)
         else:
-            c = clump(c, L, ids, centre, lv["pull"], lv.get("start", .05), lv.get("power", 1), rng, lv.get("jitter", .25))
+            c = clump(c, L, ids, centre, lv["pull"], lv.get("start", .05), lv.get("power", 1), rng, lv.get("jitter", .25), tie)
     amp = np.full(n, st.get("frizz", .15)) * np.exp(rng.normal(0, .5, n))
     fly = rng.random(n) < st.get("fly", .03)
     amp[fly] *= st.get("fly_times", 5)
     c = frizz(c, L, np.minimum(amp * np.clip(L / 10, .25, 1.5), 1.2), st.get("frizz_wave", 4), rng, .8)
     c = clear_of_head(head, c, ears)
-    # Single hairs that ended up on the face; a few may stay.
-    if "region" not in st and not st.get("fringe"):
+    # Single hairs that would cross the face, or run round an arm, end before it; a few may stay.
+    if "region" not in st:
         az, el = angles(c)
-        on = (abs(az) < st.get("face_az", 34)) & (el < 40) & (el > -86) & (head.dist(c) < 1.1)
-        astray = on.any(1) & (L > 3)
-        keep = ~astray | (rng.random(n) < st.get("face_keep", .004))
-        fly = fly | astray
-        c, L, uv, roots, amp, fly, young, fine = (x[keep] for x in (c, L, uv, roots, amp, fly, young, fine))
-        guides_from, ids, n = guides_from[keep], ids[keep] if ids is not None else None, int(keep.sum())
+        on = (abs(c[..., 0]) > 13.5) & (c[..., 2] < -13)
+        if not st.get("fringe"):
+            on |= (abs(az) < st.get("face_az", 34)) & (el < st.get("face_el", 36)) & (c[..., 2] > -15) & (head.dist(c) < 1.1)
+        on &= ~is_tied[:, None]
+        astray = on.any(1) & (L > 1.5) & (rng.random(n) > st.get("face_keep", .004))
+        s_ = np.linspace(0, 1, c.shape[1])
+        end = np.clip(s_[on.argmax(1)] * rng.uniform(.55, .95, n), .8 / L, 1)
+        c[astray] = at_fraction(c[astray], end[astray][:, None] * s_[None])
+        L = np.where(astray, L * end, L)
+        fly = fly | on.any(1)
     w = st.get("width", .0085) * np.exp(rng.normal(0, .12, n)) * (1 - .45 * fine) * np.where(fly | young, .8, 1)
     ng = st.get("guides", 220)
     gi = far_apart(roots, ng, rng)

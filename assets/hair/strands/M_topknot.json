@@ -204,7 +204,8 @@
    ],
    "ragged": 0.1,
    "short": 0.2,
-   "clear": 0.9
+   "clear": 0.9,
+   "blend": 5
   }
  ],
  "gravity": 0.5,

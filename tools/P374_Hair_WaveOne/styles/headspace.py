@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
-from scipy.spatial import cKDTree
+from scipy.spatial import ConvexHull, cKDTree
 
 VOX = 0.4  # cm
 
@@ -102,14 +102,14 @@ class Head:
         e = self.v[(az > 86) & (az < 122) & (el > -38) & (el < 6)]
         e = e[e[:, 0] > np.percentile(e[:, 0], 70)]
         lo, hi = e.min(0), e.max(0)
-        self.ear = np.array([hi[0] - 1.6, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2])
+        self.ear = np.array([hi[0] - 2.4, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2])
         self.ear_r = np.array([2.1, (hi[1] - lo[1]) / 2 + .9, (hi[2] - lo[2]) / 2 + 1.1])
 
     def _field(self, path, cache):
         # Room for hair to the waist, and for what stands off the head.
         self.lo = np.array([-26.0, -24.0, -46.0])
         self.shape = np.ceil((np.array([26.0, 28.0, 19.0]) - self.lo) / VOX).astype(int)
-        tag = hashlib.md5(path.read_bytes() + b"v5" + str(VOX).encode()).hexdigest()[:10]
+        tag = hashlib.md5(path.read_bytes() + b"v6" + str(VOX).encode()).hexdigest()[:10]
         f = cache / f"sdf_{tag}.npy"
         if f.exists():
             self.phi = np.load(f)
@@ -136,6 +136,16 @@ class Head:
             d4, i4 = cKDTree(p).query(g[close], k=4, workers=6)
             side[close] = np.einsum("nkj,nkj->nk", n[i4], g[close][:, None] - p[i4]).mean(1)
             dist[close] = d4[:, 0]
+            # Thin parts (the ears) have two sides in one cell, and the sign goes wrong in a ray behind them. Beyond the
+            # head's hull nothing is inside.
+            up = g[:, 2] > -12
+            hull = ConvexHull(self.v[self.t.ravel()][self.v[self.t.ravel()][:, 2] > -13]).equations
+            out = np.zeros(len(g), bool)
+            for i0 in range(0, len(hull), 64):
+                w = np.flatnonzero(up & ~out & (side < 0))
+                if len(w):
+                    out[w] = (g[w] @ hull[i0:i0 + 64, :3].T + hull[i0:i0 + 64, 3] > .1).any(1)
+            side[out] = 1
             self.phi = np.where(side < 0, -dist, dist).reshape(self.shape).astype(np.float32)
             for old in cache.glob("sdf_*.npy"):
                 if old.stat().st_size and len(list(cache.glob("sdf_*.npy"))) > 4:
@@ -164,9 +174,9 @@ class Head:
             d = (r - 1) * 2.1
             nn = unit(u / self.ear_r) * side
             phi[m] = np.minimum(phi[m], d)
-            w = np.clip(.5 + (soft[m] - d) / 1.6, 0, 1)            # the two shapes run into each other
+            w = np.clip(.5 + (soft[m] - d) / 2.4, 0, 1)            # the two shapes run into each other
             n[m] = unit(n[m] * (1 - w)[..., None] + nn * w[..., None])
-            soft[m] = soft[m] * (1 - w) + d * w - .8 * w * (1 - w)
+            soft[m] = soft[m] * (1 - w) + d * w - 1.2 * w * (1 - w)
         return n, phi, soft
 
     def dist(self, p, soft=False):
