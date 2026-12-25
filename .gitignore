@@ -34,7 +34,7 @@ __pycache__/
 /unreal/Plugins/*/Content/
 
 # The repo is public: sounds under the Fab Standard License may be used in the game, not handed out as files.
-# tools/P334_Sound_WaveOne/extract.py remakes them from the pack in Downloads
+# tools/P334_Sound_WaveOne/extract.py remakes them from the pack in library/sources/sounds
 /assets/sounds/sampler/**/*.wav
 
 # Kept on this PC, not in git (Nez · chat 2026-12-06: only the game's source): pictures, references, the old

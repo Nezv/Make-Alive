@@ -17,7 +17,7 @@ with `python -I tools/P333_Ground_WaveTwo/convert.py --sources-only`.
 
 ## Files
 
-- `convert.py` — builds the 4 new sets from the zip archives in `%USERPROFILE%/Downloads` (only the needed members are
+- `convert.py` — builds the 4 new sets from the zip archives in `library/sources/textures` (only the needed members are
   extracted to `work/gated/P333/src/`). EXR normals/roughness are decoded headlessly by Blender through
   `tools/night/turn.py` and `exr_to_npy.py`; `convert.py` flips GL→DX normals, renormalises, halves 4096→2048, crops
   `AsphaltDamage001` to its fully opaque plate interior `(60, 116, 1940, 1975)`, writes the JPGs and merges
@@ -44,7 +44,7 @@ texture arrays `/Game/CityKit/Ground/T_Ground_{Colour,Normal,Rough}`, rebuilds `
 # 1. checks (plain CPython + numpy/PIL; no Unreal, no Blender unless textures are rebuilt)
 python -I tools/P333_Ground_WaveTwo/check.py
 
-# 2. only if the textures must be rebuilt from the Downloads zips (needs Blender 5.3)
+# 2. only if the textures must be rebuilt from the source zips (needs Blender 5.3)
 python -I tools/P333_Ground_WaveTwo/convert.py
 python -I tools/P333_Ground_WaveTwo/check.py
 ```

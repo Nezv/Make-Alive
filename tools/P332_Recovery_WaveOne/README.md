@@ -16,7 +16,7 @@ The game loads `/Game/Authored/Environment/Road332/M_Road` on asphalt HISM compo
 python tools/unreal/live.py run tools/P332_Recovery_WaveOne/road_ue.py
 ```
 
-The script reads `Asphalt021_2K-PNG.zip` from Downloads or the path supplied as `ASPHALT_ZIP`. It imports color, DirectX normal and roughness maps, with world-space projection across roads.
+The script reads `Asphalt021_2K-PNG.zip` from `library/sources/textures` or the path supplied as `ASPHALT_ZIP`. It imports color, DirectX normal and roughness maps, with world-space projection across roads.
 
 ## Gear
 

@@ -1,5 +1,5 @@
 # Local review copies only. gltfpack 0.25.0 uses WebAssembly, no native install scripts.
-param([string]$Downloads = (Join-Path $HOME 'Downloads'))
+param([string]$Sources = (Join-Path $PSScriptRoot '..\..\library\sources\models'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path (Split-Path $root -Parent) 'work/gated/verify/P332'
@@ -7,7 +7,7 @@ $mesh = Join-Path $out 'mesh'
 $cli = Join-Path $mesh 'node_modules/gltfpack/cli.js'
 $inputs = @('1e407d81-69a9-4b43-8400-4bf36332940d.glb','backpack.glb','d5202a68-a68f-48df-9fd0-c8651c6db639.glb')
 foreach ($name in $inputs) {
-    if (!(Test-Path -LiteralPath (Join-Path $Downloads $name))) { throw "Missing $name" }
+    if (!(Test-Path -LiteralPath (Join-Path $Sources $name))) { throw "Missing $name" }
 }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 if (!(Test-Path -LiteralPath $cli)) {
@@ -15,7 +15,7 @@ if (!(Test-Path -LiteralPath $cli)) {
     if ($LASTEXITCODE) { throw 'Could not install gltfpack' }
 }
 for ($i = 0; $i -lt $inputs.Count; ++$i) {
-    $path = Join-Path $Downloads $inputs[$i]
+    $path = Join-Path $Sources $inputs[$i]
     node $cli -i $path -o (Join-Path $out "gear$($i+1).glb") -noq -si 0.003 -se 0.06 -sp -v
     if ($LASTEXITCODE) { throw "Simplification failed for $path" }
 }

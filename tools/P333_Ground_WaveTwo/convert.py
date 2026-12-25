@@ -1,10 +1,10 @@
-"""P333 ground layers wave two: four CC0 surfaces from the user's Downloads converted to the ground sets' format
+"""P333 ground layers wave two: four CC0 surfaces from library/sources/textures converted to the ground sets' format
 (2048 JPG colour / DirectX normal / roughness, the same layout as tools/P320_Ground_WaveOne/fetch.py) in
 assets/textures/ground/, and their entries merged into sources.json.
 
     python -I tools/P333_Ground_WaveTwo/convert.py [--only gravel,forest_floor] [--force] [--keep] [--sources-only]
 
-Sources (zips in %USERPROFILE%/Downloads, or --downloads DIR; only the needed members are extracted):
+Sources (zips in library/sources/textures, or --downloads DIR; only the needed members are extracted):
     gravel_road_4k.blend.zip    gravel_road_diff_4k.jpg + nor_gl/rough EXR   -> gravel_{colour,normal,rough}.jpg
     forest_floor_4k.blend.zip   forest_floor_diff_4k.jpg + nor_gl/rough EXR  -> forest_floor_*
     worn_asphalt_4k.blend.zip   worn_asphalt_diff_4k.jpg + nor_gl/rough EXR  -> asphalt_worn_*
@@ -42,7 +42,7 @@ SIZE = 2048
 BLENDER_HELPER = HERE / "exr_to_npy.py"
 TURN = ROOT / "tools/night/turn.py"
 
-# the four surfaces: the zip in Downloads, the map member of each kind, and (asphalt_damaged only) the opaque crop
+# the four surfaces: the zip in library/sources/textures, the map member of each kind, and (asphalt_damaged only) the opaque crop
 SETS = {
     "gravel": {
         "zip": "gravel_road_4k.blend.zip",
@@ -265,7 +265,7 @@ def update_sources(sets, outputs=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only", default="", help="comma separated surfaces of " + ",".join(SETS))
-    ap.add_argument("--downloads", default=str(Path(os.path.expanduser("~")) / "Downloads"))
+    ap.add_argument("--downloads", default=str(ROOT / "library/sources/textures"))
     ap.add_argument("--force", action="store_true", help="re-extract and reconvert even if the JPG exists")
     ap.add_argument("--keep", action="store_true", help="keep the decoded .npy EXR buffers in work/gated/P333/tmp")
     ap.add_argument("--sources-only", action="store_true", help="only re-merge the sources.json entries / checksums")

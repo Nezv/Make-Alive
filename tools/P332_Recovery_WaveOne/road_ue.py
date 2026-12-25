@@ -16,7 +16,7 @@ DEST = "/Game/Authored/Environment/Road332"
 SOURCE = "Asphalt021_2K-PNG"
 folder = ROOT / "work/gated/verify/P332/asphalt"
 folder.mkdir(exist_ok=True, parents=True)
-archive = Path(os.getenv("ASPHALT_ZIP", str(Path.home() / "Downloads" / (SOURCE + ".zip"))))
+archive = Path(os.getenv("ASPHALT_ZIP", str(ROOT / "library/sources/textures" / (SOURCE + ".zip"))))
 channels = [
     ("Color", "Aggregate", "TC_DEFAULT", "SAMPLERTYPE_COLOR"),
     ("NormalDX", "Bumps", "TC_NORMALMAP", "SAMPLERTYPE_NORMAL"),

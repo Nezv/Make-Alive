@@ -8,7 +8,7 @@ the files are byte-identical to the sampler archive.
 Usage (from the repo root):
   python tools/P334_Sound_WaveOne/check.py
   python tools/P334_Sound_WaveOne/check.py --json work/gated/P334/check.json
-  python tools/P334_Sound_WaveOne/check.py --zip ~/Downloads/freegamesoundeffectssampler_files.zip
+  python tools/P334_Sound_WaveOne/check.py --zip library/sources/sounds/freegamesoundeffectssampler_files.zip
 
 Exit code 0 = every check passed, 1 = a problem was found, 2 = nothing to check.
 """

@@ -4,7 +4,7 @@ Picked the clips a realistic urban zombie-survival game needs out of the free
 **Free Game Sound Effects Sampler** (Fab, 300 WAV = 150 sounds x 2 takes, 25
 categories) and copied them unchanged into `assets/sounds/sampler/`.
 
-- Source: `~/Downloads/freegamesoundeffectssampler_files.zip` (only the `/wav` files and `README.txt` are used)
+- Source: `library/sources/sounds/freegamesoundeffectssampler_files.zip` (only the `/wav` files and `README.txt` are used)
 - Licence: **Fab Standard License** (commercial and personal projects; not CC0, unlike the rest of `assets/sounds`)
 - Copy: `assets/sounds/sampler/<Category>/<original name>.wav`, plus `manifest.json` and `LICENSE_FabSampler.txt` (the sampler's own README)
 - Scripts: `tools/P334_Sound_WaveOne/extract.py` (pinned list, writes the copy) and `tools/P334_Sound_WaveOne/check.py` (verifies it)
@@ -17,11 +17,11 @@ Not in the game yet: these are files in `assets/sounds/sampler/` only. Importing
 From the repo root, plain Python 3.12, standard library only:
 
 ```powershell
-python tools\P334_Sound_WaveOne\extract.py              # copy from ~\Downloads\...zip into assets\sounds\sampler
+python tools\P334_Sound_WaveOne\extract.py              # copy from library\sources\sounds\...zip into assets\sounds\sampler
 python tools\P334_Sound_WaveOne\extract.py --check      # verify the folder against the zip, write nothing
 python tools\P334_Sound_WaveOne\extract.py --list       # print the pinned list
 python tools\P334_Sound_WaveOne\check.py                # check the folder alone: WAVs, levels, manifest, duplicates
-python tools\P334_Sound_WaveOne\check.py --zip "$env:USERPROFILE\Downloads\freegamesoundeffectssampler_files.zip" --json work\gated\P334\check.json
+python tools\P334_Sound_WaveOne\check.py --zip "library\sources\sounds\freegamesoundeffectssampler_files.zip" --json work\gated\P334\check.json
 ```
 
 `extract.py` takes `--zip <path>` and `--out <dir>` if the download or the target moves. It overwrites the same files with the same bytes and touches nothing else under `assets/sounds`.

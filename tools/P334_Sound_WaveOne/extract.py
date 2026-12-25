@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ZIP_NAME = "freegamesoundeffectssampler_files.zip"
-DEFAULT_ZIP = Path.home() / "Downloads" / ZIP_NAME
+DEFAULT_ZIP = ROOT / "library" / "sources" / "sounds" / ZIP_NAME
 DEFAULT_OUT = ROOT / "assets" / "sounds" / "sampler"
 LICENCE = "Fab Standard License"
 PACK = "Free Game Sound Effects Sampler"
