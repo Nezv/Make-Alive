@@ -1,7 +1,7 @@
 {
  "name": "stubble",
  "seed": 221,
- "count": 18000,
+ "count": 22000,
  "length": 0.32,
  "lift": 35,
  "volume": 1,
@@ -12,8 +12,8 @@
  "frizz": 0.03,
  "fly": 0.02,
  "fly_times": 2,
- "width": 0.0095,
- "tip": 0.5,
+ "width": 0.0119,
+ "tip": 0.6,
  "points": [
   3,
   4

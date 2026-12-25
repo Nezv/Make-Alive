@@ -2,7 +2,7 @@
  "name": "wolf",
  "sex": "F",
  "seed": 71,
- "count": 36000,
+ "count": 45000,
  "part": [
   [
    4,
@@ -271,12 +271,13 @@
  "fly": 0.04,
  "fly_times": 5,
  "cuts": [],
- "width": 0.0088,
- "tip": 0.3,
+ "width": 0.011,
+ "tip": 0.42,
  "points": [
   6,
   18
  ],
  "point_gap": 1.4,
- "guides": 220
+ "guides": 220,
+ "fringe": true
 }

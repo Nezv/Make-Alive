@@ -2,7 +2,7 @@
  "name": "straight",
  "sex": "F",
  "seed": 51,
- "count": 38000,
+ "count": 48000,
  "part": [
   [
    0,
@@ -285,13 +285,14 @@
  "frizz_wave": 6,
  "fly": 0.025,
  "fly_times": 6,
- "width": 0.0085,
- "tip": 0.55,
+ "width": 0.0106,
+ "tip": 0.6,
  "taper_from": 0.8,
  "points": [
   6,
   20
  ],
  "point_gap": 2.6,
- "guides": 240
+ "guides": 240,
+ "fringe": true
 }

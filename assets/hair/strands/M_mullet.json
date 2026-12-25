@@ -2,7 +2,7 @@
  "name": "mullet",
  "sex": "M",
  "seed": 141,
- "count": 36000,
+ "count": 45000,
  "part": [
   [
    0,
@@ -291,8 +291,8 @@
  "fly": 0.035,
  "fly_times": 5,
  "cuts": [],
- "width": 0.009,
- "tip": 0.3,
+ "width": 0.0112,
+ "tip": 0.42,
  "points": [
   5,
   16

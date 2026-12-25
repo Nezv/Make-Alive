@@ -2,7 +2,7 @@
  "name": "ember",
  "sex": "M",
  "seed": 171,
- "count": 34000,
+ "count": 42000,
  "part": [
   [
    -70,
@@ -277,8 +277,8 @@
  "fly": 0.03,
  "fly_times": 4,
  "cuts": [],
- "width": 0.009,
- "tip": 0.25,
+ "width": 0.0112,
+ "tip": 0.37,
  "points": [
   5,
   13

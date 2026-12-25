@@ -109,7 +109,7 @@ class Head:
         # Room for hair to the waist, and for what stands off the head.
         self.lo = np.array([-26.0, -24.0, -46.0])
         self.shape = np.ceil((np.array([26.0, 28.0, 19.0]) - self.lo) / VOX).astype(int)
-        tag = hashlib.md5(path.read_bytes() + b"v3" + str(VOX).encode()).hexdigest()[:10]
+        tag = hashlib.md5(path.read_bytes() + b"v5" + str(VOX).encode()).hexdigest()[:10]
         f = cache / f"sdf_{tag}.npy"
         if f.exists():
             self.phi = np.load(f)
@@ -121,7 +121,7 @@ class Head:
                 bv, bt = self.body
                 keep = bv[bt].mean(1)[:, 2] > -60
                 q, m, _, _ = sample(bv, bt[keep], 200000, rng)
-                p, n = np.vstack([p, q]), np.vstack([n, m])
+                p, n = np.vstack([p, q + m]), np.vstack([n, m])       # a centimetre of clothes
             # Far cells take the nearest surface cell (one pass over the grid); near ones the nearest samples.
             q = np.clip(((p - self.lo) / VOX).round().astype(int), 0, self.shape - 1)
             flat = np.ravel_multi_index(q.T, self.shape)

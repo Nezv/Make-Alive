@@ -15,10 +15,10 @@ UP = np.array([0.0, 0.0, 1.0])
 
 HAIRLINE = {
     "F": [(0, 46), (12, 47), (24, 46), (34, 42.5), (43, 36), (50, 28), (57, 19), (64, 11), (71, 4), (75, -5), (79, -10),
-          (84, -9), (87, -1), (92, 4), (101, 5), (111, 3), (118, -5), (122, -15), (126, -26), (133, -34), (143, -39),
+          (83, -8), (86, 2), (91, 8.5), (101, 9.5), (111, 6.5), (118, -2), (122, -13), (126, -25), (133, -34), (143, -39),
           (156, -42), (168, -42), (180, -41)],
-    "M": [(0, 46.5), (12, 48), (22, 49.5), (31, 48.5), (39, 43.5), (46, 35.5), (53, 27), (60, 19), (66, 11), (71, 2), (74, -9),
-          (78, -16), (85, -16), (87.5, -3), (92, 4), (101, 5), (111, 3), (118, -5), (122, -15), (126, -27), (133, -36),
+    "M": [(0, 44.5), (12, 46), (22, 47.5), (31, 46), (39, 41), (46, 34), (53, 26), (60, 19), (66, 11), (71, 2), (74, -9),
+          (78, -16), (84, -15), (86.5, -1), (91, 6), (101, 7), (111, 4.5), (118, -5), (122, -15), (126, -27), (133, -36),
           (143, -42), (156, -45), (168, -45), (180, -44)],
 }
 
@@ -593,6 +593,7 @@ def make(head, st, seed=None, count=None, log=print):
             m &= ~((fine > .4) & (rng.random(n) < .5))
             c[m], L[m], where[m] = tied(head, roots[m], nor[m], t, rng, steps, flip)
             is_tied |= m
+            ears = m if ears is None else ears | m
     guides_from, guides_L = c.copy(), L.copy()
     if st.get("fine_steps", 0) > c.shape[1]:
         c = resample(c, st["fine_steps"])                         # curls need more points than the drape did
@@ -616,6 +617,13 @@ def make(head, st, seed=None, count=None, log=print):
     amp[fly] *= st.get("fly_times", 5)
     c = frizz(c, L, np.minimum(amp * np.clip(L / 10, .25, 1.5), 1.2), st.get("frizz_wave", 4), rng, .8)
     c = clear_of_head(head, c, ears)
+    # Single hairs that ended up on the face; a few may stay.
+    if "region" not in st and not st.get("fringe"):
+        az, el = angles(c)
+        on = (abs(az) < st.get("face_az", 34)) & (el < 40) & (el > -60) & (head.dist(c) < .9)
+        keep = ~(on.sum(1) > 1) | (rng.random(n) < st.get("face_keep", .02))
+        c, L, uv, roots, amp, fly, young, fine = (x[keep] for x in (c, L, uv, roots, amp, fly, young, fine))
+        guides_from, ids, n = guides_from[keep], ids[keep] if ids is not None else None, int(keep.sum())
     w = st.get("width", .0085) * np.exp(rng.normal(0, .12, n)) * (1 - .45 * fine) * np.where(fly | young, .8, 1)
     ng = st.get("guides", 220)
     gi = far_apart(roots, ng, rng)

@@ -2,7 +2,7 @@
  "name": "side sweep",
  "sex": "M",
  "seed": 31,
- "count": 34000,
+ "count": 42000,
  "part": [
   [
    30,
@@ -295,8 +295,8 @@
  "length_var": 0.1,
  "edge_cm": 0.5,
  "cuts": [],
- "width": 0.009,
- "tip": 0.35,
+ "width": 0.0112,
+ "tip": 0.47,
  "points": [
   5,
   14

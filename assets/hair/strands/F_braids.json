@@ -2,7 +2,7 @@
  "name": "braids",
  "sex": "F",
  "seed": 101,
- "count": 34000,
+ "count": 42000,
  "part": [
   [
    0,
@@ -210,8 +210,8 @@
  "frizz_wave": 4,
  "fly": 0.05,
  "fly_times": 6,
- "width": 0.0085,
- "tip": 0.4,
+ "width": 0.0106,
+ "tip": 0.52,
  "points": [
   8,
   44

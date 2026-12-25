@@ -2,7 +2,7 @@
  "name": "spirals",
  "sex": "F",
  "seed": 21,
- "count": 32000,
+ "count": 40000,
  "part": [
   [
    10,
@@ -222,8 +222,8 @@
  "fly_times": 5,
  "length_var": 0.12,
  "cuts": [],
- "width": 0.0085,
- "tip": 0.35,
+ "width": 0.0106,
+ "tip": 0.47,
  "points": [
   10,
   60
