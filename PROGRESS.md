@@ -400,6 +400,10 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P376 | needs: P374, P375 | size: L | tags: #ue5 #survivors #hair #wave2
 ### [~] 1.4.27 · Epic's integrated AI tools (Unreal MCP, Toolsets) as the base of ours
 > id: P377 | needs: P375 | size: L | tags: #ue5 #tooling #wave2
+### [~] 1.4.28 · Layer preview: one running game from grey to the whole picture, layer by layer, with FPS and cost, as a video
+> id: P378 | needs: P377 | size: L | tags: #ue5 #tooling #performance #wave1
+### [~] 1.4.29 · Cheap reflections on windows, puddles and the river
+> id: P379 | needs: none | size: M | tags: #ue5 #world #performance #wave1
 
 # 2 · Track B: R&D Lab
 
