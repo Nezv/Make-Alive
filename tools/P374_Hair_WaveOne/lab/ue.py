@@ -13,8 +13,10 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 LAB = ROOT / "work/gated/P374/HairLab/HairLab.uproject"
-EXE = r"C:\Users\Nez\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+EXE = str(unreal_dir() / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe")
 LOG = ROOT / "work/gated/P374/log"
 
 

@@ -14,9 +14,11 @@ import tempfile
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 HERE = pathlib.Path(__file__).resolve().parent / "abc_writer"
 BIN = ROOT / "work/gated/P374/bin"
-UE = pathlib.Path(r"C:\Users\Nez\Epic Games\UE_5.9\Engine\Source\ThirdParty")
+UE = unreal_dir() / "Engine/Source/ThirdParty"
 VS = pathlib.Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat")
 
 

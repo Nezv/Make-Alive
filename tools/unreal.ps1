@@ -19,7 +19,7 @@
 #                              dirt; the man's too (S117; -DiceWho male|female for one). After -Hero, in the editor kept open; about 15 min the first time
 #   tools\unreal.ps1 -CityLib  the building library (P287) into /Game/CityLib from models\library and the UMACityLibrary
 #                              data asset; needs -Compile first (tools\unreal\city_library.py)
-# Unreal is $env:UNREAL (the engine's folder) or the Epic Games default for 5.8.
+# Unreal is $env:UNREAL (the engine's folder), else the version named in unreal\MakeAlive.uproject (tools\exe_paths.py).
 #   tools\unreal.ps1 -Hero     the hero woman (S099) built from tools\P256_SurvivorBodies_WaveThree\characters\hero_female.json, no window. Needs the Epic sign-in below
 #              -HeroRender  with -HeroScript pool_sheet.py: the pictures of S100's generated people (needs the editor's ticks)
 #              -HeroScript <file>  runs another script of tools\P256_SurvivorBodies_WaveThree\characters instead (probe_presets.py, build_pool.py, pool_sheet.py); env HERO_SPECS / HERO_STAGES / POOL_* go to it
