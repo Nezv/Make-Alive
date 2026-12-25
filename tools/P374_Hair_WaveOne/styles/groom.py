@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 from headspace import VOX, angles, direction, sample, unit
 
 UP = np.array([0.0, 0.0, 1.0])
+SHOULDER = 4.5                                                    # y of the shoulders' ridge, cm
 
 HAIRLINE = {
     "F": [(0, 46), (12, 47), (24, 46), (34, 42.5), (43, 36), (50, 28), (57, 19), (64, 11), (71, 4), (75, -5), (79, -10),
@@ -253,7 +254,7 @@ class Comb:
 
 # ---------------------------------------------------------------- growing
 
-def grow(head, comb, roots, normals, L, st, rng, steps, ears):
+def grow(head, comb, roots, normals, L, st, rng, steps, ears, down):
     """Curves [N,steps,3] of length L each."""
     n = len(roots)
     ds = (L / (steps - 1))[:, None]
@@ -265,7 +266,10 @@ def grow(head, comb, roots, normals, L, st, rng, steps, ears):
     rise = comb.value("rise", roots)                              # cm of hair until it has its full height
     layer = rng.random(n) ** st.get("layer_power", 1.0)           # its own height within the thickness there
     # Not every hair obeys the comb: each is combed as if it stood a little to one side of its place.
-    stray = rng.normal(0, st.get("stray", .35), (n, 3))
+    # Beside the parting more so: some lie across it, and no bare stripe shows.
+    gap = np.sqrt(((roots[:, None] - comb.part[None, ::3]) ** 2).sum(2).min(1))
+    stray = rng.normal(0, 1, (n, 3)) * (st.get("stray", .35) + st.get("part_mix", .45) * np.exp(-(gap / .9) ** 2)
+                                         + st.get("down_stray", 1.6) * down)[:, None]
     d = normals * np.sin(lift) + comb.at(roots + stray, normals) * np.cos(lift)
     stand = rise * st.get("stand", .6)                            # cm over which the root keeps it up
     out = np.empty((n, steps, 3))
@@ -283,6 +287,10 @@ def grow(head, comb, roots, normals, L, st, rng, steps, ears):
         f = (lead[:, None] * (comb.at(x + stray, nor) * np.cos(up)[:, None] + nor * np.sin(up)[:, None])
              - UP * (gravity * (1 - lead) + st.get("gravity0", .15))[:, None]
              - nor * (over * free * near)[:, None])
+        # On the shoulders it does not run out along the arm: it falls before them or behind them.
+        low = smoothstep(-x[:, 2], 11, 15) * near
+        f[:, 0] -= low * np.sign(x[:, 0]) * 1.1 * smoothstep(abs(x[:, 0]), 6, 11)
+        f[:, 1] += low * np.where(x[:, 1] > SHOULDER, 1.0, -1.0) * 1.2 * np.exp(-((x[:, 1] - SHOULDER) / 5) ** 2)
         # Hair that rests on something slides along it.
         into = np.minimum((f * nor).sum(1), 0) * (phi < want + .15)
         f = unit(f - nor * into[:, None])
@@ -564,7 +572,11 @@ def make(head, st, seed=None, count=None, log=print):
         for t in st.get("ties", []):                               # and where tied hair leaves the rest
             if t["roots"][2] > -50:
                 seen = np.maximum(seen, 1 - smoothstep(abs(angles(p)[1] - t["roots"][2]) * .17, .5, 2.0))
-        return d * (1 - st.get("favour", .5) * (1 - seen))
+        d = d * (1 - st.get("favour", .5) * (1 - seen))
+        # The down before the hairline: sparse, short, fine.
+        if "region" not in st:
+            d = np.where(e <= 0, st.get("down", .11) * np.clip(1 + e / .7, 0, 1), d)
+        return d
 
     roots, nor, uv, edge = scalp.roots(n, rng, density)
     steps = st.get("steps", 40)
@@ -573,12 +585,16 @@ def make(head, st, seed=None, count=None, log=print):
     fine = 1 - smoothstep(edge + rng.normal(0, .18, n), 0, st.get("edge_cm", .5))
     L *= 1 - fine * rng.uniform(.0, st.get("edge_short", .6), n)
     L = np.where(fine > .35, np.minimum(L, rng.uniform(1.0, st.get("edge_max", 4.5), n)), L)
+    down = np.zeros(n, bool)
+    if "region" not in st:
+        down = (edge < .12) | ((edge < .4) & (rng.random(n) < .3))
+        L = np.where(down, np.minimum(L, rng.uniform(.5, 2.4, n)), L)
     # Never all of one age: some are on their way up.
     young = rng.random(n) < st.get("young", .07)
     L = np.where(young, L * rng.uniform(.25, .85, n), L)
     az, el = angles(roots)
     ears = (el > st["over_ears"]) if "over_ears" in st else None
-    c = grow(head, comb, roots, nor, L, st, rng, steps, ears)
+    c = grow(head, comb, roots, nor, L, st, rng, steps, ears, down)
     if st.get("spread", 12):
         c = spread(head, c, L, st, ears)
     c, L = cut(c, L, st, rng)
@@ -620,8 +636,10 @@ def make(head, st, seed=None, count=None, log=print):
     # Single hairs that ended up on the face; a few may stay.
     if "region" not in st and not st.get("fringe"):
         az, el = angles(c)
-        on = (abs(az) < st.get("face_az", 34)) & (el < 40) & (el > -60) & (head.dist(c) < .9)
-        keep = ~(on.sum(1) > 1) | (rng.random(n) < st.get("face_keep", .02))
+        on = (abs(az) < st.get("face_az", 34)) & (el < 40) & (el > -86) & (head.dist(c) < 1.1)
+        astray = on.any(1) & (L > 3)
+        keep = ~astray | (rng.random(n) < st.get("face_keep", .004))
+        fly = fly | astray
         c, L, uv, roots, amp, fly, young, fine = (x[keep] for x in (c, L, uv, roots, amp, fly, young, fine))
         guides_from, ids, n = guides_from[keep], ids[keep] if ids is not None else None, int(keep.sum())
     w = st.get("width", .0085) * np.exp(rng.normal(0, .12, n)) * (1 - .45 * fine) * np.where(fly | young, .8, 1)
@@ -664,7 +682,7 @@ def pack(g, st, head, rng):
     pts, wid = np.vstack(pts), np.concatenate(wid)
     off = np.r_[0, np.cumsum(counts)]
     # Unreal thins a groom by keeping the first strands: a random order, the loose and the finest hairs in the last part.
-    order = np.argsort(rng.random(len(counts)) + .65 * g["loose"][idx])
+    order = np.argsort(rng.random(len(counts)) + .75 * g["loose"][idx])
     take = np.concatenate([np.arange(off[i], off[i + 1]) for i in order])
     G, gk = len(g["guides"]), g["guides"].shape[1]
     return {

@@ -232,5 +232,6 @@
  "guides": 260,
  "stray": 0.6,
  "over_ears": 8,
- "rise": 2.0
+ "rise": 2.0,
+ "face_keep": 0.004
 }

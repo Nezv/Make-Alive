@@ -35,7 +35,9 @@ def main():
         arrays = groom.pack(g, st, head, np.random.default_rng(5))
         r = groom.check(arrays, head)
         f = pathlib.Path(a.out) / f"{name}.npz"
-        (np.savez if a.draft else np.savez_compressed)(f, **arrays)
+        part = f.with_suffix(".part.npz")                          # never a half-written file where another looks
+        (np.savez if a.draft else np.savez_compressed)(part, **arrays)
+        part.replace(f)
         print(name, json.dumps({k: round(v, 3) for k, v in r.items()}), f"{f.stat().st_size / 1e6:.1f} MB {time.time() - t:.0f} s", flush=True)
 
 

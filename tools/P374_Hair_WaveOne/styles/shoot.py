@@ -17,7 +17,6 @@ import groom_abc  # noqa: E402
 import plans  # noqa: E402
 
 WORK = plans.WORK
-TOP = {"F": 167.5, "M": 157.5}                                    # the middle of each head, cm
 
 ap = argparse.ArgumentParser()
 ap.add_argument("heads", nargs="+")
@@ -36,20 +35,22 @@ if ours and not a.no_import:
         src, dst = WORK / f"styles/{h}.npz", WORK / f"abc/{h}.abc"
         if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
             groom_abc.convert(src, dst)
-    subprocess.run([sys.executable, str(LAB / "ue.py"), "editor", str(LAB / "ue_groom.py"), "STYLES=" + ",".join(ours), "PROFILE=" + a.profile])
 heads, shots = [], []
 W, H = map(int, a.res.split("x"))
 want = a.views.split(",")
 for i, h in enumerate(a.heads):
     sex, hair = (h.split(":", 1) if ":" in h else (h[0], h))
     heads.append(plans.head(sex, hair, tone=a.tone))
-    low = -5 if any(k in h for k in ("loose", "straight", "Straight", "tide", "pony", "tails", "braids", "locs", "half", "mullet", "spirals")) else 0
-    for v in plans.views(TOP[sex] + low, tag=f"{i}_", dist=a.dist + (14 if low else 0), fov=34, only=i):
+    low = -4 if any(k in h for k in ("loose", "straight", "Straight", "tide", "pony", "tails", "braids", "locs", "half", "mullet", "spirals")) else 0
+    for v in plans.views(plans.mid(sex) + 2 + low, tag=f"{i}_", dist=a.dist + (18 if low else 4), fov=46, only=i):
         if v["name"].split("_")[1] in want:
             v["settle"] = 90 if not shots else 40
             shots.append(v)
 plan = plans.write(a.name, heads, shots, res=[W, H])
-subprocess.run([sys.executable, str(LAB / "ue.py"), "play", str(plan)])
+steps = [f"play '{plan.as_posix()}'"]
+if ours and not a.no_import:                                      # both in one turn of the slot
+    steps.insert(0, f"editor '{(LAB / 'ue_groom.py').as_posix()}' STYLES={','.join(ours)} PROFILE={a.profile}")
+subprocess.run([sys.executable, str(LAB / "ue.py"), "chain", *steps])
 from PIL import Image  # noqa: E402
 
 out = WORK / "runs" / a.name
