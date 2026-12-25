@@ -7,7 +7,7 @@ OUT = ROOT / "work/gated/characters/M1_mutable_foundation/test_pilot.txt"
 G = unreal.MutableGraphLib
 L = []
 def log(s): L.append(str(s)); unreal.log("TP " + str(s)); OUT.write_text("\n".join(L), encoding="utf-8")
-co = unreal.load_asset("/Game/Authored/Characters/Mutable/" + os.environ.get("CO", "CO_Survivor_Pilot_F_t1"))
+co = unreal.load_asset("/Game/Authored/Characters/Mutable/" + os.environ.get("CO", "CO_Survivor_Pilot_F"))
 t0 = time.time(); ok = G.compile_now(co, False); log("compile ok=%s %.1fs" % (ok, time.time() - t0))
 for l in G.list_parameters(co): log("param " + l)
 inst = co.create_instance()

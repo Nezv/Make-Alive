@@ -261,8 +261,19 @@ if ($Package) {
     $home_ = Join-Path $env:LOCALAPPDATA 'Programs\MakeAlive'
     $next = "$home_.next"
     if (Test-Path $next) { Remove-Item -Recurse -Force $next }
-    & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$project" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$next" -nodebuginfo -unattended "-ubtargs=$((@('-NoUBA') + @(Clear-StaleEditor)) -join ' ')" -utf8output
-    if ($LASTEXITCODE) { throw "Packaging failed ($LASTEXITCODE)" }
+    # The cook can die in Mutable's own task queue ("!HasWork()", Pipe.h; seen on 5.8 and 5.9): a matter of timing, and what is
+    # cooked and compiled by then is kept, so it gets a second go.
+    $uatArgs = @('BuildCookRun', "-project=$project", '-platform=Win64', '-clientconfig=Development', '-cook', '-stage', '-pak', '-archive', "-archivedirectory=$next", '-nodebuginfo', '-unattended', "-ubtargs=$((@('-NoUBA') + @(Clear-StaleEditor)) -join ' ')", '-utf8output')
+    $uatLog = Join-Path $root 'unreal\Saved\package.log'
+    foreach ($code in '-build', '-skipbuild') {
+        $ErrorActionPreference = 'Continue'   # a line on stderr is not an error of this script
+        & (Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat') @uatArgs $code 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $uatLog
+        $failed = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if (-not $failed -or -not (Select-String -Path $uatLog -SimpleMatch '!HasWork()' -Quiet)) { break }
+        'MUTABLE COOK CRASH: cooking again'
+    }
+    if ($failed) { throw "Packaging failed ($failed)" }
     $exe = Join-Path $next 'Windows\MakeAlive\Binaries\Win64\MakeAlive.exe'
     $checkLog = Join-Path $root 'unreal\Saved\check_packaged.log'
     if (Select-String (Join-Path $root 'unreal\Config\DefaultGame.ini') -Pattern '^\s*bRuntimeCity\s*=\s*True' -Quiet) { Invoke-CityCheck $exe $checkLog }
