@@ -18,9 +18,9 @@ EXE = r"C:\Users\Nez\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.ex
 LOG = ROOT / "work/gated/P374/log"
 
 
-def slot(args, log, env=None):
+def slot(args, log, env=None, project=LAB):
     LOG.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, str(ROOT / "tools/night/turn.py"), "--ue", "--no-watch", "--", EXE, str(LAB), *args,
+    cmd = [sys.executable, str(ROOT / "tools/night/turn.py"), "--ue", "--no-watch", "--", EXE, str(project), *args,
            "-RenderOffScreen", "-unattended", "-nosplash", "-nosound", "-nop4", "-CrashForUAT", f"-abslog={log}"]
     return subprocess.run(cmd, env={**os.environ, **(env or {})}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
@@ -44,7 +44,7 @@ def play(plan):
     with open(out / "clock.csv", "w") as f:
         watch = subprocess.Popen(["nvidia-smi", "--query-gpu=timestamp,clocks.gr,clocks.mem,power.draw,utilization.gpu,memory.used", "--format=csv,noheader,nounits", "-lms", "500"], stdout=f)
     code = slot(["/Engine/Maps/Entry", "-game", "-windowed", f"-ResX={w}", f"-ResY={h}", "-ForceRes", f"-LabPlan={plan}", *p.get("args", []),
-                 "-ExecCmds=" + ",".join(cmds), "-csvGpuStats"], log)
+                 "-ExecCmds=" + ",".join(cmds), "-csvGpuStats"], log, project=LAB.with_name("HairLabDlss.uproject") if p.get("dlss") else LAB)
     watch.kill()
     show(log, ("LogHairLab", "Fatal", "Assertion", "LogHairStrands: Error"))
     return code

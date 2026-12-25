@@ -161,14 +161,18 @@
    "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": "16",
    "r.HairStrands.Voxelization.Raymarching.SteppingScale": "2",
    "r.HairStrands.SkyAO": "0",
-   "r.HairStrands.Simulation": "0"
+   "r.HairStrands.Simulation": "0",
+   "r.HairStrands.Voxelization.Virtual.Adaptive": "0",
+   "r.HairStrands.Voxelization.Raymarching.SteppingScale.Shadow": "1",
+   "r.HairStrands.Visibility.MSAA.SamplePerPixel": "2",
+   "r.HairStrands.Visibility.MSAA.MeanSamplePerPixel": "1"
   },
   "close": {
    "r.HairStrands.Voxelization.Virtual.VoxelWorldSize": "0.6",
    "r.HairStrands.Voxelization.Virtual.VoxelPageResolution": "32",
-   "r.HairStrands.Voxelization.Raymarching.SteppingScale": "1.5",
-   "r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"
-  }
+   "r.HairStrands.Voxelization.Raymarching.SteppingScale": "1.5"
+  },
+  "why": "MeanSamplePerPixel must be 1 with 2 samples: at the engine's 0.75 the buffer holds one a pixel, and hair that fills the screen breaks into sparks and is cut off."
  },
  "versions": {
   "about": "strands and points a strand of the lighter versions (groom_abc.py): by the style's longest hair and curl",

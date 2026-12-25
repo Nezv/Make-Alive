@@ -147,6 +147,7 @@ void AHairLabMode::BuildStage()
 	Light->DynamicShadowDistanceMovableLight = 6000.f;
 	Light->DynamicShadowCascades = 2;
 	Light->bAtmosphereSunLight = true;
+	Light->bCastDeepShadow = Num(*Plan, TEXT("deep"), 0) > 0; // the hair's own shadow map, a light at a time
 	Light->RegisterComponent();
 	USkyAtmosphereComponent* Air = Add<USkyAtmosphereComponent>(Stage);
 	Air->RegisterComponent();

@@ -238,3 +238,67 @@ if __name__ == "__main__":
                counts=(1, 3, 11), looks=("start", "best"), rounds=3, pictures=True, settle=100)
         timing("finalclose", {"full": pilots("full:"), "today": {"F": "mesh:loose", "M": "mesh:side_sweep"}}, {"": {**SET["always"], **SET["close"]}, "s67": {**SET["always"], **SET["close"], "r.ScreenPercentage": "67"}},
                counts=(1,), cams=("close",), looks=("start", "best"), rounds=3, pictures=True, settle=120)
+    if which == "grain":      # the hair's shadow: always there from the first frame, and without grain at 2 m
+        a = {**SET["always"], "r.HairStrands.Voxelization.Virtual.Adaptive": "0"}
+        step = "r.HairStrands.Voxelization.Raymarching.SteppingScale"
+        page, size = "r.HairStrands.Voxelization.Virtual.VoxelPageResolution", "r.HairStrands.Voxelization.Virtual.VoxelWorldSize"
+        tries = {"fixed": {}, "fixed_sh1": {step + ".Shadow": "1"}, "fixed_sh05": {step + ".Shadow": "0.5"}, "fixed_step1": {step: "1"}, "fixed_v6sh1": {size: "0.6", step + ".Shadow": "1"},
+                 "fixed_v5sh1": {size: "0.5", step + ".Shadow": "1"}}
+        heads = [{**head("F", "play:F_loose"), "brow_cards": 1}, {**head("M", "play:M_curtains", at=(60, 0, 0)), "brow_cards": 1}, {**head("F", "play:F_spirals", at=(-60, 0, 0)), "brow_cards": 1}]
+        write("grainlook", heads, [{"name": k, "cam": [120, 200, 172], "look": [10, 0, 158], "fov": 50, "settle": 60, "cvars": {**START, **a, **v}} for k, v in tries.items()], wall=0)
+        timing(which, {"play": pilots("play:")}, {k: {**a, **v} for k, v in tries.items()}, counts=(3,), rounds=3, settle=100)
+        crowd_, play = pilots("crowd:"), pilots("play:")
+        mixed = {s: [play[s][0], play[s][0] if s == "M" else play[s][1], *[crowd_[s][k % 2] for k in range(10)]] for s in "FM"}
+        for look in ("start", "best"):
+            timing(f"last_{look}", {"hair": mixed}, {"": a, "sh1": {**a, step + ".Shadow": "1"}}, counts=(1, 3, 11, 24), looks=(look,), rounds=3, settle=100)
+    if which == "done":       # the finished set-up: the pictures for the person, deep shadows on the sun, NVIDIA's DLSS
+        play, crowd_ = pilots("play:"), pilots("crowd:")
+        mixed = {s: [play[s][0], play[s][0] if s == "M" else play[s][1], *[crowd_[s][k % 2] for k in range(10)]] for s in "FM"}
+        a, near = SET["always"], {**SET["always"], **SET["close"]}
+        for deep in (0, 1):
+            timing(f"deep{deep}", {"hair": mixed}, {"": a}, counts=(3,), rounds=2, settle=100, pictures=True, deep=deep)
+        p = json.loads(timing("dlss", {"hair": mixed}, {"": {**a, "r.AntiAliasingMethod": "4", "r.NGX.DLSS.Enable": "1", "r.ScreenPercentage": "67"}},
+                              counts=(3, 11), rounds=2, settle=120, pictures=True, dlss=1).read_text())
+        for shot in p["shots"]:
+            shot["name"] = shot["name"].replace("start_", "dlss_")
+            shot["cvars"].update({"r.AntiAliasingMethod": "4", "r.NGX.DLSS.Enable": "1", "r.ScreenPercentage": "67"})
+        (WORK / "plans/dlss.json").write_text(json.dumps(p, indent=1))
+        rows = {"today_loose": ("F", "mesh:loose"), "ours_loose": ("F", "full:F_loose"), "epic_straight": ("F", "epic:Hair_L_Straight"),
+                "today_spirals": ("F", "mesh:spirals"), "ours_spirals": ("F", "full:F_spirals"), "epic_curly": ("F", "epic:Hair_M_BobCurly"),
+                "today_sweep": ("M", "mesh:side_sweep"), "ours_sweep": ("M", "full:M_side_sweep"), "epic_sweep": ("M", "epic:Hair_S_SideSweptFringe"),
+                "today_curtains": ("M", "mesh:curtains"), "ours_curtains": ("M", "full:M_curtains"), "epic_slick": ("M", "stock")}
+        light = {n.replace("ours", "play"): (s, h.replace("full:", "play:")) for n, (s, h) in rows.items() if n.startswith("ours")}
+        heads, shots = [], []
+        for n, (sex, hair) in {**rows, **light}.items():
+            heads.append({**head(sex, hair, tone="dark"), "set": n})
+            shots += [{**x, "set": n, "settle": 60, "cvars": {**START, **(a if x["name"].endswith("_play") else near)}} for x in views(mid(sex) + (2 if sex == "M" else 0), tag=n + "_", dist=72, fov=36)
+                      if not (n.startswith("play") and not x["name"].endswith("_play"))]
+        write("beside", heads, shots, res=[1280, 1280], wall=0)
+    if which == "fill":       # hair that fills the picture: 2 samples a pixel ran out of room and broke into sparks. What does it need?
+        near = {**SET["always"], **SET["close"]}
+        msaa, mean = "r.HairStrands.Visibility.MSAA.SamplePerPixel", "r.HairStrands.Visibility.MSAA.MeanSamplePerPixel"
+        tries = {"s2": {msaa: "2", mean: "0.75"}, "s2full": {msaa: "2", mean: "1"}, "s4": {msaa: "4", mean: "0.75"}, "s4full": {msaa: "4", mean: "1"}, "s8": {msaa: "8", mean: "0.75"}}
+        heads, shots = [{**head("F", "none"), "set": "none"}], []
+        for n, hair in {"loose": "full:F_loose", "spirals": "full:F_spirals", "epic": "epic:Hair_M_BobCurly"}.items():
+            heads.append({**head("F", hair), "set": n})
+        for look, vars in (("start", START), ("best", BEST)):
+            for n in ("none", "loose", "spirals", "epic"):
+                for k, v in ({"": {}} if n == "none" else tries).items():
+                    shots.append({"name": f"{look}_close1_{n}{'_' + k if k else ''}_r0", "set": n, "cam": [0, -45, mid("F") + 3], "look": [0, 0, mid("F")], "fov": 40,
+                                  "settle": 60, "measure": 60, "cvars": {**vars, **near, **v}})
+        write(which, heads, shots, wall=0)
+    if which == "final2":     # the set-up as it is handed over: in play, close up, and the worst case (the camera at the back of a head)
+        play, crowd_ = pilots("play:"), pilots("crowd:")
+        mixed = {s: [play[s][0], play[s][0] if s == "M" else play[s][1], *[crowd_[s][k % 2] for k in range(10)]] for s in "FM"}
+        a, near = SET["always"], {**SET["always"], **SET["close"]}
+        for look in ("start", "best"):
+            timing(f"end_{look}", {"hair": mixed}, {"": a}, counts=(3, 11, 24), looks=(look,), rounds=2, settle=80, pictures=True)
+        timing("end_night", {"hair": mixed}, {"": a}, counts=(3, 11), rounds=2, settle=80, pictures=True, sun=[-8, 215, 0.02], sky=0.05, lamp=60)
+        timing("end_close", {"full": pilots("full:")}, {"": near}, counts=(1,), cams=("close",), looks=("start", "best"), rounds=2, pictures=True, settle=80)
+        heads, shots = [{**head("F", "none"), "set": "none"}], []
+        for n, hair in {"full": "full:F_loose", "play": "play:F_loose", "crowd": "crowd:F_loose"}.items():
+            heads.append({**head("F", hair), "set": n})
+        for look, vars in (("start", START), ("best", BEST)):
+            for n in ("none", "full", "play", "crowd"):
+                shots.append({"name": f"{look}_close1_{n}_r0", "set": n, "cam": [0, -45, mid("F") + 3], "look": [0, 0, mid("F")], "fov": 80, "settle": 80, "measure": 80, "cvars": {**vars, **a}})
+        write("end_back", heads, shots, wall=0)
