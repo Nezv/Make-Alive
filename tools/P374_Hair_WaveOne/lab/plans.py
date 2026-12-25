@@ -1,0 +1,161 @@
+"""Makes a plan for the lab: heads, cameras, settings. python plans.py <name> prints its path; ue.py play runs it.
+
+Space: cm; a head's own space is the face mesh's (the feet at 0, the face looks to +Y, the head's middle about 160 up)."""
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+WORK = ROOT / "work/gated/P374"
+HERO = "/Game/Characters/Hero/MetaHumans/"
+WHO = {"F": ("MHC_HeroFemale", "Eyebrows_M_Natural", "Eyelashes_L_ThickCurl", "Hair_M_SideSweptFringe"),
+       "M": ("MHC_HeroMale", "Eyebrows_M_Dense", "Eyelashes_L_SlightCurl", "Hair_S_SlickBack")}
+TONES = {"black": (0.95, 0.05, 0), "dark": (0.75, 0.2, 0), "auburn": (0.5, 0.65, 0), "blonde": (0.2, 0.3, 0), "grey": (0.5, 0.1, 0.6)}
+MID = 160.0   # the middle of the head; set from the export (heads.json) when it exists
+
+START = {"r.AntiAliasingMethod": "2", "r.Shadow.CSM.MaxCascades": "2", "r.Shadow.DistanceScale": "0.5"}   # the game's start look (Speed.cpp)
+BEST = {"r.AntiAliasingMethod": "4", "r.Shadow.Virtual.Enable": "1", "r.DynamicGlobalIlluminationMethod": "1",
+        "r.ReflectionMethod": "1", "sg.GlobalIlluminationQuality": "1", "r.Shadow.DistanceScale": "1"}       # its Lighting option (Options.cpp)
+
+
+def mid(sex):
+    f = WORK / "heads/heads.json"
+    return json.loads(f.read_text())[sex] if f.exists() else MID
+
+
+def part(sex, name, mat):
+    who = WHO[sex][0]
+    g = f"{HERO}{who}/Grooms/"
+    return {"groom": f"{g}{name}", "binding": f"{g}{name}_Binding", "material": f"{g}{mat}"}
+
+
+def head(sex, hair="stock", at=(0, 0, 0), yaw=0, tone="dark", lod=-1, brows=True):
+    """hair: 'stock' (Epic's), 'none', 'mesh:<style>' (today's), 'epic:<style>' (a stock style bound by ue_heads.py), or the name of a groom ue_groom.py made (/Game/Lab/<name>)."""
+    who, brow, lash, stock = WHO[sex]
+    out = {"face": f"{HERO}{who}/Face/SKM_{who}_FaceMesh", "at": list(at), "yaw": yaw, "tone": list(TONES[tone]), "lod": lod}
+    if brows:
+        out["brows"] = [part(sex, brow, f"MI_WI_{brow}_Hair"), part(sex, lash, f"MI_WI_{lash}_Hair")]
+    if hair == "stock":
+        out.update(part(sex, stock, f"MI_WI_{stock}_Hair"))
+        out["cards_material"] = f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair_Cards"
+    elif hair.startswith("mesh:"):
+        style = hair[5:]
+        out["mesh"] = f"/Game/Authored/Characters/Hair/Roster/{sex}/SKM_Hair_{style}_{sex}"
+        out["material"] = f"/Game/Authored/Characters/Hair/Instances/MI_MAHair_{style}_{sex}"
+    elif hair.startswith("epic:"):
+        style = hair[5:]
+        out.update(groom=f"/Game/Epic/{style}", binding=f"/Game/Epic/{style}_{sex}_Binding", material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair")
+    elif hair.startswith(("play:", "cards:")):         # /Game/Play or /Game/Cards: hung on the head bone
+        root, style = hair.split(":")
+        out.update(groom=f"/Game/{root.title()}/{style}/{style}", binding=f"/Game/{root.title()}/{style}/{style}_Binding", attach="head",
+                   material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair", cards_material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair_Cards")
+    elif hair != "none":
+        out.update(groom=f"/Game/Lab/{hair}/{hair}", binding=f"/Game/Lab/{hair}/{hair}_Binding",
+                   material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair", cards_material=f"{HERO}{who}/Grooms/MI_WI_{stock}_Hair_Cards")
+    return out
+
+
+def views(z, x=0, tag="", dist=60, fov=32, **more):
+    """Front, three-quarter, side and back at 0.6 m, and 3 m as in play."""
+    out = []
+    for name, dx, dy in (("front", 0, 1), ("quarter", 0.707, 0.707), ("side", 1, 0), ("back", 0, -1)):
+        out.append({"name": f"{tag}{name}", "cam": [x + dx * dist, dy * dist, z + 3], "look": [x, 0, z], "fov": fov, **more})
+    out.append({"name": f"{tag}play", "cam": [x + 212, 212, z + 25], "look": [x, 0, z], "fov": 70, **more})
+    return out
+
+
+def write(name, heads, shots, **more):
+    plan = {"out": str(WORK / "runs" / name).replace("\\", "/"), "heads": heads, "shots": shots, **more}
+    p = WORK / "plans" / f"{name}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(plan, indent=1))
+    print(p)
+    return p
+
+
+def crowd(n, hair, set="", **more):
+    """n heads as in play: three survivors about 3 m from the camera, the others 5 to 11 m behind them. hair: one name for both, or {sex: name}."""
+    out = []
+    for i in range(n):
+        sex = "FM"[i % 2]
+        if i < 3:
+            at = ((i - 1) * 90, -abs(i - 1) * 30, 0)
+        else:
+            k = i - 3
+            at = ((k % 4 - 1.5) * 130, -230 - 240 * (k // 4), 0)
+        name = hair if isinstance(hair, str) else hair[sex] if isinstance(hair[sex], str) else hair[sex][i % len(hair[sex])]
+        out.append({**head(sex, name, at, yaw=(i * 37) % 60 - 30, tone=list(TONES)[i % 5], **more), "set": set,
+                    "brow_cards": 1})          # as the game's street does (Speed.cpp): brows are cards, lashes are not drawn
+    return out
+
+
+PLAY = {"cam": [0, 300, 195], "look": [0, 0, 160], "fov": 80}          # a survivor 3 m off, over the shoulder
+CLOSE = {"cam": [0, 62, 162], "look": [0, 0, 158], "fov": 40}          # a face fills the screen (the middle head of the crowd, or the only one)
+ONE = {"cam": [-90, 32, 162], "look": [-90, -30, 158], "fov": 40}
+
+
+def timing(name, sets, variants, counts=(3,), looks=("start",), rounds=2, measure=120, settle=70, cams=("play",), res=(1920, 1080), pictures=False):
+    """Each variant (settings) of each set of heads, in turn, `rounds` times over; 'none' heads are the baseline of every count."""
+    heads, shots = [], []
+    for s, hair in {"none": "none", **sets}.items():
+        more = dict(hair) if isinstance(hair, dict) and "hair" in hair else {"hair": hair}
+        heads += crowd(max(counts), more.pop("hair"), s, brows=more.pop("brows", True)) if not more else [
+            {**h, **more} for h in crowd(max(counts), more.pop("hair"), s)]
+    for r in range(rounds):
+        for look in looks:
+            for c in cams:
+                for n in counts:
+                    for s in ("none", *sets):
+                        for v, vars in ({"": {}} if s == "none" else variants).items():
+                            shots.append({"name": f"{look}_{c}{n}_{s}{'_' + v if v else ''}_r{r}", "set": s, "count": n,
+                                          **{"play": PLAY, "close": ONE}[c], "cvars": {**(START if look == "start" else BEST), **vars},
+                                          "settle": settle, "measure": measure, "picture": int(pictures and r == 0)})
+    return write(name, heads, shots, res=list(res), wall=0)
+
+
+if __name__ == "__main__":
+    which = sys.argv[1]
+    if which == "first":      # does everything draw?
+        z = mid("F")
+        write(which, [head("F")], views(z, settle=90)[1:2] + views(z, settle=30)[4:], res=[1280, 720])
+    if which == "cost1":      # what each part of the strand renderer costs, on three heads in play
+        ours = {"F": ["F_loose", "F_spirals"], "M": ["M_side_sweep", "M_curtains"]}
+        epic = {"F": "epic:Hair_L_Straight", "M": "epic:Hair_S_SideSweptFringe"}
+        timing(which, {"ours": ours, "epic": epic, "today": {"F": "mesh:loose", "M": "mesh:side_sweep"}}, {
+            "full": {},
+            "auto": {"r.HairStrands.AutoLOD.Force": "1"},
+        }, rounds=2, pictures=True)
+    if which == "parts":      # the same heads, one part at a time taken away
+        timing(which, {"ours": {"F": ["F_loose", "F_spirals"], "M": ["M_side_sweep", "M_curtains"]}}, {
+            "full": {},
+            "auto": {"r.HairStrands.AutoLOD.Force": "1"},
+            "nodeep": {"r.HairStrands.Voxelization.ForceTransmittanceAndShadow": "1"},
+            "novoxel": {"r.HairStrands.Voxelization": "0"},
+            "msaa4": {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "4"},
+            "msaa2": {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"},
+            "msaa1": {"r.HairStrands.Visibility.MSAA.SamplePerPixel": "1"},
+            "compute": {"r.HairStrands.Visibility.ComputeRaster": "1"},
+            "noskyao": {"r.HairStrands.SkyAO": "0"},
+            "skyfast": {"r.HairStrands.SkyLighting.IntegrationType": "2"},
+        }, rounds=1, pictures=True)
+    pilots = lambda root: {"F": [f"{root}F_loose", f"{root}F_spirals"], "M": [f"{root}M_side_sweep", f"{root}M_curtains"]}
+    bias = lambda b: {"r.HairStrands.AutoLOD.Bias": str(b)}
+    if which == "play1":      # the play version: what still costs
+        timing(which, {"play": pilots("play:")}, {
+            "b10": {},
+            "b00": bias(0),
+            "b00_vox2": {**bias(0), "r.HairStrands.Voxelization.Virtual.VoxelWorldSize": "0.8"},
+            "b00_novox": {**bias(0), "r.HairStrands.Voxelization": "0"},
+            "b00_msaa4": {**bias(0), "r.HairStrands.Visibility.MSAA.SamplePerPixel": "4"},
+            "b00_msaa2": {**bias(0), "r.HairStrands.Visibility.MSAA.SamplePerPixel": "2"},
+            "b00_tight": {**bias(0), "r.HairStrands.MaterialCompaction.DepthThreshold": "4", "r.HairStrands.MaterialCompaction.TangentThreshold": "30"},
+        }, rounds=1, pictures=True)
+        timing("cards1", {"cards": pilots("cards:")}, {"full": {}}, rounds=1, pictures=True, counts=(3, 11))
+    if which == "look1":      # full, play and cards side by side, near and at 3 m
+        heads, shots = [], []
+        for sex, style in (("F", "F_loose"), ("F", "F_spirals"), ("M", "M_side_sweep"), ("M", "M_curtains")):
+            z = mid(sex)
+            for v, name in (("full", style), ("play", f"play:{style}"), ("cards", f"cards:{style}")):
+                heads.append({**head(sex, name), "set": f"{style}_{v}"})
+                shots += [{**x, "set": f"{style}_{v}", "cvars": START} for x in views(z, tag=f"{style}_{v}_", settle=45)[1::3]]
+        write(which, heads, shots, res=[1280, 720], wall=0)
