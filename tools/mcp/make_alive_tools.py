@@ -47,9 +47,16 @@ def _shoot():
 
 def _saves():
     try:
-        return [json.loads(ln) for ln in (UNDO / "saves.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+        lines = (UNDO / "saves.jsonl").read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
+    found = []
+    for line in lines:
+        try:
+            found.append(json.loads(line))
+        except ValueError:   # one bad line must not hide the others: they are how a file comes back
+            unreal.log_warning("MATOOLS unreadable line in saves.jsonl: %s" % line[:200])
+    return found
 
 
 @unreal.uclass()

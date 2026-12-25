@@ -57,7 +57,7 @@ namespace
 			return false;
 		}
 		const FString File = FPaths::ConvertRelativePathToFull(Filename);
-		const FString Who = FPlatformMisc::GetEnvironmentVariable(TEXT("MA_SAVE_WHO")).ReplaceCharWithEscapedChar();
+		const FString Who = FPlatformMisc::GetEnvironmentVariable(TEXT("MA_SAVE_WHO")).Replace(TEXT("\\"), TEXT("/")).Replace(TEXT("\""), TEXT("'"));   // as it can stand in JSON
 		const FString Id = FDateTime::Now().ToString(TEXT("%m%d_%H%M%S_%s_")) + FPaths::GetBaseFilename(File);
 		FString Old;
 		if (IFileManager::Get().FileExists(*File))

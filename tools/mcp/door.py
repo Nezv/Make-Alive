@@ -259,7 +259,7 @@ class Chat:
     def __init__(self):
         self.paths, self.who, self.delete = [], "", False
         self.lock = threading.Lock()   # Epic's server wants one call at a time
-        self.base = self.holder = self.port = self.session = self.editor = None
+        self.base = self.holder = self.said = self.port = self.session = self.editor = None
         self.number = 0
 
     def rules(self):
@@ -291,7 +291,8 @@ class Chat:
         self.base = folder / ("%d_%d" % (os.getpid(), time.time() * 1000))
         self.mark(".busy").write_text("")
         rules = {"LEASE": self.base.as_posix(), "LEASE_PID": os.getpid(), **self.rules()}
-        with open(job.log, "ab") as out:
+        self.said = job.log.with_name(job.stamp + "_editor_opening.log")   # its own file: the child writes at its own place in it
+        with open(self.said, "wb") as out:
             self.holder = subprocess.Popen([sys.executable, str(TOOLS / "unreal" / "live.py"), "run", str(HERE / "lease.py"), *("%s=%s" % r for r in rules.items()), "--timeout", "600"],
                                            cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=0x08000000)
         told = 0.0
@@ -303,7 +304,7 @@ class Chat:
                 raise Failed("stopped")
             if self.holder.poll() is not None:
                 self.base = None
-                raise Failed("the editor did not open:\n" + cut(job.log.read_text(encoding="utf-8", errors="replace")[-3000:]))
+                raise Failed("the editor did not open:\n" + cut(self.said.read_text(encoding="utf-8", errors="replace")[-3000:]))
             if time.time() - told > 15:
                 told = time.time()
                 other = held_by()
@@ -466,25 +467,28 @@ def editor(job, args):
     script = job.script(args)
     env = ["%s=%s" % (k, v) for k, v in {**(args.get("env") or {}), **CHAT.rules()}.items()]
     code, text = job.run([sys.executable, TOOLS / "unreal" / "live.py", "run", script, *env, "--timeout", str(args.get("minutes") or 40)])
-    text = re.sub(r"(?m)^LogPython: (?:Display: )?", "", text)
-    text = "\n".join(ln for ln in text.splitlines() if not re.match(r"live: (editor open|headless editor|done in)|MATOOLS|(Warning: )?LIVE (ready|game view|immersive|run|done)\b", ln))
-    # live.py brings back Python's lines only; what was saved or refused stands in the editor's own log
-    saves = saved_since(job)
-    return answer(job, code == 0, "\n".join([text] + saves), args.get("pictures", 4))
+    own = [re.sub(r"^\[[^\]]*\]\[[^\]]*\]", "", ln) for ln in own_part(script).splitlines()]
+    # live.py's own words: an editor that did not open, a script that failed or went on too long
+    words = [ln for ln in text.splitlines() if not re.match(r"Log\w+:|HERO |SHOT |live: (editor open|headless editor|done in)|MATOOLS|(Warning: )?LIVE ", ln)]
+    said = [re.sub(r"^LogPython: (?:Display: )?", "", ln)[:300] for ln in own if re.match(r"LogPython|HERO |SHOT ", ln) or "Fatal error" in ln]
+    saves = [re.sub(r"^\w+: (?:\w+: )?", "", ln) for ln in own if re.search(r"MASAVE (saved|refused|deletes) ", ln)]
+    saves = saves[:40] + ["… and %d more" % (len(saves) - 40)] * (len(saves) > 40)
+    return answer(job, code == 0, "\n".join(said + saves + words), args.get("pictures", 4))
 
 
-def saved_since(job):
-    """The save guard's lines since this job began (the log's own times are UTC)."""
+def own_part(script):
+    """What the editor logged while it ran this script the last time, and not what others ran before it in the queue."""
     try:
         with open(UE_LOG, "rb") as f:
-            f.seek(max(0, UE_LOG.stat().st_size - 2_000_000))
-            text = f.read().decode("utf-8", "replace")
+            f.seek(max(0, UE_LOG.stat().st_size - 8_000_000))
+            text = f.read().decode("utf-8", "replace").replace("\r\n", "\n")
     except OSError:
-        return []
-    since = time.strftime("%Y.%m.%d-%H.%M.%S", time.gmtime(job.began + job.waited))
-    found = re.findall(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d)[^\]]*\]\[[^\]]*\]\w+: (?:\w+: )?(MASAVE (?:saved|refused|deletes) .*)$", text, re.M)
-    lines = [ln.strip() for at, ln in found if at >= since]
-    return lines if len(lines) <= 40 else lines[:40] + ["… and %d more" % (len(lines) - 40)]
+        return ""
+    start = text.rfind("LIVE run %s " % Path(script).as_posix())
+    if start < 0:
+        return ""
+    start, stop = text.index("\n", start) + 1, text.find("LogPython: LIVE done ", start)
+    return text[start:stop if stop > 0 else None]
 
 
 def blender(job, args):
@@ -503,7 +507,8 @@ def blender(job, args):
 def look(job, args):
     if not args.get("packaged"):
         gate()
-    cmd = [sys.executable, TOOLS / "verify.py", "--out", ROOT / "work" / "gated" / "verify" / job.stamp]
+    # In a turn of its own: verify.py waits for the slot without asking an idle editor to close.
+    cmd = turn("--ue", "--no-watch") + [sys.executable, TOOLS / "verify.py", "--out", ROOT / "work" / "gated" / "verify" / job.stamp]
     what = args.get("what") or "city"
     if what not in ("city", "world", "cars", "combat"):
         raise Failed("what is city, world, cars or combat")
@@ -516,7 +521,7 @@ def look(job, args):
         views = OUT / (job.stamp + "_views.json")
         views.write_text(json.dumps({"views": args["views"]}), encoding="utf-8")
         cmd += ["--views", views]
-    code, text = job.run(cmd)
+    code, text = job.run(cmd, queue="ue")
     return seen(job, code == 0, text)
 
 

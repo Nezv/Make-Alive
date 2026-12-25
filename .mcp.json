@@ -2,7 +2,7 @@
   "mcpServers": {
     "game": {
       "command": "python",
-      "args": ["tools/mcp/game_tools.py"]
+      "args": ["tools/mcp/door.py"]
     }
   }
 }

@@ -104,7 +104,11 @@ Scripts every feature uses stay in `tools\` and `tools\unreal\`
 
 ## Unreal rules for agents.
 
-1. Default to the tools `look`, `editor`, `blender` and `compile` where a chat has them (`tools\mcp\README.md`: each waits for its turn, keeps its log and brings its pictures back), else to `python tools\verify.py` for pictures, previews, chat reports and quality verification.
+1. Work with Unreal through the chat's own tools (`tools\mcp\README.md`; each waits for its turn, keeps its log and brings its pictures back):
+   - Read or change an asset, a material, a Blueprint, a level: Epic's tools first (`list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`). Many assets at once or an import: `editor` (Python).
+   - What a player sees: `look`. Gaits, companions, save, loot, camera: `check`. C++: `compile`. Models: `blender`.
+   - Before the first save: `save_to` with the paths of your task. Everything outside them is refused; `undo_save` brings a file back.
+   - A program without these tools: `python tools\mcp\door.py <tool> '<json>'`, or the commands below.
 2. It runs the game with `-game -RenderOffScreen -unattended`, a private profile and a separate log.
 3. Use `--show` only when a visible window is requested.
 4. Leave other sessions and queued jobs alone.

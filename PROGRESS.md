@@ -398,7 +398,7 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P375 | needs: none | size: L | tags: #ue5 #tooling #wave2
 ### [ ] 1.4.26 · The strand hair in the game: every survivor, scalp colour, clothes, movement, within the frame time
 > id: P376 | needs: P374, P375 | size: L | tags: #ue5 #survivors #hair #wave2
-### [~] 1.4.27 · Epic's integrated AI tools (Unreal MCP, Toolsets) as the base of ours
+### [x] 1.4.27 · Epic's integrated AI tools (Unreal MCP, Toolsets) as the base of ours
 > id: P377 | needs: P375 | size: L | tags: #ue5 #tooling #wave2
 ### [~] 1.4.28 · Layer preview: one running game from grey to the whole picture, layer by layer, with FPS and cost, as a video
 > id: P378 | needs: P377 | size: L | tags: #ue5 #tooling #performance #wave1

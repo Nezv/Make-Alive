@@ -145,10 +145,6 @@ New Game crashed once in about 25 sessions (city 61485276) in `FRollCity::Arch`:
 | One switch at a time | `session.py`, city 2611 and group 7 |
 | Materials | No "uncooked shader map" line for `M_Building` and `M_Glass` in the installed game |
 
-### Open
-
-- City doors have no material: each is a plain engine cube with the grey checkerboard.
-
 ## S08 · Unreal 5.9
 > 2026-12-25 · #256
 
@@ -180,3 +176,31 @@ One run each, one after the other: 1920 x 1080 drawn at 73 %, city 2611, noon, 6
 
 - In the city, skin shows at the shoulders of some shirts and jackets, on both engines: the body there copies its pose and skips the joints that fill the shoulder.
 - To make new MetaHuman people, 5.9 needs its "MetaHuman Creator Core Data" ticked in the Epic launcher. The game itself has what it needs.
+
+## S09 · Epic's AI Tools
+> 2026-12-25 · #259
+
+**Every chat now works in Unreal with Epic's own AI tools: about 2,300 of them, for materials, meshes, animation, Mutable, levels and effects.** One small door of ours stands in front. It keeps the queue for the single Unreal, and it refuses to save anything outside the chat's own task. The first job done with them: city doors are real wooden doors now, no longer checkered blocks.
+
+![Doors before and now](pictures/doors_wood.jpg)
+
+![A paint colour changed with Epic's tools, seen in the game, and put back](pictures/tools_recolour.jpg)
+
+### Details
+
+| Job | The old way | Epic's tools |
+|---|---|---|
+| Why are doors checkered? | One script, 2 s | Two calls, about 1 s, no code. Same answer: the door was the engine's cube with its default material |
+| Change a prop's paint, see it in the game | One script | Four calls, 9 s, 500 characters, no code. The picture from the game takes 3 to 5 minutes either way |
+| Read an animation set-up | A 1.1 MB dump that only counts its parts | One call, 3 s: every state and every rule, on one page |
+| Read a Mutable object (clothes) | A 1.8 MB dump | One call, 2 s: all 228 parts and their links, but 330 kB; the names inside need a call each |
+
+- **Safety:** a chat saves nowhere until it names its paths. The file from before is kept (the newest 1.5 GB) and one call brings it back. Tried: a save without leave, one outside the paths by script and by Epic's tool, undo, delete.
+- **Off for every chat:** files, shell, source control, project and plugin settings, asset delete and move.
+- **Who can reach it:** this PC only (127.0.0.1), and only while our hidden editor is open. Web pages are turned away. Other programs on this PC can connect without a password; Epic built it that way.
+- **Still ours:** playing the game for pictures and checks, compiling, Blender, and scripts for many assets at once. Epic's tools do not do these, or only inside the editor.
+
+### Open
+
+- The game installed now still has Epic's server built in, asleep: Unreal 5.9 adds it to every game by itself. The next package leaves it out.
+- All doors look the same: one wood, one shape, also on garages and shops.
