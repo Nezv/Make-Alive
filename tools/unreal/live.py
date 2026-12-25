@@ -8,11 +8,15 @@ and Simulate work (pictures go through SceneCapture, never the screen). `--show`
 someone asks to watch; an editor already open stays as it was opened.
 
 It holds the one Unreal slot (tools/night/turn.py) while open: `stop` before anything else needs Unreal (tools/unreal.ps1 and
-tools/unreal/shots.py do that themselves). Scripts and what they may use: tools/unreal/live_editor.py."""
+tools/unreal/shots.py do that themselves). Scripts and what they may use: tools/unreal/live_editor.py.
+
+Epic's MCP server runs in it, on 127.0.0.1 alone; its port is in unreal/Saved/Live/mcp.port. The chats reach it through
+tools/mcp/door.py, never directly: that keeps the queue and the rules for saving (tools/mcp/README.md)."""
 import ctypes
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -26,6 +30,8 @@ from exe_paths import unreal_dir  # noqa: E402
 ENGINE = unreal_dir()
 BOX = ROOT / "unreal/Saved/Live"
 INBOX, DONE, ALIVE, PID_FILE, YIELD, BUSY = BOX / "inbox", BOX / "done", BOX / "alive", BOX / "editor.pid", BOX / "yield", BOX / "busy"
+PORT_FILE = BOX / "mcp.port"
+TOOLS = ROOT / "tools/mcp"
 LOG = ROOT / "unreal/Saved/Logs/MakeAlive.log"
 # one tree: the main folder's slot, whichever folder this file is run from
 MAIN = Path(str(ROOT).split(os.sep + ".worktrees" + os.sep)[0])
@@ -108,6 +114,21 @@ def _kill_tree(pid):
     subprocess.call(["taskkill", "/F", "/T", "/PID", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def epic_server():
+    """The command line for Epic's MCP server and what its registry hides (tools/mcp/policy.json); writes down the port."""
+    for port in range(8917, 8937):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                break
+            except OSError:
+                continue
+    PORT_FILE.write_text(str(port), encoding="utf-8")
+    off = json.loads((TOOLS / "policy.json").read_text(encoding="utf-8"))["off"]
+    return (" -ModelContextProtocolStartServer -ModelContextProtocolPort=%d -ini:Engine:[HTTPServer.Listeners]:DefaultBindAddress=127.0.0.1" % port
+            + "".join(" -ini:Game:[/Script/ToolsetRegistry.ToolsetRegistrySettings]:+BlockedNames=%s" % name for name in off))
+
+
 def run_editor(owner_pid=None, show=False):
     """The long half, under turn.py: the editor itself, headless unless `show`."""
     if owner_pid and not _pid_alive(owner_pid):
@@ -125,7 +146,7 @@ def run_editor(owner_pid=None, show=False):
         cmd += " -RenderOffScreen -unattended"
     try:
         BOX.mkdir(parents=True, exist_ok=True)
-        editor = subprocess.Popen(cmd)
+        editor = subprocess.Popen(cmd + epic_server())
         PID_FILE.write_text(str(editor.pid), encoding="utf-8")
         if show:
             print(window.show(editor.pid, running=lambda: editor.poll() is None) or "WINDOW none appeared", flush=True)
@@ -136,6 +157,7 @@ def run_editor(owner_pid=None, show=False):
         ALIVE.unlink(missing_ok=True)
         PID_FILE.unlink(missing_ok=True)
         BUSY.unlink(missing_ok=True)
+        PORT_FILE.unlink(missing_ok=True)
 
 
 def start(timeout_min=90, show=False):   # the wait for the slot is part of it
@@ -177,6 +199,8 @@ def start(timeout_min=90, show=False):   # the wait for the slot is part of it
         if holder is not None and not editor_pid():
             _kill_tree(holder.pid)
         raise
+    if holder is not None:   # ours to set up: the toolset of tools/mcp, before the first script
+        send({"script": (TOOLS / "attach.py").as_posix(), "env": {}}, "attach")
     print("live: editor open" + ("" if show or existing else " (headless)"), flush=True)
 
 

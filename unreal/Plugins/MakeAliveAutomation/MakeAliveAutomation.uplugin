@@ -8,7 +8,8 @@
 	"EnabledByDefault": true,
 	"CanContainContent": false,
 	"Modules": [
-		{ "Name": "MakeAliveAutomation", "Type": "Runtime", "LoadingPhase": "Default" }
+		{ "Name": "MakeAliveAutomation", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "MakeAliveAutomationEditor", "Type": "Editor", "LoadingPhase": "Default" }
 	],
 	"Plugins": [
 		{ "Name": "EnhancedInput", "Enabled": true },

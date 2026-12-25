@@ -1,0 +1,10 @@
+{
+  "about": "Which of Epic's tools a chat never gets (P377). Names of toolsets or tools as list_toolsets and describe_toolsets write them, matched as a part of the name; Epic's registry hides them itself (ToolsetRegistrySettings.BlockedNames, given to the editor by tools/unreal/live.py). Read by the next editor that opens.",
+  "off": [
+    "SourceControlHelpers", "FileSystemToolset", "ShellToolset", "MCPClientToolset", "AgentPluginToolset", "ConfigSettingsToolset", "PluginToolset", "GameFeaturesToolset",
+    "LiveCodingToolset", "KnowledgeBaseToolset",
+    "AssetToolset.Delete", "CustomizableObjectScriptingSubsystem.DeleteCustomizableObject", "AssetToolset.Move", "AssetToolset.FixUpRedirectors", "LevelToolset.DeleteFolder",
+    "EditorAppToolset.ExitEditor", "EditorAppToolset.DestroyCollection",
+    "GameplayTagsToolset.RemoveTag", "GameplayTagsToolset.RenameTag", "GameplayTagsToolset.MoveTags"
+  ]
+}
