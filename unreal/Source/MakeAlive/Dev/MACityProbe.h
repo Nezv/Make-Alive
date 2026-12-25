@@ -36,6 +36,7 @@ private:
 	float Clock = 0.f;
 	float SinceControl = 0.f;
 	float NavWait = 0.f;
+	float NavGap = 0.f; // since the first path test that found holes
 	bool bControlSeen = false;
 
 	// stair walk

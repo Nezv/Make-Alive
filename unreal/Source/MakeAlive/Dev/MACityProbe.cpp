@@ -405,7 +405,7 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 			bDone ? TEXT("done") : TEXT("REFUSED"), Best->IsLooted() ? TEXT("yes") : TEXT("no"));
 		Shot(TEXT("5_loot"));
 		Next(2.f);
-		NavWait = 0.f;
+		NavWait = NavGap = 0.f;
 		break;
 	}
 	case 9: // the navmesh finishing, then a path test around the survivor
@@ -438,6 +438,16 @@ void UMACityProbeSubsystem::Tick(float DeltaTime)
 				Longest = FMath::Max(Longest, R.Path->GetLength());
 			}
 		}
+		// "Nothing being built" can be a gap between two batches of tiles (5.9, once in three runs: 0 of 9 paths, then 16 of 16):
+		// only a hole that stays is a fault.
+		const bool bWhole = Tried >= 12 && Ok * 4 >= Tried * 3;
+		if (!bWhole && NavGap < 40.f)
+		{
+			UE_CLOG(NavGap == 0.f, LogTemp, Display, TEXT("CITYPROBE nav gap: %d/%d full paths after %.0f s of waiting, looking again"), Ok, Tried, NavWait);
+			NavGap += FMath::Max(DeltaTime, 0.001f);
+			break;
+		}
+		UE_CLOG(NavGap > 0.f, LogTemp, Display, TEXT("CITYPROBE nav gap: %s after %.1f s"), bWhole ? TEXT("closed") : TEXT("STILL OPEN"), NavGap);
 		UE_LOG(LogTemp, Display, TEXT("CITYPROBE nav final: navmesh %s after %.0f s of waiting (%.0f s since control); full paths %d/%d to points 60 m out in 16 directions, longest %.0f cm"),
 			bBuilding ? TEXT("STILL BUILDING") : TEXT("finished"), NavWait, SinceControl, Ok, Tried, Longest);
 		Next(0.5f);
