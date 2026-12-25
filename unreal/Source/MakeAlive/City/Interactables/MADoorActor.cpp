@@ -1,6 +1,7 @@
 #include "City/Interactables/MADoorActor.h"
 
 #include "Audio/MASoundSettings.h"
+#include "City/Interactables/MADoorSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -12,6 +13,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
@@ -159,6 +161,21 @@ void AMADoorActor::BeginPlay()
 	if (HasAuthority())
 	{
 		DoorHealth = MaxDoorHealth;
+	}
+	if (!LeafMesh)
+	{
+		// The engine's cube brings the editor's checkered default material.
+		const TSoftObjectPtr<UMaterialInterface>& Look = GetDefault<UMADoorSettings>()->LeafMaterial;
+		if (UMaterialInterface* Material = Look.LoadSynchronous())
+		{
+			Leaf->SetMaterial(0, Material);
+		}
+		else
+		{
+			static bool bSaid = false;
+			UE_CLOG(!bSaid, LogTemp, Error, TEXT("MADOOR no leaf material: %s ([/Script/MakeAlive.MADoorSettings] LeafMaterial)"), *Look.ToString());
+			bSaid = true;
+		}
 	}
 	Trigger->OnComponentBeginOverlap.AddDynamic(this, &AMADoorActor::OnTriggerBegin);
 	Trigger->OnComponentEndOverlap.AddDynamic(this, &AMADoorActor::OnTriggerEnd);
