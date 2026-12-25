@@ -27,6 +27,8 @@ import sys
 import time
 from pathlib import Path
 
+from exe_paths import unreal_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 VIEWS = 4
 CIVIC = ("hospital", "school", "police", "military", "supermarket", "pizza", "burger", "shop", "store")
@@ -253,7 +255,7 @@ def game_command(args):
         if not target or not Path(target).is_file():
             sys.exit("verify: no installed game behind the Desktop shortcut 'Make Alive'")
         return [target]
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     editor = engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"
     return [str(editor), str(ROOT / "unreal" / "MakeAlive.uproject"), "/Game/Maps/Menu", "-game"]
 

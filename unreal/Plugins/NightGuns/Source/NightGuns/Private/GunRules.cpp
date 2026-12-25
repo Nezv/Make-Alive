@@ -78,6 +78,6 @@ namespace NightGuns
 
 	int32 AppliedWeaponOverrideCount()
 	{
-		return static_cast<int32>(FMath::CountBits(static_cast<uint64>(AppliedMask)));
+		return FMath::CountBits64(static_cast<uint64>(AppliedMask));
 	}
 }

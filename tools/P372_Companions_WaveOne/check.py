@@ -17,6 +17,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 HERE = Path(__file__).resolve().parent
 
 
@@ -156,7 +158,7 @@ def main():
         run.mkdir(parents=True, exist_ok=True)
         for old in list((run / "frames").glob("*.png")) + [run / "samples.json", run / "game.log"]:
             old.unlink(missing_ok=True)
-        engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+        engine = unreal_dir()
         command = " ".join([f'"{engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"}"', f'"{ROOT / "unreal" / "MakeAlive.uproject"}"',
                             "/Game/Maps/Test/ZombieTest", "-game", "-UseFixedTimeStep", "-FPS=30",
                             """-ExecCmds="py exec(open(__import__('os').environ['COMP_PROBE']).read())\"""",

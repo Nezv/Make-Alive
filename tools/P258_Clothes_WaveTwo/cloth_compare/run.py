@@ -5,13 +5,14 @@ change what moves the coat: 1 the bones, as all clothes are now; 2 NeDO; 3 Chaos
 
 Opens the game maximized and in front. The mouse goes round her, Esc quits, and the frame rates it saw are printed then.
 """
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-UNREAL = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
+UNREAL = unreal_dir()
 
 
 def main():

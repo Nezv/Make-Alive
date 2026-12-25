@@ -7,13 +7,16 @@ import argparse
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 OUT = ROOT / "work/gated/P363/dice"
-EDITOR = Path("C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe")
+EDITOR = unreal_dir() / "Engine/Binaries/Win64/UnrealEditor.exe"
 ap = argparse.ArgumentParser()
 ap.add_argument("--seeds", default="7,21,42,99,363,1222")
 for seed in ap.parse_args().seeds.split(","):

@@ -286,7 +286,7 @@ namespace
 	bool CanDraw(const UMaterialInterface* Material, bool bSkinned)
 	{
 		const UMaterial* Base = Material ? Material->GetMaterial() : nullptr;
-		return !bSkinned || !Base || Base->bUsedWithSkeletalMesh;
+		return !bSkinned || !Base || Base->GetUsageByFlag(MATUSAGE_SkeletalMesh);
 	}
 
 	FVector LocalOnVehicle(bool bLengthIsY, double Across, double Along, double Z)

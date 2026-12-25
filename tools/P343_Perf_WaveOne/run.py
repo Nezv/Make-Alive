@@ -28,10 +28,12 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 DEFAULT_OUT = ROOT / "work" / "gated" / "P343"
 DEFAULT_VIEWS = ROOT / "work" / "gated" / "verify" / "P332" / "installed" / "views.json"
 DEFAULT_EXE = Path.home() / "AppData" / "Local" / "Programs" / "MakeAlive" / "Windows" / "MakeAlive.exe"
-INSIGHTS = Path(r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealInsights.exe")
+INSIGHTS = unreal_dir() / "Engine/Binaries/Win64/UnrealInsights.exe"
 VIEW_ORDER = ["closeup_front", "closeup_full", "closeup_back", "street"]
 TS_RE = re.compile(r"^\[(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}):(\d{3})\]")
 

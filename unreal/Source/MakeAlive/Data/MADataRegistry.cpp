@@ -97,7 +97,7 @@ namespace
 		{
 			FAssetRegistryModule& Module = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 			IAssetRegistry& Registry = Module.Get();
-			if (!GIsCookerLoadingPackage)
+			if (!UE::GetIsCookerLoadingPackage())
 			{
 				Registry.ScanPathsSynchronous({ FString(Folder) }, false); // a no-op when the content is cooked into paks
 			}

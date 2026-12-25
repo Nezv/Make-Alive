@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.8",
+	"EngineAssociation": "5.9",
 	"Description": "Make Alive in Unreal: the grey street.",
 	"Modules": [
 		{ "Name": "MakeAlive", "Type": "Runtime", "LoadingPhase": "Default" }

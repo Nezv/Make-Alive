@@ -4,7 +4,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $packages = Join-Path $root 'unreal/Content/Authored/Characters/SlowWalker'
 $clips = 'AttackJab','AttackLunge','AttackSwipe','Death','GetUp','HitFront','HitHead','Notice'
-$engine = if ($env:UNREAL) {$env:UNREAL} else {'C:/Program Files/Epic Games/UE_5.8'}
+$engine = & python (Join-Path $PSScriptRoot '..\exe_paths.py') unreal
+if ($LASTEXITCODE) { throw 'Unreal not found (tools\exe_paths.py)' }
 $script = (Join-Path $PSScriptRoot 'import_ue.py').Replace('\','/')
 $log = Join-Path $root 'work/gated/P337/import.log'
 $exe = Join-Path $engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'

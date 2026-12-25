@@ -1,6 +1,6 @@
-"""Opens the hero woman in the Unreal editor for Nez to look at: the MetaHuman Creator view and the assembled character.
+r"""Opens the hero woman in the Unreal editor for Nez to look at: the MetaHuman Creator view and the assembled character.
 
-& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" "<repo>\unreal\MakeAlive.uproject" -ExecCmds="py '<repo>/tools/P256_SurvivorBodies_WaveThree/characters/open_hero.py'"
+& "$(python tools\exe_paths.py unreal)\Engine\Binaries\Win64\UnrealEditor.exe" "<repo>\unreal\MakeAlive.uproject" -ExecCmds="py '<repo>/tools/P256_SurvivorBodies_WaveThree/characters/open_hero.py'"
 """
 import unreal
 

@@ -38,8 +38,8 @@ void AClimbRoute::OnConstruction(const FTransform& Transform)
 	Ends[1]->SetWorldLocation(Points.Last() + FVector(0.f, 0.f, EndExtent.Z));
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
-		const FString Name = FString::Printf(TEXT("MAClimb_%d_%d_%d"), FMath::RoundToInt(Points[0].X),
-			FMath::RoundToInt(Points[0].Y), FMath::RoundToInt(Points[0].Z));
+		const FString Name = FString::Printf(TEXT("MAClimb_%d_%d_%d"), FMath::RoundToInt32(Points[0].X),
+			FMath::RoundToInt32(Points[0].Y), FMath::RoundToInt32(Points[0].Z));
 		if (!StaticFindObjectFast(nullptr, GetOuter(), *Name))
 		{
 			Rename(*Name, nullptr, REN_DontCreateRedirectors | REN_NonTransactional);

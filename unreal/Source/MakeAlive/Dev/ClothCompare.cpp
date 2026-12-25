@@ -407,7 +407,7 @@ bool UClothCompareLibrary::MakeCoatCloth(USkeletalMesh* Mesh, UPhysicsAsset* Bod
 	Kept.ClothingData.AssetGuid = Section.ClothingData.AssetGuid;
 	Kept.ClothingData.AssetLodIndex = Section.ClothingData.AssetLodIndex;
 	Cloth->PostUpdateAllAssets(); // the simulation settings, which a cloth made by script has none of
-	Cloth->InvalidateAllCachedData();
+	Cloth->InvalidateFlaggedCachedData(EClothingCachedDataFlagsCommon::All);
 	Rebuild.Reset();
 	Mesh->MarkPackageDirty();
 	UE_LOG(LogCloth, Display, TEXT("CLOTH %s: %d points, %d of them free to move, %d settings"), *Mesh->GetName(), Points.Vertices.Num(), Moving, Cloth->ClothConfigs.Num());

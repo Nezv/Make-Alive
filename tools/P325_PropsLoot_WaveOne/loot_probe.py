@@ -15,13 +15,14 @@ MASOUND <slot> <asset> line for each sound that really starts. They are counted;
 """
 import argparse
 import collections
-import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 SHOTS = ["1_closed", "2_scavenging", "3_open", "3b_open_close", "4_took_p19_close", "5_shelf_scavenging",
          "6_shelf_open", "6b_shelf_open_close", "7_took_ak47_close", "8_door", "9_car", "10_pack", "14_window", "15_window_broken",
          "16_talk", "17_talk_card"]
@@ -41,7 +42,7 @@ def main():
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
     log = run / "game.log"
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     command = [str(engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"), str(ROOT / "unreal" / "MakeAlive.uproject"),
                "/Game/Maps/Menu", "-game", f"-MAVerify={run}", "-MALootProbe", f"-abslog={log}", f"-UserDir={run / 'profile'}",
                "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1920", "-ResY=1080", "-ForceRes", "-unattended", "-nosplash",

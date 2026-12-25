@@ -10,13 +10,14 @@ this after a fresh checkout or tools\\unreal.ps1 -CleanAll, with the WAVs on dis
 Runs headless in the one Unreal slot (tools/night/turn.py) and can be run again. --check only lists what would be
 imported, without Unreal.
 """
-import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 FOLDER = "/Game/Audio/Sampler"
 SAMPLER = ROOT / "assets" / "sounds" / "sampler"
 
@@ -61,7 +62,7 @@ def main():
     if "--in-slot" not in sys.argv:
         return subprocess.run([sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--",
                                sys.executable, __file__, "--in-slot"], cwd=ROOT).returncode
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     log = ROOT / "work" / "gated" / "P353" / "import.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     # one string: Unreal wants the quotes inside -script=, around the path alone; forward slashes, or \t becomes a tab

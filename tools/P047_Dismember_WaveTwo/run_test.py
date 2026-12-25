@@ -6,7 +6,6 @@ Runs the editor build in -game (offscreen unless --show) through the Unreal slot
 makes a GIF per hit and a contact sheet in work/gated/dismember/<run>/. Exit 0 when the run ended and every check line passed.
 """
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -14,6 +13,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 
 
 def gifs(run):
@@ -52,7 +53,7 @@ def main():
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
     log = run / 'game.log'
-    engine = Path(os.environ.get('UNREAL') or r'C:\Program Files\Epic Games\UE_5.8')
+    engine = unreal_dir()
     command = [str(engine / 'Engine/Binaries/Win64/UnrealEditor.exe'), str(ROOT / 'unreal/MakeAlive.uproject'), args.map, '-game',
                f'-MADismemberTest={run}', f'-abslog={log}', f'-UserDir={run / "profile"}', '-ResX=1280', '-ResY=720', '-ForceRes',
                '-unattended', '-nosplash', '-NoSound', '-NoMetaHumanAccountPortalLoginFallback',

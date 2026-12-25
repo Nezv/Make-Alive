@@ -1,6 +1,6 @@
 # Assets and licences (S099)
 
-Everything the hero is made of ships inside Unreal Engine 5.8 (`C:\Program Files\Epic Games\UE_5.8`). Nothing was
+Everything the hero is made of ships inside Unreal Engine 5.8. Nothing was
 downloaded and nothing from the web is used.
 
 | What | Where | Licence |

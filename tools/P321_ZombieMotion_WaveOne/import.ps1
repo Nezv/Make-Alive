@@ -10,7 +10,8 @@ if ((Test-Path (Join-Path $packages 'SK_SlowWalker.uasset')) -and !(Test-Path (J
         if (Test-Path -LiteralPath $file) { Move-Item -LiteralPath $file -Destination $backup }
     }
 }
-$engine = if ($env:UNREAL) {$env:UNREAL} else {'C:/Program Files/Epic Games/UE_5.8'}
+$engine = & python (Join-Path $PSScriptRoot '..\exe_paths.py') unreal
+if ($LASTEXITCODE) { throw 'Unreal not found (tools\exe_paths.py)' }
 $script = (Join-Path $PSScriptRoot 'import_ue.py').Replace('\','/')
 $log = Join-Path $root 'work/slowtest/import-final.log'
 $exe = Join-Path $engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'

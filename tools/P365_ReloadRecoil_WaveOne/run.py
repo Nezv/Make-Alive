@@ -5,7 +5,6 @@
 
 Pictures: work\\gated\\P365\\run\\ (only the last run is kept), strips beside it, numbers in run\\game.log.
 """
-import os
 import re
 import shutil
 import subprocess
@@ -13,6 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 OUT = ROOT / "work" / "gated" / "P365"
 RUN = OUT / "run"
 MAP = "/Game/Maps/Test/ZombieTest"
@@ -22,7 +23,7 @@ MOST_SECONDS = 6900  # the wait for the slot counts too; turn.py itself stops a 
 def play():
     shutil.rmtree(RUN, ignore_errors=True)
     RUN.mkdir(parents=True)
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     command = [
         sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--",
         str(engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor-Cmd.exe"),

@@ -21,7 +21,9 @@ from pathlib import Path
 import window
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
+ENGINE = unreal_dir()
 BOX = ROOT / "unreal/Saved/Live"
 INBOX, DONE, ALIVE, PID_FILE, YIELD, BUSY = BOX / "inbox", BOX / "done", BOX / "alive", BOX / "editor.pid", BOX / "yield", BOX / "busy"
 LOG = ROOT / "unreal/Saved/Logs/MakeAlive.log"

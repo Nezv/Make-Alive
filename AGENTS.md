@@ -136,7 +136,8 @@ Scripts every feature uses stay in `tools\` and `tools\unreal\`
 | `tools\unreal.ps1 -Package` | **What Nez plays:** `%LOCALAPPDATA%\Programs\MakeAlive` and the Desktop shortcut, checked first. Run after every change Nez should see. If the game is running, the new build stays in `MakeAlive.next` |
 | `tools\unreal.ps1 -Hero` | The MetaHuman woman (S099). Needs Nez's Epic sign-in: `tools\P256_SurvivorBodies_WaveThree\characters\NOTES.md` |
 | `tools\unreal.ps1 -Dice` | The new-game screen's content (S104): her clothes, hairstyles and dirt. After `-Hero` |
-| `tools\dlss.ps1` | NVIDIA's DLSS plugins from the zip in Downloads into `unreal\Plugins\NVIDIA` (3.3 GB, not in git; S116). Once per PC, before `-Compile`; without them the game builds with no DLSS lines |
+| `tools\dlss.ps1` | NVIDIA's DLSS plugins from the zip in Downloads into `unreal\Plugins\NVIDIA` (0.4 GB, not in git; S116), as source that `-Compile` builds. Once per PC and engine, before `-Compile`; without them the game builds with no DLSS lines |
+| `python tools\P375_Port_WaveOne\optional_content.py --from <engine or kept folder> --copy` | The part of MetaHuman's optional content the game needs (hair, beards, brows: 1.1 GB, Epic's, not in git) into the engine. Once per PC and engine: without it the survivors are bald and the cook fails |
 | `tools\buildings.ps1 -Street` | The street's buildings into `models\street\` (cached; `-Only <id>`, `-Fresh`, `-Check`) |
 | `tools\guns.ps1` | The nine guns into `assets\guns\` (`-Only p19,ak47`, `-Sheet`) |
 | `tools\standard_body.ps1` | The standard male body into `models\standard_body\` |
@@ -152,7 +153,7 @@ Scripts every feature uses stay in `tools\` and `tools\unreal\`
 & "C:\Users\Nez\Desktop\GitHub\Make Alive\tools\play.ps1"
 ```
 
-1. Unreal: `$env:UNREAL` or `C:\Program Files\Epic Games\UE_5.8`
+1. Unreal: `python tools\exe_paths.py unreal` (`$env:UNREAL`, else the version named in `unreal\MakeAlive.uproject`, wherever Epic's launcher put it). No tool names a version or a path of its own
 2. Blender: `tools\blender.ps1`
 3. Python: `tools\exe_paths.py`
 

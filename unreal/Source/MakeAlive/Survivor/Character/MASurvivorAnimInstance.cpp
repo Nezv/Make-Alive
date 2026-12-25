@@ -275,6 +275,7 @@ void FAnimNode_MASurvivorGait::Locomotion(FPoseContext& Output)
 		TArray<FCompactPose, TInlineAllocator<16>> Poses;
 		TArray<FBlendedCurve, TInlineAllocator<16>> Curves;
 		TArray<UE::Anim::FStackAttributeContainer, TInlineAllocator<16>> Attributes;
+		TArray<const UE::Anim::FStackAttributeContainer*, TInlineAllocator<16>> AttributePtrs;
 		TArray<float, TInlineAllocator<16>> Weights;
 		Poses.SetNum(Samples.Num());
 		Curves.SetNum(Samples.Num());
@@ -285,10 +286,11 @@ void FAnimNode_MASurvivorGait::Locomotion(FPoseContext& Output)
 			Curves[I].InitFrom(Output.Curve);
 			FAnimationPoseData Data(Poses[I], Curves[I], Attributes[I]);
 			Samples[I].Clip->GetAnimationPose(Data, FAnimExtractContext(static_cast<double>(Samples[I].Time), false));
+			AttributePtrs.Add(&Attributes[I]);
 			Weights.Add(Samples[I].Weight / Total);
 		}
 		FAnimationPoseData Data(Output);
-		FAnimationRuntime::BlendPosesTogether(MakeArrayView(Poses), MakeArrayView(Curves), MakeArrayView(Attributes), MakeArrayView(Weights), Data);
+		FAnimationRuntime::BlendPosesTogether(Poses, Curves, AttributePtrs, Weights, Data);
 	}
 	HoldFeet(Output.Pose);
 }

@@ -153,10 +153,10 @@ void UMAZombiePoolSubsystem::ApplyToInstance(UCustomizableObjectInstance* Instan
 {
 	namespace N = MutableWardrobeNames;
 	UCustomizableObject* CO = Instance->GetCustomizableObject();
-	auto Slot = [&](const TCHAR* Name, const FString& Option) { if (CO->ContainsParameter(Name)) Instance->SetIntParameterSelectedOption(Name, Option); };
+	auto Slot = [&](const TCHAR* Name, const FString& Option) { if (CO->ContainsParameter(Name)) Instance->SetEnumParameterSelectedOption(Name, Option); };
 	auto Amount = [&](const TCHAR* Name, float Value) { if (CO->ContainsParameter(Name)) Instance->SetFloatParameterSelectedOption(Name, Value); };
 	auto Tint = [&](const TCHAR* Name, const FLinearColor& Value) { if (CO->ContainsParameter(Name)) Instance->SetColorParameterSelectedOption(Name, Value); };
-	auto Flag = [&](const TCHAR* Name, bool bOn) { if (CO->ContainsParameter(Name)) Instance->SetIntParameterSelectedOption(Name, bOn ? TEXT("On") : TEXT("None")); };
+	auto Flag = [&](const TCHAR* Name, bool bOn) { if (CO->ContainsParameter(Name)) Instance->SetEnumParameterSelectedOption(Name, bOn ? TEXT("On") : TEXT("None")); };
 
 	Slot(N::InnerTop, Look.InnerTop);
 	Slot(N::OuterLayer, Look.OuterLayer);

@@ -1,6 +1,6 @@
 """Unreal editor (commandlet): the zombie test arena, /Game/Maps/Test/ZombieTest (Zombie.md, "Playtest & Packaging").
 
-    python tools\\night\\turn.py --ue -- "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" ^
+    python tools\\night\\turn.py --ue -- "<python tools\\exe_paths.py unreal>\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" ^
         "<repo>\\unreal\\MakeAlive.uproject" -run=pythonscript "-script=<repo>/tools/zombie_playtest/make_test_map.py" -unattended -nosplash -nopause -NoSound
 
 Safe to run again: an existing map is loaded and its dressing is rebuilt (every actor of the folders "Arena" and "Zombies" is

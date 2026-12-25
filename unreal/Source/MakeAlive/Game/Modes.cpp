@@ -636,7 +636,7 @@ void AMenuMode::TickFlowProbe(float DeltaSeconds)
 			const double Now = FPlatformTime::Seconds() - Began;
 			if (Next < static_cast<int32>(UE_ARRAY_COUNT(At)) && Now >= At[Next])
 			{
-				const FString Name = FString::Printf(TEXT("6_after_start_%03ds"), FMath::RoundToInt(At[Next]));
+				const FString Name = FString::Printf(TEXT("6_after_start_%03ds"), FMath::RoundToInt32(At[Next]));
 				FScreenshotRequest::RequestScreenshot(Dir / (Name + TEXT(".png")), true, false);
 				UE_LOG(LogMakeAlive, Display, TEXT("NEWGAME FLOW shot %s (world %s)"), *Name,
 					GEngine && GEngine->GetWorldContexts().Num() && GEngine->GetWorldContexts()[0].World() ? *GEngine->GetWorldContexts()[0].World()->GetMapName() : TEXT("?"));

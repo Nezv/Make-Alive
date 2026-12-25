@@ -6,7 +6,6 @@ Runs the editor build in -game (offscreen unless --show) through the Unreal slot
 a GIF per case (<case>_<n>.png frames) in work/gated/hitreact/<run>/. Exit 0 when the run ended without errors.
 """
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -14,6 +13,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 
 
 def gifs(run):
@@ -49,7 +50,7 @@ def main():
         return 0
     run.mkdir(parents=True, exist_ok=True)
     log = run / 'game.log'
-    engine = Path(os.environ.get('UNREAL') or r'C:\Program Files\Epic Games\UE_5.8')
+    engine = unreal_dir()
     command = [str(engine / 'Engine/Binaries/Win64/UnrealEditor.exe'), str(ROOT / 'unreal/MakeAlive.uproject'), args.map, '-game',
                f'-MAHitReactTest={run}', f'-abslog={log}', f'-UserDir={run / "profile"}', '-ResX=1280', '-ResY=720', '-ForceRes',
                '-benchmark', '-fps=25', '-unattended', '-nosplash',  # fixed 25 Hz steps: smooth frames however slow the PC draws

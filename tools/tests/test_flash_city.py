@@ -8,7 +8,6 @@ minute, with the editor compiled; those tests are skipped without it.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -16,9 +15,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools/P242_City_WaveFour/buildings"))
 
-EDITOR = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8") / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+EDITOR = unreal_dir() / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 _WORLDS: dict[int, dict] = {}
 
 

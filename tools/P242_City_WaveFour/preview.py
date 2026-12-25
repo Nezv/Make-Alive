@@ -11,7 +11,6 @@ roads by tier, the military walls, the buildings by size with their floors, civi
 import argparse
 import json
 import math
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 
 PX = 2.0  # pixels per metre
 SIZE_FILL = {1: (232, 214, 170), 2: (214, 180, 132), 3: (190, 140, 96), 4: (150, 104, 76), 5: (96, 108, 150)}
@@ -309,7 +310,7 @@ def draw(js: dict, out: Path) -> Path:
 
 def generate(seeds, out):
     """The C++ generator's layouts for the seeds (a number or a range), as files in out."""
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     out.mkdir(parents=True, exist_ok=True)
     started = {p: p.stat().st_mtime for p in out.glob("city_*.json")}
     cmd = [sys.executable, str(ROOT / "tools/night/turn.py"), "--ue", "--",

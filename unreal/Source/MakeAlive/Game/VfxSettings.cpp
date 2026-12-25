@@ -124,9 +124,7 @@ namespace
 		{
 			const int32 Level = FMath::Clamp(FMath::RoundToInt(V), 0, 2);
 			const float SpawnRate[3] = { 0.5f, 1.f, 1.5f };
-			const int32 ParticleLodBias[3] = { 1, 0, -1 };
 			SetCVar(TEXT("r.EmitterSpawnRateScale"), SpawnRate[Level]);
-			SetCVar(TEXT("r.ParticleLODBias"), static_cast<float>(ParticleLodBias[Level]));
 			return;
 		}
 		if (IsTextureRow(Var))

@@ -72,6 +72,15 @@ bool UMutableWardrobeComponent::Build(UCustomizableObject* InObject, USkeletalMe
 	Usage->SetCustomizableObjectInstance(Instance);
 	Usage->SetComponentName(MeshComponentName);
 	Usage->AttachTo(Target);
+	// Since Unreal 5.9 Mutable no longer gives the merged mesh the body's post-process animation, which moves MetaHuman's corrective
+	// joints: without them the shoulders fold in and the skin comes through the shirt.
+	const USkeletalMesh* Reference = CO->GetSkeletalMeshComponentReferenceSkeletalMesh(MeshComponentName);
+	const TSubclassOf<UAnimInstance> PostProcess = Reference ? Reference->GetPostProcessAnimBlueprint() : nullptr;
+	if (!PostProcess)
+	{
+		UE_LOG(LogMutableWardrobe, Error, TEXT("Wardrobe: %s has no reference mesh with a post-process animation for %s: its joints will crease"), *CO->GetName(), *MeshComponentName.ToString());
+	}
+	Target->SetOverridePostProcessAnimBP(PostProcess);
 	return true;
 }
 
@@ -83,10 +92,10 @@ void UMutableWardrobeComponent::Apply(const FMutableWardrobeLook& InLook)
 		return;
 	}
 	namespace N = MutableWardrobeNames;
-	auto Slot = [this](const TCHAR* Name, const FString& Option) { if (Instance->GetCustomizableObject()->ContainsParameter(Name)) Instance->SetIntParameterSelectedOption(Name, Option); };
+	auto Slot = [this](const TCHAR* Name, const FString& Option) { if (Instance->GetCustomizableObject()->ContainsParameter(Name)) Instance->SetEnumParameterSelectedOption(Name, Option); };
 	auto Amount = [this](const TCHAR* Name, float V) { if (Instance->GetCustomizableObject()->ContainsParameter(Name)) Instance->SetFloatParameterSelectedOption(Name, V); };
 	// a cut is a one-or-none group: "On" or "None"
-	auto Flag = [this](const TCHAR* Name, bool V) { if (Instance->GetCustomizableObject()->ContainsParameter(Name)) Instance->SetIntParameterSelectedOption(Name, V ? TEXT("On") : TEXT("None")); };
+	auto Flag = [this](const TCHAR* Name, bool V) { if (Instance->GetCustomizableObject()->ContainsParameter(Name)) Instance->SetEnumParameterSelectedOption(Name, V ? TEXT("On") : TEXT("None")); };
 	Slot(N::InnerTop, Look.InnerTop);
 	Slot(N::OuterLayer, Look.OuterLayer);
 	Slot(N::Bottoms, Look.Bottoms);
@@ -171,6 +180,7 @@ void UMutableWardrobeComponent::Release()
 	bHasMesh = false;
 	if (Target && OriginalMesh)
 	{
+		Target->SetOverridePostProcessAnimBP(nullptr, false);
 		USkinnedMeshComponent* Leader = Target->LeaderPoseComponent.Get();
 		Target->SetSkeletalMesh(OriginalMesh);
 		if (Leader)
@@ -192,9 +202,9 @@ void UMutableWardrobeComponent::Release()
 	OriginalMesh = nullptr;
 }
 
-void UMutableWardrobeComponent::SetOption(const FString& Parameter, const FString& Option) { if (Instance) Instance->SetIntParameterSelectedOption(Parameter, Option); }
+void UMutableWardrobeComponent::SetOption(const FString& Parameter, const FString& Option) { if (Instance) Instance->SetEnumParameterSelectedOption(Parameter, Option); }
 void UMutableWardrobeComponent::SetAmount(const FString& Parameter, float Value) { if (Instance) Instance->SetFloatParameterSelectedOption(Parameter, Value); }
-void UMutableWardrobeComponent::SetSwitch(const FString& Parameter, bool bValue) { if (Instance) Instance->SetIntParameterSelectedOption(Parameter, bValue ? TEXT("On") : TEXT("None")); }
+void UMutableWardrobeComponent::SetSwitch(const FString& Parameter, bool bValue) { if (Instance) Instance->SetEnumParameterSelectedOption(Parameter, bValue ? TEXT("On") : TEXT("None")); }
 void UMutableWardrobeComponent::SetTint(const FString& Parameter, FLinearColor Value) { if (Instance) Instance->SetColorParameterSelectedOption(Parameter, Value); }
 
 // ---- editor: the graph --------------------------------------------------------------------------------------------

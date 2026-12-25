@@ -3,7 +3,8 @@
 #   python tools\night\turn.py --ue -- powershell -NoProfile -File tools\P035_ZombieLook_WaveThree\stage.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$engine = if ($env:UNREAL) { $env:UNREAL } else { 'C:\Program Files\Epic Games\UE_5.8' }
+$engine = & python (Join-Path $PSScriptRoot '..\exe_paths.py') unreal
+if ($LASTEXITCODE) { throw 'Unreal not found (tools\exe_paths.py)' }
 $editor = Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
 $temp = Join-Path $root 'unreal\Content\_ZombieMH'

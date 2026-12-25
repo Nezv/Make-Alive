@@ -9,13 +9,14 @@ sprintdoor_sheet.png (8 frames through the front door, walked and sprinted),
 CAMPROBE lines printed. Exit 0 when the probe ended 'done' with no fatal or ensure line.
 """
 import argparse
-import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 
 
 def sheet(run, walk):
@@ -41,7 +42,7 @@ def main():
     run = run.resolve()
     run.mkdir(parents=True, exist_ok=True)
     log = run / "game.log"
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     command = [str(engine / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"), str(ROOT / "unreal" / "MakeAlive.uproject"),
                "/Game/Maps/Menu", "-game", f"-MAVerify={run}", "-MAP364", f"-MAVerifyGroup={args.seed}", f"-MAVerifyCity={args.seed}",
                f"-abslog={log}", f"-UserDir={run / 'profile'}", "-ini:Game:[MACity]:bRuntimeCity=True", "-ResX=1280", "-ResY=720",

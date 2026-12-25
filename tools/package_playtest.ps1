@@ -22,7 +22,8 @@ param([string]$Archive, [switch]$SkipBuild, [switch]$Run, [switch]$Install)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'unreal\MakeAlive.uproject'
-$engine = if ($env:UNREAL) { $env:UNREAL } else { 'C:\Program Files\Epic Games\UE_5.8' }
+$engine = & python (Join-Path $PSScriptRoot 'exe_paths.py') unreal
+if ($LASTEXITCODE) { throw 'Unreal not found (tools\exe_paths.py)' }
 $uat = Join-Path $engine 'Engine\Build\BatchFiles\RunUAT.bat'
 if (-not (Test-Path $uat)) { throw "Unreal not found at $engine (set `$env:UNREAL)" }
 if (-not $Archive) { $Archive = if ($Install) { Join-Path $env:LOCALAPPDATA "Programs\MakeAlive.$(Get-Date -Format yyyyMMdd_HHmm)" } else { Join-Path $root 'work\playtest\build' } }

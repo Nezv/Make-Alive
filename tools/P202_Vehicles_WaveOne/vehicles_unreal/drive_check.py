@@ -19,10 +19,12 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "unreal"))
 import window  # noqa: E402
 
-ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
+ENGINE = unreal_dir()
 OUT = ROOT / "work" / "gated" / "P273"
 SHEET = ROOT / "tools" / "P245_Lighting_WaveThree" / "lighting" / "sheet.py"
 

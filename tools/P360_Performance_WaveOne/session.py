@@ -30,9 +30,11 @@ from pathlib import Path
 
 csv.field_size_limit(10**9)
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 OUT = ROOT / "work" / "gated" / "P360"
 PACKAGED = Path.home() / "AppData/Local/Programs/MakeAlive/Windows/MakeAlive.exe"
-EDITOR = Path(r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe")
+EDITOR = unreal_dir() / "Engine/Binaries/Win64/UnrealEditor.exe"
 SMI = "timestamp,clocks.gr,clocks.mem,temperature.gpu,power.draw,memory.used,utilization.gpu,pstate,clocks_event_reasons.active"
 MAIN = ["FrameTime", "GPUTime", "GameThreadTime", "GameThreadTime_CriticalPath", "RenderThreadTime",
         "RenderThreadTime_CriticalPath", "RHIThreadTime", "RHI/DrawCalls", "RHI/PrimitivesDrawn", "GPUMem/LocalUsedMB",

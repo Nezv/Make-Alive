@@ -10,7 +10,6 @@ The game is a packaged copy of this tree in unreal/Saved/Measure, never Nez's in
 walk after a `film` line, with an even time step, and puts the settings side by side in one GIF.
 """
 import csv
-import os
 import re
 import statistics
 import subprocess
@@ -24,7 +23,9 @@ import live
 import window
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = Path(os.environ.get("UNREAL", r"C:\Program Files\Epic Games\UE_5.8"))
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
+ENGINE = unreal_dir()
 MEASURE = ROOT / "unreal/Saved/Measure"
 EXE = MEASURE / "Windows/MakeAlive/Binaries/Win64/MakeAlive.exe"
 SHEET = ROOT / "tools/P245_Lighting_WaveThree/lighting/sheet.py"

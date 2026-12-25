@@ -10,7 +10,6 @@
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
-#include "Particles/ParticleSystemComponent.h"
 #include "TimerManager.h"
 #include "Survivor/Character/MASurvivorCharacter.h"
 #include "Survivor/Creation/MutableWardrobe.h"

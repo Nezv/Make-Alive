@@ -19,6 +19,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from exe_paths import unreal_dir  # noqa: E402
 STEPS = ("new", "load", "car", "car2", "wipe")
 
 
@@ -26,7 +28,7 @@ PACKAGED = False  # the installed game instead of the editor's build
 
 
 def game(run, step, slot):
-    engine = Path(os.environ.get("UNREAL") or r"C:\Program Files\Epic Games\UE_5.8")
+    engine = unreal_dir()
     log = run / f"{step}.log"
     log.unlink(missing_ok=True)
     command = [sys.executable, str(ROOT / "tools" / "night" / "turn.py"), "--ue", "--wait-only", "--no-watch", "--",
