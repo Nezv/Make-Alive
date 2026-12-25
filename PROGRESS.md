@@ -404,6 +404,10 @@ is now goes in `reports/` (one file per division, a section per theme), decision
 > id: P378 | needs: P377 | size: L | tags: #ue5 #tooling #performance #wave1
 ### [~] 1.4.29 · Cheap reflections on windows, puddles and the river
 > id: P379 | needs: none | size: M | tags: #ue5 #world #performance #wave1
+### [~] 1.4.30 · Six zombie classes told apart by their shape, on one skeleton
+> id: P380 | needs: none | size: L | tags: #zombies #characters #wave1
+### [~] 1.4.31 · What the game sounds like: the map, the holes, a list of sources
+> id: P381 | needs: none | size: M | tags: #sound #wave1
 
 # 2 · Track B: R&D Lab
 
